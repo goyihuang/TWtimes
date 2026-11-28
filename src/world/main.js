@@ -408,7 +408,7 @@ export async function createWorld(canvas, ui = {}, place, epochs = null) {
 
 
   // ── 時代層（選配，src/world/epochs.js）：同一片地形上疊不同年代；現代建物、道路、地名依年代沉下或長回 ──
-  const epochEras = epochs ? epochs.eras.map(e => ({ id: e.id, year: e.year, name: e.name, en: e.en, story: e.story, evidence: e.evidence || [] })) : null;
+  const epochEras = epochs ? epochs.eras.map(e => ({ id: e.id, year: e.year, name: e.name, en: e.en, story: e.story, evidence: e.evidence || [], goto: e.goto })) : null;
   let ep = null, eraPos = 0, eraTarget = 0, scrubbing = false;
   const clearList = epochs ? clearRects(epochs) : [];
   const grow = createEraGrow(T);
@@ -428,9 +428,12 @@ export async function createWorld(canvas, ui = {}, place, epochs = null) {
   const epochCenter = () => state.walk ? camera.position : controls.target;
   function applyEra(i) { state.era = i; ep?.groups.forEach((g, j) => g.visible = j === i); ui.onEra?.(i); }
   function mood(i) { const m = epochs?.eras[i]?.mood; if (!m) return; if (m.hour != null) { state.hour = m.hour; ui.onHour?.(m.hour); } if (m.weather) { state.weather = m.weather; ui.onWeather?.(m.weather); } climate(); }
+  // 年代帶 goto：這個年代在街景引擎（例如臺北盆地 → 城門近景），選到就換頁，同一條時間軸接下去
+  function gotoEra(i) { const g = epochs?.eras[i]?.goto; if (!g) return false; location.href = new URL(g, location.href).href; return true; }
   function setEra(i, animate = true) {
     if (!epochs || !ep) { ui.onEra?.(0); return; }
     i = clamp(i | 0, 0, epochs.eras.length - 1);
+    if (gotoEra(i)) return;
     const from = ep.groups[state.era];
     grow.finish();
     if (!animate || TRANSITION.mode === 'cut' || i === state.era) { applyEra(i); eraPos = eraTarget = i; applyMix(); mood(i); return; }
@@ -462,7 +465,8 @@ export async function createWorld(canvas, ui = {}, place, epochs = null) {
     ep = buildEpochs(epochs, { T, toWorld: (lng, lat) => frame.toWorld(lng, lat), heightAt, ex: state.exaggeration, label: epochLabel });
     ep.groups.forEach(g => scene.add(g)); scene.add(ep.shared);
     const eq = q.get('era'), ei = epochs.eras.findIndex(e => e.id === eq);
-    const e0 = ei >= 0 ? ei : /^\d+$/.test(eq || '') ? Math.min(epochs.eras.length - 1, +eq) : (epochs.start ?? 0);
+    let e0 = ei >= 0 ? ei : /^\d+$/.test(eq || '') ? Math.min(epochs.eras.length - 1, +eq) : (epochs.start ?? 0);
+    if (epochs.eras[e0]?.goto) e0 = Math.max(0, epochs.eras.findIndex(e => !e.goto));   // 起始年代不換頁
     state.era = e0; setEra(e0, false);
     if (q.has('t')) state.hour = qn('t', 0, 23.75, 15.5); if (q.has('w')) state.weather = q.get('w'); climate();
     // 更多地形圖磚載入後重新貼地一次（城牆、房舍的高度）
@@ -479,7 +483,7 @@ export async function createWorld(canvas, ui = {}, place, epochs = null) {
   return {
     renderer, scene, camera, controls, post, state, sun, eras: epochEras || [era], shots, frame, tiles, heightAt, flyTo, credits, replayPop,
     epochs, get epochGroups() { return ep?.groups; },
-    ...(epochs ? { grow, THREE: T, transitions: ['grow', 'cut'], scrub(a, b, k) { scrubbing = true; scrubber.scrub(a, b, k); }, endScrub(t) { scrubbing = false; scrubber.endScrub(t); eraTarget = t; mood(t); } } : {}),
+    ...(epochs ? { grow, THREE: T, transitions: ['grow', 'cut'], scrub(a, b, k) { if (epochs.eras[a]?.goto || epochs.eras[b]?.goto) return; scrubbing = true; scrubber.scrub(a, b, k); }, endScrub(t) { if (gotoEra(t)) return; scrubbing = false; scrubber.endScrub(t); eraTarget = t; mood(t); } } : {}),
     focusLatLng() { const [lng, lat] = frame.toLngLat(controls.target.x, controls.target.z); return { lat, lng, name: place.name || '', hour: state.hour, size: clamp(camera.position.distanceTo(controls.target) * 0.6, 100, 1000) }; },
     get shown() { return shown; },
     stats: () => ({ ...nearStats(), tiles: shown.size, loading: [...tiles.values()].filter(t => t.state === 'loading' || t.state === 'queued').length, errors: [...tiles.values()].filter(t => t.state === 'error').map(t => t.key + ':' + t.err), vecErrors: [...shown].filter(t => t.vecError).length }),

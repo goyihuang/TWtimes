@@ -59,29 +59,34 @@ let tpPast=3;
 // 年代轉場（共用 src/shared/era-grow.js，由 legacy-bridge.js 掛在 window.eraGrow）：舊年代沉下、新年代從地面長出；設定為「直接切換」時不播
 function eraGrowStart(from,to){const g=window.eraGrow;if(!g||!from||!to||from===to||window.TW_TRANSITION?.mode==='cut')return;g.start(from,to,walking?{x:eye.x,y:0,z:eye.z}:focus);dirty=true}
 function eraGrowFinish(){window.eraGrow?.finish()}
-// ── 臺中驛六時代（taichung-eras.js）：1930／1950／1960 在昔世界、2015／2017／2025 在今世界；同一世界內只長出或沉下差異群組 ──
-const TC=window.TAICHUNG_ERAS||[];let tcEra=0,tcPairNow=null;
-const isTc=()=>places[index].key==='station'&&TC.length===6;
-const tcWorld=e=>e>=3?1:0;
-function tcShow(w,e){const r=worlds[w]?.userData.tcRoots;if(!r)return;if(w===0){r['1950'].visible=e===1;r['1960'].visible=e===2}else{r['2015'].visible=e===3;r.new.visible=e!==3;r.scaffold.visible=e===4}}
-function tcReset(){tcEra=modern?5:0;tcShow(0,0);tcShow(1,5)}
+// ── 年代場景（era-scene.js＋public/data/eras/*.json）：一個地點多個年代，分在昔（world 0）、今（world 1）兩個世界；
+//    同一世界內只長出或沉下「兩個年代不同的群組」，跨世界才整個世界轉場。年代可帶 goto：那個年代在別的引擎（例如地形鳥瞰），選到就換頁。
+const ES=()=>window.eraScenes?.[places[index]?.key]||null;
+let TC=[],tcEra=0,tcPairNow=null;
+const isTc=()=>{const d=ES();TC=d?.eras||[];return TC.length>1};
+const tcWorld=e=>TC[e]?.world===1?1:0;
+const tcDefault=w=>w===1?TC.map(e=>e.world===1&&!e.goto).lastIndexOf(true):TC.findIndex(e=>!e.goto&&(e.world||0)===0);
+const tcGroups=w=>worlds[w]?.userData.eraGroups||{};
+function tcShow(w,e){const on=new Set(tcWorld(e)===w?TC[e]?.groups||[]:[]);for(const [n,g] of Object.entries(tcGroups(w)))g.visible=on.has(n)}
+// 換地點時把這張地圖的年代群組都回到預設（昔＝第一個昔年代、今＝最後一個今年代）；同城其他地點也要，免得留著上一個年代的物件
+function tcReset(){const d=worlds.find(w=>w?.userData.eraDef)?.userData.eraDef;if(!d)return;TC=d.eras;for(const w of [0,1]){const e=tcDefault(w);if(e>=0)tcShow(w,e)}tcEra=tcDefault(modern?1:0);isTc()}
 function tcPair(a,b){const wa=tcWorld(a),wb=tcWorld(b);
  if(wa!==wb){tcShow(wa,a);tcShow(wb,b);return [worlds[wa],worlds[wb]]}
- const r=worlds[wa]?.userData.tcRoots;if(!r)return [null,null];
- if(wa===0){const g=e=>e===1?r['1950']:e===2?r['1960']:null;return [g(a),g(b)]}
- if(a>=4&&b>=4)return a===4?[r.scaffold,null]:[null,r.scaffold];
- const g=e=>e===3?r['2015']:r.new;tcShow(1,a);const out=[g(a),g(b)];if(b===4)r.scaffold.visible=true;if(a===4&&b===3)r.scaffold.visible=true;return out}
-function tcApply(e){tcEra=e;modern=e>=3;worlds.forEach((w,i)=>w.visible=i===Number(modern));tcShow(tcWorld(e),e)}
+ const A=new Set(TC[a].groups||[]),B=new Set(TC[b].groups||[]),G=tcGroups(wa);tcShow(wa,a);
+ const from=[...A].filter(n=>!B.has(n)&&G[n]).map(n=>G[n]),to=[...B].filter(n=>!A.has(n)&&G[n]).map(n=>G[n]);
+ return [from.length?from:null,to.length?to:null]}
+function tcApply(e){tcEra=e;modern=tcWorld(e)===1;worlds.forEach((w,i)=>w.visible=i===Number(modern));tcShow(tcWorld(e),e)}
 function tcGrowCenter(){return walking?{x:eye.x,y:0,z:eye.z}:focus}
+function tcGoto(n){const g=TC[n]?.goto;if(!g)return false;location.href=new URL(g,location.href).href;return true}
 function changeTc(n,animate=true){
- if(!ready||!isTc()||n===tcEra)return;window.atlasWorkshop?.beforeEra();eraGrowFinish();
+ if(!ready||!isTc()||n===tcEra||!TC[n])return;if(tcGoto(n))return;window.atlasWorkshop?.beforeEra();eraGrowFinish();
  const a=tcEra,[from,to]=tcPair(a,n);tcApply(n);
  const g=window.eraGrow;if(animate&&g&&window.TW_TRANSITION?.mode!=='cut'&&from!==to&&(from||to)){if(from===worlds[0]||from===worlds[1])tcShow(tcWorld(a),a);g.start(from,to,tcGrowCenter())}
  syncArcadeLink(new URL(location.href));updateLabels();window.atlasWorkshop?.eraChanged();dirty=true}
-function tcScrub(a,b,k){const g=window.eraGrow;if(!g||!isTc())return;
+function tcScrub(a,b,k){const g=window.eraGrow;if(!g||!isTc()||TC[a]?.goto||TC[b]?.goto)return;
  if(!tcPairNow||tcPairNow.a!==a||tcPairNow.b!==b||!g.active){window.atlasWorkshop?.beforeEra();g.finish();tcApply(a);const [from,to]=tcPair(a,b);tcPairNow={a,b,from,to}}
  const {from,to}=tcPairNow;if(from||to)g.scrub(from,to,tcGrowCenter(),k);
- const near=k>=.5?b:a;if(near!==tcEra){tcEra=near;modern=near>=3;syncArcadeLink(new URL(location.href));updateLabels()}dirty=true}
+ const near=k>=.5?b:a;if(near!==tcEra){tcEra=near;modern=tcWorld(near)===1;syncArcadeLink(new URL(location.href));updateLabels()}dirty=true}
 function tcEndScrub(t){const g=window.eraGrow,p=tcPairNow;tcPairNow=null;if(!p){changeTc(t);return}
  const done=()=>{tcApply(t===p.b?p.b:p.a);syncArcadeLink(new URL(location.href));updateLabels();window.atlasWorkshop?.eraChanged();dirty=true};
  if(g&&(p.from||p.to))g.settle(t===p.b,done);else done();dirty=true}
@@ -181,7 +186,7 @@ if(isTaipei()){const r=tpActive();$('tpGeneration').value=String(modern?5:tpPast
  $('tpCompare').href='taipei.html?left='+(modern?tpPast:n)+'&right=5';
 }
 for(const key of Object.keys(cities))$(key+'City').setAttribute('aria-pressed',String(key===city));
-$('destination').value=String(index);$('taipeiLenses').hidden=!['taipei','kaohsiung'].includes(city);$('tpWide').textContent=city==='kaohsiung'?'俯瞰站區':'站區全景';$('tpClose').textContent=city==='kaohsiung'?'近看帝冠站房':'近看本年代站房';$('old').querySelector('span').textContent=pastLabel();$('viewName').textContent=placeTitle();$('stationLenses').hidden=index!==0;$('plazaView').setAttribute('aria-pressed',String(plazaLens&&!entranceLens));$('entranceView').setAttribute('aria-pressed',String(entranceLens));$('heritageView').setAttribute('aria-pressed',String(!plazaLens&&!arcadeLens));$('arcadeView').setAttribute('aria-pressed',String(arcadeLens));$('arcadeStudy').hidden=!arcadeLens;$('viewYear').textContent=isTc()?(tcEra===5?'Present day':TC[tcEra].id):modern?'Present day':isTaipei()?tpActive().period:pastYear()+'s';$('viewEnglish').textContent=index===0&&modern&&plazaLens?'TAICHUNG STATION':place.en;$('old').setAttribute('aria-pressed',String(!modern));$('now').setAttribute('aria-pressed',String(modern));$('modelInfo').textContent=modern?'當代圖資 · 依地圖與影像重建':pastLabel()+'意象 · 依照片與現代街廓重建';$('places').innerHTML=places.map((p,i)=>cityOf(i)!==cityOf(index)?'':'<button class="place '+(i===index?'active':'')+'" aria-pressed="'+(i===index)+'" data-index="'+i+'"><span class="place-thumb" style="background-image:url('+ (p.thumb||(p.key==='roundhouse'?'scene-roundhouse':'archive-'+p.key))+'.jpg)"></span><span><strong>'+p.district+'</strong><small>'+p.en+'</small></span><span class="goto">'+(i===index?'●':'›')+'</span></button>').join('');$('places').querySelectorAll('button').forEach(b=>b.onclick=()=>choose(+b.dataset.index));if(landmarks[index])$('coord').textContent=landmarks[index].lat.toFixed(3)+'° N / '+landmarks[index].lon.toFixed(3)+'° E';if(isTaipei()){const r=tpActive();$('coord').textContent='約 '+(25.04775-r.z/111320).toFixed(3)+'° N / '+(121.517+r.x/100850).toFixed(3)+'° E'}$('orbitBtn').classList.toggle('on',!walking);$('walkBtn').classList.toggle('on',walking);$('orbitBtn').setAttribute('aria-pressed',String(!walking));$('walkBtn').setAttribute('aria-pressed',String(walking));$('walkControls').hidden=!walking;window.atlasWorkshop?.updateCaption();window.dispatchEvent(new Event('atlas-change'))}
+$('destination').value=String(index);$('taipeiLenses').hidden=!['taipei','kaohsiung'].includes(city);$('tpWide').textContent=city==='kaohsiung'?'俯瞰站區':'站區全景';$('tpClose').textContent=city==='kaohsiung'?'近看帝冠站房':'近看本年代站房';$('old').querySelector('span').textContent=pastLabel();$('viewName').textContent=placeTitle();$('stationLenses').hidden=index!==0;$('plazaView').setAttribute('aria-pressed',String(plazaLens&&!entranceLens));$('entranceView').setAttribute('aria-pressed',String(entranceLens));$('heritageView').setAttribute('aria-pressed',String(!plazaLens&&!arcadeLens));$('arcadeView').setAttribute('aria-pressed',String(arcadeLens));$('arcadeStudy').hidden=!arcadeLens;$('viewYear').textContent=isTc()?(tcEra===TC.length-1&&TC[tcEra].world===1?'Present day':TC[tcEra].id):modern?'Present day':isTaipei()?tpActive().period:pastYear()+'s';$('viewEnglish').textContent=index===0&&modern&&plazaLens?'TAICHUNG STATION':place.en;$('old').setAttribute('aria-pressed',String(!modern));$('now').setAttribute('aria-pressed',String(modern));$('modelInfo').textContent=modern?'當代圖資 · 依地圖與影像重建':pastLabel()+'意象 · 依照片與現代街廓重建';$('places').innerHTML=places.map((p,i)=>cityOf(i)!==cityOf(index)?'':'<button class="place '+(i===index?'active':'')+'" aria-pressed="'+(i===index)+'" data-index="'+i+'"><span class="place-thumb" style="background-image:url('+ (p.thumb||(p.key==='roundhouse'?'scene-roundhouse':'archive-'+p.key))+'.jpg)"></span><span><strong>'+p.district+'</strong><small>'+p.en+'</small></span><span class="goto">'+(i===index?'●':'›')+'</span></button>').join('');$('places').querySelectorAll('button').forEach(b=>b.onclick=()=>choose(+b.dataset.index));if(landmarks[index])$('coord').textContent=landmarks[index].lat.toFixed(3)+'° N / '+landmarks[index].lon.toFixed(3)+'° E';if(isTaipei()){const r=tpActive();$('coord').textContent='約 '+(25.04775-r.z/111320).toFixed(3)+'° N / '+(121.517+r.x/100850).toFixed(3)+'° E'}$('orbitBtn').classList.toggle('on',!walking);$('walkBtn').classList.toggle('on',walking);$('orbitBtn').setAttribute('aria-pressed',String(!walking));$('walkBtn').setAttribute('aria-pressed',String(walking));$('walkControls').hidden=!walking;window.atlasWorkshop?.updateCaption();window.dispatchEvent(new Event('atlas-change'))}
 
 function choose(i){
  if(!places[i])return;shotNo=0;eraGrowFinish();
@@ -196,7 +201,7 @@ function choose(i){
    worlds=cachedDistricts.get(nextCity);worlds.forEach((w,j)=>w.visible=j===Number(modern));scene.add(...worlds);
    if(first)window.atlasWorkshop?.start();
  }
- if(ready&&cityOf(i)==='taichung'){eraGrowFinish();tcReset();worlds.forEach((w,j)=>w.visible=j===Number(modern))}
+ if(ready&&worlds.some(w=>w.userData.eraGroups)){eraGrowFinish();tcReset();worlds.forEach((w,j)=>w.visible=j===Number(modern))}
  if(ready&&isTaipei())showTaipeiStation();
  if(ready){const url=new URL(location.href);url.searchParams.set('place',places[i].key);try{syncArcadeLink(url)}catch{}}
  const p=places[i],loc=landmarks[i];updateLabels();if(!loc)return;focus={x:i===1?-115:loc.x,y:i===0?5:i===2?14:4,z:i===1?82:loc.z};const plaza=i===0&&plazaLens;
@@ -208,7 +213,7 @@ let dx=view[0]-focus.x,dy=view[1]-focus.y,dz=view[2]-focus.z;distance=Math.hypot
 function eraSnap(m){if(modern===m)return;modern=m;syncArcadeLink(new URL(location.href));updateLabels();dirty=true}
 function eraScrub(k){const g=window.eraGrow;if(!g||isTaipei())return;if(!g.active||g.pair?.[0]!==worlds[0]){window.atlasWorkshop?.beforeEra();g.finish()}g.scrub(worlds[0],worlds[1],walking?{x:eye.x,y:0,z:eye.z}:focus,k);eraSnap(k>=.5);worlds[0].visible=worlds[1].visible=true;dirty=true}
 function eraEndScrub(now){const g=window.eraGrow;if(!g)return;g.settle(now,w=>{const m=w==='to';worlds.forEach((x,i)=>x.visible=i===Number(m));eraSnap(m);window.atlasWorkshop?.eraChanged();dirty=true});dirty=true}
-function setEra(next){if(!ready)return;if(isTc()){changeTc(next?5:0);return}if(modern===next)return;if(isTaipei()){changeTaipei(next?5:tpPast);return}window.atlasWorkshop?.beforeEra();eraGrowFinish();const from=worlds[Number(modern)];modern=next;syncArcadeLink(new URL(location.href));worlds.forEach((w,i)=>w.visible=i===Number(modern));eraGrowStart(from,worlds[Number(modern)]);updateLabels();window.atlasWorkshop?.eraChanged();dirty=true}
+function setEra(next){if(!ready)return;if(isTc()){changeTc(tcDefault(next?1:0));return}if(modern===next)return;if(isTaipei()){changeTaipei(next?5:tpPast);return}window.atlasWorkshop?.beforeEra();eraGrowFinish();const from=worlds[Number(modern)];modern=next;syncArcadeLink(new URL(location.href));worlds.forEach((w,i)=>w.visible=i===Number(modern));eraGrowStart(from,worlds[Number(modern)]);updateLabels();window.atlasWorkshop?.eraChanged();dirty=true}
 $('old').onclick=()=>setEra(false);$('now').onclick=()=>setEra(true);
 function setMode(value){if(walking===value)return;walking=value;held.clear();if(walking){const p=places[index];eye=index===0&&plazaLens?(entranceLens?{x:111,z:144}:{x:53,z:146}):{x:p.walk[0],z:p.walk[1]};heading=Math.atan2(focus.x-eye.x,focus.z-eye.z);pitch=.04;if(isTaipei()){const r=tpActive();eye={x:r.x+r.offset[0],z:r.z+r.offset[2]};heading=Math.atan2(r.x-eye.x,r.z-eye.z);pitch=Math.atan2(r.height-1.75,Math.hypot(r.offset[0],r.offset[2]))}if(index===0&&arcadeLens)setArcadePose()}updateLabels();dirty=true}
 $('orbitBtn').onclick=()=>setMode(false);$('walkBtn').onclick=()=>setMode(true);$('resetView').onclick=()=>choose(index);
@@ -264,7 +269,7 @@ function frame(t){
   }
   requestAnimationFrame(frame);
 }
-function start(){try{if(!window.THREE||!window.GEODATA||!window.makeStation)throw Error('模型檔案未載入');renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.75));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;stage.append(renderer.domElement);scene=new THREE.Scene();scene.fog=new THREE.FogExp2('#d5dfe2',.0019);camera=new THREE.PerspectiveCamera(44,1,.3,2600);sky();scene.add(new THREE.HemisphereLight('#e7f2fc','#a39e8f',1.75));sun=new THREE.DirectionalLight('#fff1de',2.05);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-110,right:110,top:110,bottom:-110,near:1,far:380});sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=.035;sun.shadow.bias=-.00025;scene.add(sun,sun.target);ready=true;const query=new URLSearchParams(location.search),requested=query.get('place');if(requested==='taipei'&&/^[1-5]$/.test(query.get('generation'))){const n=Number(query.get('generation'));modern=n===5;if(!modern)tpPast=n}if(['past','now'].includes(query.get('era'))&&requested!=='taipei'&&query.get('view')!=='arcade')modern=query.get('era')==='now';if(requested==='station'&&query.get('view')==='arcade'){arcadeLens=true;plazaLens=false;walking=true;modern=query.get('era')==='now'}choose(Math.max(0,places.findIndex(p=>p.key===requested)));{const y=TC.findIndex(e=>e.id===query.get('year'));if(isTc()&&y>=0)changeTc(y,false)}restoreShared(query);resize();render();$('loading').hidden=true;new ResizeObserver(resize).observe(stage);new IntersectionObserver(([e])=>{stageVisible=e.isIntersecting;if(stageVisible)dirty=true}).observe(stage);requestAnimationFrame(frame)}catch(e){console.error(e);$('loading').textContent='無法開啟立體街景。請使用支援 WebGL 的瀏覽器並開啟硬體加速。仍可在「時空手記」欣賞影像。';$('shutter').disabled=true;paintMap()}}
+function start(){try{if(!window.THREE||!window.GEODATA||!window.makeStation)throw Error('模型檔案未載入');renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.75));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;stage.append(renderer.domElement);scene=new THREE.Scene();scene.fog=new THREE.FogExp2('#d5dfe2',.0019);camera=new THREE.PerspectiveCamera(44,1,.3,2600);sky();scene.add(new THREE.HemisphereLight('#e7f2fc','#a39e8f',1.75));sun=new THREE.DirectionalLight('#fff1de',2.05);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-110,right:110,top:110,bottom:-110,near:1,far:380});sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=.035;sun.shadow.bias=-.00025;scene.add(sun,sun.target);ready=true;const query=new URLSearchParams(location.search),requested=query.get('place');if(requested==='taipei'&&/^[1-5]$/.test(query.get('generation'))){const n=Number(query.get('generation'));modern=n===5;if(!modern)tpPast=n}if(['past','now'].includes(query.get('era'))&&requested!=='taipei'&&query.get('view')!=='arcade')modern=query.get('era')==='now';if(requested==='station'&&query.get('view')==='arcade'){arcadeLens=true;plazaLens=false;walking=true;modern=query.get('era')==='now'}choose(Math.max(0,places.findIndex(p=>p.key===requested)));{const y=isTc()?TC.findIndex(e=>e.id===query.get('year')&&!e.goto):-1;if(y>=0)changeTc(y,false)}restoreShared(query);resize();render();$('loading').hidden=true;new ResizeObserver(resize).observe(stage);new IntersectionObserver(([e])=>{stageVisible=e.isIntersecting;if(stageVisible)dirty=true}).observe(stage);requestAnimationFrame(frame)}catch(e){console.error(e);$('loading').textContent='無法開啟立體街景。請使用支援 WebGL 的瀏覽器並開啟硬體加速。仍可在「時空手記」欣賞影像。';$('shutter').disabled=true;paintMap()}}
 $('shutter').onclick=()=>{if(!ready)return;window.atlasWorkshop?.beforeEra();eraGrowFinish();render();let src=window.cropToGuide?window.cropToGuide(renderer.domElement):renderer.domElement,out=document.createElement('canvas'),factor=Math.min(1,1500/src.width);out.width=Math.round(src.width*factor);const photoH=Math.round(src.height*factor),bar=Math.max(44,Math.round(out.width*.037));out.height=photoH+bar;const c=out.getContext('2d');c.drawImage(src,0,0,out.width,photoH);c.fillStyle='#f4f0e3';c.fillRect(0,photoH,out.width,bar);c.fillStyle='#2a3c31';let size=Math.max(11,Math.round(bar*.33)),title=(window.atlasWorkshop?.photoName()||placeTitle())+' · '+(modern?'當代':pastLabel()+'意象')+(window.atlasWorkshop?.hasEdits()?' · 自訂':'');c.font='bold '+size+'px serif';c.fillText(title,12,photoH+bar*.48);c.font=Math.max(8,Math.round(bar*.23))+'px sans-serif';c.fillText('今昔街影   /   © OpenStreetMap contributors',12,photoH+bar*.82);
  let shot={id:Date.now(),title,image:out.toDataURL('image/jpeg',.86)};photos.unshift(shot);let saved=true;try{localStorage.setItem('street-atlas-photos-v1',JSON.stringify(photos))}catch{saved=false} $('count').textContent=photos.length;const f=document.querySelector('.flash');f.classList.remove('fire');void f.offsetWidth;f.classList.add('fire');toast(saved?'已收藏於「我的攝影」':'本機空間已滿，請在「我的攝影」下載此張照片')};
 const tainanOption=document.createElement('optgroup');tainanOption.label='臺南';tainanOption.append(new Option('臺南車站與站前廣場','tainan'),new Option('安平古堡・熱蘭遮城','anping'));$('destination').append(tainanOption);
@@ -335,7 +340,7 @@ window.streetAtlas={
  setPast(){setEra(false)},setNow(){setEra(true)},
  scrubEra:eraScrub,endScrubEra:eraEndScrub,
  setGeneration(n){changeTaipei(n)},
- get isTc(){return isTc()},get tcEra(){return tcEra},setTcEra(n){changeTc(n)},scrubTc:tcScrub,endScrubTc:tcEndScrub,
+ get isTc(){return isTc()},get eraScene(){return ES()},get tcEra(){return tcEra},setTcEra(n){changeTc(n)},scrubTc:tcScrub,endScrubTc:tcEndScrub,
  toggleWalk(){setMode(!walking);return walking},
  setFocal(mm){lensMM=mm;dirty=true},
  get hour(){return climate.hour},get weather(){return climate.weather},

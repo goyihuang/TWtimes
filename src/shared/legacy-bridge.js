@@ -43,7 +43,7 @@ function eras() {
     id: String(i + 1), year: r.year, name: r.short, story: r.note,
     evidence: [['站房外觀', i === 3 ? 'B' : 'A', r.reference], ['站址', i === 0 || i === 3 ? 'B' : 'A', i === 0 || i === 3 ? '概略定位' : 'OpenStreetMap 與館前路軸線'], ['周邊街屋、人物', 'C', '示意']],
   }));
-  if (s.isTc) return window.TAICHUNG_ERAS.map(e => ({ id: e.id, year: e.year, name: e.short, story: e.story, evidence: e.evidence }));
+  if (s.isTc) return s.eraScene.eras.map(e => ({ id: e.id, year: e.year, name: e.short || e.name, story: e.story, evidence: e.evidence, goto: e.goto }));
   const d = DATA[key];
   return [{ id: 'past', year: s.pastYear() + ' 年代', ...d.past }, { id: 'now', year: '當代', ...d.now }];
 }
