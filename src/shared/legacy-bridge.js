@@ -43,6 +43,7 @@ function eras() {
     id: String(i + 1), year: r.year, name: r.short, story: r.note,
     evidence: [['站房外觀', i === 3 ? 'B' : 'A', r.reference], ['站址', i === 0 || i === 3 ? 'B' : 'A', i === 0 || i === 3 ? '概略定位' : 'OpenStreetMap 與館前路軸線'], ['周邊街屋、人物', 'C', '示意']],
   }));
+  if (s.isTc) return window.TAICHUNG_ERAS.map(e => ({ id: e.id, year: e.year, name: e.short, story: e.story, evidence: e.evidence }));
   const d = DATA[key];
   return [{ id: 'past', year: s.pastYear() + ' 年代', ...d.past }, { id: 'now', year: '當代', ...d.now }];
 }
@@ -55,13 +56,13 @@ const api = {
   // 不提供匯出 GLB：npm 版 GLTFExporter 讀不了舊版 three 物件（缺 pivot），要等 app.js 改成 ES module
   get scene() { return SA().scene; }, redraw: () => SA().redraw(),
   get spin() { return SA().spin; }, setSpin: v => SA().setSpin(v),
-  get state() { const s = SA(); return { era: s.isTaipei ? (s.modern ? 4 : s.tpPast - 1) : (s.modern ? 1 : 0), shot: s.shot, mm: s.mm, walk: s.walking, hour: s.hour, weather: s.weather }; },
+  get state() { const s = SA(); return { era: s.isTaipei ? (s.modern ? 4 : s.tpPast - 1) : s.isTc ? s.tcEra : (s.modern ? 1 : 0), shot: s.shot, mm: s.mm, walk: s.walking, hour: s.hour, weather: s.weather }; },
   weathers: { clear: '晴天', cloudy: '多雲', rain: '雨天', fog: '霧' },
   setHour: h => SA().setHour(h), setWeather: w => SA().setWeather(w),
-  setEra(i) { const s = SA(); if (s.isTaipei) s.setGeneration(i + 1); else if (i) s.setNow(); else s.setPast(); },
+  setEra(i) { const s = SA(); if (s.isTaipei) s.setGeneration(i + 1); else if (s.isTc) s.setTcEra(i); else if (i) s.setNow(); else s.setPast(); },
   // 時間軸拖曳：昔今兩個年代之間連續過渡（臺北五代站房沒有 scrub，時間軸改成越過中點就切換）
-  get scrub() { const s = SA(); return s && !s.isTaipei && s.scrubEra ? (a, b, k) => s.scrubEra(k) : undefined; },
-  get endScrub() { const s = SA(); return s && !s.isTaipei && s.endScrubEra ? t => s.endScrubEra(t === 1) : undefined; },
+  get scrub() { const s = SA(); return s?.isTc ? (a, b, k) => s.scrubTc(a, b, k) : s && !s.isTaipei && s.scrubEra ? (a, b, k) => s.scrubEra(k) : undefined; },
+  get endScrub() { const s = SA(); return s?.isTc ? t => s.endScrubTc(t) : s && !s.isTaipei && s.endScrubEra ? t => s.endScrubEra(t === 1) : undefined; },
   setShot: i => SA().setShot(i), setFocal: mm => SA().setFocal(mm), toggleWalk: () => SA().toggleWalk(), zoom: f => SA().zoom(f),
   compare: () => SA().compare(), snapshot: () => SA().snapshot(), shareURL: () => SA().shareURL(),
 };

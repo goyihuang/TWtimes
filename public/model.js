@@ -182,6 +182,8 @@ window.buildDistrict=function(modern,geo=window.GEODATA){
    }
    group.userData.taipeiStations=stations;
  }else if(changhua)addChanghuaRail(T,group,modern);else if(modern)addStationPrecinct(T,group);
+ // 臺中驛六時代（taichung-eras.js）：1950、1960 疊在昔世界，2015、2017 疊在今世界；今世界的新站與廣場收進同一群組，2015 時整組收起
+ if(geo===window.GEODATA&&window.addTaichungEras){const roots=window.addTaichungEras(T,group,modern);if(modern){const fresh=new T.Group();fresh.name='臺中車站 新站與廣場';for(const o of [group.userData.stationObject,group.getObjectByName('臺中車站廣場與轉運區')])if(o){group.remove(o);fresh.add(o)}if(roots.scaffold){group.remove(roots.scaffold);fresh.add(roots.scaffold)}group.add(fresh);roots.new=fresh}}
  const people=makePedestrians(T,modern,kaohsiung?'kaohsiung':taipei?'taipei':changhua?'changhua':'taichung');group.userData.people=people;group.add(people.group);
  if(taipei&&!modern){
    const early=makePedestrians(T,false,'taipei-early');
