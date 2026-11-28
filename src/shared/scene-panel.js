@@ -16,6 +16,7 @@
 import './scene-panel.css';
 import { mountStudio } from './scene-tools.js';
 import { mountTimeline } from './timeline.js';
+import { mountStory } from './story.js';
 import { stampCredits, showCredits, creditsOf } from './credits.js';
 
 const el = id => document.getElementById(id);
@@ -46,6 +47,14 @@ export function mountScenePanel({ title, en, story = '', host = el('scenePanel')
   bar.id = 'eras'; bar.classList.add('sp-eras'); bar.replaceChildren();
   // 年代列改成可拖曳的時間軸（src/shared/timeline.js）：年代之間連續過渡
   const timeline = mountTimeline(bar);
+  // 故事模式（捲動敘事，src/shared/story.js）：每個年代一章，捲動時連續過渡
+  const storyMode = mountStory(timeline);
+  // 全站快捷鍵：[ ] 上一個／下一個年代，P 依序播放（輸入框、漫步中不作用）
+  addEventListener('keydown', e => {
+    if (!api || e.ctrlKey || e.metaKey || e.altKey || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || api.state?.walk) return;
+    if (e.key === '[' || e.key === ']') { timeline.go(Math.round(timeline.pos) + (e.key === ']' ? 1 : -1)); e.preventDefault(); }
+    else if ((e.key === 'p' || e.key === 'P') && !e.target.closest?.('.tl-track')) timeline.toggleTour();
+  });
 
   // 走路提示
   const stage = el('stage');
@@ -61,7 +70,7 @@ export function mountScenePanel({ title, en, story = '', host = el('scenePanel')
     onEra(i) {
       if (!api) { ui._pendingEra = i; return; }
       const e = api.eras[i]; if (!e) return;
-      timeline.setEra(i);
+      timeline.setEra(i); storyMode?.setEra(i);
       const set = (id, v) => { const n = el(id); if (n && v != null) n.textContent = v; };
       if (!api.keepCaption) { set('viewYear', e.year); set('viewName', e.name); set('viewEnglish', e.en || en); set('modelInfo', e.story); }
       set('story', e.story);
@@ -83,7 +92,7 @@ export function mountScenePanel({ title, en, story = '', host = el('scenePanel')
     api = a;
     // 依能力隱藏控制項：不支援的功能不放假按鈕
     host.querySelectorAll('[data-need]').forEach(n => { const k = n.dataset.need; n.hidden = !(k === 'shots' ? a.shots?.length : a[k]); });
-    timeline.bind(a);
+    timeline.bind(a); storyMode?.bind(a);
     el('shot').replaceChildren(...(a.shots || []).map((s, i) => new Option(s.name, i)));
     el('shot').value = String(a.state.shot ?? 0);
     el('shot').onchange = () => a.setShot(+el('shot').value);
@@ -147,7 +156,7 @@ export function mountScenePanel({ title, en, story = '', host = el('scenePanel')
   function toggleClean() { const c = document.body.classList.toggle('clean-view'); el('cleanView').setAttribute('aria-pressed', String(c)); }
   addEventListener('keydown', e => { if ((e.key === 'h' || e.key === 'H') && !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName) && !api?.state.walk) toggleClean(); });
 
-  return { ui, bind, sync, status, timeline, setStory(t) { el('story').textContent = t; } };
+  return { ui, bind, sync, status, timeline, storyMode, setStory(t) { el('story').textContent = t; } };
 }
 
 // 「我的攝影」：首頁框架提供 saveTainanPhoto；沒有框架時直接下載

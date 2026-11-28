@@ -71,31 +71,39 @@ export function mountTimeline(host) {
     if (!drag || e.pointerId !== drag.id) return;
     if (!drag.moved && Math.abs(e.clientX - drag.x) < 5) return;
     drag.moved = true;
-    pos = clamp(posAt(e.clientX) + drag.grabOffset, 0, n - 1); paint();
+    preview(posAt(e.clientX) + drag.grabOffset);
+  });
+  // 停在小數年代位置 p（拖曳、故事模式捲動共用）
+  let previewing = false;
+  function preview(p) {
+    if (!api || n < 2) return;
+    if (!previewing) { stopTour(); cancelAnimationFrame(glide?.raf || 0); glide = null; previewing = true; }
+    pos = clamp(p, 0, n - 1); paint();
     if (canScrub()) {
       // 在 a、a+1 兩個年代之間的進度 k（一律由早到晚；往回拖就是 k 變小）
       let a = Math.floor(pos), k = pos - a; if (a >= n - 1) { a = n - 2; k = 1; }
       api.scrub(a, a + 1, k);
-      drag.scrubbing = true;
     } else {
       const near = Math.round(pos);
       if (near !== discreteAt && near !== era) { discreteAt = near; api.setEra(near); }
     }
-  });
+  }
+  // 放開：以剩下的進度滑到最近的年代
+  function commit(target = Math.round(pos)) {
+    if (!previewing) return; previewing = false; discreteAt = -1;
+    target = clamp(target, 0, n - 1);
+    if (canScrub() && api.endScrub) { const rest = Math.abs(target - pos); api.endScrub(target); glideTo(target, tSec() * rest); }
+    else { if (target !== era) api.setEra(target); glideTo(target, 0.18); }
+  }
   const end = e => {
     if (!drag || e.pointerId !== drag.id) return;
-    const d = drag; drag = null; host.classList.remove('dragging'); discreteAt = -1;
+    const d = drag; drag = null; host.classList.remove('dragging');
     if (!d.moved) {
       // 點一下：點到刻度就去那個年代，點到軌道空白就去最近的年代
       const i = d.stop ? +d.stop.dataset.i : Math.round(posAt(e.clientX));
       go(i); return;
     }
-    const target = clamp(Math.round(pos), 0, n - 1);
-    if (d.scrubbing && api.endScrub) {
-      const rest = Math.abs(target - pos);
-      api.endScrub(target);
-      glideTo(target, tSec() * rest);
-    } else { if (target !== era) api.setEra(target); glideTo(target, 0.18); }
+    commit();
   };
   track.addEventListener('pointerup', end); track.addEventListener('pointercancel', end);
 
@@ -152,11 +160,12 @@ export function mountTimeline(host) {
     // 引擎回報年代改變（按鍵、網址、轉場結束）
     setEra(i) {
       era = i;
-      if (drag || glide) return;
+      if (drag || glide || previewing) return;
       if (Math.abs(pos - i) > 0.001) glideTo(i, tSec() * Math.min(1, Math.abs(pos - i)));
       else paint();
     },
-    stopTour, toggleTour,
+    stopTour, toggleTour, preview, commit, go,
+    get pos() { return pos; }, get count() { return n; },
     get touring() { return !!tour; },
   };
 }
