@@ -36,9 +36,8 @@ assert.equal(epochMix(tp, i66 - 0.5).modern, 0.275, '1905 與 1966 之間');
 assert(epochMix(tp, i66 - 0.5).land > epochMix(tp, i66).land && epochMix(tp, i66 - 0.5).land < epochMix(tp, i66 - 1).land, '地表改色跟著淡掉');
 assert(['qing', 'today'].every(id => tp.eras.some(e => e.id === id)), '舊網址的 era=qing／today 仍有效');
 for (const u of ['tpe-gate-beimen', 'tpe-gate-dongmen-1966']) assert(tp.eras.some(e => e.layers.some(L => L.url === `models/${u}.glb`)), `用到 ${u}`);
-// 清空區：臺中車站 1960（無）→ 2015（收起 OSM 的新舊站房）半途應為一半
-const tc = JSON.parse(readFileSync(new URL('taichung-station.json', dir)));
-const i15 = tc.eras.findIndex(e => e.id === '2015');
-assert.deepEqual(epochMix(tc, i15).clear, [1, 1]); assert.deepEqual(epochMix(tc, i15 - 0.5).clear, [0.5, 0.5]); assert.deepEqual(epochMix(tc, 0).clear, [0, 0]);
-assert(tc.shared?.some(L => L.url === 'models/station1917.glb'), '臺中車站各代共用 1917 站房模型（鐘塔尖頂版本）');
+// 清空區：某年代收起 OSM 的建物，半途應為一半（內嵌小範例）
+const cl = { at: [120.68, 24.13], size: [40, 20] };
+const fx = { eras: [{ id: 'a' }, { id: 'b', clear: [cl] }] };
+assert.deepEqual(epochMix(fx, 1).clear, [1]); assert.deepEqual(epochMix(fx, 0.5).clear, [0.5]); assert.deepEqual(epochMix(fx, 0).clear, [0]);
 console.log('epochs：資料格式與內插檢查通過');

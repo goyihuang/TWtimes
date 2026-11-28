@@ -1,5 +1,5 @@
 # Blender（bpy）建模共用工具：程式化材質貼圖、世界座標 UV、基本形體。
-# 用法：python3 tools/blender/station1917.py  → public/models/station1917.glb
+# 用法：python3 tools/blender/tainan_station_1936.py  → public/models/…glb
 import bpy, bmesh, math, os, random
 from mathutils import Vector
 from PIL import Image, ImageDraw, ImageFilter

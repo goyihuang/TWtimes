@@ -1,0 +1,92 @@
+# 年代場景：用資料檔加年代（街景引擎）
+
+街區尺度（車站、廟埕、街廓、城門）的多年代場景，畫在 app.js 街景引擎上：照片材質、街屋、行人、雲天、時刻天氣都共用。每個年代「多了什麼、少了什麼」寫在資料檔裡，不必改程式。
+
+- 資料：`public/data/eras/<id>.json`
+- 建構器：`public/era-scene.js`（也在這裡登記資料檔對應哪個地點）
+- 範例：`public/data/eras/taichung-station.json`（臺中驛六時代）
+- 檢查：`npm test`（`tests/era-scenes.test.mjs`）
+
+## 兩個世界、多個年代
+
+app.js 每張街區地圖本來就蓋兩個世界：昔（`world: 0`，日治街屋、泥土路）與今（`world: 1`，OSM 現況）。年代場景在這兩個世界上加「群組」，每個年代列出要顯示哪些群組：
+
+- 同一個世界裡換年代：只有兩個年代不同的群組會沉下或長出（共用的留著不動）。
+- 昔、今世界之間換年代：整個世界轉場。
+- 世界原本就有、但某些年代要收起來的東西（例：2015 年新站還沒蓋），用 `adopt` 收進群組。
+
+## 檔案格式
+
+```jsonc
+{
+  "id": "taichung-station",          // 與檔名一致
+  "title": "臺中車站",
+  "place": "station",                // app.js places 的 key
+  "frame": { "x": 66.7, "y": 0.12, "z": 209.2, "yaw": -2.73 },   // 場景本地座標：原點與朝向（世界公尺、弧度）
+  "shapes": { "PLAZA": [[72, 14], [-78, 14], …] },               // 共用多邊形，圖項用 "@PLAZA" 引用
+  "materials": { "asphalt": { "color": "#8d8c88", "tex": "asphalt", "roughness": 0.92 } },  // 圖項用 "@asphalt"
+  "eras": [
+    { "id": "1930", "year": "1930", "world": 0, "groups": [], "name": "臺中驛", "short": "泥土站前廣場",
+      "story": "…", "evidence": [["站房立面", "A", "出處"], …] },
+    { "id": "1960", "year": "1960", "world": 0, "groups": ["1960"], … },
+    { "id": "2017", "year": "2017", "world": 1, "groups": ["new", "scaffold"], … },
+    { "id": "lake", "year": "史前", "name": "古臺北湖", "short": "地形鳥瞰", "story": "…",
+      "goto": "./?place=tw&epochs=taipei-basin&era=lake" }      // 這個年代在別的引擎，選到就換頁
+  ],
+  "groups": {
+    "1960": { "world": 0, "items": [ { "type": "statue", "at": [17, 40], "h": 7 }, … ] },
+    "new":  { "world": 1, "adopt": ["$station", "臺中車站廣場與轉運區"] }   // $station＝model.js 的站房
+  }
+}
+```
+
+規則：
+- 座標都是 **場景本地公尺** `[x, z]`（依 `frame` 擺到世界上），y 朝上。
+- 年代的 `world` 與它的群組的 `world` 要一致。
+- 第一個昔年代是「昔」預設、最後一個今年代是「今」預設（首頁「昔／今」按鈕切到這兩個）。
+- 網址 `&year=<年代 id>` 直接開到該年代。
+- 可信度 A 照片或官方文字直接佐證、B 依照片比例推估、C 示意（與 [source-cards.md](source-cards.md) 相同）。
+
+## 圖項（`items`）
+
+| type | 欄位 | 說明 |
+|---|---|---|
+| `surface` | `points`（或 `"@形狀"`、`ring:{at,r:[rx,rz],n,phase}`、`rect:{at,size:[w,d]}`）、`y`、`mat`、`period` | 貼地面（廣場、草地、標線）；`period` 貼圖一格幾公尺 |
+| `building` | `at`、`size:[寬,深,高]`、`wall`、`roof`、`kind`（`win`／`glass`／`plain`）、`yaw` | 有窗格的量體 |
+| `sign` | `text`、`at`、`y`、`h`、`yaw`、`color`、`ink` | 直立招牌（直書） |
+| `car` | `at`、`yaw`、`color`、`bus` | 汽車、公車 |
+| `tree` | `at` 或 `points`、`scale`、`palm` | 行道樹、棕櫚 |
+| `statue` | `at`、`h`、`bronze`、`base` | 基座銅像 |
+| `fountain` | `at`、`r`、`sides`、`water`、`stone`、`jet` | 多角形噴水池 |
+| `box`／`cylinder` | `at`、`y`、`size:[w,h,d]`／`r`、`h`、`mat`、`yaw` | 基本形體（旗桿、圍籬、拱柱） |
+| `scaffold` | `min:[x,z]`、`max:[x,z]`、`h`、`color`、`net` | 鷹架與防塵網 |
+| `station` | `modern`、`elevated` | 臺中驛站房（landmark.js） |
+| `model` | `url`、`at`、`y`、`yaw`、`scale` | **GLB 模型**（Blender 匯出）；非同步載入，載完才出現 |
+| `repeat` | `offsets:[[dx,dz],…]` 或 `step:[dx,dz]`＋`count` 或 `ring:{at,r,count,step}`、`item`（單一或陣列，可巢狀） | 重複排列 |
+
+`mat`：`"#色碼"`、`"@材質名"` 或 `{ color, tex, repeat:[x,y], roughness, metalness, opacity, double, depthWrite }`。`tex` 可用 `window.streetTexture` 的名稱：asphalt、concrete、gravel、brick、pavers、leaves 等。
+
+需要新的圖項型別：在 `era-scene.js` 的 `B` 加一個 `名稱(g, it)` 函式，測試會自動認得。
+
+### GLB 模型
+
+app.js 用舊版 three（`public/three.min.js`，r160），所以另外放了同版本的 `public/gltf-loader.js`。模型原點放在底面中心、正面朝本地 −z 最方便：`{ "type": "model", "url": "models/xxx.glb", "at": [0, 0], "yaw": 0 }`。
+
+## 新增一個地點
+
+1. 街區地圖：app.js 的 `cities` 每個城市一張地圖（`public/*-map.js`，OSM 道路、建物，「原點以東、以南公尺」）。要的範圍不在現有地圖裡，就加一張新地圖與一個城市。
+2. 地點：app.js 的 `places` 加一筆（`key`、`city`、鏡頭 `camera`／`walk`／`look`）。
+3. 資料檔：`public/data/eras/<id>.json`，並在 `era-scene.js` 的 `ERA_SCENE_INDEX` 登記 `{ id, place, geo }`（`geo` 是地圖的全域名稱，例如 `GEODATA`、`TAIPEI`）。
+4. 景點清單：`public/data/scene-registry.json` 一筆，`entry` 指 `./?place=<key>`；`eras` 列出年代。
+5. `npm test`、`npm run build`，截各年代畫面。
+
+## 跨尺度的故事（地形 ↔ 街景）
+
+同一個故事如果有地形尺度的年代（湖、海岸線，範圍數公里）和街區尺度的年代（城門、車站），兩個引擎各做自己擅長的年代，時間軸用 `goto` 接起來：
+
+- 街景資料檔（本文件）列出全部年代；地形年代寫 `goto: "./?place=tw&epochs=<id>&era=<年代 id>"`。
+- 時代層資料檔（[epochs.md](epochs.md)）也列出全部年代；街景年代寫 `goto: "./?place=<key>&year=<年代 id>"`。
+- 兩邊年代順序、id 要一致，使用者看到的是同一條時間軸；拖曳經過 `goto` 年代時不播轉場，放開才換頁。
+- 景點清單只留一筆（入口選故事開頭那一邊）。
+
+例：臺北「古臺北湖 → 清代府城 → 城門近景（1900、1966）→ 現代」：湖與府城全景在 `taipei-basin`（地形），城門近景是街景場景，各自把對方的年代寫成 `goto`。

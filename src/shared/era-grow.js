@@ -144,9 +144,9 @@ export function createEraGrow(THREE, defaults = {}) {
   const swapped = [];   // [mesh, 原材質, 原陰影材質]
   const popped = [];    // [obj, 原 visible, side]
 
-  function prepare(root, side) {
-    if (!root) return;
-    root.traverse(o => {
+  const list = x => !x ? [] : Array.isArray(x) ? x : [x];
+  function prepare(roots, side) {
+    for (const root of list(roots)) root.traverse(o => {
       const mats = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : null;
       if (o.isMesh && mats && mats.every(canPatch) && !o.isSkinnedMesh) {
         swapped.push([o, o.material, o.customDepthMaterial]);
@@ -168,7 +168,7 @@ export function createEraGrow(THREE, defaults = {}) {
     get active() { return !!run; },
     get progress() { return run ? run.t / run.dur : 1; },
     /**
-     * from、to：年代群組（Object3D）或 null。center：波紋圓心（Vector3 或 {x,y,z}）。
+     * from、to：年代群組（Object3D）、群組陣列或 null。center：波紋圓心（Vector3 或 {x,y,z}）。
      * opts：ground 地面高（預設 0）、seconds、radius（預設依新年代群組範圍）、flat（貼地判定高度，預設 0.35 m）、onDone
      */
     start(from, to, center, opts = {}) {
@@ -177,7 +177,7 @@ export function createEraGrow(THREE, defaults = {}) {
       let R = opts.radius;
       if (!R) {
         const box = new THREE.Box3();
-        for (const g of [to, from]) if (g) { const vis = g.visible; g.visible = true; box.expandByObject(g); g.visible = vis; }
+        for (const g of [...list(to), ...list(from)]) { const vis = g.visible; g.visible = true; box.expandByObject(g); g.visible = vis; }
         R = box.isEmpty() ? 300 : Math.max(...[[box.min.x, box.min.z], [box.max.x, box.min.z], [box.min.x, box.max.z], [box.max.x, box.max.z]].map(([x, z]) => Math.hypot(x - c.x, z - c.z)));
         R = Math.max(60, Math.min(R * 0.5, 600));
       }
@@ -187,7 +187,7 @@ export function createEraGrow(THREE, defaults = {}) {
         u.uGround.value = opts.ground ?? defaults.ground ?? 0; u.uGrowFlat.value = opts.flat ?? defaults.flat ?? 0.35; u.uGrowF.value = 0;
       }
       prepare(to, 'in'); prepare(from, 'out');
-      if (from) from.visible = true; if (to) to.visible = true;
+      for (const g of [...list(from), ...list(to)]) g.visible = true;
       run = { from, to, t: 0, dur: opts.seconds ?? TRANSITION.seconds, band, jit, R, mid: false, dir: 1, hold: false, onDone: opts.onDone };
       api.update(0);
     },
@@ -215,8 +215,9 @@ export function createEraGrow(THREE, defaults = {}) {
       restore();
       // 倒退收尾（時間軸拖回原年代）：留下舊年代
       const keep = r.dir < 0 ? r.from : r.to, drop = r.dir < 0 ? r.to : r.from;
-      if (drop && drop !== keep) drop.visible = false;
-      if (keep) keep.visible = true;
+      const K = list(keep);
+      for (const d of list(drop)) if (!K.includes(d)) d.visible = false;
+      for (const k of K) k.visible = true;
       r.onDone?.(r.dir < 0 ? 'from' : 'to');
     },
     /** 目前這一輪的兩端（給時間軸判斷是否同一段） */

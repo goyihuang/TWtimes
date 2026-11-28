@@ -19,12 +19,12 @@
   },
   "scenes": [
     {
-      "id": "taichung-station", "name": "臺中驛", "nameEn": "Taichū Station", "aliases": ["臺中車站", "台中火車站", "台中驛", "臺中舊站"],
+      "id": "taichung-station", "name": "臺中驛", "nameEn": "Taichū Station", "aliases": ["臺中車站", "台中火車站", "台中驛", "臺中舊站", "臺中車站變遷", "台中車站變遷", "台中火車站變化", "臺中站前圓環", "站前噴水池", "復興大飯店", "臺中高架新站"],
       "city": "臺中市", "district": "中區", "lat": 24.136911, "lng": 120.685256, "coordSource": "OSM（public/geodata.js）",
       "types": ["車站"], "themes": ["臺灣鐵道百年"], "buildingStatus": "現存", "tags": ["日治建築", "紅磚站房", "高架化", "騎樓"],
-      "eras": [{ "year": "1930 年代", "period": "japanese" }, { "year": "今", "period": "modern" }],
+      "eras": [{ "year": "1930", "period": "japanese" }, { "year": "1950", "period": "postwar" }, { "year": "1960", "period": "postwar" }, { "year": "2015", "period": "modern" }, { "year": "2017", "period": "modern" }, { "year": "今", "period": "modern" }],
       "thumbnail": "thumbs/taichung-station.jpg",
-      "summary": "1917 年落成的紅磚站房與 2016 年高架新站同框。可在站前廣場、高架入口、舊站近看與 1930 年代騎樓四種鏡位切換今昔，並用街屋工坊改樓層與外觀。",
+      "summary": "六個時代的臺中車站：1930 泥土廣場、1950 柏油廣場、1960 圓環銅像噴水池、2015 紅磚拱門、2017 新站鷹架到當代；1917 年落成的紅磚站房與 2016 年高架新站同框。可在站前廣場、高架入口、舊站近看與 1930 年代騎樓四種鏡位切換今昔，並用街屋工坊改樓層與外觀。",
       "sources": [{ "label": "OpenStreetMap", "url": "https://www.openstreetmap.org/copyright" }],
       "license": "街道 © OpenStreetMap contributors（ODbL）；模型為本專案 Blender 依照片重建",
       "entry": "./?place=station", "status": "live", "confidence": "B"
@@ -94,17 +94,6 @@
       "sources": [{ "label": "郁永河《裨海紀遊》（維基文庫）", "url": "https://zh.wikisource.org/wiki/%E8%A3%A8%E6%B5%B7%E7%B4%80%E9%81%8A" }, { "label": "OpenStreetMap", "url": "https://www.openstreetmap.org/copyright" }],
       "license": "地形 Mapzen／AWS Terrain Tiles；街道 © OpenStreetMap contributors（ODbL）；城門模型為本專案 Blender 依照片重建；湖岸、城牆高度、甕城、引道線形與聚落為示意",
       "entry": "./?place=tw&epochs=taipei-basin", "status": "live", "confidence": "C"
-    },
-    {
-      "id": "taichung-station-eras", "name": "臺中車站六時代", "nameEn": "Taichung Station · Six Eras", "aliases": ["臺中車站變遷", "台中車站變遷", "台中火車站變化", "臺中站前圓環", "站前噴水池", "復興大飯店", "臺中高架新站"],
-      "city": "臺中市", "district": "中區", "lat": 24.13745, "lng": 120.6849, "coordSource": "OSM（臺中驛 way 223056023、臺中車站 way 442234244）",
-      "types": ["車站"], "themes": ["臺灣鐵道百年"], "buildingStatus": "現存", "tags": ["日治建築", "紅磚站房", "高架化", "站前廣場"],
-      "eras": [{ "year": "1930", "period": "japanese" }, { "year": "1950", "period": "postwar" }, { "year": "1960", "period": "postwar" }, { "year": "2015", "period": "modern" }, { "year": "2017", "period": "modern" }, { "year": "2025", "period": "modern" }],
-      "thumbnail": "thumbs/taichung-station-eras.jpg",
-      "summary": "同一個站前廣場走過六個時代：1917 紅磚站房前的泥土廣場、戰後鋪上柏油、1960 年代的圓環銅像噴水池、2015 紅磚拱門廣場、2017 高架新站與鷹架，到 2025 開闊廣場。拖曳時間軸，老站房一直都在。",
-      "sources": [{ "label": "OpenStreetMap", "url": "https://www.openstreetmap.org/copyright" }],
-      "license": "地形 Mapzen／AWS Terrain Tiles；街道 © OpenStreetMap contributors（ODbL）；站房模型為本專案 Blender 依照片重建；廣場配置、周邊房舍為示意",
-      "entry": "./?place=tw&epochs=taichung-station", "status": "live", "confidence": "C"
     },
     {
       "id": "yuanshan", "name": "圓山・劍潭 四時代", "nameEn": "Maruyama · Kentan", "aliases": ["圓山", "劍潭", "臺灣神社", "台灣神社", "臺灣神宮", "明治橋", "中山橋", "圓山大飯店", "臺灣八景"],

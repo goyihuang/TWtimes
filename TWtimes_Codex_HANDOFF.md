@@ -416,3 +416,27 @@ G:\Ai Data\今昔\全台車站 共有 17 張 PNG、22 支 MP4。「10台南.png�
 - 參考圖多張疑為 AI 生成或上色，只當構圖參考；廣場細部、周邊房舍、客運站位置標 C。
 - 首頁 `?place=station`（public/app.js、landmark.js）的站房仍是使用者說不對的版本，尚未換。
 - 截圖用舊的 taichung-station.osm.json（git 05799d3^）模擬 OSM 圖磚；真實瀏覽器用 OpenFreeMap。
+## 26. 2026-11-28 臺中車站六時代改進「臺中驛」街景（Claude Code，分支 `claude/project-thread-c8suhm`）
+**需求**：使用者說原本的「台中驛」做得很精美，六時代沒沿用它、整體不好看。
+
+**本次修改**
+1. `public/taichung-eras.js`：在 app.js 臺中驛場景的昔、今兩個世界上加年代差異群組（站房本地座標）。1930＝原昔世界；1950 柏油廣場、客運站、車輛、國旗；1960 圓環、銅像、六角噴水池、復興大飯店（直立招牌）、弧形立面大樓；2015 用不帶高架站的站房（`makeStation(T, true, { elevated: false })`）＋紅磚廣場、磚柱拱門、公共藝術；2017 新站＋鷹架；當代＝原今世界。
+2. `public/model.js`：今世界的新站與廣場收進「臺中車站 新站與廣場」群組，2015 整組收起。`public/landmark.js` 加 `opts.elevated`。
+3. `public/app.js`：`changeTc`／`tcScrub`／`tcEndScrub`，同一世界內只長出或沉下差異群組，跨昔今用原本的世界轉場；網址 `&year=`。`legacy-bridge.js` 臺中驛時間軸六格。
+4. 景點「臺中驛」（`?place=station`）本身就是六時代；`taichung-station-eras` 改名「臺中車站六時代・地形鳥瞰」，仍指向 `?place=tw&epochs=taichung-station`。
+
+## 27. 2026-11-28 臺中車站只留「臺中驛」一個入口（Claude Code，分支 `claude/project-thread-c8suhm`）
+
+- 使用者：臺中驛和六時代只要留一個，臺中驛比較好看；六時代地形版有東西被地形擋住。
+- 刪除景點 `taichung-station-eras`、`public/data/epochs/taichung-station.json`、`tools/epochs/taichung-station.mjs`、`station1917.glb`／`station2016.glb` 與 Blender 腳本、縮圖。別名併入 `taichung-station`。
+- `index.html`：舊網址 `?place=tw&epochs=taichung-station` 轉到 `?place=station`。
+- 時代層引擎（`src/world/epochs.js` 的 model／clear 等圖層）保留給地形尺度的場景用；測試改用內嵌範例。
+- 新場景選擇做法見 `docs/epochs.md`「新場景要選哪一種做法」。
+
+## 28. 2026-11-28 年代場景改成資料檔（Claude Code，分支 `claude/project-thread-c8suhm`）
+
+- 新格式：`public/data/eras/<id>.json`＋共用建構器 `public/era-scene.js`，說明在 `docs/era-scenes.md`。臺中驛六時代改用 `taichung-station.json`，刪除 `public/taichung-eras.js`；app.js 的年代切換改成讀資料（年代列出要顯示的群組，同世界只長出／沉下差異）。
+- `src/shared/era-grow.js`：`start`／`scrub` 的 from、to 可以是群組陣列。
+- `public/gltf-loader.js`：three r160 的 GLTFLoader 改成掛在 `window.THREE`，資料檔可用 `model` 圖項放 GLB。
+- 跨尺度：年代可帶 `goto`（街景與時代層兩邊都支援），選到就換頁，讓「臺北湖 → 府城 → 城門近景」是同一條時間軸。
+- 測試：`tests/era-scenes.test.mjs`。

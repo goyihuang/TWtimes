@@ -182,6 +182,9 @@ window.buildDistrict=function(modern,geo=window.GEODATA){
    }
    group.userData.taipeiStations=stations;
  }else if(changhua)addChanghuaRail(T,group,modern);else if(modern)addStationPrecinct(T,group);
+ // 臺中驛六時代（taichung-eras.js）：1950、1960 疊在昔世界，2015、2017 疊在今世界；今世界的新站與廣場收進同一群組，2015 時整組收起
+ // 年代場景（era-scene.js＋public/data/eras/*.json）：在這張地圖的昔／今世界加上各年代群組
+ window.addEraScene?.(T,group,modern,geo);
  const people=makePedestrians(T,modern,kaohsiung?'kaohsiung':taipei?'taipei':changhua?'changhua':'taichung');group.userData.people=people;group.add(people.group);
  if(taipei&&!modern){
    const early=makePedestrians(T,false,'taipei-early');

@@ -1,0 +1,187 @@
+/* 年代場景（era scene）：把「每個年代多了什麼、少了什麼」寫成資料檔，給 app.js 街景引擎用。
+   資料檔：public/data/eras/<id>.json，格式見 docs/era-scenes.md。這裡只放共用建構器，不放任何地點的配置。
+   流程：model.js 蓋好昔（world 0）、今（world 1）兩個世界後呼叫 addEraScene(T, world, modern, geo)，
+   依資料在對應世界加上各年代群組（一開始都隱藏）；app.js 依目前年代決定顯示哪些群組，切換時只長出／沉下差異。 */
+(function () {
+  // 每個資料檔對應一張街區地圖（app.js cities 的 map 全域名稱）與一個地點 key（app.js places 的 key）
+  const INDEX = window.ERA_SCENE_INDEX = [
+    { id: 'taichung-station', place: 'station', geo: 'GEODATA' },
+  ];
+  const loaded = window.eraScenes = {};   // place key → 資料
+
+  // 資料檔用同步讀取：app.js 在 defer 腳本裡就開始蓋場景，要在那之前拿到資料。只讀目前城市用到的檔案。
+  function load(entry) {
+    if (entry.def !== undefined) return entry.def;
+    entry.def = null;
+    try {
+      const x = new XMLHttpRequest(); x.open('GET', `data/eras/${entry.id}.json`, false); x.send();
+      if (x.status >= 200 && x.status < 300) entry.def = JSON.parse(x.responseText);
+      else console.warn('年代場景讀取失敗', entry.id, x.status);
+    } catch (err) { console.warn('年代場景讀取失敗', entry.id, err); }
+    if (entry.def) loaded[entry.place] = entry.def;
+    return entry.def;
+  }
+
+  // ── 共用建構器 ──
+  function kit(T, def) {
+    const mats = new Map(), geos = { box: new T.BoxGeometry(1, 1, 1), ball: new T.SphereGeometry(1, 12, 9), cyl: new T.CylinderGeometry(1, 1, 1, 14) };
+    const tex = (name, rx = 1, ry = 1) => { const t = window.streetTexture(name).clone(); t.needsUpdate = true; t.repeat.set(rx, ry); return t; };
+    // 材質：'#色碼'、'@材質名'（資料檔 materials 裡定義）、或 { color, tex, repeat, roughness, metalness, opacity, double }
+    function mat(spec, extra = {}) {
+      if (typeof spec === 'string' && spec[0] === '@') { const named = def.materials?.[spec.slice(1)]; if (!named) console.warn('年代場景：找不到材質', spec); return mat(named || '#888888', extra); }
+      const o = typeof spec === 'string' ? { color: spec } : { ...spec };
+      Object.assign(o, extra);
+      const k = JSON.stringify(o); if (mats.has(k)) return mats.get(k);
+      const m = new T.MeshStandardMaterial({ color: o.color || '#ffffff', roughness: o.roughness ?? .85, metalness: o.metalness ?? .03 });
+      if (o.tex) m.map = tex(o.tex, ...(o.repeat || [1, 1]));
+      if (o.opacity !== undefined) { m.transparent = true; m.opacity = o.opacity; }
+      if (o.depthWrite === false) m.depthWrite = false;
+      if (o.double) m.side = T.DoubleSide;
+      mats.set(k, m); return m;
+    }
+    const shape = p => typeof p === 'string' ? (def.shapes?.[p.replace(/^@/, '')] || (console.warn('年代場景：找不到形狀', p), [])) : p;
+    const ring = (cx, cz, rx, rz, n = 48, ph = 0) => Array.from({ length: n }, (_, i) => { const a = ph + i / n * Math.PI * 2; return [cx + Math.cos(a) * rx, cz + Math.sin(a) * rz]; });
+    const outline = it => it.ring ? ring(it.ring.at[0], it.ring.at[1], ...[].concat(it.ring.r, it.ring.r).slice(0, 2), it.ring.n || 48, it.ring.phase || 0)
+      : it.rect ? (([x, z], [w, d]) => [[x - w / 2, z - d / 2], [x + w / 2, z - d / 2], [x + w / 2, z + d / 2], [x - w / 2, z + d / 2]])(it.rect.at, it.rect.size) : shape(it.points);
+    function mesh(g, geo, m, x, y, z) { const o = new T.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; g.add(o); return o; }
+    function box(g, m, x, y, z, w, h, d, yaw = 0) { const o = mesh(g, geos.box, m, x, y, z); o.scale.set(w, h, d); o.rotation.y = yaw; return o; }
+    function cyl(g, m, x, y, z, r, h) { const o = mesh(g, geos.cyl, m, x, y, z); o.scale.set(r, h, r); return o; }
+    function surface(g, pts, y, m, period = 4) {
+      const ids = T.ShapeUtils.triangulateShape(pts.map(p => new T.Vector2(...p)), []), pos = [], uv = [];
+      for (const t of ids) for (const i of [t[2], t[1], t[0]]) { pos.push(pts[i][0], y, pts[i][1]); uv.push(pts[i][0] / period, pts[i][1] / period); }
+      const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); geo.computeVertexNormals();
+      const o = new T.Mesh(geo, m); o.receiveShadow = true; g.add(o); return o;
+    }
+    const facades = new Map();
+    function facade(wall, kind) {
+      const k = wall + kind; if (facades.has(k)) return facades.get(k);
+      const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+      x.fillStyle = wall; x.fillRect(0, 0, 128, 128);
+      for (let i = 0; i < 900; i++) { x.fillStyle = Math.random() > .5 ? '#00000010' : '#ffffff14'; x.fillRect(Math.random() * 128, Math.random() * 128, 3, 2); }
+      if (kind === 'glass') { x.fillStyle = '#3d5257'; x.fillRect(0, 22, 128, 84); x.fillStyle = '#c9cfc9'; for (let i = 0; i < 128; i += 32) x.fillRect(i, 22, 3, 84); x.fillRect(0, 104, 128, 6); }
+      else if (kind === 'plain') { /* 素牆 */ }
+      else { x.fillStyle = '#e9e2d0'; x.fillRect(26, 26, 76, 66); x.fillStyle = '#3e4647'; x.fillRect(31, 31, 66, 56); x.fillStyle = '#d8d2c2'; x.fillRect(62, 31, 4, 56); x.fillStyle = '#ffffff30'; x.fillRect(31, 31, 30, 10); }
+      const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4;
+      const m = new T.MeshStandardMaterial({ map: t, roughness: .8 }); facades.set(k, m); return m;
+    }
+    const leafCache = {};
+    const leaf = palm => leafCache[palm] ||= new T.MeshLambertMaterial({ map: window.streetTexture('leaves'), alphaTest: .37, color: palm ? '#9fb07a' : '#d6e0c2', side: T.DoubleSide });
+
+    // 每種圖項：(群組, 圖項) → 加進群組。座標都是「場景本地公尺」[x, z]，y 朝上。
+    const B = {
+      surface(g, it) { return surface(g, outline(it), it.y ?? .16, mat(it.mat || '#999999'), it.period ?? 4); },
+      building(g, it) {
+        const [x, z] = it.at, [w, d, h] = it.size, yaw = it.yaw || 0;
+        const geo = new T.BoxGeometry(w, h, d), uv = geo.attributes.uv, span = [d, d, w, w, w, w], tall = [h, h, d, d, h, h];
+        for (let f = 0; f < 6; f++) for (let k = 0; k < 4; k++) { const i = f * 4 + k; uv.setXY(i, uv.getX(i) * span[f] / 3.6, uv.getY(i) * tall[f] / 3.3); }
+        const wm = facade(it.wall || '#d6d0c2', it.kind || 'win'), rm = mat(it.roof || '#77746c');
+        const b = new T.Mesh(geo, [wm, wm, rm, rm, wm, wm]); b.position.set(x, h / 2 + .05, z); b.rotation.y = yaw; b.castShadow = b.receiveShadow = true; g.add(b);
+        if (it.cornice !== false) box(g, mat('#e2dccd'), x, h + .2, z, w + .5, .4, d + .5, yaw);
+      },
+      sign(g, it) {
+        const text = it.text, color = it.color || '#1f2422', [x, z] = it.at;
+        const c = document.createElement('canvas'); c.width = 64; c.height = 64 * text.length; const k = c.getContext('2d');
+        k.fillStyle = color; k.fillRect(0, 0, c.width, c.height); k.fillStyle = it.ink || '#f3ecd8'; k.font = 'bold 48px "Noto Serif TC",serif'; k.textAlign = 'center'; k.textBaseline = 'middle';
+        [...text].forEach((ch, i) => k.fillText(ch, 32, 32 + i * 64));
+        const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; const face = new T.MeshStandardMaterial({ map: t }), side = mat(color);
+        const o = new T.Mesh(new T.BoxGeometry(1.3, it.h, .3), [side, side, side, side, face, face]);
+        o.position.set(x, it.y, z); o.rotation.y = it.yaw || 0; o.castShadow = true; g.add(o);
+      },
+      car(g, it) {
+        const [x, z] = it.at, yaw = it.yaw || 0, bus = !!it.bus, L = bus ? 10 : 4.3, W = bus ? 2.5 : 1.75;
+        box(g, mat({ color: it.color || '#3a3f44', roughness: .4, metalness: .25 }), x, bus ? 1.6 : .62, z, W, bus ? 2.6 : .62, L, yaw);
+        const cab = box(g, mat({ color: bus ? '#e9e4d6' : '#2c3438', roughness: .3, metalness: .2 }), x, bus ? 3.05 : 1.15, z, W * .94, bus ? .35 : .5, bus ? L * .98 : L * .52, yaw);
+        if (!bus) cab.position.add(new T.Vector3(Math.sin(yaw) * -.2, 0, Math.cos(yaw) * -.2));
+        for (const s of [-1, 1]) for (const f of [-1, 1]) { const w = new T.Mesh(geos.cyl, mat('#1d1d1d')); w.scale.set(.34, .22, .34); w.rotation.z = Math.PI / 2; w.position.set(x + Math.cos(yaw) * s * W * .48 + Math.sin(yaw) * f * L * .32, .34, z - Math.sin(yaw) * s * W * .48 + Math.cos(yaw) * f * L * .32); g.add(w); }
+      },
+      tree(g, it) {
+        const s = it.scale ?? 1, palm = !!it.palm;
+        for (const [x, z] of it.points || [it.at]) {
+          cyl(g, mat('#6d5d47'), x, (palm ? 3.5 : 1.8) * s, z, .16 * s, (palm ? 7 : 3.6) * s);
+          for (let i = 0; i < (palm ? 8 : 14); i++) { const a = i * 2.4, r = palm ? 1.6 * s : Math.sqrt((i + .5) / 14) * 1.9 * s, p = new T.Mesh(new T.PlaneGeometry(2.6 * s, 2.4 * s), leaf(palm)); p.position.set(x + Math.cos(a) * r, (palm ? 7 : 4.4 + Math.sin(i) * .6) * s, z + Math.sin(a) * r); p.rotation.set(palm ? -.7 : 0, a, 0); p.castShadow = true; g.add(p); }
+        }
+      },
+      statue(g, it) {
+        const [x, z] = it.at, h = it.h ?? 7, base = mat(it.base || '#e5e0d4'), b = mat({ color: it.bronze || '#3b3a35', roughness: .45, metalness: .5 });
+        box(g, base, x, .45, z, 3.2, .9, 3.2); box(g, base, x, .9 + h * .26, z, 1.7, h * .52, 1.7);
+        cyl(g, b, x, .9 + h * .52 + h * .17, z, .42, h * .34); const head = mesh(g, geos.ball, b, x, .9 + h * .9, z); head.scale.setScalar(.32);
+      },
+      // 六角（或 n 角）噴水池：池緣、水面、水柱
+      fountain(g, it) {
+        const [hx, hz] = it.at, r = it.r ?? 3.9, n = it.sides ?? 6, y = it.y ?? .24, rimH = it.rim ?? .45;
+        const rimShape = new T.Shape(ring(hx, hz, r, r, n, Math.PI / n).map(p => new T.Vector2(p[0], -p[1])));
+        const rg = new T.ExtrudeGeometry(rimShape, { depth: rimH, bevelEnabled: false }); rg.rotateX(-Math.PI / 2);
+        const o = new T.Mesh(rg, mat(it.stone || '#ece7dc')); o.position.y = y; o.castShadow = o.receiveShadow = true; g.add(o);
+        surface(g, ring(hx, hz, r - .5, r - .5, n, Math.PI / n), y + rimH + .02, mat({ color: it.water || '#6fa4b4', roughness: .08, metalness: .1 }), 2);
+        if (it.jet !== false) cyl(g, mat({ color: '#e9f2f2', opacity: .55 }), hx, 1.4, hz, .12, 1.5);
+      },
+      box(g, it) { const [x, z] = it.at, [w, h, d] = it.size; box(g, mat(it.mat || '#cccccc'), x, it.y ?? h / 2, z, w, h, d, it.yaw || 0); },
+      cylinder(g, it) { const [x, z] = it.at; cyl(g, mat(it.mat || '#cccccc'), x, it.y ?? it.h / 2, z, it.r, it.h); },
+      // 鷹架：外框線、四面防塵網
+      scaffold(g, it) {
+        const [X0, Z0] = it.min, [X1, Z1] = it.max, H = it.h, pos = [], add = (a, b) => pos.push(...a, ...b);
+        for (let y = 0; y <= H; y += 2.4) { add([X0, y, Z0], [X1, y, Z0]); add([X0, y, Z1], [X1, y, Z1]); add([X0, y, Z0], [X0, y, Z1]); add([X1, y, Z0], [X1, y, Z1]); }
+        for (let x = X0; x <= X1; x += 3) for (const z of [Z0, Z1]) add([x, 0, z], [x, H, z]);
+        for (let z = Z0; z <= Z1; z += 3) for (const x of [X0, X1]) add([x, 0, z], [x, H, z]);
+        for (let x = X0; x < X1; x += 6) for (const z of [Z0, Z1]) add([x, 0, z], [x + 6, H * .5, z]);
+        const lg = new T.BufferGeometry(); lg.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+        g.add(new T.LineSegments(lg, new T.LineBasicMaterial({ color: it.color || '#c9cdca', transparent: true, opacity: .8 })));
+        if (it.net === false) return;
+        const netM = new T.MeshStandardMaterial({ color: it.net || '#6f8a7a', transparent: true, opacity: .5, side: T.DoubleSide, depthWrite: false });
+        for (const [w, x, z, ry] of [[X1 - X0, (X0 + X1) / 2, Z1 + .1, 0], [X1 - X0, (X0 + X1) / 2, Z0 - .1, 0], [Z1 - Z0, X0 - .1, (Z0 + Z1) / 2, Math.PI / 2], [Z1 - Z0, X1 + .1, (Z0 + Z1) / 2, Math.PI / 2]]) {
+          const net = new T.Mesh(new T.PlaneGeometry(w, H * .62), netM); net.position.set(x, H * .31, z); net.rotation.y = ry; g.add(net);
+        }
+      },
+      // 臺中驛站房（landmark.js makeStation）：放在場景原點、與本地座標同向
+      station(g, it) { const o = window.makeStation(T, !!it.modern, { elevated: it.elevated }); g.add(o); },
+      // GLB 模型（Blender 匯出）：at 為底面中心，yaw 為弧度、scale 倍率。非同步載入，載完才出現。
+      model(g, it) {
+        if (!T.GLTFLoader) { console.warn('年代場景：沒有 GLTFLoader（gltf-loader.js）'); return; }
+        const holder = new T.Group(); holder.name = it.name || it.url; holder.position.set(it.at[0], it.y || 0, it.at[1]); holder.rotation.y = it.yaw || 0; holder.scale.setScalar(it.scale ?? 1); g.add(holder);
+        new T.GLTFLoader().load(it.url, gl => { gl.scene.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; } }); holder.add(gl.scene); window.dispatchEvent(new Event('era-scene-model')); }, undefined, err => console.warn('年代場景：模型載入失敗', it.url, err));
+      },
+      // 重複：offsets（[[dx, dz], …]）或 step＋count 沿直線、ring 沿橢圓排列，item 可為單一圖項或陣列
+      repeat(g, it) {
+        const offs = it.offsets || (it.ring ? Array.from({ length: it.ring.count }, (_, i) => { const a = (it.ring.start || 0) + i * (it.ring.step ?? Math.PI * 2 / it.ring.count); return [it.ring.at[0] + Math.cos(a) * it.ring.r[0], it.ring.at[1] + Math.sin(a) * it.ring.r[1]]; })
+          : Array.from({ length: it.count }, (_, i) => [it.step[0] * i, it.step[1] * i]));
+        for (const [dx, dz] of offs) for (const sub of [].concat(it.item)) add(g, shift(sub, dx, dz));
+      },
+    };
+    const shiftPt = (p, dx, dz) => [p[0] + dx, p[1] + dz];
+    function shift(it, dx, dz) {
+      const o = { ...it };
+      if (o.at) o.at = shiftPt(o.at, dx, dz);
+      if (o.points && typeof o.points !== 'string') o.points = o.points.map(p => shiftPt(p, dx, dz));
+      if (o.rect) o.rect = { ...o.rect, at: shiftPt(o.rect.at, dx, dz) };
+      if (o.ring) o.ring = { ...o.ring, at: shiftPt(o.ring.at, dx, dz) };
+      if (o.min) { o.min = shiftPt(o.min, dx, dz); o.max = shiftPt(o.max, dx, dz); }
+      return o;
+    }
+    function add(g, it) { const f = B[it.type]; if (!f) { console.warn('年代場景：未知圖項', it.type); return; } f(g, it); }
+    return { add, B };
+  }
+
+  /** model.js 呼叫：在世界（昔 0／今 1）加上這張地圖的年代群組。回傳 { 群組名: Group } 或 null */
+  window.addEraScene = function (T, world, modern, geo) {
+    const entry = INDEX.find(e => window[e.geo] === geo); if (!entry) return null;
+    const def = load(entry); if (!def) return null;
+    const w = modern ? 1 : 0, f = def.frame || { x: 0, y: 0, z: 0, yaw: 0 }, K = kit(T, def), groups = {};
+    for (const [name, gd] of Object.entries(def.groups || {})) {
+      if ((gd.world ?? 0) !== w) continue;
+      const root = new T.Group(); root.name = `${def.title || def.id} ${name}`;
+      // adopt：把這個世界原本就有的物件（依名稱；'$station' 是 model.js 的站房）收進群組，讓它能隨年代收起
+      for (const n of gd.adopt || []) {
+        const o = n === '$station' ? world.userData.stationObject : world.getObjectByName(n);
+        if (o) { o.parent?.remove(o); root.add(o); } else console.warn('年代場景：找不到要收進群組的物件', n);
+      }
+      if (gd.items?.length) {
+        const L = new T.Group(); L.rotation.y = f.yaw || 0; L.position.set(f.x || 0, f.y || 0, f.z || 0); root.add(L);
+        for (const it of gd.items) K.add(L, it);
+      }
+      root.visible = false; world.add(root); groups[name] = root;
+    }
+    world.userData.eraGroups = groups; world.userData.eraDef = def;
+    return groups;
+  };
+  window.eraSceneKit = kit;
+})();
