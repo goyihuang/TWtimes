@@ -404,3 +404,15 @@ G:\Ai Data\今昔\全台車站 共有 17 張 PNG、22 支 MP4。「10台南.png�
 1. 時代層加鏡位（每章 `view`，故事模式捲到該章時鏡頭飛過去）與更多圖層（鐵道、田埂、碼頭）。
 2. 用時代層做更多地方：臺南（府城城牆）、高雄（打狗）、基隆。
 3. 臺北五代站房改成每代一個群組，接上連續過渡。
+## 25. 2026-11-28 臺中車站六時代（Claude Code，分支 `claude/project-thread-c8suhm`）
+**需求**：使用者上傳六張臺中車站站前鳥瞰參考圖（1930、1950、1960、2015、2017、2025），要做臺中車站的變化。
+
+**本次修改**
+1. 時代層加街區尺度圖層（`src/world/epochs.js`）：`model`（glTF 地標）、`buildings`（單棟量體自動畫窗）、`surface`（廣場、圓環、六角水池）、`road`、`trees`、`statue`、`scaffold`（鷹架）；年代的 `clear` 清空區（`src/world/pop.js` 在著色器裡收起矩形內的 OSM 建物與樹，隨拖曳漸變）；檔案頂層 `shared` 常駐物件。說明見 `docs/epochs.md`。
+2. `public/data/epochs/taichung-station.json`（產生器 `tools/epochs/taichung-station.mjs`）：六個年代，登錄景點 `taichung-station-eras`，開啟 `?place=tw&epochs=taichung-station`。
+3. 找回 PR #9 刪掉的 `public/models/station1917.glb`、`station2016.glb` 與 Blender 腳本。使用者 2026-11-28 指出鐘塔尖頂、三扇拱窗的 1917 模型才正確，這裡各代共用它。
+
+**注意**
+- 參考圖多張疑為 AI 生成或上色，只當構圖參考；廣場細部、周邊房舍、客運站位置標 C。
+- 首頁 `?place=station`（public/app.js、landmark.js）的站房仍是使用者說不對的版本，尚未換。
+- 截圖用舊的 taichung-station.osm.json（git 05799d3^）模擬 OSM 圖磚；真實瀏覽器用 OpenFreeMap。
