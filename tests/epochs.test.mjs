@@ -27,11 +27,15 @@ for (const f of readdirSync(dir).filter(f => f.endsWith('.json'))) {
   }
   console.log(`ok ${f}：${d.eras.map(e => e.year + ' ' + e.name).join(' → ')}`);
 }
-// 內插：臺北盆地 湖（modern 0）→ 府城（0）→ 今（1）
+// 內插：臺北盆地 湖（modern 0）→ 府城六時代 → 今（1）
 const tp = JSON.parse(readFileSync(new URL('taipei-basin.json', dir)));
-assert.equal(epochMix(tp, 0).modern, 0); assert.equal(epochMix(tp, 2).modern, 1);
-assert.equal(epochMix(tp, 1.5).modern, 0.5, '府城與今之間一半');
-assert(epochMix(tp, 1.5).land > 0 && epochMix(tp, 1.5).land < epochMix(tp, 1).land, '地表改色跟著淡掉');
+const last = tp.eras.length - 1, i66 = tp.eras.findIndex(e => e.year === '1966');
+assert.deepEqual(tp.eras.map(e => e.year), ['1697', '1884', '1900', '1905', '1966', '1977', '2017'], '臺北城六時代併在臺北盆地同一場景');
+assert.equal(epochMix(tp, 0).modern, 0); assert.equal(epochMix(tp, last).modern, 1);
+assert.equal(epochMix(tp, i66 - 0.5).modern, 0.275, '1905 與 1966 之間');
+assert(epochMix(tp, i66 - 0.5).land > epochMix(tp, i66).land && epochMix(tp, i66 - 0.5).land < epochMix(tp, i66 - 1).land, '地表改色跟著淡掉');
+assert(['qing', 'today'].every(id => tp.eras.some(e => e.id === id)), '舊網址的 era=qing／today 仍有效');
+for (const u of ['tpe-gate-beimen', 'tpe-gate-dongmen-1966']) assert(tp.eras.some(e => e.layers.some(L => L.url === `models/${u}.glb`)), `用到 ${u}`);
 // 清空區：臺中車站 1960（無）→ 2015（收起 OSM 的新舊站房）半途應為一半
 const tc = JSON.parse(readFileSync(new URL('taichung-station.json', dir)));
 const i15 = tc.eras.findIndex(e => e.id === '2015');

@@ -1,7 +1,9 @@
-// 產生 public/data/epochs/taipei-city.json（臺北府城六時代：城牆與五城門）。執行：node tools/epochs/taipei-city.mjs
+// 產生 public/data/epochs/taipei-basin.json（臺北盆地：康熙臺北湖 → 臺北府城六時代 → 今）。執行：node tools/epochs/taipei-basin.mjs
+// 康熙臺北湖一代沿用 tools/epochs/taipei-lake.json（手寫資料），其餘各代由本檔產生。
 // 城門位置、立面方位取 OSM 城門輪廓外接矩形；城牆走向依拆城後的三線道（今中華路、忠孝西路、中山南路、愛國西路）。
 // 城門模型：tools/blender/taipei_gates.py → public/models/tpe-gate-*.glb。時代層格式見 docs/epochs.md。
-import { writeFileSync } from 'node:fs';
+import { writeFileSync, readFileSync } from 'node:fs';
+const LAKE = JSON.parse(readFileSync(new URL('./taipei-lake.json', import.meta.url)));
 
 const r6 = x => Math.round(x * 1e6) / 1e6;
 const M_LAT = 110574, M_LNG = 111320 * Math.cos(25.04 * Math.PI / 180);
@@ -65,6 +67,7 @@ const labels = (extra = []) => [
   { type: 'label', at: [121.5132, 25.0414], text: '臺北府城', kind: 'city', lift: 70 },
   { type: 'label', at: [121.4995, 25.0372], text: '艋舺', kind: 'city', lift: 45 },
   { type: 'label', at: [121.5100, 25.0590], text: '大稻埕', kind: 'city', lift: 45 },
+  { type: 'label', at: [121.4985, 25.0500], text: '淡水河', kind: 'town', lift: 20 },
   ...extra,
 ];
 
@@ -80,7 +83,7 @@ const deck = (path, h0, h1, width = 12) => {
       if (h > 3 && k % 3 === 1) piers.push({ at: m, size: [1.8, width * 0.55, Math.round(h * 10) / 10], rot });
     }
   }
-  return [{ type: 'buildings', wall: '#a7a49c', roof: '#5b5b58', face: 'none', items }, { type: 'buildings', wall: '#9c998f', roof: '#9c998f', face: 'none', items: piers }];
+  return [{ type: 'buildings', wall: '#8f8c84', roof: '#b9b5ab', face: 'none', items }, { type: 'buildings', wall: '#9c998f', roof: '#9c998f', face: 'none', items: piers }];
 };
 const RAMP_MAIN = [[121.5040, 25.04852], [121.5070, 25.04836], [121.5098, 25.04822]];
 const RAMP_A = [[121.5098, 25.04822], [121.51112, 25.04818], [121.51180, 25.04790], [121.51240, 25.04754], [121.51330, 25.04730], [121.51420, 25.04708]];
@@ -89,9 +92,10 @@ const ramps = [...deck(RAMP_MAIN, 9, 9), ...deck(RAMP_A, 9, 0, 10), ...deck(RAMP
 
 const GATE_SRC = '城門外形：本專案 Blender 依照片重建（tools/blender/taipei_gates.py）；城台平面取 OSM 輪廓，高度依照片人物比例推估';
 const eras = [
+  LAKE,
   {
-    id: '1884', year: '1884', name: '建城・石城五門', en: 'TAIPEI WALLED CITY · 1884',
-    story: '1879 年設臺北府，1882 年動工、1884 年石城完工：周長約 4.5 公里，城高約一丈五尺，開東、西、南、北、小南五門。北門、東門外還有半圓的甕城，城外繞著護城河。城內衙署之間多是空地與水田，熱鬧的是城外西邊的艋舺與北邊的大稻埕。',
+    id: 'qing', year: '1884', name: '建城・石城五門', en: 'TAIPEI WALLED CITY · 1884',
+    story: '康熙年間的湖早已淤成水田。1879 年設臺北府，1882 年動工、1884 年石城完工：周長約 4.5 公里，城高約一丈五尺，開東、西、南、北、小南五門。北門、東門外還有半圓的甕城，城外繞著護城河。城內衙署之間多是空地與水田，熱鬧的是城外西邊的艋舺與北邊的大稻埕。',
     evidence: [['城牆走向', 'B', '1900–1904 年拆除後原址成為三線道，即今中華路、忠孝西路、中山南路、愛國西路；依現代路線重建'], ['五座城門位置、方位', 'A', '北門、東門、南門、小南門現存，取 OSM 輪廓；西門依原址紀念位置（OSM node 5173474719）'], ['北門外形', 'A', '單簷碉堡式城樓、紅磚牆、圓窗，為現存原貌。' + GATE_SRC], ['東門、南門、西門外形', 'B', '依日治初期照片：封閉城樓、正面圓窗、重簷歇山燕尾脊；細部簡化'], ['小南門外形', 'B', '依 1896 年照片：開敞式城樓、燕尾脊'], ['甕城', 'B', '北門、東門甕城見於日治初期照片（東門甕城門額「巖疆保障」、北門「巖疆鎖鑰」）；平面形狀示意'], ['城高、城寬', 'B', '文獻記載約一丈五尺（4.8 m）、寬一丈二尺（3.8 m）'], ['護城河、城內外房舍', 'C', '示意：護城河以城牆外 14 m 繪出；房舍以固定亂數散布']],
     modern: 0, land: { tint: '#8f9a5c', amount: 0.85 }, mood: { hour: 16.2, weather: 'clear' },
     view: { ll: [25.0412, 121.5128], d: 2300, pt: 42, hd: -20 },
@@ -153,7 +157,7 @@ const eras = [
     ],
   },
   {
-    id: '2017', year: '2017', name: '引道拆除・北門廣場', en: 'NORTH GATE PLAZA · 2017',
+    id: 'today', year: '2017', name: '引道拆除・北門廣場', en: 'NORTH GATE PLAZA · 2017',
     story: '2016 年忠孝橋引道拆除，2017 年北門廣場完工，北門重新露出全貌，與周邊的鐵道部、郵政博物館連成「西區門戶計畫」。四座城門仍立在當年的城牆線上，今天的道路就是一百多年前的城牆。',
     evidence: [['引道拆除、北門廣場', 'A', '2016 年 2 月拆除忠孝橋引道；2017 年北門廣場啟用'], ['現代建物與道路', 'A', 'OpenStreetMap'], ['廣場鋪面範圍', 'C', '示意']],
     modern: 1, land: { amount: 0 }, mood: { hour: 15.5, weather: 'clear' },
@@ -167,9 +171,9 @@ const eras = [
 ];
 
 const out = {
-  id: 'taipei-city', title: '臺北府城六時代', titleEn: 'TAIPEI CITY WALL & FIVE GATES',
-  note: '由 tools/epochs/taipei-city.mjs 產生，請改產生器再執行。座標為 [經度, 緯度]；格式見 docs/epochs.md。',
-  place: { name: '臺北府城', lat: 25.0412, lng: 121.5128 }, view: { d: 2300, pt: 42, hd: -20 }, start: 0, eras,
+  id: 'taipei-basin', title: '臺北盆地與府城', titleEn: 'TAIPEI BASIN · LAKE, WALLED CITY, METROPOLIS',
+  note: '由 tools/epochs/taipei-basin.mjs 產生，請改產生器再執行。座標為 [經度, 緯度]；格式見 docs/epochs.md。',
+  place: { name: '臺北盆地', lat: 25.058, lng: 121.508 }, view: { d: 8500, pt: 32, hd: -25 }, start: 0, eras,
 };
-writeFileSync(new URL('../../public/data/epochs/taipei-city.json', import.meta.url), JSON.stringify(out, null, 1) + '\n');
-console.log('寫出 public/data/epochs/taipei-city.json：', eras.map(e => e.year).join(' → '));
+writeFileSync(new URL('../../public/data/epochs/taipei-basin.json', import.meta.url), JSON.stringify(out, null, 1) + '\n');
+console.log('寫出 public/data/epochs/taipei-basin.json：', eras.map(e => e.year).join(' → '));
