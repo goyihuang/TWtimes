@@ -8,10 +8,10 @@ import { Post } from '../yuanshan/post.js';
 import { facadeMaterial } from '../streetscape/build.js';
 import { makeFrame, selectTiles, rootTiles, tileKey, tileSize, covers, parentOf, MAX_Z, TAIWAN } from './tiles.js';
 import { SOURCES, resolveVector, pruneTileCache } from './sources.js';
-import { patchPop, popDepth, popStart } from './pop.js';
+import { patchPop, popDepth, popStart, clearUniforms } from './pop.js';
 import { OSM_CREDIT, OMT_CREDIT, stampGLB, creditLine } from '../shared/credits.js';
 import { createEraGrow, eraScrubber, TRANSITION } from '../shared/era-grow.js';
-import { buildEpochs, epochMix } from './epochs.js';
+import { buildEpochs, epochMix, clearRects, loadEpochModels } from './epochs.js';
 
 const mmToFov = mm => 2 * Math.atan(12 / mm) * 180 / Math.PI;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -87,9 +87,9 @@ export async function createWorld(canvas, ui = {}, place, epochs = null) {
   const trunkGeo = new T.CylinderGeometry(0.16, 0.24, 3, 6).translate(0, 1.5, 0), pierGeo = new T.BoxGeometry(1.8, 1, 1.8).translate(0, 0.5, 0);
   const terrainMats = new Set();
   // 紙雕彈起：建物、樹的頂點著色器依開始時間縮放高度（pop.js）；陰影深度材質同步
-  const uPopNow = { value: 0 }, uKeep = { value: 1 };
-  patchPop(T, fm, 'bld', uPopNow, uKeep); patchPop(T, mats.crown, 'inst', uPopNow, uKeep); patchPop(T, mats.trunk, 'inst', uPopNow, uKeep);
-  const depthBld = popDepth(T, 'bld', uPopNow, uKeep), depthInst = popDepth(T, 'inst', uPopNow, uKeep);
+  const uPopNow = { value: 0 }, uKeep = { value: 1 }, uClear = clearUniforms(T);
+  patchPop(T, fm, 'bld', uPopNow, uKeep, uClear); patchPop(T, mats.crown, 'inst', uPopNow, uKeep, uClear); patchPop(T, mats.trunk, 'inst', uPopNow, uKeep, uClear);
+  const depthBld = popDepth(T, 'bld', uPopNow, uKeep, uClear), depthInst = popDepth(T, 'inst', uPopNow, uKeep, uClear);
   // 時代層的地表改色：把現代土地利用（住宅灰、道路）洗成水田或荒野的顏色，保留地形明暗
   const uLand = { value: 0 }, uLandTint = { value: new T.Color('#8a9a6a') };
   function patchLand(m) {
@@ -410,6 +410,7 @@ export async function createWorld(canvas, ui = {}, place, epochs = null) {
   // ── 時代層（選配，src/world/epochs.js）：同一片地形上疊不同年代；現代建物、道路、地名依年代沉下或長回 ──
   const epochEras = epochs ? epochs.eras.map(e => ({ id: e.id, year: e.year, name: e.name, en: e.en, story: e.story, evidence: e.evidence || [] })) : null;
   let ep = null, eraPos = 0, eraTarget = 0, scrubbing = false;
+  const clearList = epochs ? clearRects(epochs) : [];
   const grow = createEraGrow(T);
   const roadMats = [mats.asphalt, mats.minor, mats.path, mats.rail, mats.pier];
   function epochLabel(text, kind) {
@@ -419,6 +420,7 @@ export async function createWorld(canvas, ui = {}, place, epochs = null) {
   function applyMix() {
     if (!epochs) return;
     const m = epochMix(epochs, eraPos);
+    clearList.forEach((c, i) => { const [x, z] = frame.toWorld(...c.at), r = (c.rot || 0) * Math.PI / 180; uClear.A.value[i].set(x, z, Math.cos(r), Math.sin(r)); uClear.B.value[i].set(c.size[0] / 2, c.size[1] / 2, m.clear[i]); });
     uKeep.value = m.modern; uLand.value = m.land; uLandTint.value.set(m.tintA).lerp(new T.Color(m.tintB), m.k);
     const show = m.modern > 0.5; for (const mm of roadMats) mm.visible = show;
     state.modernLabels = show; dirty = true;
@@ -456,8 +458,9 @@ export async function createWorld(canvas, ui = {}, place, epochs = null) {
   await new Promise(res => { const t0 = performance.now(); const tick = () => { updateTiles(); const ready = [...shown].some(t => t.z >= 12); if (ready || performance.now() - t0 > 12000) res(); else setTimeout(tick, 150); }; tick(); });
   controls.target.y = heightAt(controls.target.x, controls.target.z); lookFrom(controls.target.clone(), qn('d', 10, 900000, V.d ?? 950), qn('pt', 3, 89, V.pt ?? 48), qn('hd', -360, 360, V.hd ?? -20));
   if (epochs) {
+    await loadEpochModels(epochs);
     ep = buildEpochs(epochs, { T, toWorld: (lng, lat) => frame.toWorld(lng, lat), heightAt, ex: state.exaggeration, label: epochLabel });
-    ep.groups.forEach(g => scene.add(g));
+    ep.groups.forEach(g => scene.add(g)); scene.add(ep.shared);
     const eq = q.get('era'), ei = epochs.eras.findIndex(e => e.id === eq);
     const e0 = ei >= 0 ? ei : /^\d+$/.test(eq || '') ? Math.min(epochs.eras.length - 1, +eq) : (epochs.start ?? 0);
     state.era = e0; setEra(e0, false);
