@@ -32,9 +32,8 @@ const tp = JSON.parse(readFileSync(new URL('taipei-basin.json', dir)));
 assert.equal(epochMix(tp, 0).modern, 0); assert.equal(epochMix(tp, 2).modern, 1);
 assert.equal(epochMix(tp, 1.5).modern, 0.5, '府城與今之間一半');
 assert(epochMix(tp, 1.5).land > 0 && epochMix(tp, 1.5).land < epochMix(tp, 1).land, '地表改色跟著淡掉');
-// 清空區：臺中車站 1960（無）→ 2015（收起 OSM 的新舊站房）半途應為一半
-const tc = JSON.parse(readFileSync(new URL('taichung-station.json', dir)));
-const i15 = tc.eras.findIndex(e => e.id === '2015');
-assert.deepEqual(epochMix(tc, i15).clear, [1, 1]); assert.deepEqual(epochMix(tc, i15 - 0.5).clear, [0.5, 0.5]); assert.deepEqual(epochMix(tc, 0).clear, [0, 0]);
-assert(tc.shared?.some(L => L.url === 'models/station1917.glb'), '臺中車站各代共用 1917 站房模型（鐘塔尖頂版本）');
+// 清空區：某年代收起 OSM 的建物，半途應為一半（內嵌小範例）
+const cl = { at: [120.68, 24.13], size: [40, 20] };
+const fx = { eras: [{ id: 'a' }, { id: 'b', clear: [cl] }] };
+assert.deepEqual(epochMix(fx, 1).clear, [1]); assert.deepEqual(epochMix(fx, 0.5).clear, [0.5]); assert.deepEqual(epochMix(fx, 0).clear, [0]);
 console.log('epochs：資料格式與內插檢查通過');

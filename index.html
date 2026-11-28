@@ -49,6 +49,8 @@ if (['era', 't', 'w', 'v'].some(key => sharedView.has(key))) location.replace(to
 import('./src/shared/scene-switcher.js').then(m=>m.mountSceneSwitcher()).catch(err=>console.warn(err));
 if(window.TW_HOME)import('./src/shared/home-welcome.js').then(m=>m.showWelcome()).catch(()=>{});
 const place=new URLSearchParams(location.search).get('place');
+// 舊連結：臺中車站六時代地形鳥瞰版已併入臺中驛
+if(place==='tw'&&new URLSearchParams(location.search).get('epochs')==='taichung-station')location.replace('./?place=station');
 const launch=()=>(place==='tainan'?import('./src/tainan/platform.js'):place==='anping'?import('./src/anping/platform.js'):place==='yuanshan'?import('./src/yuanshan/platform.js'):place==='osm'?import('./src/streetscape/platform.js'):place==='tw'?import('./src/world/platform.js'):import('./src/shared/legacy-bridge.js')).catch(err=>{console.error(err);const l=document.getElementById('loading');l.hidden=false;l.textContent='街景載入失敗，請重新整理或開啟硬體加速。'});
 if(document.readyState==='complete')launch();else window.addEventListener('load',launch,{once:true});
 </script></body></html>

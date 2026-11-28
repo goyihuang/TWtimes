@@ -424,3 +424,11 @@ G:\Ai Data\今昔\全台車站 共有 17 張 PNG、22 支 MP4。「10台南.png�
 2. `public/model.js`：今世界的新站與廣場收進「臺中車站 新站與廣場」群組，2015 整組收起。`public/landmark.js` 加 `opts.elevated`。
 3. `public/app.js`：`changeTc`／`tcScrub`／`tcEndScrub`，同一世界內只長出或沉下差異群組，跨昔今用原本的世界轉場；網址 `&year=`。`legacy-bridge.js` 臺中驛時間軸六格。
 4. 景點「臺中驛」（`?place=station`）本身就是六時代；`taichung-station-eras` 改名「臺中車站六時代・地形鳥瞰」，仍指向 `?place=tw&epochs=taichung-station`。
+
+## 27. 2026-11-28 臺中車站只留「臺中驛」一個入口（Claude Code，分支 `claude/project-thread-c8suhm`）
+
+- 使用者：臺中驛和六時代只要留一個，臺中驛比較好看；六時代地形版有東西被地形擋住。
+- 刪除景點 `taichung-station-eras`、`public/data/epochs/taichung-station.json`、`tools/epochs/taichung-station.mjs`、`station1917.glb`／`station2016.glb` 與 Blender 腳本、縮圖。別名併入 `taichung-station`。
+- `index.html`：舊網址 `?place=tw&epochs=taichung-station` 轉到 `?place=station`。
+- 時代層引擎（`src/world/epochs.js` 的 model／clear 等圖層）保留給地形尺度的場景用；測試改用內嵌範例。
+- 新場景選擇做法見 `docs/epochs.md`「新場景要選哪一種做法」。
