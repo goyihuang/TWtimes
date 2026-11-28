@@ -7,7 +7,12 @@ const places=[
  {city:'changhua',name:['彰化驛','彰化車站'],district:'彰化車站與站前廣場',en:'CHANGHUA STATION',key:'changhua',camera:[56,7.6,225],walk:[29,204],look:[-9,5.5,196]},
  {city:'changhua',name:['彰化機關庫','彰化扇形車庫'],district:'彰化扇形車庫',en:'CHANGHUA ROUNDHOUSE',key:'roundhouse',camera:[182,9.7,-220],walk:[184,-253.5],look:[164,3.6,-275]},
  {city:'taipei',name:['臺北第三代站房','臺北車站'],district:'臺北車站與館前路口',en:'TAIPEI MAIN STATION',key:'taipei',camera:[-261,17.5,107],walk:[-231,89],look:[-100,10,8],era:1970,thumb:'scene-taipei'},
- {city:'kaohsiung',name:['高雄驛','高雄車站'],district:'高雄車站與站前廣場',en:'KAOHSIUNG STATION',key:'kaohsiung',camera:[-23,11.6,79],walk:[-10,43],look:[0,12,-10],era:1940,thumb:'scene-kaohsiung'}
+ {city:'kaohsiung',name:['高雄驛','高雄車站'],district:'高雄車站與站前廣場',en:'KAOHSIUNG STATION',key:'kaohsiung',camera:[-23,11.6,79],walk:[-10,43],look:[0,12,-10],era:1940,thumb:'scene-kaohsiung'},
+ {city:'taipeicity',name:['北門・承恩門','北門・承恩門'],district:'承恩門與北門廣場',en:'NORTH GATE',key:'beimen',camera:[-109.9,22,-786.1],walk:[-138.4,-764.8],look:[-158.9,7,-726.8],era:1900,thumb:'scene-taipei'},
+ {city:'taipeicity',name:['東門・景福門','東門・景福門'],district:'景福門與中山南路',en:'EAST GATE',key:'dongmen',camera:[551.2,22,291.3],walk:[529.8,262.8],look:[491.8,7,242.2],era:1900,thumb:'scene-taipei'},
+ {city:'taipeicity',name:['南門・麗正門','南門・麗正門'],district:'麗正門與愛國西路',en:'SOUTH GATE',key:'nanmen',camera:[182.6,22,741],walk:[208.2,716.4],look:[224,7,676.2],era:1900,thumb:'scene-taipei'},
+ {city:'taipeicity',name:['小南門・重熙門','小南門・重熙門'],district:'重熙門與延平南路',en:'LITTLE SOUTH GATE',key:'xiaonanmen',camera:[-534.1,22,527.5],walk:[-502.3,511.4],look:[-475.5,7,477.6],era:1900,thumb:'scene-taipei'},
+ {city:'taipeicity',name:['西門・寶成門','西門原址'],district:'寶成門原址（中華路衡陽路口）',en:'WEST GATE',key:'ximen',camera:[-489,22,-150.3],walk:[-467.6,-121.8],look:[-429.6,7,-101.3],era:1900,thumb:'scene-taipei'}
 ];
 let index=0,modern=true,walking=false,wide=false,dirty=true,renderer,scene,camera,sun,worlds=[],mapState,drag,focus={x:0,y:5,z:0},distance=60,theta=0,elevation=.24,heading=0,pitch=0,eye={x:0,z:0},toastTimer,photos=[],ready=false;
 let arcadeLens=false,entranceLens=false,plazaLens=true, crowdTime=0, crowdMoving=!matchMedia('(prefers-reduced-motion: reduce)').matches, stageVisible=true;
@@ -50,7 +55,8 @@ const cities={
   taichung:{map:window.GEODATA,title:'臺中舊城',name:'臺中',en:'TAICHUNG'},
   changhua:{map:window.CHANGHUA,title:'彰化鐵道街區',name:'彰化',en:'CHANGHUA'},
   taipei:{map:window.TAIPEI,title:'臺北站前',name:'臺北',en:'TAIPEI'},
-  kaohsiung:{map:window.KAOHSIUNG,title:'高雄站前',name:'高雄',en:'KAOHSIUNG'}
+  kaohsiung:{map:window.KAOHSIUNG,title:'高雄站前',name:'高雄',en:'KAOHSIUNG'},
+  taipeicity:{map:window.TAIPEICITY,title:'臺北府城',name:'臺北府城',en:'TAIPEI WALLED CITY'}
 };
 const activeMap=()=>cities[cityOf(index)].map;
 const cityTitle=()=>cities[cityOf(index)].title;
@@ -130,7 +136,7 @@ function changeTaipei(n){
   updateLabels();window.atlasWorkshop?.eraChanged();dirty=true;
 }
 $('tpGeneration').onchange=e=>changeTaipei(Number(e.target.value));
-const bookmarks={taichung:0,changhua:3,taipei:5,kaohsiung:6};
+const bookmarks={taichung:0,changhua:3,taipei:5,kaohsiung:6,taipeicity:7};
 function browsePlace(i){if(!ready)return;if(window.atlasWorkshop?.active())$('browseTab').click();choose(i)}
 for(const city of Object.keys(cities)){
   $(city+'City').onclick=()=>browsePlace(bookmarks[city]);
@@ -156,7 +162,7 @@ function aimStation(pos,aim){
   distance=Math.hypot(dx,dy,dz);theta=Math.atan2(dx,dz);elevation=Math.asin(dy/distance);
   eye={x:pos[0],z:pos[2]};heading=Math.atan2(-dx,-dz);pitch=.07;dirty=true;
 };
-const drawer=$('dialog'), stage=$('stage'),mini=$('mini'), held=new Set(), landmarks=[...window.GEODATA.landmarks,...window.CHANGHUA.landmarks,...window.TAIPEI.landmarks,...window.KAOHSIUNG.landmarks];
+const drawer=$('dialog'), stage=$('stage'),mini=$('mini'), held=new Set(), landmarks=[...window.GEODATA.landmarks,...window.CHANGHUA.landmarks,...window.TAIPEI.landmarks,...window.KAOHSIUNG.landmarks,...(window.TAIPEICITY?.landmarks||[])];
 const esc=s=>String(s).replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]));
 try{photos=JSON.parse(localStorage.getItem('street-atlas-photos-v1')||'[]').filter(p=>typeof p.image==='string'&&p.image.startsWith('data:image/jpeg;base64,'))}catch{}
 $('count').textContent=photos.length;

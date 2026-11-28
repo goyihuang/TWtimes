@@ -29,13 +29,16 @@ for (const f of readdirSync(dir).filter(f => f.endsWith('.json'))) {
 }
 // 內插：臺北盆地 湖（modern 0）→ 府城六時代 → 今（1）
 const tp = JSON.parse(readFileSync(new URL('taipei-basin.json', dir)));
-const last = tp.eras.length - 1, i66 = tp.eras.findIndex(e => e.year === '1966');
+const i66 = tp.eras.findIndex(e => e.year === '1966');
 assert.deepEqual(tp.eras.map(e => e.year), ['1697', '1884', '1900', '1905', '1966', '1977', '2017'], '臺北城六時代併在臺北盆地同一場景');
-assert.equal(epochMix(tp, 0).modern, 0); assert.equal(epochMix(tp, last).modern, 1);
-assert.equal(epochMix(tp, i66 - 0.5).modern, 0.275, '1905 與 1966 之間');
-assert(epochMix(tp, i66 - 0.5).land > epochMix(tp, i66).land && epochMix(tp, i66 - 0.5).land < epochMix(tp, i66 - 1).land, '地表改色跟著淡掉');
+assert.equal(epochMix(tp, 0).modern, 0); assert.equal(epochMix(tp, 1).modern, 0);
 assert(['qing', 'today'].every(id => tp.eras.some(e => e.id === id)), '舊網址的 era=qing／today 仍有效');
-for (const u of ['tpe-gate-beimen', 'tpe-gate-dongmen-1966']) assert(tp.eras.some(e => e.layers.some(L => L.url === `models/${u}.glb`)), `用到 ${u}`);
+assert(tp.eras[1].layers.some(L => L.url === 'models/tpe-gate-beimen.glb'), '1884 府城全景放五城門模型');
+// 跨引擎：1900 之後換到街景（城門近景），兩邊年代 id、順序一致
+const tw = JSON.parse(readFileSync(new URL('../public/data/eras/taipei-walls.json', import.meta.url)));
+assert.deepEqual(tw.eras.map(e => e.id), tp.eras.map(e => e.id), '臺北盆地與城門近景年代一致');
+tp.eras.forEach((e, i) => assert.equal(!!e.goto, !tw.eras[i].goto, `${e.id}：恰好一邊是本體、另一邊 goto`));
+assert(tp.eras.filter(e => e.goto).every(e => e.goto === `./?place=beimen&year=${e.id}`));
 // 清空區：某年代收起 OSM 的建物，半途應為一半（內嵌小範例）
 const cl = { at: [120.68, 24.13], size: [40, 20] };
 const fx = { eras: [{ id: 'a' }, { id: 'b', clear: [cl] }] };

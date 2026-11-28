@@ -55,7 +55,9 @@ window.buildDistrict=function(modern,geo=window.GEODATA){
  ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;group.add(ground);
  const roads=material(modern?'#9c9e9f':'#c2af92',streetTexture(modern?'asphalt':'gravel'));
  const path=material(modern?'#cfd1c9':'#ddd0b4',streetTexture(modern?'concrete':'gravel')),curb=mat(modern?'#b1b3ae':'#c2b398');
- for(let road of geo.roads){let pedestrian=['footway','service','steps','path','pedestrian'].includes(road.type);
+ // 昔世界：地圖若有 pastRoads／pastBuildings（例：臺北府城的清代街道與街屋）就用它們取代現代街廓
+ const pastOnly=!modern&&geo.pastBuildings;
+ for(let road of (!modern&&geo.pastRoads)||geo.roads){let pedestrian=['footway','service','steps','path','pedestrian'].includes(road.type);
  if(changhua&&['211886398','295382030'].includes(road.id))continue;
  if(kaohsiung&&!modern&&(road.name==='站東路'||road.name==='站西路'||road.points.every(p=>Math.abs(p[0])<130&&p[1]<43&&p[1]>-250)))continue;
  if(!modern&&pedestrian)continue;if(pedestrian&&road.points.length>4&&road.points[0].toString()===road.points.at(-1).toString())continue;let width=road.width*(modern?1:.86);if(!pedestrian)strip(road.points,width+.38,.028,curb);strip(road.points,width,pedestrian?.042:.052,pedestrian?path:roads);
@@ -104,7 +106,7 @@ window.buildDistrict=function(modern,geo=window.GEODATA){
    }
  }
  const eyeSign=material('#ffffff',signage('宮原眼科',modern)),marketSign=material('#ffffff',signage(modern?'東協廣場':'第一市場',modern));
- for(const b of geo.buildings){const p=b.points,c=centre(p);
+ for(const b of pastOnly?geo.pastBuildings:geo.buildings){const p=b.points,c=centre(p);
  if(kaohsiung&&(['257770396','1298938833','1298938834'].includes(b.id)||(!modern&&Math.abs(c[0])<148&&c[1]>-230&&c[1]<10)))continue;
  if(taipei&&b.utility){
    if(modern){shell(p,.06,b.height,mat('#a89f90'),mat('#83877f'));

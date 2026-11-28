@@ -170,6 +170,10 @@ const eras = [
   },
 ];
 
+// 1900 之後的年代在街景引擎（城門近景，public/data/eras/taipei-walls.json）：這裡只留年代資訊與 goto，選到就換頁
+const STREET = new Set(['1900', '1905', '1966', '1977', 'today']);
+for (const e of eras) if (STREET.has(e.id)) { e.goto = `./?place=beimen&year=${e.id}`; e.layers = []; delete e.clear; delete e.view; }
+
 const out = {
   id: 'taipei-basin', title: '臺北盆地與府城', titleEn: 'TAIPEI BASIN · LAKE, WALLED CITY, METROPOLIS',
   note: '由 tools/epochs/taipei-basin.mjs 產生，請改產生器再執行。座標為 [經度, 緯度]；格式見 docs/epochs.md。',
