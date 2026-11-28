@@ -96,6 +96,17 @@
       "entry": "./?place=tw&epochs=taipei-basin", "status": "live", "confidence": "C"
     },
     {
+      "id": "taipei-city", "name": "臺北府城六時代", "nameEn": "Taipei City Wall & Five Gates", "aliases": ["臺北城", "台北城", "臺北府城", "台北府城", "五城門", "北門", "承恩門", "東門", "景福門", "南門", "麗正門", "小南門", "重熙門", "西門", "寶成門", "三線道", "忠孝橋引道", "北門廣場"],
+      "city": "臺北市", "district": "中正區", "lat": 25.0412, "lng": 121.5128, "coordSource": "OSM 城門輪廓（北門 way 238316480、東門 209580573、南門 245993047、小南門 246651384）",
+      "types": ["城堡古蹟"], "themes": ["城門城牆"], "buildingStatus": "部分現存", "tags": ["清代", "城門", "日治", "拆城", "三線道", "宮殿式改建"],
+      "eras": [{"year": "1884", "period": "qing"}, {"year": "1900", "period": "japanese"}, {"year": "1905", "period": "japanese"}, {"year": "1966", "period": "postwar"}, {"year": "1977", "period": "postwar"}, {"year": "2017", "period": "modern"}],
+      "thumbnail": "thumbs/taipei-basin.jpg",
+      "summary": "臺北府城的城牆與五座城門走過六個時代：1884 年石城完工、1900 年西牆先拆、1905 年西門拆除與三線道、1966 年東南小南三門改建北方宮殿式、1977 年北門被忠孝橋引道包圍，到 2017 年北門廣場。拖曳時間軸，城牆倒下、城樓換頂、高架長出又消失。",
+      "sources": [{"label": "OpenStreetMap", "url": "https://www.openstreetmap.org/copyright"}],
+      "license": "地形 Mapzen／AWS Terrain Tiles；街道 © OpenStreetMap contributors（ODbL）；城門模型為本專案 Blender 依照片重建；城牆高度、甕城、引道線形為示意",
+      "entry": "./?place=tw&epochs=taipei-city", "status": "live", "confidence": "B"
+    },
+    {
       "id": "taichung-station-eras", "name": "臺中車站六時代", "nameEn": "Taichung Station · Six Eras", "aliases": ["臺中車站變遷", "台中車站變遷", "台中火車站變化", "臺中站前圓環", "站前噴水池", "復興大飯店", "臺中高架新站"],
       "city": "臺中市", "district": "中區", "lat": 24.13745, "lng": 120.6849, "coordSource": "OSM（臺中驛 way 223056023、臺中車站 way 442234244）",
       "types": ["車站"], "themes": ["臺灣鐵道百年"], "buildingStatus": "現存", "tags": ["日治建築", "紅磚站房", "高架化", "站前廣場"],
