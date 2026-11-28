@@ -416,3 +416,11 @@ G:\Ai Data\今昔\全台車站 共有 17 張 PNG、22 支 MP4。「10台南.png�
 - 參考圖多張疑為 AI 生成或上色，只當構圖參考；廣場細部、周邊房舍、客運站位置標 C。
 - 首頁 `?place=station`（public/app.js、landmark.js）的站房仍是使用者說不對的版本，尚未換。
 - 截圖用舊的 taichung-station.osm.json（git 05799d3^）模擬 OSM 圖磚；真實瀏覽器用 OpenFreeMap。
+## 26. 2026-11-28 臺中車站六時代改進「臺中驛」街景（Claude Code，分支 `claude/project-thread-c8suhm`）
+**需求**：使用者說原本的「台中驛」做得很精美，六時代沒沿用它、整體不好看。
+
+**本次修改**
+1. `public/taichung-eras.js`：在 app.js 臺中驛場景的昔、今兩個世界上加年代差異群組（站房本地座標）。1930＝原昔世界；1950 柏油廣場、客運站、車輛、國旗；1960 圓環、銅像、六角噴水池、復興大飯店（直立招牌）、弧形立面大樓；2015 用不帶高架站的站房（`makeStation(T, true, { elevated: false })`）＋紅磚廣場、磚柱拱門、公共藝術；2017 新站＋鷹架；當代＝原今世界。
+2. `public/model.js`：今世界的新站與廣場收進「臺中車站 新站與廣場」群組，2015 整組收起。`public/landmark.js` 加 `opts.elevated`。
+3. `public/app.js`：`changeTc`／`tcScrub`／`tcEndScrub`，同一世界內只長出或沉下差異群組，跨昔今用原本的世界轉場；網址 `&year=`。`legacy-bridge.js` 臺中驛時間軸六格。
+4. 景點「臺中驛」（`?place=station`）本身就是六時代；`taichung-station-eras` 改名「臺中車站六時代・地形鳥瞰」，仍指向 `?place=tw&epochs=taichung-station`。

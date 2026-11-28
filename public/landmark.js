@@ -1,7 +1,9 @@
 /* 臺中驛, an interpretive architectural model. Ground plan aligned with OSM.
    Elevation reference: 臺中市文化資產處「臺中火車站」, and 國定古蹟臺中火車站保存計畫.
    Local metres: +Y up, +Z toward the station forecourt, +X towards the southwest. */
-window.makeStation = function makeStation(THREE, modern) {
+window.makeStation = function makeStation(THREE, modern, opts = {}) {
+  // opts.elevated：今世界預設帶 2016 高架新站；臺中六時代的 2015 版傳 false（月臺仍在地面）
+  const elevated = opts.elevated ?? modern;
   const group = new THREE.Group();
   group.name = modern ? '臺中驛與高架站' : '臺中驛';
   const batches=new Map();
@@ -183,7 +185,7 @@ window.makeStation = function makeStation(THREE, modern) {
     hip(cx,4.62,z,length,6.70,.58,.9,'#827c70');
   }
   platform(-10,-11,91);
-  if(!modern) {
+  if(!elevated) {
     platform(-14,-23,89);
     for(const z of [-16.35,-15.28,-28.5,-27.43]){
       box(-13,.19,z,111,.20,.12,'#58524a');
