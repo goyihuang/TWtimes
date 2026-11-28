@@ -432,3 +432,11 @@ G:\Ai Data\今昔\全台車站 共有 17 張 PNG、22 支 MP4。「10台南.png�
 - `index.html`：舊網址 `?place=tw&epochs=taichung-station` 轉到 `?place=station`。
 - 時代層引擎（`src/world/epochs.js` 的 model／clear 等圖層）保留給地形尺度的場景用；測試改用內嵌範例。
 - 新場景選擇做法見 `docs/epochs.md`「新場景要選哪一種做法」。
+
+## 28. 2026-11-28 年代場景改成資料檔（Claude Code，分支 `claude/project-thread-c8suhm`）
+
+- 新格式：`public/data/eras/<id>.json`＋共用建構器 `public/era-scene.js`，說明在 `docs/era-scenes.md`。臺中驛六時代改用 `taichung-station.json`，刪除 `public/taichung-eras.js`；app.js 的年代切換改成讀資料（年代列出要顯示的群組，同世界只長出／沉下差異）。
+- `src/shared/era-grow.js`：`start`／`scrub` 的 from、to 可以是群組陣列。
+- `public/gltf-loader.js`：three r160 的 GLTFLoader 改成掛在 `window.THREE`，資料檔可用 `model` 圖項放 GLB。
+- 跨尺度：年代可帶 `goto`（街景與時代層兩邊都支援），選到就換頁，讓「臺北湖 → 府城 → 城門近景」是同一條時間軸。
+- 測試：`tests/era-scenes.test.mjs`。
