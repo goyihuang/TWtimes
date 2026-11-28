@@ -85,6 +85,17 @@
       "entry": "./?place=taipei", "extra": { "label": "五代影像對照", "href": "taipei.html" }, "status": "live", "confidence": "B"
     },
     {
+      "id": "taipei-basin", "name": "臺北盆地三時代", "nameEn": "Taipei Basin · Lake to Metropolis", "aliases": ["臺北湖", "台北湖", "康熙臺北湖", "臺北府城", "台北城", "清代臺北城", "北門", "艋舺", "大稻埕"],
+      "city": "臺北市", "district": "中正區", "lat": 25.058, "lng": 121.508, "coordSource": "盆地中心概略位置",
+      "types": ["城堡古蹟", "河川水岸"], "themes": ["城門城牆"], "buildingStatus": "已改建", "tags": ["清代", "城門", "湖泊", "地形"],
+      "eras": [{ "year": "1697", "period": "qing" }, { "year": "1884", "period": "qing" }, { "year": "今", "period": "modern" }],
+      "thumbnail": "thumbs/taipei-basin.jpg",
+      "summary": "同一片盆地地形上走過三個時代：1697 年郁永河看見的康熙臺北湖、1884 年石造城牆的臺北府城與艋舺、大稻埕，到今天的臺北市。拖曳時間軸，湖水退去、城牆長出、大樓升起。",
+      "sources": [{ "label": "郁永河《裨海紀遊》（維基文庫）", "url": "https://zh.wikisource.org/wiki/%E8%A3%A8%E6%B5%B7%E7%B4%80%E9%81%8A" }, { "label": "OpenStreetMap", "url": "https://www.openstreetmap.org/copyright" }],
+      "license": "地形 Mapzen／AWS Terrain Tiles；街道 © OpenStreetMap contributors（ODbL）；湖岸、城牆高度與聚落為示意",
+      "entry": "./?place=tw&epochs=taipei-basin", "status": "live", "confidence": "C"
+    },
+    {
       "id": "yuanshan", "name": "圓山・劍潭 四時代", "nameEn": "Maruyama · Kentan", "aliases": ["圓山", "劍潭", "臺灣神社", "台灣神社", "臺灣神宮", "明治橋", "中山橋", "圓山大飯店", "臺灣八景"],
       "city": "臺北市", "district": "中山區", "lat": 25.077333, "lng": 121.525783, "coordSource": "Wikipedia：Grand Hotel (Taipei)",
       "types": ["神社", "旅館", "河川水岸"], "themes": ["消失的神社"], "buildingStatus": "已改建", "tags": ["臺灣八景", "橋梁", "基隆河", "宮殿式建築"],

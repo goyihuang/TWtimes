@@ -4,21 +4,24 @@ import { mountScenePanel, showLoadError } from '../shared/scene-panel.js';
 import { setupModuleFrame } from '../shared/platform-frame.js';
 import { SOURCES } from './sources.js';
 import { findPlaceById } from '../shared/places.js';
+import { loadEpochs } from './epochs.js';
 const el = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const q = new URLSearchParams(location.search);
-let place = await findPlaceById(q.get('id') || (q.has('ll') ? '' : 'tainan-station'));
+// 時代層：?place=tw&epochs=<id>（public/data/epochs/<id>.json），同一片地形疊上不同年代
+const epochs = q.get('epochs') ? await loadEpochs(q.get('epochs')).catch(err => { console.warn(err); return null; }) : null;
+let place = epochs?.place ? { id: null, ...epochs.place } : await findPlaceById(q.get('id') || (q.has('ll') ? '' : 'tainan-station'));
 if (!place || !Number.isFinite(place.lat)) place = { id: null, name: q.get('name')?.slice(0, 24) || '', lat: 22.9971, lng: 120.2126 };
 document.body.classList.add('osm-platform', 'world-platform');
 
-const canvas = setupModuleFrame({ key: 'tw', heading: '全臺立體地景', cityEn: 'TAIWAN · 3D TERRAIN & CITY', english: 'TAIWAN IN 3D', canvasLabel: '全臺立體地景：拖曳旋轉、右鍵平移、滾輪縮放，鏡頭移到哪裡就載入哪裡' });
-const panel = mountScenePanel({ title: '全臺立體地景', en: 'TAIWAN IN 3D' });
+const canvas = setupModuleFrame({ key: 'tw', heading: epochs?.title || '全臺立體地景', cityEn: epochs?.titleEn || 'TAIWAN · 3D TERRAIN & CITY', english: epochs?.titleEn || 'TAIWAN IN 3D', canvasLabel: '全臺立體地景：拖曳旋轉、右鍵平移、滾輪縮放，鏡頭移到哪裡就載入哪裡' });
+const panel = mountScenePanel({ title: epochs?.title || '全臺立體地景', en: epochs?.titleEn || 'TAIWAN IN 3D' });
 el('loading').hidden = false; el('loading').textContent = '載入全臺地形與街道圖磚…';
 let api;
 try {
   const { createWorld } = await import('./main.js');
-  api = await createWorld(canvas, panel.ui, place);
+  api = await createWorld(canvas, panel.ui, place, epochs);
 } catch (err) { showLoadError('全臺立體地景', err); throw err; }
 window.world = api;
 panel.bind(api);

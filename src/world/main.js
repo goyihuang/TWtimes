@@ -10,6 +10,8 @@ import { makeFrame, selectTiles, rootTiles, tileKey, tileSize, covers, parentOf,
 import { SOURCES, resolveVector, pruneTileCache } from './sources.js';
 import { patchPop, popDepth, popStart } from './pop.js';
 import { OSM_CREDIT, OMT_CREDIT, stampGLB, creditLine } from '../shared/credits.js';
+import { createEraGrow, eraScrubber, TRANSITION } from '../shared/era-grow.js';
+import { buildEpochs, epochMix } from './epochs.js';
 
 const mmToFov = mm => 2 * Math.atan(12 / mm) * 180 / Math.PI;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -33,8 +35,8 @@ function labelTexture(text, kind) {
   return { tex: t, w: c.width, h: c.height };
 }
 
-// place: { id, name, nameEn, city, lat, lng }
-export async function createWorld(canvas, ui = {}, place) {
+// place: { id, name, nameEn, city, lat, lng }；epochs：時代層資料（src/world/epochs.js，選配）
+export async function createWorld(canvas, ui = {}, place, epochs = null) {
   const status = ui.status || (() => { });
   const lowEnd = matchMedia('(max-width: 760px)').matches || (navigator.hardwareConcurrency || 8) <= 4;
   let renderer;
@@ -85,9 +87,19 @@ export async function createWorld(canvas, ui = {}, place) {
   const trunkGeo = new T.CylinderGeometry(0.16, 0.24, 3, 6).translate(0, 1.5, 0), pierGeo = new T.BoxGeometry(1.8, 1, 1.8).translate(0, 0.5, 0);
   const terrainMats = new Set();
   // 紙雕彈起：建物、樹的頂點著色器依開始時間縮放高度（pop.js）；陰影深度材質同步
-  const uPopNow = { value: 0 };
-  patchPop(T, fm, 'bld', uPopNow); patchPop(T, mats.crown, 'inst', uPopNow); patchPop(T, mats.trunk, 'inst', uPopNow);
-  const depthBld = popDepth(T, 'bld', uPopNow), depthInst = popDepth(T, 'inst', uPopNow);
+  const uPopNow = { value: 0 }, uKeep = { value: 1 };
+  patchPop(T, fm, 'bld', uPopNow, uKeep); patchPop(T, mats.crown, 'inst', uPopNow, uKeep); patchPop(T, mats.trunk, 'inst', uPopNow, uKeep);
+  const depthBld = popDepth(T, 'bld', uPopNow, uKeep), depthInst = popDepth(T, 'inst', uPopNow, uKeep);
+  // 時代層的地表改色：把現代土地利用（住宅灰、道路）洗成水田或荒野的顏色，保留地形明暗
+  const uLand = { value: 0 }, uLandTint = { value: new T.Color('#8a9a6a') };
+  function patchLand(m) {
+    m.onBeforeCompile = sh => {
+      sh.uniforms.uLand = uLand; sh.uniforms.uLandTint = uLandTint;
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uLand; uniform vec3 uLandTint;')
+        .replace('#include <map_fragment>', '#include <map_fragment>\n{ float l = dot(diffuseColor.rgb, vec3(.299, .587, .114)); vec3 nat = uLandTint * (.35 + 1.25 * l); float wat = smoothstep(.03, .09, diffuseColor.b - diffuseColor.r); diffuseColor.rgb = mix(diffuseColor.rgb, nat, uLand * (1. - wat)); }');
+    };
+    m.customProgramCacheKey = () => 'land';
+  }
   // 依焦點距離排開始時間；off：直接完成
   function popTimes(t, now, on = state.pop) {
     const g = t.group; if (!g) return;
@@ -132,7 +144,7 @@ export async function createWorld(canvas, ui = {}, place) {
     geo.computeBoundingSphere();
     const tex = new T.Texture(r.bitmap); tex.flipY = false; tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 8; tex.needsUpdate = true; tex.wrapS = tex.wrapT = T.ClampToEdgeWrapping;
     const tm = new T.MeshStandardMaterial({ map: state.clay ? null : tex, color: state.clay ? 0xd9d6cf : 0xffffff, roughness: 0.96, side: T.DoubleSide });
-    tm.userData.tex = tex; terrainMats.add(tm);
+    tm.userData.tex = tex; terrainMats.add(tm); if (epochs) patchLand(tm);
     const ground = new T.Mesh(geo, tm); ground.receiveShadow = true; g.add(ground); // 地形不投影（雙面材質會把自己整片遮暗）；山的明暗由貼圖裡的地形陰影負責
     if (r.buildings && r.buildings.position.length) {
       const bg = new T.BufferGeometry();
@@ -345,7 +357,8 @@ export async function createWorld(canvas, ui = {}, place) {
     const fd = state.walk ? 300 : clamp(camera.position.distanceTo(controls.target) * 0.9, 200, 3200), f0 = state.walk ? camera.position : controls.target;
     if (state.sun) { sun.position.copy(f0).addScaledVector(state.sun, fd * 3); sun.target.position.copy(f0); Object.assign(sun.shadow.camera, { left: -fd, right: fd, top: fd, bottom: -fd, near: fd * 0.5, far: fd * 6 }); sun.shadow.camera.updateProjectionMatrix(); }
     if (pin.userData.sp) { const h = clamp(camera.position.distanceTo(pin.position) * 0.06, 20, 4000); pin.position.y = heightAt(pin.position.x, pin.position.z); pin.userData.sp.position.y = h + 3; pin.userData.stem.scale.set(clamp(h / 60, 0.5, 30), h, clamp(h / 60, 0.5, 30)); pin.userData.stem.position.y = h / 2; pin.visible = !state.walk && !document.body.classList.contains('clean-view'); }
-    labelGroup.visible = state.labels && !document.body.classList.contains('clean-view');
+    labelGroup.visible = state.labels && state.modernLabels !== false && !document.body.classList.contains('clean-view');
+    stepEpochs(dt);
     if (rain.visible) { const p = rainGeo.attributes.position.array; for (let i = 0; i < p.length; i += 6) { p[i + 1] -= dt * 26; p[i + 4] -= dt * 26; if (p[i + 1] < 0) { p[i + 1] += 60; p[i + 4] += 60; } } rainGeo.attributes.position.needsUpdate = true; rain.position.set(camera.position.x, camera.position.y - 30, camera.position.z); }
     if ((dirty && time - lastUpdate > 0.15) || time - lastUpdate > 1) { dirty = false; lastUpdate = time; updateTiles(); }
     post.grade.uniforms.uTime.value = time; uPopNow.value = time;
@@ -358,6 +371,7 @@ export async function createWorld(canvas, ui = {}, place) {
   function nearStats() { let b = 0, g = 0; for (const t of shown) if (t.z >= MAX_Z && t.stats) { b += t.stats.buildings; g += t.stats.guessed; } return { b, g }; }
   statusIdle = () => { const { b, g } = nearStats(), [lng, lat] = frame.toLngLat(controls.target.x, controls.target.z); return `${lat.toFixed(4)}° N, ${lng.toFixed(4)}° E｜海拔 ${Math.round(heightAt(controls.target.x, controls.target.z) / state.exaggeration)} m｜近景 ${b.toLocaleString()} 棟建物（${g.toLocaleString()} 棟高度為推估）`; };
   function updateEvidence() {
+    if (epochs) return;   // 時代層的依據表來自資料檔
     const { b, g } = nearStats();
     era.story = '全臺預先切好的圖磚，看到哪裡就載到哪裡：地形、道路、水域、土地覆蓋與地名全島都有，近景約 2–4 公里內長出立體建物。歷史年代與故事之後疊在這層上面。';
     era.evidence = [
@@ -373,13 +387,14 @@ export async function createWorld(canvas, ui = {}, place) {
     const [lng, lat] = frame.toLngLat(controls.target.x, controls.target.z), dist = camera.position.distanceTo(controls.target);
     const pt = Math.asin(clamp((camera.position.y - controls.target.y) / dist, -1, 1)) * 180 / Math.PI;
     u.searchParams.set('place', 'tw'); u.searchParams.set('ll', `${lat.toFixed(5)},${lng.toFixed(5)}`);
+    if (epochs) { u.searchParams.set('epochs', epochs.id); u.searchParams.set('era', epochs.eras[state.era].id); }
     u.searchParams.set('d', Math.round(dist)); u.searchParams.set('hd', Math.round(heading())); u.searchParams.set('pt', Math.round(pt));
     S('t', state.hour, 15.5); S('w', state.weather, 'clear'); S('mm', state.mm, 28); S('seed', state.seed, 1); S('hs', state.heightScale, 1); S('rs', state.roadScale, 1); S('ex', state.exaggeration, 1);
     S('pop', state.pop ? '1' : '0', '1'); S('clay', state.clay ? '1' : '0', '0'); S('trees', state.trees ? '1' : '0', '1'); S('labels', state.labels ? '1' : '0', '1'); S('walk', state.walk ? '1' : '0', '0');
     u.searchParams.delete('shot'); u.searchParams.delete('cam');
     return u.href;
   }
-  function snapshot() { post.composer.render(0); const c = document.createElement('canvas'); c.width = canvas.width; c.height = canvas.height; c.getContext('2d').drawImage(canvas, 0, 0); return c; }
+  function snapshot() { grow.finish(); post.composer.render(0); const c = document.createElement('canvas'); c.width = canvas.width; c.height = canvas.height; c.getContext('2d').drawImage(canvas, 0, 0); return c; }
   async function exportGLB() {
     status('匯出 GLB 中…');
     const { GLTFExporter } = await import('three/addons/exporters/GLTFExporter.js');
@@ -391,16 +406,65 @@ export async function createWorld(canvas, ui = {}, place) {
     status('已匯出近景圖磚（地形、建物、道路）。資料 © OpenStreetMap contributors、地形 Mapzen／AWS Terrain Tiles，發表時須標示。');
   }
 
+
+  // ── 時代層（選配，src/world/epochs.js）：同一片地形上疊不同年代；現代建物、道路、地名依年代沉下或長回 ──
+  const epochEras = epochs ? epochs.eras.map(e => ({ id: e.id, year: e.year, name: e.name, en: e.en, story: e.story, evidence: e.evidence || [] })) : null;
+  let ep = null, eraPos = 0, eraTarget = 0, scrubbing = false;
+  const grow = createEraGrow(T);
+  const roadMats = [mats.asphalt, mats.minor, mats.path, mats.rail, mats.pier];
+  function epochLabel(text, kind) {
+    const { tex, w, h } = labelTexture(text, kind === 'village' ? 'town' : kind), sp = new T.Sprite(new T.SpriteMaterial({ map: tex, depthTest: false, transparent: true, fog: false }));
+    sp.scale.set(w * 0.00034, h * 0.00034, 1); sp.material.sizeAttenuation = false; sp.center.set(0.5, 0); sp.renderOrder = 22; return sp;
+  }
+  function applyMix() {
+    if (!epochs) return;
+    const m = epochMix(epochs, eraPos);
+    uKeep.value = m.modern; uLand.value = m.land; uLandTint.value.set(m.tintA).lerp(new T.Color(m.tintB), m.k);
+    const show = m.modern > 0.5; for (const mm of roadMats) mm.visible = show;
+    state.modernLabels = show; dirty = true;
+  }
+  const epochCenter = () => state.walk ? camera.position : controls.target;
+  function applyEra(i) { state.era = i; ep?.groups.forEach((g, j) => g.visible = j === i); ui.onEra?.(i); }
+  function mood(i) { const m = epochs?.eras[i]?.mood; if (!m) return; if (m.hour != null) { state.hour = m.hour; ui.onHour?.(m.hour); } if (m.weather) { state.weather = m.weather; ui.onWeather?.(m.weather); } climate(); }
+  function setEra(i, animate = true) {
+    if (!epochs || !ep) { ui.onEra?.(0); return; }
+    i = clamp(i | 0, 0, epochs.eras.length - 1);
+    const from = ep.groups[state.era];
+    grow.finish();
+    if (!animate || TRANSITION.mode === 'cut' || i === state.era) { applyEra(i); eraPos = eraTarget = i; applyMix(); mood(i); return; }
+    applyEra(i); grow.start(from, ep.groups[i], epochCenter(), { ground: 0 }); eraTarget = i; mood(i);
+  }
+  const scrubber = eraScrubber({ grow, group: i => ep.groups[i], center: epochCenter, apply: applyEra, current: () => state.era, opts: () => ({ ground: 0 }), blend: (a, b, k) => { eraPos = a + k; eraTarget = eraPos; applyMix(); } });
+  function stepEpochs(dt) {
+    if (!epochs) return;
+    if (grow.update(dt)) dirty = true;
+    if (!scrubbing && eraPos !== eraTarget) {
+      const d = eraTarget - eraPos, v = dt / Math.max(0.3, TRANSITION.seconds) * Math.max(1, Math.abs(d));
+      eraPos = Math.abs(d) <= v ? eraTarget : eraPos + Math.sign(d) * v; applyMix();
+    }
+  }
+
   // ── 初始鏡頭 ──
   climate();
   const [sx, sz] = frame.toWorld(start.lng, start.lat);
-  lookFrom(new T.Vector3(sx, 0, sz), qn('d', 10, 900000, 950), qn('pt', 3, 89, 48), qn('hd', -360, 360, -20));
+  const V = epochs?.view || {};
+  lookFrom(new T.Vector3(sx, 0, sz), qn('d', 10, 900000, V.d ?? 950), qn('pt', 3, 89, V.pt ?? 48), qn('hd', -360, 360, V.hd ?? -20));
   setFocal(state.mm);
   // 先等焦點附近的地形載入，再交給使用者（最多 12 秒）
   status('載入全臺地形與街道圖磚…');
   updateTiles();
   await new Promise(res => { const t0 = performance.now(); const tick = () => { updateTiles(); const ready = [...shown].some(t => t.z >= 12); if (ready || performance.now() - t0 > 12000) res(); else setTimeout(tick, 150); }; tick(); });
-  controls.target.y = heightAt(controls.target.x, controls.target.z); lookFrom(controls.target.clone(), qn('d', 10, 900000, 950), qn('pt', 3, 89, 48), qn('hd', -360, 360, -20));
+  controls.target.y = heightAt(controls.target.x, controls.target.z); lookFrom(controls.target.clone(), qn('d', 10, 900000, V.d ?? 950), qn('pt', 3, 89, V.pt ?? 48), qn('hd', -360, 360, V.hd ?? -20));
+  if (epochs) {
+    ep = buildEpochs(epochs, { T, toWorld: (lng, lat) => frame.toWorld(lng, lat), heightAt, ex: state.exaggeration, label: epochLabel });
+    ep.groups.forEach(g => scene.add(g));
+    const eq = q.get('era'), ei = epochs.eras.findIndex(e => e.id === eq);
+    const e0 = ei >= 0 ? ei : /^\d+$/.test(eq || '') ? Math.min(epochs.eras.length - 1, +eq) : (epochs.start ?? 0);
+    state.era = e0; setEra(e0, false);
+    if (q.has('t')) state.hour = qn('t', 0, 23.75, 15.5); if (q.has('w')) state.weather = q.get('w'); climate();
+    // 更多地形圖磚載入後重新貼地一次（城牆、房舍的高度）
+    setTimeout(() => { if (!grow.active && !scrubbing) ep.rebuild(); dirty = true; }, 7000);
+  }
   if (q.get('walk') === '1') enterWalk();
   renderer.setAnimationLoop(frameLoop);
   setTimeout(() => pruneTileCache().then(n => n && console.info(`圖磚快取：清掉 ${n} 筆過期或超量項目`)), 8000);
@@ -410,13 +474,15 @@ export async function createWorld(canvas, ui = {}, place) {
   const toggle = (id, label, title, key, fn) => ({ id, label, title, on: () => state[key], set: v => { state[key] = v; fn(v); } });
   function replayPop() { const now = time; for (const t of shown) if (t.z >= MAX_Z) popTimes(t, now + 0.1, true); }
   return {
-    renderer, scene, camera, controls, post, state, sun, eras: [era], shots, frame, tiles, heightAt, flyTo, credits, replayPop,
+    renderer, scene, camera, controls, post, state, sun, eras: epochEras || [era], shots, frame, tiles, heightAt, flyTo, credits, replayPop,
+    epochs, get epochGroups() { return ep?.groups; },
+    ...(epochs ? { grow, THREE: T, transitions: ['grow', 'cut'], scrub(a, b, k) { scrubbing = true; scrubber.scrub(a, b, k); }, endScrub(t) { scrubbing = false; scrubber.endScrub(t); eraTarget = t; mood(t); } } : {}),
     focusLatLng() { const [lng, lat] = frame.toLngLat(controls.target.x, controls.target.z); return { lat, lng, name: place.name || '', hour: state.hour, size: clamp(camera.position.distanceTo(controls.target) * 0.6, 100, 1000) }; },
     get shown() { return shown; },
     stats: () => ({ ...nearStats(), tiles: shown.size, loading: [...tiles.values()].filter(t => t.state === 'loading' || t.state === 'queued').length, errors: [...tiles.values()].filter(t => t.state === 'error').map(t => t.key + ':' + t.err), vecErrors: [...shown].filter(t => t.vecError).length }),
     walkHint: 'W A S D／方向鍵移動・拖曳轉向・Shift 快走｜手機：左半邊拖曳前進、右半邊轉向',
     weathers: { clear: '晴天', cloudy: '多雲', rain: '雨天', fog: '霧' },
-    setEra() { ui.onEra?.(0); }, setShot, setFocal, snapshot, shareURL,
+    setEra, setShot, setFocal, snapshot, shareURL,
     setHour(h) { state.hour = h; climate(); }, setWeather(w) { state.weather = w; climate(); },
     toggleWalk() { state.walk ? exitWalk() : enterWalk(); return state.walk; },
     zoom(f) { if (state.walk) { setFocal(clamp(state.mm / f, 14, 135)); return; } camera.position.sub(controls.target).multiplyScalar(f).add(controls.target); controls.update(); dirty = true; },

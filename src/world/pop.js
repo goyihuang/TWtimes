@@ -3,6 +3,7 @@
 //   建物：每個頂點帶 pop = (底部高度, 中心 x, 中心 z, 開始時間)，y' = 底 + (y − 底) × s(t)
 //   樹：每棵帶 aPop（開始時間），整棵依 s(t) 縮放
 // 陰影深度材質同步替換，陰影跟著長。
+// uPopKeep（0–1）：時代層切到沒有現代建物的年代時，整批建物與樹沉回地面（src/world/epochs.js）。
 
 export const POP_SECONDS = 0.85;
 /** 彈簧曲線 0→1：快速升起、過衝約 5%、回彈定住 */
@@ -11,30 +12,30 @@ export function popSpring(t) {
   return 1 - Math.exp(-6.5 * t) * Math.cos(t * 6.9115) * (1 - t);
 }
 const GLSL = /* glsl */`
-uniform float uPopNow;
+uniform float uPopNow; uniform float uPopKeep;
 float popS(float t){ t = clamp(t, 0., 1.); return t >= 1. ? 1. : 1. - exp(-6.5 * t) * cos(t * 6.9115) * (1. - t); }
 `;
 
 /** 改寫材質（含陰影深度材質）：kind = 'bld'（每頂點 pop vec4）或 'inst'（每實例 aPop float） */
-export function patchPop(T, mat, kind, uNow) {
+export function patchPop(T, mat, kind, uNow, uKeep = { value: 1 }) {
   const prev = mat.onBeforeCompile;
   mat.onBeforeCompile = (sh, r) => {
     prev?.call(mat, sh, r);
-    sh.uniforms.uPopNow = uNow;
+    sh.uniforms.uPopNow = uNow; sh.uniforms.uPopKeep = uKeep;
     const attr = kind === 'bld' ? 'attribute vec4 pop;' : 'attribute float aPop;';
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${attr}\n${GLSL}`)
       .replace('#include <begin_vertex>', kind === 'bld'
-        ? '#include <begin_vertex>\n{ float s = max(popS((uPopNow - pop.w) / ' + POP_SECONDS.toFixed(2) + '), 0.002); transformed.y = pop.x + (transformed.y - pop.x) * s; }'
-        : '#include <begin_vertex>\n{ float s = max(popS((uPopNow - aPop) / ' + POP_SECONDS.toFixed(2) + '), 0.002); transformed *= vec3(mix(0.6, 1., s), s, mix(0.6, 1., s)); }');
+        ? '#include <begin_vertex>\n{ float s = max(popS((uPopNow - pop.w) / ' + POP_SECONDS.toFixed(2) + ') * uPopKeep, 0.002); transformed.y = pop.x + (transformed.y - pop.x) * s; }'
+        : '#include <begin_vertex>\n{ float s = max(popS((uPopNow - aPop) / ' + POP_SECONDS.toFixed(2) + ') * uPopKeep, 0.002); transformed *= vec3(mix(0.6, 1., s), s, mix(0.6, 1., s)); }');
   };
   const key0 = mat.customProgramCacheKey?.bind(mat);
   mat.customProgramCacheKey = () => (key0 ? key0() : '') + '|pop-' + kind;
   mat.needsUpdate = true;
   return mat;
 }
-export function popDepth(T, kind, uNow) {
+export function popDepth(T, kind, uNow, uKeep) {
   const m = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking });
-  return patchPop(T, m, kind, uNow);
+  return patchPop(T, m, kind, uNow, uKeep);
 }
 
 /**

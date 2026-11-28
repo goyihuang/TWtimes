@@ -17,7 +17,8 @@ assert(modeOf(by('hsinchu-station')) === 'card' && sceneHref(by('hsinchu-station
 // 已上線景點的 place key 不重複，且都能從網址找回
 const keys = S.filter(s => s.status === 'live').map(placeKey);
 assert(new Set(keys).size === keys.length && keys.every(Boolean), 'live place keys unique: ' + keys.join(','));
-for (const s of S.filter(s => s.status === 'live')) assert(currentScene(S, '?place=' + placeKey(s))?.id === s.id, `currentScene ?place=${placeKey(s)}`);
+for (const s of S.filter(s => s.status === 'live')) assert(currentScene(S, s.entry.slice(s.entry.indexOf('?')))?.id === s.id, `currentScene ${s.entry}`);
+assert(currentScene(S, '?place=tw&epochs=taipei-basin&era=qing')?.id === 'taipei-basin', '時代層景點從網址找回');
 assert(currentScene(S, '?place=osm&id=keelung-station')?.id === 'keelung-station', 'currentScene osm id');
 assert(currentScene(S, '?place=nowhere') === null, 'currentScene unknown → null');
 // 北到南

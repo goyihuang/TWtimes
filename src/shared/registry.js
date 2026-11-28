@@ -22,7 +22,8 @@ export const MODE_LABEL = { history3d: '3D 今昔', modern: '現代街景', card
 // entry「./?place=station」→ station
 export function placeKey(s) {
   if (!s?.entry) return null;
-  try { return new URL(s.entry, 'https://x/').searchParams.get('place'); } catch { return null; }
+  // 時代層景點（./?place=tw&epochs=taipei-basin）→ tw:taipei-basin
+  try { const q = new URL(s.entry, 'https://x/').searchParams, p = q.get('place'); return p === 'tw' && q.get('epochs') ? 'tw:' + q.get('epochs') : p; } catch { return null; }
 }
 
 // 進入景點的網址：已上線走原本的 3D 場景；其餘有座標的走 OSM 現代街景
@@ -42,6 +43,7 @@ export function worldHref(s) {
 export function currentScene(scenes, search) {
   const q = new URLSearchParams(search);
   const place = q.get('place');
+  if (place === 'tw' && q.get('epochs')) return scenes.find(s => placeKey(s) === 'tw:' + q.get('epochs')) || null;
   if (place === 'osm' || place === 'tw') return scenes.find(s => s.id === q.get('id')) || null;
   return scenes.find(s => placeKey(s) === place) || null;
 }
