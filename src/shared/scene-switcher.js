@@ -65,10 +65,9 @@ export async function mountSceneSwitcher({ host = document.querySelector('.desti
     <button class="ss-random" id="plRandom" title="從臺灣 ${places.length} 處隨機抽一個地方"><span aria-hidden="true">🎲</span> <span class="ss-lbl">隨機</span></button>` : ''}
     <div class="ss-strip" role="list" aria-label="已上線的 3D 今昔景點">${live.map(s => `<a role="listitem" class="ss-chip ${s.id === cur?.id ? 'on' : ''}" href="${esc(sceneHref(s))}" ${s.id === cur?.id ? 'aria-current="page"' : ''}><img src="${esc(s.thumbnail)}" alt="" loading="lazy"><span>${esc(shortName(s))}</span></a>`).join('')}</div>
 `;
-  // 全臺立體、全臺地圖放在頁首主選單（index.html #navWorld #navMap），這裡只更新連結帶上目前景點
-  const navWorld = $('navWorld'), navMap = $('navMap');
+  // 全臺地圖（立體為主、可切平面）放在頁首主選單（index.html #navWorld），這裡只更新連結帶上目前景點
+  const navWorld = $('navWorld');
   if (navWorld) { navWorld.href = cur ? worldHref(cur) : './?place=tw'; if (q.get('place') === 'tw' && !q.get('epochs')) navWorld.setAttribute('aria-current', 'page'); }
-  if (navMap && cur) navMap.href = './map.html#sel=' + encodeURIComponent(cur.id);
   host.before(bar); document.body.classList.add('ss-ready');
   bar.querySelector('.ss-chip.on')?.scrollIntoView({ block: 'nearest', inline: 'center' });
 
@@ -86,7 +85,7 @@ export async function mountSceneSwitcher({ host = document.querySelector('.desti
       <figure class="ss-mini" aria-label="臺灣景點分布"><svg id="ssMap" viewBox="0 0 ${MINI.w} ${MINI.h}" role="img"></svg><figcaption><i class="d history3d"></i>3D 今昔 <i class="d modern"></i>現代街景（OSM 自動生成）</figcaption></figure>
       <div class="ss-list" id="ssList"></div>
     </div>
-    <p class="ss-foot">現代街景依 OpenStreetMap 即時生成，作為逐步加入歷史年代的底稿。${places.length ? `<a href="#" id="ssToPlaces">☰ 臺灣 ${places.length} 處現代街景清單</a>` : ''}<a href="./map.html">在全臺地圖上看全部 ↗</a></p>`;
+    <p class="ss-foot">現代街景依 OpenStreetMap 即時生成，作為逐步加入歷史年代的底稿。${places.length ? `<a href="#" id="ssToPlaces">☰ 臺灣 ${places.length} 處現代街景清單</a>` : ''}<a href="./?place=tw&ll=23.65,120.95&d=520000&pt=62&hd=0">在全臺地圖上看全部 ↗</a></p>`;
   document.body.append(dlg);
 
   const st = { q: '', f: {} };

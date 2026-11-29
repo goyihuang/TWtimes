@@ -26,6 +26,15 @@ function readHash() {
   const v = (p.get('v') || '').split(',').map(Number);
   state.view = v.length === 3 && v.every(Number.isFinite) ? v : null;
 }
+// 切回立體地景：鏡頭距離由 Leaflet 縮放換算（與 src/world/atlas-overlay.js 的 zoomToDist 相同）
+function update3dLink() {
+  const a = $('to3d'); if (!a) return;
+  const p = new URLSearchParams({ place: 'tw' });
+  if (state.view) { p.set('ll', `${state.view[0].toFixed(5)},${state.view[1].toFixed(5)}`); p.set('d', Math.round(950 * 2 ** (14 - state.view[2]))); }
+  else if (state.sel) p.set('id', state.sel);
+  if (state.hist) { p.set('hist', state.hist); if (state.op !== 0.85) p.set('hop', state.op.toFixed(2)); p.set('modern', '0'); }
+  a.href = './?' + p.toString();
+}
 function writeHash() {
   const p = new URLSearchParams();
   if (state.mode !== 'map') p.set('mode', state.mode);
@@ -35,6 +44,7 @@ function writeHash() {
   if (state.base !== 'emap') p.set('base', state.base);
   if (state.hist) { p.set('hist', state.hist); if (state.op !== 0.85) p.set('op', state.op.toFixed(2)); if (state.swipe != null) p.set('swipe', state.swipe.toFixed(2)); }
   if (state.view) p.set('v', state.view.map((n, i) => n.toFixed(i === 2 ? 2 : 4)).join(','));
+  update3dLink();
   const hash = p.toString();
   history.replaceState(null, '', hash ? '#' + hash : location.pathname + location.search);
 }

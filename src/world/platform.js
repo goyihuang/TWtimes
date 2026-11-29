@@ -15,8 +15,8 @@ let place = epochs?.place ? { id: null, ...epochs.place } : await findPlaceById(
 if (!place || !Number.isFinite(place.lat)) place = { id: null, name: q.get('name')?.slice(0, 24) || '', lat: 22.9971, lng: 120.2126 };
 document.body.classList.add('osm-platform', 'world-platform');
 
-const canvas = setupModuleFrame({ key: 'tw', heading: epochs?.title || '全臺立體地景', cityEn: epochs?.titleEn || 'TAIWAN · 3D TERRAIN & CITY', english: epochs?.titleEn || 'TAIWAN IN 3D', canvasLabel: '全臺立體地景：拖曳旋轉、右鍵平移、滾輪縮放，鏡頭移到哪裡就載入哪裡' });
-const panel = mountScenePanel({ title: epochs?.title || '全臺立體地景', en: epochs?.titleEn || 'TAIWAN IN 3D' });
+const canvas = setupModuleFrame({ key: 'tw', heading: epochs?.title || '全臺地圖', cityEn: epochs?.titleEn || 'TAIWAN ATLAS · 3D TERRAIN & CITY', english: epochs?.titleEn || 'TAIWAN ATLAS', canvasLabel: '全臺立體地景：拖曳旋轉、右鍵平移、滾輪縮放，鏡頭移到哪裡就載入哪裡' });
+const panel = mountScenePanel({ title: epochs?.title || '全臺地圖', en: epochs?.titleEn || 'TAIWAN ATLAS' });
 el('loading').hidden = false; el('loading').textContent = '載入全臺地形與街道圖磚…';
 let api;
 try {
@@ -36,6 +36,8 @@ if (E?.places?.length) {
 }
 panel.bind(api);
 el('loading').hidden = true;
+// 全臺地圖整合：搜尋、景點標記、古地圖貼地形、切換平面地圖（時代層頁面有自己的時間軸，不掛）
+if (!epochs) import('./atlas-overlay.js').then(m => m.mountAtlasOverlay(api, { currentId: place.id })).then(o => { window.worldAtlas = o; }).catch(err => console.warn('全臺地圖工具列載入失敗', err));
 el('sourceBtn').onclick = () => openDialog('TAIWAN IN 3D', '全臺立體地景：資料來源', `<div class="prose">
 <p>道路、建物外框與樓高、水域、土地覆蓋、地名：© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>（ODbL），經 <a href="https://openmaptiles.org/" target="_blank" rel="noreferrer">OpenMapTiles</a> 架構切片、由 <a href="${SOURCES.vector.home}" target="_blank" rel="noreferrer">OpenFreeMap</a> 免費提供。</p>
 <p>地形：<a href="${SOURCES.terrain.home}" target="_blank" rel="noreferrer">${esc(SOURCES.terrain.name)}</a>，${esc(SOURCES.terrain.attribution)}。</p>
