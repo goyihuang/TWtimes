@@ -24,10 +24,11 @@
 .ss-places:hover,.ss-random:hover{border-color:var(--ink);background:#fffaf0}
 .pl-open .ss-places{background:var(--ink);color:var(--white);border-color:var(--ink)}
 @media(max-width:900px){.ss-search span{display:none}}
-@media(max-width:620px){.ss-random{min-height:48px;padding:0 10px}.ss-random{font-size:0}.ss-random span{font-size:16px}}
 @media(max-width:620px){
-  .ss-bar{flex-wrap:wrap;gap:6px}.ss-current{flex:1 1 0;min-width:0;max-width:none}.ss-name strong{font-size:15px}.ss-strip{order:5;flex-basis:100%}
-  .ss-map span,.ss-steps{display:none}.ss-search,.ss-map{min-height:48px;padding:0 10px}
+  .ss-bar{flex-wrap:wrap;gap:6px}.ss-current{flex:1 1 0;min-width:0;max-width:none;min-height:44px}.ss-name strong{font-size:15px}.ss-strip{order:5;flex-basis:100%;mask-image:linear-gradient(90deg,#000 88%,transparent)}
+  .ss-steps{display:none}.ss-thumb{width:44px;height:34px}
+  .ss-places,.ss-random{min-height:44px;padding:0 12px}.ss-lbl{display:none}.ss-places span,.ss-random span{font-size:17px}
+  .ss-chip{height:34px;font-size:12.5px}.ss-chip img{width:34px;height:26px}
 }
 
 /* 景點目錄 */
@@ -91,7 +92,7 @@
 .hw-actions{display:flex;gap:8px;align-items:center}
 .hw-actions button,.hw-actions a{min-height:38px;padding:0 14px;border-radius:3px;font:600 13px var(--sans);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
 .hw-go{background:var(--gold);color:#1d3129;border:0}.hw-dir{background:transparent;color:#f5f2e9;border:1px solid #f5f2e977}.hw-actions a{color:var(--gold);padding:0 4px}
-@media(max-width:620px){.home-welcome{left:8px;top:48px;width:calc(100% - 16px);padding:12px 14px}.home-welcome h2{font-size:17px}.home-welcome p{font-size:12px;margin-bottom:8px}.hw-picks{display:none}}
+@media(max-width:620px){.home-welcome{left:8px;top:auto;bottom:8px;width:calc(100% - 16px);padding:12px 14px}.home-welcome h2{font-size:16px;margin:4px 0 6px}.home-welcome h2 br{display:none}.home-welcome p{display:none}.hw-picks{display:none}.hw-kicker{display:none}.hw-actions{flex-wrap:wrap;gap:6px}.hw-actions button,.hw-actions a{min-height:36px}}
 
 /* 臺灣 101 處：左側抽屜（scene-switcher.js mountPlacesDrawer） */
 .pl-drawer{position:fixed;left:0;top:0;bottom:0;z-index:60;width:min(300px,86vw);display:flex;flex-direction:column;background:#1d2723f2;color:#e9e6da;font-family:var(--sans);box-shadow:8px 0 30px #0005;transform:translateX(-105%);transition:transform .22s ease;backdrop-filter:blur(3px)}

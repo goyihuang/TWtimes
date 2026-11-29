@@ -52,21 +52,23 @@ export async function mountSceneSwitcher({ host = document.querySelector('.desti
   const near = (d) => stepList.length ? stepList[(idx + d + stepList.length) % stepList.length] : null;
   const live = ordered.filter(s => modeOf(s) === 'history3d');
   bar.innerHTML = `${places.length ? `
-    <button class="ss-places" id="plOpen" aria-controls="plDrawer" aria-expanded="false" title="臺灣 ${places.length} 處現代街景清單（依縣市分組）"><span aria-hidden="true">☰</span> 臺灣 ${places.length}</button>` : ''}
+    <button class="ss-places" id="plOpen" aria-controls="plDrawer" aria-expanded="false" title="臺灣 ${places.length} 處現代街景清單（依縣市分組）"><span aria-hidden="true">☰</span> <span class="ss-lbl">臺灣 ${places.length}</span></button>` : ''}
     <button class="ss-current" id="ssOpen" aria-haspopup="dialog" title="開啟景點目錄（Ctrl＋K）">
       <span class="ss-thumb">${me?.thumbnail ? `<img src="${esc(me.thumbnail)}" alt="">` : `<i>${esc((me?.name || '景').slice(0, 1))}</i>`}</span>
       <span class="ss-name"><small>${esc(me ? [me.city, me.district].filter(Boolean).join('・') || '自選座標' : '選擇景點')}${me ? `・${esc(MODE_LABEL[modeOf(me)] || '現代街景')}` : ''}</small><strong>${esc(me?.name || '景點目錄')}</strong></span>
-      <span class="ss-caret" aria-hidden="true">▾</span>
+      <span class="ss-caret" aria-hidden="true">⌕ ▾</span>
     </button>
     <div class="ss-steps">
       <a class="ss-step" id="ssPrev" href="${esc(near(-1) ? stepHref(near(-1)) : '#')}" title="上一個：${esc(near(-1)?.name || '')}" aria-label="上一個景點">‹</a>
       <a class="ss-step" id="ssNext" href="${esc(near(1) ? stepHref(near(1)) : '#')}" title="下一個：${esc(near(1)?.name || '')}" aria-label="下一個景點">›</a>
     </div>${places.length ? `
-    <button class="ss-random" id="plRandom" title="從臺灣 ${places.length} 處隨機抽一個地方"><span aria-hidden="true">🎲</span> 隨機</button>` : ''}
+    <button class="ss-random" id="plRandom" title="從臺灣 ${places.length} 處隨機抽一個地方"><span aria-hidden="true">🎲</span> <span class="ss-lbl">隨機</span></button>` : ''}
     <div class="ss-strip" role="list" aria-label="已上線的 3D 今昔景點">${live.map(s => `<a role="listitem" class="ss-chip ${s.id === cur?.id ? 'on' : ''}" href="${esc(sceneHref(s))}" ${s.id === cur?.id ? 'aria-current="page"' : ''}><img src="${esc(s.thumbnail)}" alt="" loading="lazy"><span>${esc(shortName(s))}</span></a>`).join('')}</div>
-    <button class="ss-search" id="ssSearch" title="搜尋全部景點（Ctrl＋K）">⌕ <span>全部 ${scenes.length} 處</span></button>
-    <a class="ss-map ss-world" href="${esc(cur ? worldHref(cur) : './?place=tw')}" title="全臺地形、道路與建物連成一片，鏡頭移到哪裡就載到哪裡"${q.get('place') === 'tw' ? ' aria-current="page"' : ''}>全臺立體 <span>⛰</span></a>
-    <a class="ss-map" href="./map.html${cur ? '#sel=' + encodeURIComponent(cur.id) : ''}">全臺地圖 <span>↗</span></a>`;
+`;
+  // 全臺立體、全臺地圖放在頁首主選單（index.html #navWorld #navMap），這裡只更新連結帶上目前景點
+  const navWorld = $('navWorld'), navMap = $('navMap');
+  if (navWorld) { navWorld.href = cur ? worldHref(cur) : './?place=tw'; if (q.get('place') === 'tw' && !q.get('epochs')) navWorld.setAttribute('aria-current', 'page'); }
+  if (navMap && cur) navMap.href = './map.html#sel=' + encodeURIComponent(cur.id);
   host.before(bar); document.body.classList.add('ss-ready');
   bar.querySelector('.ss-chip.on')?.scrollIntoView({ block: 'nearest', inline: 'center' });
 
@@ -154,7 +156,8 @@ export async function mountSceneSwitcher({ host = document.querySelector('.desti
     if (!dlg.open) dlg.showModal();
     if (focus) $('ssQ').focus();
   }
-  $('ssOpen').onclick = () => open(); $('ssSearch').onclick = () => open();
+  $('ssOpen').onclick = () => open();
+  const footDir = $('footDir'); if (footDir) footDir.onclick = e => { e.preventDefault(); open(); };
   addEventListener('keydown', e => {
     const typing = /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || e.target.isContentEditable;
     if ((e.key === 'k' && (e.ctrlKey || e.metaKey)) || (e.key === '/' && !typing)) { e.preventDefault(); open(); }

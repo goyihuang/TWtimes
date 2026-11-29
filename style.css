@@ -33,3 +33,49 @@
 #tpGenerations .tp-follow{font-size:.8rem;font-weight:500;margin:7px 0;display:flex;align-items:center;gap:5px}
 .module-platform :is(#stationLenses,#taipeiLenses,#tpGenerations,#mini,.map-credit,.map-heading,.side-tabs,#crowdMotion,#exportAtlas,#plate){display:none}.module-platform #scene{width:100%;height:100%;display:block}.module-platform.module-map-ready #mini{display:block}.module-platform.module-map-ready :is(.map-credit,.map-heading){display:flex}
 .top nav .nav-map{font-size:13px;font-weight:650;display:flex;align-items:center;gap:7px;padding:0 2px;color:var(--rust)}.top nav .nav-map:hover{text-decoration:underline}@media(max-width:800px){.top nav .nav-map{font-size:12px}}@media(max-width:560px){.top nav .nav-map{flex-direction:column;justify-content:center;font-size:10px;gap:3px}}
+
+/* ── 2026-11-29 介面整合（docs/ui-audit.md）──
+   畫面優先：頁首變薄、大標題收進景點列（景點名稱只出現一次）、3D 畫面依視窗高度放大；
+   全臺地圖／全臺立體只放頁首一處；側欄不再重複列景點（景點列已有），直接是場景設定。 */
+.top{min-height:56px}
+.brand{font-size:20px}.brand-mark{width:32px;height:34px;font-size:22px}
+.top nav{gap:22px}
+.top nav .nav-map,.top nav .nav-world{font-size:13px;font-weight:650;display:flex;align-items:center;gap:7px;padding:0 2px;position:relative}
+.top nav .nav-world{color:var(--ink)}
+.top nav .nav-world:hover,.top nav .nav-map:hover{color:var(--rust);text-decoration:none}
+.top nav .nav-world[aria-current]:after{content:"";position:absolute;height:3px;background:var(--rust);bottom:0;left:0;right:0}
+/* 大標題與景點列的名稱重複：保留給螢幕閱讀器 */
+.intro{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);padding:0}
+.ss-bar{border-top:0;padding:10px 0 10px}
+/* 3D 畫面：扣掉頁首、景點列、時間軸與下方說明列後撐滿視窗 */
+.viewer,.workspace aside{height:clamp(420px,calc(100dvh - 252px),980px)}
+/* 側欄：景點清單與「街景索引」標題已由上方景點列取代 */
+#browsePanel .panel-heading,#browsePanel>#places{display:none}
+.module-platform #browsePanel>#places,.scene-panel-ready #browsePanel>#places{display:none}
+#scenePanel{padding-top:6px}
+footer .wrap{gap:14px;flex-wrap:wrap}
+.foot-links{display:flex;gap:16px;letter-spacing:1px}.foot-links a:hover{color:var(--rust)}
+@media(min-width:1600px){.viewer,.workspace aside{height:clamp(420px,calc(100dvh - 252px),980px)}}
+@media(max-width:800px) and (min-width:621px){.viewer,.workspace aside{height:clamp(380px,calc(100dvh - 300px),720px)}}
+@media(max-width:620px){
+  .top{min-height:52px}
+  .top nav{gap:12px}
+  .top nav .nav-map,.top nav .nav-world{flex-direction:column;justify-content:center;font-size:10px;gap:3px}
+  .top nav svg{width:16px;height:16px}
+  .brand small{display:none}
+  .ss-bar{padding:8px 0 6px}
+  .viewer{height:clamp(300px,58svh,520px)}
+  .workspace aside{height:auto}
+  .foot-links{gap:10px;font-size:11px}
+  footer span:last-child{display:none}
+}
+/* 手機：拍攝鈕縮成相機圖示，與時間軸同一列；標題字縮小，不壓到環繞／步行 */
+@media(max-width:620px){
+  body .control-bar{flex-wrap:nowrap}
+  body.scene-panel-ready .control-bar .sp-eras{flex:1 1 0;order:0;min-width:0}
+  body .control-bar .shutter{order:1;flex:none;width:46px;height:46px;padding:0;font-size:0;gap:0;border-radius:50%}
+  body .control-bar .shutter svg{width:21px;height:21px}
+  .view-caption{right:150px}
+  .view-caption h2{font-size:21px;line-height:1.25}
+  .view-caption>span{font-size:12px}
+}
