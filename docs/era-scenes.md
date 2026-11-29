@@ -64,6 +64,7 @@ app.js 每張街區地圖本來就蓋兩個世界：昔（`world: 0`，日治街
 | `model` | `url`、`at`、`y`、`yaw`、`scale` | **GLB 模型**（Blender 匯出）；非同步載入，載完才出現 |
 | `wall` | `points`、`h`、`w`、`mat`、`cap`、`merlon`、`crenel`、`closed` | 沿線的城牆（牆身＋垛口），`cap` 為牆頂材質 |
 | `strip` | `points`、`w`、`y`、`mat` | 沿線的帶狀地面（街道、護城河、三線道） |
+| `tpstation` | `gen`（1–5）、`at` | 臺北車站歷代站房（taipei-station.js），`at` 為舊臺北站前地圖原點在本場景的位置 |
 | `repeat` | `offsets:[[dx,dz],…]` 或 `step:[dx,dz]`＋`count` 或 `ring:{at,r,count,step}`、`item`（單一或陣列，可巢狀） | 重複排列 |
 
 `mat`：`"#色碼"`、`"@材質名"` 或 `{ color, tex, repeat:[x,y], roughness, metalness, opacity, double, depthWrite, lift }`（`lift`：貼地面的深度偏移，大片田地、路面設 2–4，避免被街區地面蓋住）。`tex` 可用 `window.streetTexture` 的名稱：asphalt、concrete、gravel、brick、pavers、leaves 等。
@@ -93,7 +94,7 @@ app.js 用舊版 three（`public/three.min.js`，r160），所以另外放了同
 
 例：臺北「古臺北湖 → 清代府城 → 城門近景（1900、1966）→ 現代」：湖與府城全景在 `taipei-basin`（地形），城門近景是街景場景，各自把對方的年代寫成 `goto`。
 
-實例：`public/data/eras/taipei-walls.json`（由 `tools/eras/taipei-walls.mjs` 產生）。1697 湖、1884 府城全景寫 `goto` 回 `?place=tw&epochs=taipei-basin`；1900、1905 在昔世界，1966、1977、2017 在今世界（OSM 現代街區）。
+實例：`public/data/eras/taipei-walls.json`（由 `tools/eras/taipei-walls.mjs` 產生）是臺北車站與五城門的近景，從臺北盆地鳥瞰側欄的入口點進來，本身不 goto：1891、1900、1905 在昔世界，1966、1977、1986、2017 在今世界（OSM 現代街區）。臺北車站歷代站房用 `tpstation` 圖項（`{ gen: 1–5, at }`，呼叫 taipei-station.js）；OSM 裡的臺北車站與站體附屬棚架在 `tools/maps/taipei-city-map.mjs` 排除。舊網址 `?place=taipei&generation=n` 會換成對應的 `year`。
 
 ## 一份資料給多個地點（`also`）
 

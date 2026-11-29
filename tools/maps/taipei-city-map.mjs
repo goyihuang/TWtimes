@@ -12,6 +12,9 @@ const [ox, oy] = src.origin, k = src.scale;
 const ll = ([x, y]) => [ox + x * k, oy + y * k];
 const WIDTH = { trunk: 18, primary: 14, secondary: 12, tertiary: 8, unclassified: 6, residential: 6, living_street: 5, pedestrian: 6, service: 4, trunk_link: 8, primary_link: 8, secondary_link: 7, tertiary_link: 6, cycleway: 2.5 };
 const GATES = new Set([209580573, 238316480, 245993047, 246651384]);   // OSM 城門輪廓：改用城門模型（年代場景）
+// 臺北車站（OSM 23641610）與站體周邊附屬棚架：改用歷代站房模型（taipei-station.js）。範圍同舊臺北站前地圖（原點 121.517, 25.04775）的站區矩形
+const TP0 = [121.517, 25.04775], tpLocal = ([lng, lat]) => [(lng - TP0[0]) * MX, -(lat - TP0[1]) * MZ];
+const inStation = (id, pts) => { if (id === 23641610) return true; const c = pts.reduce((a, q) => { const t = tpLocal(q); return [a[0] + t[0] / pts.length, a[1] + t[1] / pts.length]; }, [0, 0]); return c[0] > -332 && c[0] < 103 && c[1] > -83 && c[1] < 72; };
 const area = p => Math.abs(p.reduce((a, q, i) => { const r = p[(i + 1) % p.length]; return a + q[0] * r[1] - r[0] * q[1]; }, 0) / 2);
 const hash = n => ((Math.sin(n * 12.9898) * 43758.5453) % 1 + 1) % 1;
 
@@ -19,7 +22,7 @@ const roads = [], buildings = [], grass = [];
 for (const [id, t, pts] of src.ways) {
   const p = pts.map(q => local(ll(q)));
   if (t.highway && WIDTH[t.highway] && p.length > 1) roads.push({ id: String(id), name: t.name || '', type: t.highway, width: WIDTH[t.highway], points: p });
-  else if ((t.building || t['building:part']) && p.length > 3 && !GATES.has(id)) {
+  else if ((t.building || t['building:part']) && p.length > 3 && !GATES.has(id) && !inStation(id, pts.map(ll))) {
     const ring = p.slice(0, -1), a = area(ring), lv = parseFloat(t['building:levels']);
     const h = parseFloat(t.height) || (lv ? lv * 3.3 : a < 120 ? 7 + hash(id) * 4 : a < 600 ? 11 + hash(id) * 10 : 16 + hash(id) * 18);
     buildings.push({ id: String(id), name: t.name || '', type: t.building || 'yes', height: Math.round(h * 10) / 10, points: ring });
