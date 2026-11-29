@@ -1,0 +1,353 @@
+{
+ "note": "由 tools/chronicle/taiwanmd-links.mjs 產生，改配對請改該檔的 PICKS 再執行。只放標題與連結，不轉載內文。",
+ "site": {
+  "id": "taiwanmd",
+  "name": "Taiwan.md",
+  "url": "https://taiwan.md",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.zh-hant"
+ },
+ "checked": "2026-11-29",
+ "stories": {
+  "changbin": [
+   {
+    "title": "史前時代與原住民：長濱2-3萬年到南島語族擴散起點",
+    "url": "https://taiwan.md/history/%E5%8F%B2%E5%89%8D%E6%99%82%E4%BB%A3%E8%88%87%E5%8E%9F%E4%BD%8F%E6%B0%91"
+   }
+  ],
+  "dabenkeng": [
+   {
+    "title": "史前時代與原住民：長濱2-3萬年到南島語族擴散起點",
+    "url": "https://taiwan.md/history/%E5%8F%B2%E5%89%8D%E6%99%82%E4%BB%A3%E8%88%87%E5%8E%9F%E4%BD%8F%E6%B0%91"
+   }
+  ],
+  "beinan": [
+   {
+    "title": "史前時代與原住民：長濱2-3萬年到南島語族擴散起點",
+    "url": "https://taiwan.md/history/%E5%8F%B2%E5%89%8D%E6%99%82%E4%BB%A3%E8%88%87%E5%8E%9F%E4%BD%8F%E6%B0%91"
+   }
+  ],
+  "yuanshan-shell": [
+   {
+    "title": "史前時代與原住民：長濱2-3萬年到南島語族擴散起點",
+    "url": "https://taiwan.md/history/%E5%8F%B2%E5%89%8D%E6%99%82%E4%BB%A3%E8%88%87%E5%8E%9F%E4%BD%8F%E6%B0%91"
+   }
+  ],
+  "shisanhang": [
+   {
+    "title": "史前時代與原住民：長濱2-3萬年到南島語族擴散起點",
+    "url": "https://taiwan.md/history/%E5%8F%B2%E5%89%8D%E6%99%82%E4%BB%A3%E8%88%87%E5%8E%9F%E4%BD%8F%E6%B0%91"
+   }
+  ],
+  "tayouan": [
+   {
+    "title": "熱蘭遮城：一座城堡的四個名字",
+    "url": "https://taiwan.md/history/%E7%86%B1%E8%98%AD%E9%81%AE%E5%9F%8E"
+   },
+   {
+    "title": "荷西明鄭時期",
+    "url": "https://taiwan.md/history/%E8%8D%B7%E8%A5%BF%E6%98%8E%E9%84%AD%E6%99%82%E6%9C%9F"
+   },
+   {
+    "title": "台灣海洋貿易史",
+    "url": "https://taiwan.md/history/%E5%8F%B0%E7%81%A3%E6%B5%B7%E6%B4%8B%E8%B2%BF%E6%98%93%E5%8F%B2"
+   }
+  ],
+  "spanish-north": [
+   {
+    "title": "西班牙北台灣十六年：從和平島到淡水的殖民嘗試",
+    "url": "https://taiwan.md/history/%E8%A5%BF%E7%8F%AD%E7%89%99%E5%8C%97%E5%8F%B0%E7%81%A3%E5%8D%81%E5%85%AD%E5%B9%B4"
+   },
+   {
+    "title": "兩次登陸：道明會在台灣的 1626 與 1859",
+    "url": "https://taiwan.md/history/%E9%81%93%E6%98%8E%E6%9C%83%E5%9C%A8%E5%8F%B0%E7%81%A3"
+   }
+  ],
+  "koxinga": [
+   {
+    "title": "鄭成功",
+    "url": "https://taiwan.md/people/%E9%84%AD%E6%88%90%E5%8A%9F"
+   },
+   {
+    "title": "東寧王國：二十一年，一個把台灣寫進國號的王朝",
+    "url": "https://taiwan.md/history/%E6%9D%B1%E5%AF%A7%E7%8E%8B%E5%9C%8B"
+   },
+   {
+    "title": "熱蘭遮城：一座城堡的四個名字",
+    "url": "https://taiwan.md/history/%E7%86%B1%E8%98%AD%E9%81%AE%E5%9F%8E"
+   }
+  ],
+  "qing-prefecture": [
+   {
+    "title": "清治時期",
+    "url": "https://taiwan.md/history/%E6%B8%85%E6%B2%BB%E6%99%82%E6%9C%9F"
+   },
+   {
+    "title": "台南市：261 年首府、400 年古蹟、21 世紀晶片，疊在同一片土地上",
+    "url": "https://taiwan.md/geography/%E5%8F%B0%E5%8D%97%E5%B8%82"
+   }
+  ],
+  "taipei-lake": [
+   {
+    "title": "台北市：一座城裡的三個時間，1738 龍山寺看著 2004 的 101",
+    "url": "https://taiwan.md/geography/%E5%8F%B0%E5%8C%97%E5%B8%82"
+   }
+  ],
+  "mengjia-dadaocheng": [
+   {
+    "title": "艋舺：清領台北最熱鬧的地方，現在是台北平均年齡最老的區",
+    "url": "https://taiwan.md/geography/%E8%89%8B%E8%88%BA"
+   },
+   {
+    "title": "大稻埕：800 公尺三個世紀，從 Formosa Tea 到二二八第一槍",
+    "url": "https://taiwan.md/geography/%E5%A4%A7%E7%A8%BB%E5%9F%95"
+   }
+  ],
+  "anping-ruins": [
+   {
+    "title": "熱蘭遮城：一座城堡的四個名字",
+    "url": "https://taiwan.md/history/%E7%86%B1%E8%98%AD%E9%81%AE%E5%9F%8E"
+   }
+  ],
+  "eternal-fortress": [
+   {
+    "title": "牡丹社事件：石門峽谷下的文明碰撞與主權覺醒",
+    "url": "https://taiwan.md/history/%E7%89%A1%E4%B8%B9%E7%A4%BE%E4%BA%8B%E4%BB%B6"
+   },
+   {
+    "title": "台南市：261 年首府、400 年古蹟、21 世紀晶片，疊在同一片土地上",
+    "url": "https://taiwan.md/geography/%E5%8F%B0%E5%8D%97%E5%B8%82"
+   }
+  ],
+  "taipei-walled-city": [
+   {
+    "title": "清治時期",
+    "url": "https://taiwan.md/history/%E6%B8%85%E6%B2%BB%E6%99%82%E6%9C%9F"
+   },
+   {
+    "title": "台北市：一座城裡的三個時間，1738 龍山寺看著 2004 的 101",
+    "url": "https://taiwan.md/geography/%E5%8F%B0%E5%8C%97%E5%B8%82"
+   }
+  ],
+  "liu-railway": [
+   {
+    "title": "劉銘傳：點亮台灣第一盞電燈，在權力與爭議中奔跑的現代化先驅",
+    "url": "https://taiwan.md/people/%E5%8A%89%E9%8A%98%E5%82%B3"
+   },
+   {
+    "title": "台灣鐵道史：肺病鐵道、黑頭仔，以及那條失去外國名字的譜系",
+    "url": "https://taiwan.md/history/%E5%8F%B0%E7%81%A3%E9%90%B5%E9%81%93%E5%8F%B2"
+   }
+  ],
+  "tainan-timber-station": [
+   {
+    "title": "台灣鐵道史：肺病鐵道、黑頭仔，以及那條失去外國名字的譜系",
+    "url": "https://taiwan.md/history/%E5%8F%B0%E7%81%A3%E9%90%B5%E9%81%93%E5%8F%B2"
+   }
+  ],
+  "west-wall-down": [
+   {
+    "title": "日治時期",
+    "url": "https://taiwan.md/history/%E6%97%A5%E6%B2%BB%E6%99%82%E6%9C%9F"
+   },
+   {
+    "title": "台北市：一座城裡的三個時間，1738 龍山寺看著 2004 的 101",
+    "url": "https://taiwan.md/geography/%E5%8F%B0%E5%8C%97%E5%B8%82"
+   }
+  ],
+  "taiwan-shrine": [
+   {
+    "title": "中山北路條通：日本人鋪的去神社的路，最後還是被日商接回來",
+    "url": "https://taiwan.md/geography/%E4%B8%AD%E5%B1%B1%E5%8C%97%E8%B7%AF%E6%A2%9D%E9%80%9A"
+   },
+   {
+    "title": "日治時期",
+    "url": "https://taiwan.md/history/%E6%97%A5%E6%B2%BB%E6%99%82%E6%9C%9F"
+   }
+  ],
+  "three-line-road": [
+   {
+    "title": "西門町：日本人 1896 蓋的娛樂街，130 年後還是台北最年輕的街",
+    "url": "https://taiwan.md/geography/%E8%A5%BF%E9%96%80%E7%94%BA"
+   }
+  ],
+  "tainan-prefecture-hall": [
+   {
+    "title": "台灣建築",
+    "url": "https://taiwan.md/art/%E5%8F%B0%E7%81%A3%E5%BB%BA%E7%AF%89"
+   },
+   {
+    "title": "台南市：261 年首府、400 年古蹟、21 世紀晶片，疊在同一片土地上",
+    "url": "https://taiwan.md/geography/%E5%8F%B0%E5%8D%97%E5%B8%82"
+   }
+  ],
+  "taichu-station": [
+   {
+    "title": "台灣鐵道史：肺病鐵道、黑頭仔，以及那條失去外國名字的譜系",
+    "url": "https://taiwan.md/history/%E5%8F%B0%E7%81%A3%E9%90%B5%E9%81%93%E5%8F%B2"
+   },
+   {
+    "title": "台中市：1887 年差點當首都，2010 年才變第二大直轄市",
+    "url": "https://taiwan.md/geography/%E5%8F%B0%E4%B8%AD%E5%B8%82"
+   }
+  ],
+  "changhua-roundhouse": [
+   {
+    "title": "台灣鐵道史：肺病鐵道、黑頭仔，以及那條失去外國名字的譜系",
+    "url": "https://taiwan.md/history/%E5%8F%B0%E7%81%A3%E9%90%B5%E9%81%93%E5%8F%B2"
+   },
+   {
+    "title": "彰化縣：打敗過杜邦，留不住年輕人的農業大縣",
+    "url": "https://taiwan.md/geography/%E5%BD%B0%E5%8C%96%E7%B8%A3"
+   }
+  ],
+  "green-river": [
+   {
+    "title": "台中市：1887 年差點當首都，2010 年才變第二大直轄市",
+    "url": "https://taiwan.md/geography/%E5%8F%B0%E4%B8%AD%E5%B8%82"
+   },
+   {
+    "title": "台灣市場文化：一座市場不只賣菜，也保存城市的記憶",
+    "url": "https://taiwan.md/lifestyle/%E5%8F%B0%E7%81%A3%E5%B8%82%E5%A0%B4%E6%96%87%E5%8C%96%E8%88%87%E5%82%B3%E7%B5%B1%E5%B8%82%E5%A0%B4"
+   }
+  ],
+  "meiji-bridge-rc": [
+   {
+    "title": "中山北路條通：日本人鋪的去神社的路，最後還是被日商接回來",
+    "url": "https://taiwan.md/geography/%E4%B8%AD%E5%B1%B1%E5%8C%97%E8%B7%AF%E6%A2%9D%E9%80%9A"
+   }
+  ],
+  "anping-museum": [
+   {
+    "title": "熱蘭遮城：一座城堡的四個名字",
+    "url": "https://taiwan.md/history/%E7%86%B1%E8%98%AD%E9%81%AE%E5%9F%8E"
+   }
+  ],
+  "tainan-station-1936": [
+   {
+    "title": "台灣鐵道史：肺病鐵道、黑頭仔，以及那條失去外國名字的譜系",
+    "url": "https://taiwan.md/history/%E5%8F%B0%E7%81%A3%E9%90%B5%E9%81%93%E5%8F%B2"
+   }
+  ],
+  "kaohsiung-station": [
+   {
+    "title": "高雄市：1979 升格直轄市那一年，台北的監獄裡關著八個高雄人",
+    "url": "https://taiwan.md/geography/%E9%AB%98%E9%9B%84%E5%B8%82"
+   },
+   {
+    "title": "台灣鐵道史：肺病鐵道、黑頭仔，以及那條失去外國名字的譜系",
+    "url": "https://taiwan.md/history/%E5%8F%B0%E7%81%A3%E9%90%B5%E9%81%93%E5%8F%B2"
+   }
+  ],
+  "taichung-1950": [
+   {
+    "title": "國民政府遷台與戰後重建",
+    "url": "https://taiwan.md/history/%E5%9C%8B%E6%B0%91%E6%94%BF%E5%BA%9C%E9%81%B7%E5%8F%B0%E8%88%87%E6%88%B0%E5%BE%8C%E9%87%8D%E5%BB%BA"
+   }
+  ],
+  "grand-hotel-1952": [
+   {
+    "title": "圓山大飯店：紅色宮殿裡的祕密隧道與權力交替",
+    "url": "https://taiwan.md/history/%E5%9C%93%E5%B1%B1%E5%A4%A7%E9%A3%AF%E5%BA%97"
+   }
+  ],
+  "taichung-1960": [
+   {
+    "title": "台中市：1887 年差點當首都，2010 年才變第二大直轄市",
+    "url": "https://taiwan.md/geography/%E5%8F%B0%E4%B8%AD%E5%B8%82"
+   }
+  ],
+  "gates-rebuilt-1966": [
+   {
+    "title": "台灣古蹟保存運動史：從林安泰古厝被拆開始的三條路線",
+    "url": "https://taiwan.md/history/%E5%8F%B0%E7%81%A3%E5%8F%A4%E8%B9%9F%E4%BF%9D%E5%AD%98%E9%81%8B%E5%8B%95%E5%8F%B2"
+   }
+  ],
+  "tainan-1970": [
+   {
+    "title": "台南市：261 年首府、400 年古蹟、21 世紀晶片，疊在同一片土地上",
+    "url": "https://taiwan.md/geography/%E5%8F%B0%E5%8D%97%E5%B8%82"
+   }
+  ],
+  "grand-hotel-1973": [
+   {
+    "title": "圓山大飯店：紅色宮殿裡的祕密隧道與權力交替",
+    "url": "https://taiwan.md/history/%E5%9C%93%E5%B1%B1%E5%A4%A7%E9%A3%AF%E5%BA%97"
+   }
+  ],
+  "north-gate-ramps": [
+   {
+    "title": "台灣古蹟保存運動史：從林安泰古厝被拆開始的三條路線",
+    "url": "https://taiwan.md/history/%E5%8F%B0%E7%81%A3%E5%8F%A4%E8%B9%9F%E4%BF%9D%E5%AD%98%E9%81%8B%E5%8B%95%E5%8F%B2"
+   }
+  ],
+  "taipei-station-1986": [
+   {
+    "title": "台北車站：把人送走的地下城市，也讓人留下來",
+    "url": "https://taiwan.md/history/%E5%8F%B0%E5%8C%97%E8%BB%8A%E7%AB%99"
+   },
+   {
+    "title": "台灣鐵路地下化：鐵軌下地之後，地面上的帳才開始算",
+    "url": "https://taiwan.md/geography/%E5%8F%B0%E7%81%A3%E9%90%B5%E8%B7%AF%E5%9C%B0%E4%B8%8B%E5%8C%96"
+   }
+  ],
+  "taichung-2015": [
+   {
+    "title": "台中市：1887 年差點當首都，2010 年才變第二大直轄市",
+    "url": "https://taiwan.md/geography/%E5%8F%B0%E4%B8%AD%E5%B8%82"
+   }
+  ],
+  "taichung-elevated": [
+   {
+    "title": "台灣交通系統：一座島嶼怎麼把自己壓縮成 90 分鐘",
+    "url": "https://taiwan.md/lifestyle/%E5%8F%B0%E7%81%A3%E4%BA%A4%E9%80%9A%E7%B3%BB%E7%B5%B1"
+   }
+  ],
+  "north-gate-plaza": [
+   {
+    "title": "台灣古蹟保存運動史：從林安泰古厝被拆開始的三條路線",
+    "url": "https://taiwan.md/history/%E5%8F%B0%E7%81%A3%E5%8F%A4%E8%B9%9F%E4%BF%9D%E5%AD%98%E9%81%8B%E5%8B%95%E5%8F%B2"
+   },
+   {
+    "title": "台北車站：把人送走的地下城市，也讓人留下來",
+    "url": "https://taiwan.md/history/%E5%8F%B0%E5%8C%97%E8%BB%8A%E7%AB%99"
+   }
+  ],
+  "tainan-2019": [
+   {
+    "title": "台南鐵路地下化：城市縫合了，代價落在三百四十戶身上",
+    "url": "https://taiwan.md/society/%E5%8F%B0%E5%8D%97%E9%90%B5%E8%B7%AF%E5%9C%B0%E4%B8%8B%E5%8C%96"
+   }
+  ],
+  "kaohsiung-today": [
+   {
+    "title": "台灣鐵路地下化：鐵軌下地之後，地面上的帳才開始算",
+    "url": "https://taiwan.md/geography/%E5%8F%B0%E7%81%A3%E9%90%B5%E8%B7%AF%E5%9C%B0%E4%B8%8B%E5%8C%96"
+   },
+   {
+    "title": "高雄市：1979 升格直轄市那一年，台北的監獄裡關著八個高雄人",
+    "url": "https://taiwan.md/geography/%E9%AB%98%E9%9B%84%E5%B8%82"
+   }
+  ],
+  "anping-today": [
+   {
+    "title": "熱蘭遮城：一座城堡的四個名字",
+    "url": "https://taiwan.md/history/%E7%86%B1%E8%98%AD%E9%81%AE%E5%9F%8E"
+   },
+   {
+    "title": "台灣老街文化與商業街區",
+    "url": "https://taiwan.md/culture/%E5%8F%B0%E7%81%A3%E8%80%81%E8%A1%97%E6%96%87%E5%8C%96%E8%88%87%E5%95%86%E6%A5%AD%E8%A1%97%E5%8D%80"
+   }
+  ],
+  "tainan-underground": [
+   {
+    "title": "台南鐵路地下化：城市縫合了，代價落在三百四十戶身上",
+    "url": "https://taiwan.md/society/%E5%8F%B0%E5%8D%97%E9%90%B5%E8%B7%AF%E5%9C%B0%E4%B8%8B%E5%8C%96"
+   },
+   {
+    "title": "台灣鐵路地下化：鐵軌下地之後，地面上的帳才開始算",
+    "url": "https://taiwan.md/geography/%E5%8F%B0%E7%81%A3%E9%90%B5%E8%B7%AF%E5%9C%B0%E4%B8%8B%E5%8C%96"
+   }
+  ]
+ }
+}

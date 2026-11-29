@@ -90,3 +90,14 @@ assert(filterStories(stories, { periods: ['prehistory'] }, opt).every(s => s.yea
 assert(filterStories(stories, { themes: ['臺灣鐵道百年'], cities: ['臺南市'] }, opt).every(s => s.place.city === '臺南市' && s.themes.includes('臺灣鐵道百年')), '篩選：主題＋縣市同時');
 assert(filterStories(stories, { only3d: true }, opt).every(s => s.go.some(g => g.place)), '篩選：只看可進 3D');
 assert(filterStories(stories, { scene: 'tainan-station' }, opt).every(s => s.scene === 'tainan-station') && filterStories(stories, { scene: 'tainan-station' }, opt).length >= 4, '篩選：從 3D 場景帶過來的景點');
+
+// ── 延伸閱讀（Taiwan.md，CC BY-SA 4.0）：tools/chronicle/taiwanmd-links.mjs 產生 ──
+{
+  const R = read('chronicle-read.json'); const { PICKS } = await import('../tools/chronicle/taiwanmd-links.mjs');
+  const ids = new Set(stories.map(s => s.id)), keys = Object.keys(R.stories);
+  assert(R.site?.name === 'Taiwan.md' && R.site.license === 'CC BY-SA 4.0' && /^https:\/\/creativecommons\.org\/licenses\/by-sa\/4\.0/.test(R.site.licenseUrl), '延伸閱讀：標明來源與授權');
+  assert(keys.every(k => ids.has(k)), '延伸閱讀：每個 key 都是年代記的故事');
+  assert(keys.length >= stories.length * 0.8, `延伸閱讀：${keys.length}/${stories.length} 則有文章`);
+  assert(Object.values(R.stories).every(l => l.length >= 1 && l.length <= 3 && l.every(r => r.title && /^https:\/\/taiwan\.md\/[a-z]+\//.test(r.url))), '延伸閱讀：每則 1–3 篇、網址是 Taiwan.md 繁中文章');
+  assert(keys.every(k => JSON.stringify(PICKS[k]) === JSON.stringify(R.stories[k].map(r => r.title))), '延伸閱讀：資料檔與產生器的配對一致（改 PICKS 後要重新執行）');
+}

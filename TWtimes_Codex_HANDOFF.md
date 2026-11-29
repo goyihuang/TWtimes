@@ -478,3 +478,9 @@ G:\Ai Data\今昔\全台車站 共有 17 張 PNG、22 支 MP4。「10台南.png�
 - `restore.py`：上色明信片的網點、筆觸原本會被當成刮痕修成橫條，現在同一段命中太多欄就跳過，異常點超過 2% 就略過去灰塵。
 - 還沒放進網頁：下一步做基隆驛年代場景（1908 ↔ 今）。
 
+## 33. 2026-11-29 年代記延伸閱讀接 Taiwan.md（Claude Code，分支 `claude/project-thread-437ckb`）
+
+- 使用者評估第三批臺灣資料庫後說「接 Taiwan.md」。評估見 `/mnt/project-files/twtimes/research/第三批-臺灣資料庫評估.md`（專案檔案，不在 repo）。
+- 年代記 42 則故事都配了 1–3 篇 Taiwan.md 文章（CC BY-SA 4.0）。本站只放標題與連結，每則故事都標出來源與授權。
+- 資料檔是 `public/data/chronicle-read.json`，產生器是 `tools/chronicle/taiwanmd-links.mjs`（`--check` 檢查連結是否失效）。說明見 `docs/chronicle.md`「延伸閱讀」。
+
