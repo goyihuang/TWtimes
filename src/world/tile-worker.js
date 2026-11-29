@@ -178,6 +178,10 @@ async function buildTile(job, signal) {
     if (z >= 13) each('poi', (f, p, E) => { if (p.class !== 'railway' || !(p.subclass === 'station' || p.subclass === 'halt')) return; const q = pt(f, E), n = zh(p); if (q && n) res.labels.push({ n, x: q[0], z: q[1], y: H(q[0], q[1]), kind: 'station', rank: 1 }); });
   }
 
+  // z11–14：山區大片樹林（畫成看板樹，forest.js）；z14 的 OSM 林地已有立體樹，看板樹只補林地以外的山坡
+  if (opts.trees && opts.forest && z >= 11 && z <= 14) {
+    const F = forest(vt, S, H, opts, x, y, z); res.forest = F; transfer.push(F.buffer);
+  }
   // z14：立體建物、道路、樹
   if (vt && z >= 14) {
     const B = buildings(layer('building'), S, H, opts);
@@ -328,6 +332,36 @@ function trees(vt, S, H, opts, tx, ty) {
     const u = rnd(), v = rnd(), m = px[(Math.floor(v * M) * M + Math.floor(u * M)) * 4];
     if (m < 40 || rnd() > m / 255) continue;
     const lx = u * S, lz = v * S; out.push(lx, H(lx, lz), lz, 0.8 + rnd() * 0.7);
+  }
+  return new Float32Array(out);
+}
+
+// 遠景森林：OSM 林地一定種；其餘海拔 120–3300 m、不是水域、聚落、農地、道路的地方也種（臺灣山區多為森林），
+// 太陡的崖壁與高山草原（3300 m 以上）不種。回傳 [x, y, z, 尺寸]…
+function forest(vt, S, H, opts, tx, ty, z) {
+  const M = 128, c = new OffscreenCanvas(M, M), g = c.getContext('2d', { willReadFrequently: true });
+  const poly = (L, test, fill) => { if (!L) return; const sc = M / L.extent; for (let i = 0; i < L.length; i++) { const f = L.feature(i); if (f.type !== 3 || !test(f.properties)) continue; g.fillStyle = fill; g.beginPath(); for (const r of f.loadGeometry()) { r.forEach((p, k) => k ? g.lineTo(p.x * sc, p.y * sc) : g.moveTo(p.x * sc, p.y * sc)); g.closePath(); } g.fill('evenodd'); } };
+  g.fillStyle = '#000'; g.fillRect(0, 0, M, M);
+  if (vt) {
+    poly(vt.layers.landcover, p => ['wood', 'forest'].includes(p.class) || p.subclass === 'scrub', '#f00');
+    poly(vt.layers.landcover, p => ['farmland', 'grass', 'sand', 'rock', 'ice', 'wetland'].includes(p.class), '#0f0');
+    poly(vt.layers.landuse, p => !['cemetery'].includes(p.class), '#0f0');
+    poly(vt.layers.water, () => true, '#0f0');
+    const T = vt.layers.transportation; if (T) { const sc = M / T.extent; g.strokeStyle = '#0f0'; g.lineWidth = 1; for (let i = 0; i < T.length; i++) { const f = T.feature(i); if (f.type !== 2) continue; g.beginPath(); for (const l of f.loadGeometry()) l.forEach((p, k) => k ? g.lineTo(p.x * sc, p.y * sc) : g.moveTo(p.x * sc, p.y * sc)); g.stroke(); } }
+  }
+  const px = g.getImageData(0, 0, M, M).data, out = [], ex = opts.exaggeration || 1;
+  const max = Math.round(({ 14: 4500, 13: 11000, 12: 9000, 11: 7000 }[z] || 4000) * (opts.forestDensity ?? 1));
+  let s = (tx * 2654435761 ^ ty * 40503 ^ z * 97) >>> 0; const rnd = () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296;
+  const cell = S / 64;
+  for (let t = 0; t < max * 5 && out.length < max * 4; t++) {
+    const u = rnd(), v = rnd(), k = (Math.floor(v * M) * M + Math.floor(u * M)) * 4, wood = px[k] > 128, blocked = px[k + 1] > 128;
+    const lx = u * S, lz = v * S, h = H(lx, lz), e = h / ex;
+    if (z >= 14 && wood) continue;
+    if (!wood && (blocked || e < 120 || e > 3300)) continue;
+    if (e < 2) continue;
+    const slope = Math.hypot(H(lx + cell, lz) - H(lx - cell, lz), H(lx, lz + cell) - H(lx, lz - cell)) / (2 * cell * ex);
+    if (slope > 1.4 || (e > 2800 && rnd() < (e - 2800) / 500)) continue;
+    out.push(lx, h, lz, 0.9 + rnd() * 0.8);
   }
   return new Float32Array(out);
 }
