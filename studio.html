@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-Hant-TW"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1d3129"><title>今昔片場｜臺灣年代建物搭景與虛擬攝影棚</title>
+<meta name="description" content="從臺灣各年代建物庫挑選街屋、站房、城門與街道道具，搭出場景，設定鏡頭焦距、畫幅、運鏡路徑與天氣日夜，錄成影片或匯出 GLB。">
+<link rel="stylesheet" href="./src/shared/tokens.css"><link rel="stylesheet" href="./src/studio/studio.css">
+</head><body>
+<header class="st-top">
+  <a class="st-brand" href="./" title="回今昔街影"><span class="st-mark">片</span><span>今昔片場<small>TWTIMES STUDIO SET</small></span></a>
+  <input id="title" class="st-title" maxlength="60" aria-label="場景名稱" value="未命名片場">
+  <div class="st-actions">
+    <label class="st-tpl">範本<select id="template" aria-label="載入範本"><option value="">選擇範本…</option></select></label>
+    <button id="undo" title="復原（Ctrl＋Z）" disabled>↶ 復原</button><button id="redo" title="重做（Ctrl＋Shift＋Z）" disabled>↷ 重做</button>
+    <button id="openFile" title="開啟場景檔（.json）">開啟</button><button id="saveFile" title="下載場景檔（.json），可再開啟或分享">存檔</button>
+    <button id="exportGlb" title="下載整個場景的 3D 模型（GLB），可帶進 Blender、Unreal">匯出 GLB</button>
+    <button id="help" title="操作說明">說明</button>
+    <a class="st-back" href="./">今昔街影 ↗</a>
+  </div>
+  <input type="file" id="fileInput" accept=".json,application/json" hidden>
+</header>
+<main class="st-main">
+  <aside class="st-lib" aria-label="建物庫">
+    <div class="st-lib-head"><span class="kicker">ASSET LIBRARY</span><h2>建物庫</h2>
+      <input id="libSearch" type="search" placeholder="搜尋：街屋、城門、1936…" aria-label="搜尋建物">
+      <div id="libCats" class="st-chips" role="group" aria-label="類別"></div>
+      <div id="libEras" class="st-chips eras" role="group" aria-label="年代"></div>
+    </div>
+    <div id="libList" class="st-lib-list"></div>
+    <p class="st-hint">點卡片放到畫面中央，或拖進畫面指定位置。</p>
+  </aside>
+  <section class="st-stage-wrap">
+    <div class="st-stage" id="stage">
+      <canvas id="view" aria-label="片場立體畫面：拖曳環繞、右鍵平移、滾輪縮放；點物件選取"></canvas>
+      <div class="st-frame" id="frame" hidden><div class="thirds"></div><div class="safe"></div></div>
+      <div class="st-pip" id="pip"><span>CAM A</span></div>
+      <div class="st-hud" id="hud"></div>
+      <div class="st-modes" role="group" aria-label="視角">
+        <button id="editView" aria-pressed="true" title="編輯視角（V 切換）">編輯視角</button><button id="shotView" aria-pressed="false" title="透過攝影機看（V 切換）">鏡頭視角</button>
+      </div>
+      <div class="st-tools" role="group" aria-label="物件工具">
+        <button id="toolMove" aria-pressed="true" title="移動（G）">移動</button><button id="toolRotate" aria-pressed="false" title="旋轉（R）">旋轉</button>
+        <label title="移動時吸附到格點"><input type="checkbox" id="snap" checked> 吸附</label>
+      </div>
+      <div class="st-rec" id="recBadge" hidden>● REC <b id="recTime">0.0</b></div>
+      <p class="st-toast" id="toast" role="status" aria-live="polite"></p>
+    </div>
+    <div class="st-timeline">
+      <button id="play" class="st-play" title="播放鏡頭（空白鍵）">▶</button>
+      <div class="st-track"><input id="scrub" type="range" min="0" max="10" step="0.01" value="0" aria-label="鏡頭時間"><div id="keyMarks" class="st-keymarks"></div></div>
+      <output id="timeOut">0.0 / 0.0 秒</output>
+      <button id="addKey" title="把目前鏡位記成這個時間的關鍵影格（K）">＋ 關鍵影格</button>
+      <label class="st-loop"><input type="checkbox" id="loop"> 循環</label>
+    </div>
+  </section>
+  <aside class="st-side" aria-label="設定">
+    <div class="st-tabs" role="tablist"><button role="tab" data-tab="obj" aria-selected="true">物件</button><button role="tab" data-tab="cam" aria-selected="false">鏡頭</button><button role="tab" data-tab="env" aria-selected="false">環境</button><button role="tab" data-tab="out" aria-selected="false">輸出</button></div>
+    <section class="st-panel" id="tab-obj"></section>
+    <section class="st-panel" id="tab-cam" hidden></section>
+    <section class="st-panel" id="tab-env" hidden></section>
+    <section class="st-panel" id="tab-out" hidden></section>
+  </aside>
+</main>
+<dialog id="dialog" class="st-dialog"><div class="st-dialog-head"><h2 id="dialogTitle"></h2><button id="dialogClose" aria-label="關閉">×</button></div><div id="dialogBody"></div></dialog>
+<script type="module" src="./src/studio/main.js"></script>
+</body></html>
