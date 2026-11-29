@@ -62,9 +62,11 @@ app.js 每張街區地圖本來就蓋兩個世界：昔（`world: 0`，日治街
 | `scaffold` | `min:[x,z]`、`max:[x,z]`、`h`、`color`、`net` | 鷹架與防塵網 |
 | `station` | `modern`、`elevated` | 臺中驛站房（landmark.js） |
 | `model` | `url`、`at`、`y`、`yaw`、`scale` | **GLB 模型**（Blender 匯出）；非同步載入，載完才出現 |
+| `wall` | `points`、`h`、`w`、`mat`、`cap`、`merlon`、`crenel`、`closed` | 沿線的城牆（牆身＋垛口），`cap` 為牆頂材質 |
+| `strip` | `points`、`w`、`y`、`mat` | 沿線的帶狀地面（街道、護城河、三線道） |
 | `repeat` | `offsets:[[dx,dz],…]` 或 `step:[dx,dz]`＋`count` 或 `ring:{at,r,count,step}`、`item`（單一或陣列，可巢狀） | 重複排列 |
 
-`mat`：`"#色碼"`、`"@材質名"` 或 `{ color, tex, repeat:[x,y], roughness, metalness, opacity, double, depthWrite }`。`tex` 可用 `window.streetTexture` 的名稱：asphalt、concrete、gravel、brick、pavers、leaves 等。
+`mat`：`"#色碼"`、`"@材質名"` 或 `{ color, tex, repeat:[x,y], roughness, metalness, opacity, double, depthWrite, lift }`（`lift`：貼地面的深度偏移，大片田地、路面設 2–4，避免被街區地面蓋住）。`tex` 可用 `window.streetTexture` 的名稱：asphalt、concrete、gravel、brick、pavers、leaves 等。
 
 需要新的圖項型別：在 `era-scene.js` 的 `B` 加一個 `名稱(g, it)` 函式，測試會自動認得。
 
@@ -90,3 +92,13 @@ app.js 用舊版 three（`public/three.min.js`，r160），所以另外放了同
 - 景點清單只留一筆（入口選故事開頭那一邊）。
 
 例：臺北「古臺北湖 → 清代府城 → 城門近景（1900、1966）→ 現代」：湖與府城全景在 `taipei-basin`（地形），城門近景是街景場景，各自把對方的年代寫成 `goto`。
+
+實例：`public/data/eras/taipei-walls.json`（由 `tools/eras/taipei-walls.mjs` 產生）。1697 湖、1884 府城全景寫 `goto` 回 `?place=tw&epochs=taipei-basin`；1900、1905 在昔世界，1966、1977、2017 在今世界（OSM 現代街區）。
+
+## 一份資料給多個地點（`also`）
+
+`ERA_SCENE_INDEX` 的一筆可以加 `also: ['dongmen', …]`，同一份年代資料就會掛到多個景點（例：五城門各是一個入口、相機不同，但年代與群組共用）。測試會檢查每個地點都在 `app.js` 的 `places` 裡。
+
+## 昔世界的專用街區（`pastRoads`／`pastBuildings`）
+
+街區地圖檔（如 `public/taipeicity-map.js`）可以另外提供 `pastRoads`、`pastBuildings`；有的話，昔世界改用它們，不再拿 OSM 現代建物降高度。臺北府城用 `tools/maps/taipei-city-map.mjs` 依清代街路（`tools/maps/taipei-qing.mjs`，示意 C）排出沿街街屋與衙署、廟宇院落。注意：昔世界 0.1 m 以下的路面會被田地蓋住，要看得到的路面請用 `strip` 畫在 0.2 m 左右。

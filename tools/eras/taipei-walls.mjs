@@ -1,0 +1,128 @@
+// 產生 public/data/eras/taipei-walls.json（臺北府城・城門近景，app.js 街景引擎）。執行：node tools/eras/taipei-walls.mjs
+// 與 public/data/epochs/taipei-basin.json（地形全景）共用一條時間軸：湖、1884 府城全景在地形引擎，1900 之後在這裡，雙方以 goto 互指。
+// 座標：場景本地公尺 [x, z]，原點與 public/taipeicity-map.js 相同（121.5128E, 25.0412N），x 往東、z 往南。
+import { writeFileSync } from 'node:fs';
+import { QING_STREETS } from '../maps/taipei-qing.mjs';
+
+const ORIGIN = [121.5128, 25.0412], MX = 100850, MZ = 111320;
+const r2 = v => Math.round(v * 100) / 100;
+const L = ([lng, lat]) => [r2((lng - ORIGIN[0]) * MX), r2(-(lat - ORIGIN[1]) * MZ)];
+
+// 城門（OSM 輪廓外接矩形中心；rot＝立面方位，度，由東往北 → yaw 弧度）
+const G = {
+  bei: { at: [121.511224, 25.047729], rot: -15 }, dong: { at: [121.517677, 25.039024], rot: -105 }, nan: { at: [121.515021, 25.035126], rot: 172 },
+  xnan: { at: [121.508085, 25.036910], rot: 155 }, xi: { at: [121.508540, 25.042110], rot: 75 },
+};
+const gate = (k, file) => ({ type: 'model', url: `models/${file}.glb`, at: L(G[k].at), yaw: r2(G[k].rot * Math.PI / 180 * 1000) / 1000, name: file });
+
+// 城牆走向（今中華路、忠孝西路、中山南路、愛國西路）
+const NW = [121.50985, 25.04800], NE = [121.51945, 25.04565], SE = [121.51672, 25.03488], SW = [121.50695, 25.03735];
+const RING = [NW, G.bei.at, [121.5150, 25.04680], NE, [121.51860, 25.04270], G.dong.at, [121.51700, 25.03650], SE, G.nan.at, [121.51080, 25.03570], G.xnan.at, SW, G.xi.at].map(L);
+const REST = [NW, G.bei.at, [121.5150, 25.04680], NE, [121.51860, 25.04270], G.dong.at, [121.51700, 25.03650], SE, G.nan.at, [121.51080, 25.03570], G.xnan.at, SW].map(L);
+const WEST = [SW, G.xi.at, NW].map(L);
+const cx = RING.reduce((a, p) => a + p[0], 0) / RING.length, cz = RING.reduce((a, p) => a + p[1], 0) / RING.length;
+const outward = (p, m) => { const dx = p[0] - cx, dz = p[1] - cz, d = Math.hypot(dx, dz); return [r2(p[0] + dx / d * m), r2(p[1] + dz / d * m)]; };
+// 平行偏移（三線道的兩側慢車道）
+const offset = (path, m) => path.map((p, i) => {
+  const a = path[Math.max(0, i - 1)], b = path[Math.min(path.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1;
+  return [r2(p[0] - dz / l * m), r2(p[1] + dx / l * m)];
+});
+const closed = p => [...p, p[0]];
+// 城門附近 230 m 內的行道樹（三線道兩排），每 12 m 一棵
+function treesNear(path, side) {
+  const out = [], gates = Object.values(G).map(g => L(g.at));
+  for (let i = 0; i < path.length - 1; i++) {
+    const a = path[i], b = path[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    for (let s = 6; s < l; s += 12) {
+      const p = [a[0] + (b[0] - a[0]) * s / l, a[1] + (b[1] - a[1]) * s / l], q = [r2(p[0] - (b[1] - a[1]) / l * side), r2(p[1] + (b[0] - a[0]) / l * side)];
+      const d = Math.min(...gates.map(g => Math.hypot(g[0] - q[0], g[1] - q[1])));
+      if (d > 26 && d < 230) out.push(q);
+    }
+  }
+  return out;
+}
+// 1977 忠孝橋引道：沿忠孝西路架高，在北門北、南兩側落地（示意）
+function deck(path, h0, h1, w) {
+  const P = path.map(L), items = [], segs = []; let total = 0;
+  for (let i = 0; i < P.length - 1; i++) { const l = Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]); segs.push([P[i], P[i + 1], total, l]); total += l; }
+  for (const [a, b, s0, l] of segs) {
+    const n = Math.max(1, Math.round(l / 8)), yaw = r2(-Math.atan2(b[1] - a[1], b[0] - a[0]) * 1000) / 1000;
+    for (let k = 0; k < n; k++) {
+      const t = (k + .5) / n, at = [r2(a[0] + (b[0] - a[0]) * t), r2(a[1] + (b[1] - a[1]) * t)], h = h0 + (h1 - h0) * (s0 + l * t) / total;
+      if (h > .5) items.push({ type: 'box', at, y: r2(h - .6), size: [r2(l / n + .4), 1.2, w], mat: '@deck', yaw });
+      if (h > .5) items.push({ type: 'box', at, y: r2(h + .55), size: [r2(l / n + .4), .9, .35], mat: '@deck', yaw });
+      if (h > 3 && k % 3 === 1) items.push({ type: 'box', at, y: r2((h - 1.2) / 2), size: [1.8, r2(h - 1.2), w * .5], mat: '@pier', yaw });
+    }
+  }
+  return items;
+}
+const RAMP_MAIN = [[121.5062, 25.04842], [121.5080, 25.04833], [121.5098, 25.04822]];
+const RAMP_A = [[121.5098, 25.04822], [121.51112, 25.04818], [121.51180, 25.04790], [121.51240, 25.04754], [121.51330, 25.04730], [121.51420, 25.04708]];
+const RAMP_B = [[121.5098, 25.04822], [121.51030, 25.04760], [121.51080, 25.04715], [121.51140, 25.04690], [121.51200, 25.04670]];
+
+const GATE_EV = ['城門外形', 'B', '本專案 Blender 依使用者素材照片重建（tools/blender/taipei_gates.py）；城台平面取 OSM 輪廓，高度依照片人物比例推估'];
+const BASIN = id => `./?place=tw&epochs=taipei-basin&era=${id}`;
+const eras = [
+  { id: 'lake', year: '1697', name: '康熙臺北湖', short: '康熙臺北湖（盆地全景）', story: '1694 年大地震後，盆地西北角陷落成鹹水湖。這一代在臺北盆地全景。', goto: BASIN('lake') },
+  { id: 'qing', year: '1884', name: '臺北府城建城', short: '建城・石城五門（府城全景）', story: '1884 年石城完工，周長約 4.5 公里，開五座城門。城牆全貌在臺北盆地全景。', goto: BASIN('qing') },
+  {
+    id: '1900', year: '1900', world: 0, groups: ['fields', 'streets', 'wall-rest', 'moat', 'west-road', 'gates-qing', 'ximen'], name: '臺北府城', short: '拆城開始・西牆先倒',
+    story: '日本統治第五年，總督府以市區改正為名開始拆城：最先拆的是面向艋舺的西側城牆，城石拿去砌下水道與官舍；甕城也在這幾年拆掉。北、東、南三面城牆和五座城門暫時還在，城內沿著西門街、府前街是兩排低矮的街屋，衙署之間還有大片水田。',
+    evidence: [['西側城牆先拆', 'B', '1900 年起拆除西城牆，1904 年前全部拆完'], ['五座城門位置', 'A', '北、東、南、小南門取 OSM 輪廓；西門依原址紀念位置（OSM node 5173474719）'], ['北門外形', 'A', '單簷碉堡式、紅磚牆、圓窗，現存原貌'], ['東、南、西門外形', 'B', '日治初期照片：封閉城樓、正面圓窗、重簷歇山燕尾脊'], ['小南門外形', 'B', '1896 年照片：開敞式城樓、燕尾脊'], ['城高、城寬', 'B', '文獻約一丈五尺（4.8 m）、一丈二尺（3.8 m）'], ['城內街屋、衙署', 'C', '沿清代街道（今衡陽路、博愛路、重慶南路北段等）以連棟街屋示意，衙署為院落量體'], ['護城河', 'C', '以城牆外 14 m 示意']],
+  },
+  {
+    id: '1905', year: '1905', world: 0, groups: ['fields', 'streets', 'sanxian', 'gates-qing'], name: '臺北府城', short: '西門拆除・三線道',
+    story: '城牆在 1904 年前全部拆完，原址開成中間車道、兩側慢車道、以兩排行道樹分隔的「三線道」。1905 年西門寶成門也被拆掉，是五門中唯一消失的一座。其餘四門孤立在林蔭大道上，像城市的紀念碑。',
+    evidence: [['西門 1905 年拆除', 'A', '寶成門是唯一被拆的城門，原址在今衡陽路與中華路口'], ['三線道', 'A', '日治市區改正，於城牆原址闢建林蔭大道；道寬、行道樹間距為示意'], GATE_EV, ['城內街屋', 'C', '示意']],
+  },
+  {
+    id: '1966', year: '1966', world: 1, groups: ['gates-modern'], name: '臺北城門', short: '三門改建北方宮殿式',
+    story: '1966 年臺北市政府以整頓市容、配合觀光為由，把東門、南門、小南門的閩南式城樓拆掉，改建成綠琉璃瓦、紅柱、白色雉堞的北方宮殿式，只留下石砌城台。北門沒有動，成為唯一保留清代原貌的城門。',
+    evidence: [['改建年份與範圍', 'A', '1966 年東、南、小南門改建，北門未改（國定古蹟說明）'], ['改建後外形', 'A', '依現況照片：綠琉璃瓦歇山頂、黃色脊飾、紅柱、白色雉堞'], ['周邊建物', 'C', '用今日 OSM 建物示意，不是 1966 年的實際街景']],
+  },
+  {
+    id: '1977', year: '1977', world: 1, groups: ['gates-modern', 'ramp'], name: '臺北城門', short: '北門被引道包圍',
+    story: '1976 年開工的忠孝橋，臺北端的引道沿著忠孝西路架高，在北門兩側分岔落地。此後近四十年，北門被困在高架橋與車流之間，只能從橋下仰望。',
+    evidence: [['引道包圍北門', 'A', '1976 年開工的忠孝橋臺北端匝道（使用者素材照片）；2016 年拆除'], ['引道線形、高度', 'C', '示意：沿忠孝西路架高約 9 m，於北門北側、南側各一支落地'], ['周邊建物', 'C', '用今日 OSM 建物示意']],
+  },
+  {
+    id: 'today', year: '2017', world: 1, groups: ['gates-modern', 'plaza'], name: '臺北城門', short: '引道拆除・北門廣場',
+    story: '2016 年忠孝橋引道拆除，2017 年北門廣場完工，北門重新露出全貌，與鐵道部、郵政博物館連成一片。四座城門仍立在當年的城牆線上，今天的中華路、忠孝西路、中山南路、愛國西路就是一百多年前的城牆。',
+    evidence: [['引道拆除、北門廣場', 'A', '2016 年 2 月拆除忠孝橋引道；2017 年北門廣場啟用'], ['道路、建物', 'A', 'OpenStreetMap'], ['廣場鋪面範圍', 'C', '示意']],
+  },
+];
+
+const bounds = [[-860, -980], [-860, 870], [830, 870], [830, -980]];
+const groups = {
+  fields: { world: 0, items: [{ type: 'surface', points: bounds, y: .18, mat: '@paddy', period: 12 }] },
+  // 清代城內街道（昔世界的路面在 0.1 m 以下，會被田地蓋住，所以在這裡另畫）
+  streets: { world: 0, items: QING_STREETS.map(([, path]) => ({ type: 'strip', points: path.map(L), w: 7, y: .2, mat: '@dirt' })) },
+  'wall-rest': { world: 0, items: [{ type: 'wall', points: REST, h: 4.8, w: 3.8, mat: '@wall', cap: '@wallcap' }] },
+  moat: { world: 0, items: [{ type: 'strip', points: REST.map(p => outward(p, 14)), w: 7, y: .21, mat: '@water' }] },
+  'west-road': { world: 0, items: [{ type: 'strip', points: WEST, w: 14, y: .22, mat: '@dirt' }] },
+  'gates-qing': { world: 0, items: [gate('bei', 'tpe-gate-beimen'), gate('dong', 'tpe-gate-dongmen-qing'), gate('nan', 'tpe-gate-nanmen-qing'), gate('xnan', 'tpe-gate-xiaonanmen-qing')] },
+  ximen: { world: 0, items: [gate('xi', 'tpe-gate-ximen-qing')] },
+  sanxian: { world: 0, items: [
+    { type: 'strip', points: closed(RING), w: 14, y: .22, mat: '@dirt' },
+    { type: 'strip', points: offset(closed(RING), 15), w: 7, y: .22, mat: '@dirt' },
+    { type: 'strip', points: offset(closed(RING), -15), w: 7, y: .22, mat: '@dirt' },
+    { type: 'tree', points: treesNear(closed(RING), 9.5), scale: .95 },
+    { type: 'tree', points: treesNear(closed(RING), -9.5), scale: .95 },
+  ] },
+  'gates-modern': { world: 1, items: [gate('bei', 'tpe-gate-beimen'), gate('dong', 'tpe-gate-dongmen-1966'), gate('nan', 'tpe-gate-nanmen-1966'), gate('xnan', 'tpe-gate-xiaonanmen-1966')] },
+  ramp: { world: 1, items: [...deck(RAMP_MAIN, 9, 9, 12), ...deck(RAMP_A, 9, 0, 10), ...deck(RAMP_B, 9, 0, 9)] },
+  plaza: { world: 1, items: [{ type: 'surface', ring: { at: L(G.bei.at), r: [52, 40], n: 48 }, y: .24, mat: '@pavers', period: 3 }] },
+};
+const out = {
+  id: 'taipei-walls', title: '臺北府城', place: 'beimen',
+  note: '由 tools/eras/taipei-walls.mjs 產生，改配置請改產生器再執行。座標為臺北府城地圖本地公尺（public/taipeicity-map.js）。',
+  frame: { x: 0, y: 0, z: 0, yaw: 0 },
+  materials: {
+    paddy: { color: '#7f9152', roughness: .95, lift: 2 }, wall: { color: '#a8a296', tex: 'concrete', roughness: .95 }, wallcap: '#8a8174',
+    water: { color: '#5f7d78', roughness: .15, metalness: .05, lift: 4 }, dirt: { color: '#c2af92', tex: 'gravel', roughness: .95, lift: 4 },
+    deck: { color: '#b4b1a9', tex: 'concrete', roughness: .9 }, pier: { color: '#a19e96', tex: 'concrete', roughness: .9 }, pavers: { color: '#cfc7b8', tex: 'pavers', roughness: .9, lift: 4 },
+  },
+  eras, groups,
+};
+writeFileSync(new URL('../../public/data/eras/taipei-walls.json', import.meta.url), JSON.stringify(out, null, 1) + '\n');
+console.log('寫出 public/data/eras/taipei-walls.json：', eras.map(e => e.year + (e.goto ? '→地形' : '')).join(' → '));

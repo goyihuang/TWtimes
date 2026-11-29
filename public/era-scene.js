@@ -6,6 +6,8 @@
   // 每個資料檔對應一張街區地圖（app.js cities 的 map 全域名稱）與一個地點 key（app.js places 的 key）
   const INDEX = window.ERA_SCENE_INDEX = [
     { id: 'taichung-station', place: 'station', geo: 'GEODATA' },
+    // also：同一張地圖的其他地點（鏡位不同）共用這份年代資料
+    { id: 'taipei-walls', place: 'beimen', also: ['dongmen', 'nanmen', 'xiaonanmen', 'ximen'], geo: 'TAIPEICITY' },
   ];
   const loaded = window.eraScenes = {};   // place key → 資料
 
@@ -18,7 +20,7 @@
       if (x.status >= 200 && x.status < 300) entry.def = JSON.parse(x.responseText);
       else console.warn('年代場景讀取失敗', entry.id, x.status);
     } catch (err) { console.warn('年代場景讀取失敗', entry.id, err); }
-    if (entry.def) loaded[entry.place] = entry.def;
+    if (entry.def) for (const k of [entry.place, ...(entry.also || [])]) loaded[k] = entry.def;
     return entry.def;
   }
 
@@ -37,6 +39,8 @@
       if (o.opacity !== undefined) { m.transparent = true; m.opacity = o.opacity; }
       if (o.depthWrite === false) m.depthWrite = false;
       if (o.double) m.side = T.DoubleSide;
+      // lift：貼地面往鏡頭拉近（polygonOffset），避免與街區地面深度打架（遠景、軟體繪圖時會整片露出底下地面）
+      if (o.lift) { m.polygonOffset = true; m.polygonOffsetFactor = m.polygonOffsetUnits = -o.lift; }
       mats.set(k, m); return m;
     }
     const shape = p => typeof p === 'string' ? (def.shapes?.[p.replace(/^@/, '')] || (console.warn('年代場景：找不到形狀', p), [])) : p;
@@ -139,6 +143,32 @@
         if (!T.GLTFLoader) { console.warn('年代場景：沒有 GLTFLoader（gltf-loader.js）'); return; }
         const holder = new T.Group(); holder.name = it.name || it.url; holder.position.set(it.at[0], it.y || 0, it.at[1]); holder.rotation.y = it.yaw || 0; holder.scale.setScalar(it.scale ?? 1); g.add(holder);
         new T.GLTFLoader().load(it.url, gl => { gl.scene.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; } }); holder.add(gl.scene); window.dispatchEvent(new Event('era-scene-model')); }, undefined, err => console.warn('年代場景：模型載入失敗', it.url, err));
+      },
+      // 城牆：沿 path 的連續牆段（每段一個量體）＋頂上雉堞（InstancedMesh），h 高、w 厚
+      wall(g, it) {
+        const P = it.closed ? [...shape(it.points), shape(it.points)[0]] : shape(it.points), h = it.h ?? 5, w = it.w ?? 4, m = mat(it.mat || '#9a917f'), cm = mat(it.cap || it.mat || '#857c6c');
+        const step = it.merlon ?? 2.2, mer = [];
+        for (let i = 0; i < P.length - 1; i++) {
+          const [ax, az] = P[i], [bx, bz] = P[i + 1], L = Math.hypot(bx - ax, bz - az); if (L < .1) continue;
+          const yaw = -Math.atan2(bz - az, bx - ax), nx = -(bz - az) / L, nz = (bx - ax) / L;
+          box(g, m, (ax + bx) / 2, h / 2, (az + bz) / 2, L + w * .6, h, w, yaw);
+          for (let s = step / 2; s < L; s += step) for (const side of [-1, 1]) mer.push([ax + (bx - ax) * s / L + nx * side * (w / 2 - .25), az + (bz - az) * s / L + nz * side * (w / 2 - .25), yaw]);
+        }
+        if (it.crenel === false || !mer.length) return;
+        const im = new T.InstancedMesh(geos.box, cm, mer.length), o = new T.Object3D();
+        mer.forEach(([x, z, yaw], i) => { o.position.set(x, h + .45, z); o.rotation.set(0, yaw, 0); o.scale.set(step * .55, .9, .45); o.updateMatrix(); im.setMatrixAt(i, o.matrix); });
+        im.castShadow = im.receiveShadow = true; g.add(im);
+      },
+      // 帶狀路面：沿 points 的寬 w 色帶（三線道、護城河、舊路）
+      strip(g, it) {
+        const P = shape(it.points), hw = (it.w ?? 8) / 2, y = it.y ?? .12, pos = [], uv = [], per = it.period ?? 4;
+        for (let i = 0; i < P.length - 1; i++) {
+          const [ax, az] = P[i], [bx, bz] = P[i + 1], L = Math.hypot(bx - ax, bz - az); if (L < .1) continue;
+          const nx = -(bz - az) / L * hw, nz = (bx - ax) / L * hw, q = [[ax + nx, az + nz], [bx + nx, bz + nz], [bx - nx, bz - nz], [ax - nx, az - nz]];
+          for (const k of [0, 2, 1, 0, 3, 2]) { pos.push(q[k][0], y, q[k][1]); uv.push(q[k][0] / per, q[k][1] / per); }
+        }
+        const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); geo.computeVertexNormals();
+        const o = new T.Mesh(geo, mat(it.mat || '#999999', { double: true })); o.receiveShadow = true; g.add(o);
       },
       // 重複：offsets（[[dx, dz], …]）或 step＋count 沿直線、ring 沿橢圓排列，item 可為單一圖項或陣列
       repeat(g, it) {

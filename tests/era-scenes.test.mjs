@@ -4,7 +4,7 @@ import { readdirSync, readFileSync, existsSync } from 'node:fs';
 const dir = new URL('../public/data/eras/', import.meta.url);
 const src = readFileSync(new URL('../public/era-scene.js', import.meta.url), 'utf8');
 const TYPES = new Set([...src.matchAll(/^ {6}(\w+)\(g, it\)/gm)].map(m => m[1]));
-const INDEX = [...src.matchAll(/\{ id: '([\w-]+)', place: '(\w[\w-]*)', geo: '(\w+)' \}/g)].map(m => ({ id: m[1], place: m[2] }));
+const INDEX = [...src.matchAll(/\{ id: '([\w-]+)', place: '(\w[\w-]*)'(?:, also: \[([^\]]*)\])?, geo: '(\w+)' \}/g)].map(m => ({ id: m[1], place: m[2], also: (m[3] || '').match(/[\w-]+/g) || [] }));
 assert(TYPES.has('building') && TYPES.has('model') && TYPES.has('repeat'), '讀得到建構器清單');
 const files = readdirSync(dir).filter(f => f.endsWith('.json'));
 for (const f of files) {
@@ -25,10 +25,13 @@ for (const f of files) {
       assert.equal(groups[g].world ?? 0, e.world ?? 0, `${f} ${e.id}：群組 ${g} 與年代不在同一個世界`);
     }
   }
+  // 同一份資料給多個地點（also）：每個地點都要在 app.js places 裡
+  const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
+  for (const k of [d.place, ...(INDEX.find(e => e.id === d.id).also)]) assert(app.includes(`key:'${k}'`), `${f}：app.js places 缺地點 ${k}`);
   const walk = (it, where) => {
     for (const sub of [].concat(it)) {
       assert(TYPES.has(sub.type), `${where}：未知圖項 ${sub.type}`);
-      for (const m of [sub.mat]) if (typeof m === 'string' && m[0] === '@') assert(d.materials?.[m.slice(1)], `${where}：找不到材質 ${m}`);
+      for (const m of [sub.mat, sub.cap]) if (typeof m === 'string' && m[0] === '@') assert(d.materials?.[m.slice(1)], `${where}：找不到材質 ${m}`);
       if (typeof sub.points === 'string') assert(d.shapes?.[sub.points.replace(/^@/, '')], `${where}：找不到形狀 ${sub.points}`);
       if (sub.type === 'model') assert(existsSync(new URL('../public/' + sub.url, import.meta.url)), `${where}：找不到模型 ${sub.url}`);
       if (sub.type === 'repeat') walk(sub.item, where + ' repeat');

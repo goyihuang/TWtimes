@@ -85,14 +85,14 @@
       "entry": "./?place=taipei", "extra": { "label": "五代影像對照", "href": "taipei.html" }, "status": "live", "confidence": "B"
     },
     {
-      "id": "taipei-basin", "name": "臺北盆地三時代", "nameEn": "Taipei Basin · Lake to Metropolis", "aliases": ["臺北湖", "台北湖", "康熙臺北湖", "臺北府城", "台北城", "清代臺北城", "北門", "艋舺", "大稻埕"],
+      "id": "taipei-basin", "name": "臺北盆地與府城", "nameEn": "Taipei Basin · Lake, Walled City, Metropolis", "aliases": ["臺北盆地三時代", "臺北湖", "台北湖", "康熙臺北湖", "臺北府城", "台北城", "清代臺北城", "五城門", "北門", "承恩門", "東門", "景福門", "南門", "麗正門", "小南門", "重熙門", "西門", "寶成門", "三線道", "忠孝橋引道", "北門廣場", "艋舺", "大稻埕"],
       "city": "臺北市", "district": "中正區", "lat": 25.058, "lng": 121.508, "coordSource": "盆地中心概略位置",
       "types": ["城堡古蹟", "河川水岸"], "themes": ["城門城牆"], "buildingStatus": "已改建", "tags": ["清代", "城門", "湖泊", "地形"],
-      "eras": [{ "year": "1697", "period": "qing" }, { "year": "1884", "period": "qing" }, { "year": "今", "period": "modern" }],
+      "eras": [{"year": "1697", "period": "qing"}, {"year": "1884", "period": "qing"}, {"year": "1900", "period": "japanese"}, {"year": "1905", "period": "japanese"}, {"year": "1966", "period": "postwar"}, {"year": "1977", "period": "postwar"}, {"year": "2017", "period": "modern"}],
       "thumbnail": "thumbs/taipei-basin.jpg",
-      "summary": "同一片盆地地形上走過三個時代：1697 年郁永河看見的康熙臺北湖、1884 年石造城牆的臺北府城與艋舺、大稻埕，到今天的臺北市。拖曳時間軸，湖水退去、城牆長出、大樓升起。",
+      "summary": "同一片盆地走過七個時代：1697 年郁永河看見的康熙臺北湖；1884 年石城五門的臺北府城；1900 年西牆先拆；1905 年西門拆除、城牆原址開成三線道；1966 年東門、南門、小南門改建北方宮殿式；1977 年北門被忠孝橋引道包圍；2017 年引道拆除、北門廣場。拖曳時間軸，湖水退去、城牆長出又倒下、城樓換頂、大樓升起。",
       "sources": [{ "label": "郁永河《裨海紀遊》（維基文庫）", "url": "https://zh.wikisource.org/wiki/%E8%A3%A8%E6%B5%B7%E7%B4%80%E9%81%8A" }, { "label": "OpenStreetMap", "url": "https://www.openstreetmap.org/copyright" }],
-      "license": "地形 Mapzen／AWS Terrain Tiles；街道 © OpenStreetMap contributors（ODbL）；湖岸、城牆高度與聚落為示意",
+      "license": "地形 Mapzen／AWS Terrain Tiles；街道 © OpenStreetMap contributors（ODbL）；城門模型為本專案 Blender 依照片重建；湖岸、城牆高度、甕城、引道線形與聚落為示意",
       "entry": "./?place=tw&epochs=taipei-basin", "status": "live", "confidence": "C"
     },
     {
