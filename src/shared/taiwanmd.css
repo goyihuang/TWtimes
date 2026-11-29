@@ -1,0 +1,29 @@
+/* Taiwan.md 延伸閱讀與指標（年代記、地圖卡、3D 場景面板共用） */
+.tmd{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:6px 0 8px;font-size:13px;line-height:1.5}
+.tmd-h{font-size:12px;color:var(--muted,#6b6558);letter-spacing:.05em}
+.tmd-link{color:inherit;text-decoration:underline;text-decoration-color:var(--gold,#c9a54a);text-underline-offset:3px}
+.tmd-link:hover{text-decoration-thickness:2px}
+.tmd-cr{flex-basis:100%;color:var(--muted,#6b6558);font-size:11px}
+.tmd-cr a{color:inherit}
+.tmd-x{flex-direction:column;align-items:stretch;gap:2px}
+.tmd-item summary{cursor:pointer;list-style:none;text-decoration:underline;text-decoration-color:var(--gold,#c9a54a);text-underline-offset:3px;width:fit-content}
+.tmd-item summary::-webkit-details-marker{display:none}
+.tmd-item summary::after{content:' ▸';font-size:11px;color:var(--muted,#6b6558)}
+.tmd-item[open] summary::after{content:' ▾'}
+.tmd-item p{margin:4px 0 2px;padding-left:10px;border-left:2px solid var(--gold,#c9a54a);font-size:13px;color:var(--ink,#2a2a26)}
+.tmd-item>a{display:inline-block;margin:0 0 6px 12px;font-size:12px;color:inherit}
+.tmd-inds{margin:6px 0 18px;padding:14px 16px;border:1px solid var(--rule,#ddd5c2);border-radius:var(--radius,6px);background:var(--white,#fffdf6)}
+.tmd-inds h3{margin:0 0 10px;font-size:16px}
+.tmd-inds h3 small{margin-left:8px;font-weight:400;font-size:12px;color:var(--muted,#6b6558)}
+.tmd-inds ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;margin:0;padding:0;list-style:none}
+.tmd-ind{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border-radius:var(--radius,6px);background:#f3efe3}
+.tmd-ind>a{display:flex;flex-direction:column;color:inherit;text-decoration:none}
+.tmd-ind small{font-size:12px;color:var(--muted,#6b6558)}
+.tmd-ind b{font-size:20px;line-height:1.25}
+.tmd-ind em{font-style:normal;font-size:11px;color:var(--muted,#6b6558)}
+.tmd-ind svg{width:96px;height:26px;margin:4px 0}
+.tmd-ind path{fill:none;stroke:var(--accent,#a2432c);stroke-width:1.6;stroke-linejoin:round}
+.tmd-ind span{font-size:12px;line-height:1.45}
+.tmd-ind .tmd-src{margin-top:auto;padding-top:4px;font-size:11px}
+.tmd-ind .tmd-src a{color:inherit}
+.tmd-inds>.tmd-cr{margin:10px 0 0}

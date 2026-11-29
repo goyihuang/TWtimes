@@ -4,12 +4,14 @@ import { gsap } from 'gsap';
 import { loadHeritage, createHeritageLayer } from './heritage-layer.js';
 import { HERITAGE_CATS, catById, LEVELS, LEVEL_NAME, caseUrl, nearby, fmtDist, countByCat, distM } from '../shared/heritage.js';
 import { sceneHref, modeOf, MODE_LABEL } from '../shared/registry.js';
+import { loadTaiwanMd, articlesFor, readingHTML } from '../shared/taiwanmd.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const NOW = new Date().getFullYear();
 
 /** box：圖層面板裡要放這一節的容器；card：共用資料卡；meta：overlays.json 的這一筆；scenes：地景資料庫（附近有 3D 場景就給入口） */
 export function mountHeritageUI(api, { box, card, meta, scenes = [], base = document.baseURI, onChange = () => { } }) {
+  let tmd = null; loadTaiwanMd(base).then(d => { tmd = d; });
   const q = new URLSearchParams(location.search);
   const st = {
     on: q.get('her') === '1',
@@ -100,6 +102,7 @@ export function mountHeritageUI(api, { box, card, meta, scenes = [], base = docu
       <p>${esc(h.city)}${esc(h.dist)}${h.year ? `・約 ${h.year} 年（沿革最早年份）` : ''}</p>
       <div class="wa-acts">${sc ? `<a class="go" href="${esc(sceneHref(sc.s))}">進入 3D 今昔：${esc(sc.s.name)} ↗</a>` : ''}
         <button class="fly">飛過去</button><a href="${esc(caseUrl(h))}" target="_blank" rel="noreferrer">國家文化資產網 ↗</a></div>
+      ${readingHTML(tmd, articlesFor(tmd, 'heritage', h.id))}
       ${near.length ? `<p class="wh-near-h">附近 2 公里</p><ol class="wh-list">${near.map(({ h: x, d }) => `<li><button data-id="${esc(x.id)}"><i class="wh-dot" style="background:${catById[x.cat].color}"></i>${esc(x.name)}<small>${fmtDist(d)}</small></button></li>`).join('')}</ol>` : ''}
       <p class="fine">${esc(meta.source)}，${esc(meta.license)}。位置僅供參考。</p>`);
     card.querySelector('.fly').onclick = () => api.flyView({ ll: [h.lat, h.lng], d: 600, pt: 40 });

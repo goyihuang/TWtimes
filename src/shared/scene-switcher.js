@@ -6,6 +6,8 @@
 import './scene-switcher.css';
 import { indexScene, runQuery } from '../atlas/search.js';
 import { REGIONS, regionOf, modeOf, MODE_LABEL, sceneHref, worldHref, currentScene, geoOrder, project, MINI } from './registry.js';
+import './taiwanmd.css';
+import { loadTaiwanMd, articlesFor, readingHTML } from './taiwanmd.js';
 import { loadPlaces, groupByCity, placeHref, placeLabel, randomPlace, searchPlaces } from './places.js';
 
 const $ = id => document.getElementById(id);
@@ -71,6 +73,15 @@ export async function mountSceneSwitcher({ host = document.querySelector('.desti
   // 臺灣年代記：帶上目前景點，打開就篩出這裡的故事
   const navChron = $('navChronicle'); if (navChron && cur) navChron.href = './chronicle.html#sc=' + encodeURIComponent(cur.id);
   host.before(bar); document.body.classList.add('ss-ready');
+  // Taiwan.md 延伸閱讀：放在場景面板「重建依據」下方（面板可能比目錄晚掛上，等一下）
+  const tmdKey = curPlace ? ['places', curPlace.id] : cur ? ['scenes', cur.id] : null;
+  if (tmdKey) loadTaiwanMd().then(d => {
+    const html = readingHTML(d, articlesFor(d, ...tmdKey), { expand: true }); if (!html) return;
+    let n = 0; (function put() {
+      const ev = document.querySelector('.sp-evidence'); if (!ev) { if (++n < 30) setTimeout(put, 400); return; }
+      if (!document.querySelector('.sp-read')) ev.insertAdjacentHTML('afterend', `<div class="sp-read">${html}</div>`);
+    })();
+  });
   bar.querySelector('.ss-chip.on')?.scrollIntoView({ block: 'nearest', inline: 'center' });
 
   // ── 景點目錄 ──
