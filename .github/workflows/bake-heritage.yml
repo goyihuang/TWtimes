@@ -34,7 +34,7 @@ jobs:
       - run: node scripts/fetch-heritage.mjs
       - id: commit
         run: |
-          if git diff --quiet -- public/data/heritage; then echo "changed=0" >> "$GITHUB_OUTPUT"; echo "資料沒有變動"; exit 0; fi
+          if [ -z "$(git status --porcelain -- public/data/heritage)" ]; then echo "changed=0" >> "$GITHUB_OUTPUT"; echo "資料沒有變動"; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add public/data/heritage
