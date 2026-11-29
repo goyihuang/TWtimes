@@ -1,0 +1,47 @@
+name: 更新全臺文化資產圖層
+
+# 從文化部文化資產局開放資料下載有座標的文化資產（古蹟、歷史建築、考古遺址、文化景觀…），
+# 整理成 public/data/heritage/tw-heritage.json。資料有變才提交，提交到 main 後觸發部署。
+# 觸發：整理程式改了、每週一次、或到 Actions 手動執行。
+on:
+  push:
+    branches: [main, 'claude/**']
+    paths:
+      - scripts/fetch-heritage.mjs
+      - src/shared/heritage.js
+      - .github/workflows/bake-heritage.yml
+  schedule:
+    - cron: '41 18 * * 1' # 每週二臺灣時間凌晨 2:41
+  workflow_dispatch:
+
+permissions:
+  contents: write # 提交更新後的資料檔
+  actions: write # 觸發部署
+
+concurrency:
+  group: heritage-bake-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  bake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/fetch-heritage.mjs
+      - id: commit
+        run: |
+          if [ -z "$(git status --porcelain -- public/data/heritage)" ]; then echo "changed=0" >> "$GITHUB_OUTPUT"; echo "資料沒有變動"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/data/heritage
+          git commit -m "更新全臺文化資產圖層（文化資產局開放資料）"
+          git push
+          echo "changed=1" >> "$GITHUB_OUTPUT"
+      - if: steps.commit.outputs.changed == '1' && github.ref == 'refs/heads/main'
+        run: gh workflow run deploy.yml --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}

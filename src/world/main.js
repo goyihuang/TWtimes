@@ -14,6 +14,7 @@ import { createEraGrow, eraScrubber, TRANSITION } from '../shared/era-grow.js';
 import { AU, atmo, palette, WEATHER_ATMO, makeClouds } from './atmo.js';
 import { createHistory } from './history.js';
 import { buildEpochs, epochMix, clearRects, loadEpochModels } from './epochs.js';
+import { createFlyer } from './fly.js';
 
 const mmToFov = mm => 2 * Math.atan(12 / mm) * 180 / Math.PI;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -319,7 +320,13 @@ export async function createWorld(canvas, ui = {}, place, epochs = null) {
     if (i !== 2) setFocal(i === 4 ? 35 : 28);
     ui.onShot?.(i);
   }
-  function flyTo(lat, lng, dist = 950) { const [x, z] = frame.toWorld(lng, lat); lookFrom(new T.Vector3(x, heightAt(x, z), z), dist, 48, heading()); }
+  // 飛行（fly.js，GSAP）：遠距離先拉高再落下；拖曳或滾輪中斷
+  let flyer = null;
+  function flyView({ ll, d = 950, pt = 48, hd = null }, opts) {
+    exitWalk(); const [x, z] = frame.toWorld(ll[1], ll[0]);
+    return flyer.fly({ x, z, d, pt, hd: hd ?? heading() }, opts);
+  }
+  function flyTo(lat, lng, dist = 950) { return flyView({ ll: [lat, lng], d: dist }); }
 
   // ── 漫步：貼地人眼高度 ──
   const keys = new Set(); let yaw = 0, pitch = 0, drag = null, stick = null;
@@ -427,7 +434,7 @@ export async function createWorld(canvas, ui = {}, place, epochs = null) {
     u.searchParams.set('d', Math.round(dist)); u.searchParams.set('hd', Math.round(heading())); u.searchParams.set('pt', Math.round(pt));
     S('t', state.hour, 17); S('w', state.weather, 'clear'); S('mm', state.mm, 28); S('seed', state.seed, 1); S('hs', state.heightScale, 1); S('rs', state.roadScale, 1); S('ex', state.exaggeration, 1);
     S('pop', state.pop ? '1' : '0', '1'); S('clay', state.clay ? '1' : '0', '0'); S('trees', state.trees ? '1' : '0', '1'); S('labels', state.labels ? '1' : '0', '1'); S('walk', state.walk ? '1' : '0', '0');
-    S('hist', state.hist || '', ''); S('hop', state.hist ? state.histOp.toFixed(2) : '0.85', '0.85'); S('modern', state.modern ? '1' : '0', '1');
+    S('orbit', state.orbit ? '1' : '0', '0'); S('hist', state.hist || '', ''); S('hop', state.hist ? state.histOp.toFixed(2) : '0.85', '0.85'); S('modern', state.modern ? '1' : '0', '1');
     u.searchParams.delete('shot'); u.searchParams.delete('cam');
     return u.href;
   }
@@ -476,6 +483,7 @@ export async function createWorld(canvas, ui = {}, place, epochs = null) {
   function showView(v) { lookFrom(new T.Vector3(v.x, heightAt(v.x, v.z), v.z), v.d, v.pt, v.hd); }
   function glideTo(i, sec = 2.6) { const v = eraView(i); if (!v || state.walk) return; glide = { a: curView(), b: v, t: 0, sec }; }
   const stopGlide = () => { glide = null; };
+  flyer = createFlyer({ getView: curView, setView: showView, canvas });
   canvas.addEventListener('pointerdown', stopGlide); canvas.addEventListener('wheel', stopGlide, { passive: true });
   function stepGlide(dt) {
     if (!glide) return; glide.t += dt; const u = Math.min(1, glide.t / glide.sec), k = u * u * (3 - 2 * u);
@@ -529,6 +537,11 @@ export async function createWorld(canvas, ui = {}, place, epochs = null) {
     setTimeout(() => { if (!grow.active && !scrubbing) ep.rebuild(); dirty = true; }, 7000);
   }
   if (q.get('walk') === '1') enterWalk();
+  // 自動環繞（?orbit=1）：繞焦點慢慢轉；一操作就停
+  controls.autoRotateSpeed = -0.35;
+  const setOrbit = on => { controls.autoRotate = !!on && !state.walk; state.orbit = controls.autoRotate; ui.onOrbit?.(state.orbit); dirty = true; };
+  canvas.addEventListener('pointerdown', () => { if (state.orbit) setOrbit(false); });
+  if (q.get('orbit') === '1') setOrbit(true);
   renderer.setAnimationLoop(frameLoop);
   setTimeout(() => pruneTileCache().then(n => n && console.info(`圖磚快取：清掉 ${n} 筆過期或超量項目`)), 8000);
   updateEvidence(); setInterval(() => { if (!document.hidden) updateEvidence(); }, 4000);
@@ -554,6 +567,9 @@ export async function createWorld(canvas, ui = {}, place, epochs = null) {
     setModern(on) { state.modern = on; for (const t of tiles.values()) t.group?.traverse(o => { if (o.name === 'buildings' || o.name === 'roads') o.visible = on; }); },
     view() { const [lng, lat] = frame.toLngLat(controls.target.x, controls.target.z), d = camera.position.distanceTo(controls.target); return { lat, lng, d, hd: heading() }; },
     toggleWalk() { state.walk ? exitWalk() : enterWalk(); return state.walk; },
+    // 鏡頭：飛行、目前鏡位（經緯度）、自動環繞
+    flyView, stopFly: () => flyer.stop(), setOrbit, setSpin: setOrbit, get spin() { return !!state.orbit; },
+    cameraView() { const v = curView(), [lng, lat] = frame.toLngLat(v.x, v.z); return { ll: [lat, lng], d: v.d, pt: v.pt, hd: v.hd }; },
     zoom(f) { if (state.walk) { setFocal(clamp(state.mm / f, 14, 135)); return; } camera.position.sub(controls.target).multiplyScalar(f).add(controls.target); controls.update(); dirty = true; },
     params: [
       { id: 'ex', label: '地形起伏', min: 1, max: 3, step: 0.25, unit: '×', get: () => state.exaggeration, set: v => { state.exaggeration = v; later(() => reloadAll()); } },

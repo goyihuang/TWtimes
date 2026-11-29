@@ -1,0 +1,4 @@
+{
+  "note": "故事導覽清單：每個導覽一個檔案（public/data/tours/<id>.json），新增導覽只要放檔案並在這裡加一行。",
+  "tours": ["taiwan-400"]
+}
