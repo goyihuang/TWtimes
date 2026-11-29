@@ -61,3 +61,18 @@
 - 故事導覽（`public/data/tours/`）是「鏡頭帶著飛」的一條路線；年代記是可以查的資料庫，兩者互相連結（故事卡上的「故事導覽第 n 站」）。
 - 場景內的故事模式（`&story=1`）只講單一地點的各年代；年代記把所有地點放在一起。
 - 文字多取自各場景的年代敘事（eras），改場景敘事時，年代記這邊的對應故事記得一起看。
+
+## 延伸閱讀（Taiwan.md）
+
+- 每則故事下方列 1–3 篇 [Taiwan.md](https://taiwan.md) 的相關文章。Taiwan.md 是開源的臺灣知識庫，文章附註腳出處，內容授權 CC BY-SA 4.0。
+- 本站只放文章標題與連結，不轉載內文。每則故事和左欄說明都標出來源與授權。
+- 資料檔 `public/data/chronicle-read.json` 由 `tools/chronicle/taiwanmd-links.mjs` 產生，不要手改。要改配對，改那支程式裡的 `PICKS`（故事 id → 文章完整標題）再執行：
+
+```
+node tools/chronicle/taiwanmd-links.mjs            # 下載 Taiwan.md 文章索引（約 16 MB），產生 chronicle-read.json
+node tools/chronicle/taiwanmd-links.mjs --check    # 只檢查：文章還在、標題沒改
+```
+
+- 文章索引取自 Taiwan.md repo 的 `public/api/articles.json`（raw.githubusercontent.com）。taiwan.md 網站本身在雲端容器連不上，但索引讀得到。
+- 新增年代記故事時，在 `PICKS` 補上它的文章。找文章可以用 Taiwan.md 的 MCP（`npx -y taiwanmd mcp serve`，免金鑰）搜尋。
+- 測試會檢查：標明來源與授權、每個 key 都是年代記故事、網址是 Taiwan.md 文章、資料檔與 `PICKS` 一致。
