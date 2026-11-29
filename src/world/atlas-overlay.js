@@ -177,7 +177,7 @@ export async function mountAtlasOverlay(api, { base = document.baseURI, currentI
       ${s.summary ? `<p>${esc(s.summary.slice(0, 90))}${s.summary.length > 90 ? '…' : ''}</p>` : ''}
       ${readingHTML(tmd, articlesFor(tmd, isPlace ? 'places' : 'scenes', s.id))}
       <div class="wa-acts"><a class="go" href="${esc(href)}">${isPlace || modeOf(s) === 'modern' ? '進入現代街景' : '進入 3D 今昔'} ↗</a>
-      <button class="fly">飛近一點</button><a href="${esc(mapHref({ lat: s.lat, lng: s.lng, d: 950 }, api.state.hist, isPlace ? null : s.id))}">平面地圖</a></div></div>`;
+      ${s.extra ? `<a href="${esc(new URL(s.extra.href, base).href)}">${esc(s.extra.label)}</a>` : ''}<button class="fly">飛近一點</button><a href="${esc(mapHref({ lat: s.lat, lng: s.lng, d: 950 }, api.state.hist, isPlace ? null : s.id))}">平面地圖</a></div></div>`;
     card.hidden = false;
     card.querySelector('.wa-x').onclick = () => { card.hidden = true; };
     card.querySelector('.fly').onclick = () => api.flyTo(s.lat, s.lng, 420);

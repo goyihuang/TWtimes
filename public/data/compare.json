@@ -1,0 +1,505 @@
+{
+ "version": 1,
+ "note": "今昔對照（compare.html）的場景清單。說明見 docs/compare.md。影像：public/compare/<id>/<era>-<angle>.jpg，由 tools/compare/shoot.mjs 從 3D 場景拍攝。",
+ "scenes": [
+  {
+   "id": "taichung-station",
+   "title": "臺中車站",
+   "en": "TAICHUNG STATION",
+   "place": "station",
+   "text": "era:taichung-station",
+   "eraParam": "year",
+   "angles": [
+    {
+     "id": "plaza",
+     "name": "站前廣場",
+     "shot": 0
+    },
+    {
+     "id": "bird",
+     "name": "鳥瞰",
+     "shot": 4
+    }
+   ],
+   "eras": [
+    {
+     "id": "1930",
+     "scene": "1930"
+    },
+    {
+     "id": "1950",
+     "scene": "1950"
+    },
+    {
+     "id": "1960",
+     "scene": "1960"
+    },
+    {
+     "id": "2015",
+     "scene": "2015"
+    },
+    {
+     "id": "2017",
+     "scene": "2017"
+    },
+    {
+     "id": "2025",
+     "scene": "2025"
+    }
+   ],
+   "left": "1930",
+   "right": "2025"
+  },
+  {
+   "id": "taipei-station",
+   "title": "臺北車站・五代站房",
+   "en": "TAIPEI MAIN STATION",
+   "place": "taipei",
+   "text": "taipei-generations",
+   "eraParam": "year",
+   "note": "站前、鳥瞰、站場全景為收藏老照片與情境重建圖，拍攝位置與比例各異；「3D 街景」是本站立體場景同一鏡位的畫面。",
+   "angles": [
+    {
+     "id": "front",
+     "name": "站前",
+     "shot": 0,
+     "render": false
+    },
+    {
+     "id": "air",
+     "name": "鳥瞰",
+     "shot": 1,
+     "render": false
+    },
+    {
+     "id": "rail",
+     "name": "站場全景",
+     "shot": 1,
+     "render": false,
+     "fallback": "air"
+    },
+    {
+     "id": "3d",
+     "name": "3D 街景",
+     "shot": 0
+    },
+    {
+     "id": "3d-air",
+     "name": "3D 鳥瞰",
+     "shot": 1
+    }
+   ],
+   "eras": [
+    {
+     "id": "1",
+     "scene": "1891",
+     "gen": 1,
+     "img": {
+      "front": "taipei-views/1-front.jpg"
+     },
+     "kind": {
+      "front": "收藏老照片"
+     }
+    },
+    {
+     "id": "2",
+     "scene": "1900",
+     "gen": 2,
+     "img": {
+      "front": "taipei-views/2-front.jpg",
+      "air": "taipei-views/2-air.jpg"
+     }
+    },
+    {
+     "id": "3",
+     "scene": "1966",
+     "gen": 3,
+     "img": {
+      "front": "taipei-views/3-front.jpg",
+      "air": "taipei-views/3-air.jpg",
+      "rail": "taipei-views/3-rail.jpg"
+     }
+    },
+    {
+     "id": "4",
+     "scene": "1986",
+     "gen": 4,
+     "img": {
+      "front": "taipei-views/4-front.jpg",
+      "air": "taipei-views/4-air.jpg"
+     }
+    },
+    {
+     "id": "5",
+     "scene": "today",
+     "gen": 5,
+     "img": {
+      "front": "taipei-views/5-front.jpg",
+      "air": "taipei-views/5-air.jpg"
+     }
+    }
+   ],
+   "left": "2",
+   "right": "5"
+  },
+  {
+   "id": "taipei-beimen",
+   "title": "臺北城・北門",
+   "en": "TAIPEI NORTH GATE",
+   "place": "beimen",
+   "text": "era:taipei-walls",
+   "eraParam": "year",
+   "angles": [
+    {
+     "id": "start",
+     "name": "城門前",
+     "shot": 0
+    },
+    {
+     "id": "bird",
+     "name": "鳥瞰",
+     "shot": 1
+    }
+   ],
+   "eras": [
+    {
+     "id": "1891",
+     "scene": "1891"
+    },
+    {
+     "id": "1900",
+     "scene": "1900"
+    },
+    {
+     "id": "1905",
+     "scene": "1905"
+    },
+    {
+     "id": "1966",
+     "scene": "1966"
+    },
+    {
+     "id": "1977",
+     "scene": "1977"
+    },
+    {
+     "id": "1986",
+     "scene": "1986"
+    },
+    {
+     "id": "today",
+     "scene": "today"
+    }
+   ],
+   "left": "1891",
+   "right": "today"
+  },
+  {
+   "id": "tainan-station",
+   "title": "臺南驛前",
+   "en": "TAINAN STATION",
+   "place": "tainan",
+   "text": "tainan",
+   "eraParam": "era",
+   "angles": [
+    {
+     "id": "front",
+     "name": "站前正面",
+     "shot": 0
+    },
+    {
+     "id": "aerial",
+     "name": "空拍",
+     "shot": 5
+    }
+   ],
+   "eras": [
+    {
+     "id": "1920",
+     "scene": "1920"
+    },
+    {
+     "id": "1936",
+     "scene": "1936"
+    },
+    {
+     "id": "1970",
+     "scene": "1970"
+    },
+    {
+     "id": "2019",
+     "scene": "2019"
+    },
+    {
+     "id": "2026",
+     "scene": "2026"
+    }
+   ],
+   "left": "1936",
+   "right": "2026"
+  },
+  {
+   "id": "anping-zeelandia",
+   "title": "安平・大員",
+   "en": "FORT ZEELANDIA · ANPING",
+   "place": "anping",
+   "text": "anping",
+   "eraParam": "era",
+   "angles": [
+    {
+     "id": "harbour",
+     "name": "港道望城堡",
+     "shot": 0
+    },
+    {
+     "id": "aerial",
+     "name": "空拍",
+     "shot": 5
+    }
+   ],
+   "eras": [
+    {
+     "id": "1644",
+     "scene": "1644"
+    },
+    {
+     "id": "1871",
+     "scene": "1871"
+    },
+    {
+     "id": "1935",
+     "scene": "1935"
+    },
+    {
+     "id": "2026",
+     "scene": "2026"
+    }
+   ],
+   "left": "1644",
+   "right": "2026"
+  },
+  {
+   "id": "yuanshan",
+   "title": "圓山・劍潭",
+   "en": "YUANSHAN",
+   "place": "yuanshan",
+   "text": "yuanshan",
+   "eraParam": "era",
+   "shotBase": 1,
+   "angles": [
+    {
+     "id": "painting",
+     "name": "八景遠眺",
+     "shot": 0
+    },
+    {
+     "id": "aerial",
+     "name": "高空鳥瞰",
+     "shot": 5
+    }
+   ],
+   "eras": [
+    {
+     "id": "meiji",
+     "scene": "meiji",
+     "q": {
+      "era": "1"
+     }
+    },
+    {
+     "id": "showa",
+     "scene": "showa",
+     "q": {
+      "era": "2"
+     }
+    },
+    {
+     "id": "postwar",
+     "scene": "postwar",
+     "q": {
+      "era": "3"
+     }
+    },
+    {
+     "id": "today",
+     "scene": "today",
+     "q": {
+      "era": "4"
+     }
+    }
+   ],
+   "left": "meiji",
+   "right": "today"
+  },
+  {
+   "id": "taichung-greenriver",
+   "title": "綠川",
+   "en": "LÜCHUAN RIVER",
+   "place": "river",
+   "text": "legacy",
+   "eraParam": "era",
+   "angles": [
+    {
+     "id": "start",
+     "name": "起始鏡位",
+     "shot": 0
+    },
+    {
+     "id": "bird",
+     "name": "鳥瞰",
+     "shot": 1
+    }
+   ],
+   "eras": [
+    {
+     "id": "past",
+     "scene": "past",
+     "year": "1930 年代"
+    },
+    {
+     "id": "now",
+     "scene": "now",
+     "year": "當代"
+    }
+   ],
+   "left": "past",
+   "right": "now"
+  },
+  {
+   "id": "taichung-market",
+   "title": "臺中第一市場",
+   "en": "TAICHUNG FIRST MARKET",
+   "place": "market",
+   "text": "legacy",
+   "eraParam": "era",
+   "angles": [
+    {
+     "id": "start",
+     "name": "起始鏡位",
+     "shot": 0
+    },
+    {
+     "id": "bird",
+     "name": "鳥瞰",
+     "shot": 1
+    }
+   ],
+   "eras": [
+    {
+     "id": "past",
+     "scene": "past",
+     "year": "1930 年代"
+    },
+    {
+     "id": "now",
+     "scene": "now",
+     "year": "當代"
+    }
+   ],
+   "left": "past",
+   "right": "now"
+  },
+  {
+   "id": "changhua-station",
+   "title": "彰化車站",
+   "en": "CHANGHUA STATION",
+   "place": "changhua",
+   "text": "legacy",
+   "eraParam": "era",
+   "angles": [
+    {
+     "id": "start",
+     "name": "起始鏡位",
+     "shot": 0
+    },
+    {
+     "id": "bird",
+     "name": "鳥瞰",
+     "shot": 1
+    }
+   ],
+   "eras": [
+    {
+     "id": "past",
+     "scene": "past",
+     "year": "1930 年代"
+    },
+    {
+     "id": "now",
+     "scene": "now",
+     "year": "當代"
+    }
+   ],
+   "left": "past",
+   "right": "now"
+  },
+  {
+   "id": "changhua-roundhouse",
+   "title": "彰化扇形車庫",
+   "en": "CHANGHUA ROUNDHOUSE",
+   "place": "roundhouse",
+   "text": "legacy",
+   "eraParam": "era",
+   "angles": [
+    {
+     "id": "start",
+     "name": "起始鏡位",
+     "shot": 0
+    },
+    {
+     "id": "bird",
+     "name": "鳥瞰",
+     "shot": 1
+    }
+   ],
+   "eras": [
+    {
+     "id": "past",
+     "scene": "past",
+     "year": "1930 年代"
+    },
+    {
+     "id": "now",
+     "scene": "now",
+     "year": "當代"
+    }
+   ],
+   "left": "past",
+   "right": "now"
+  },
+  {
+   "id": "kaohsiung-station",
+   "title": "高雄車站",
+   "en": "KAOHSIUNG STATION",
+   "place": "kaohsiung",
+   "text": "legacy",
+   "eraParam": "era",
+   "angles": [
+    {
+     "id": "plaza",
+     "name": "站前廣場",
+     "shot": 0
+    },
+    {
+     "id": "bird",
+     "name": "俯瞰站區",
+     "shot": 2
+    }
+   ],
+   "eras": [
+    {
+     "id": "past",
+     "scene": "past",
+     "year": "1940 年代"
+    },
+    {
+     "id": "now",
+     "scene": "now",
+     "year": "當代"
+    }
+   ],
+   "left": "past",
+   "right": "now"
+  }
+ ]
+}

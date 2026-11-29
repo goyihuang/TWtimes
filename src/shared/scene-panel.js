@@ -18,6 +18,7 @@ import { mountStudio } from './scene-tools.js';
 import { mountTimeline } from './timeline.js';
 import { mountStory } from './story.js';
 import { stampCredits, showCredits, creditsOf } from './credits.js';
+import { fromThree } from '../compare/links.js';
 
 const el = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, k => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[k]));
@@ -32,7 +33,7 @@ export function mountScenePanel({ title, en, story = '', host = el('scenePanel')
 <label class="sp-row" data-need="setFocal">焦距 <output id="mmOut">35 mm</output><input id="mm" type="range" min="16" max="105" step="1" value="35"></label>
 <label class="sp-row" data-need="setWeather">天氣<select id="weather"></select></label>
 <label class="sp-row" data-need="setHour">時刻 <output id="clock"></output><input id="hour" type="range" min="0" max="23.75" step=".25" value="15.5"></label>
-<div class="sp-actions"><button id="tnWalk" data-need="toggleWalk" aria-pressed="false">漫步</button><button id="compare" data-need="compare">今昔並排</button><button id="share" data-need="shareURL">複製場景網址</button><button id="cleanView" aria-pressed="false" title="隱藏畫面上的按鈕與標題（H）">純畫面</button></div>
+<div class="sp-actions"><button id="tnWalk" data-need="toggleWalk" aria-pressed="false">漫步</button><button id="compare" data-need="compare">今昔並排</button><a id="spCompare" class="sp-compare" hidden title="同一個鏡位，滑動或並排比較這裡的各個年代">今昔滑動對照 ↗</a><button id="share" data-need="shareURL">複製場景網址</button><button id="cleanView" aria-pressed="false" title="隱藏畫面上的按鈕與標題（H）">純畫面</button></div>
 <div class="sp-params" id="spParams" hidden></div>
 <div class="sp-toggles" id="spToggles" hidden></div>
 <div class="sp-links" id="spLinks" hidden></div>
@@ -61,6 +62,17 @@ export function mountScenePanel({ title, en, story = '', host = el('scenePanel')
   if (stage && !el('walkHint')) stage.insertAdjacentHTML('beforeend', '<div id="walkHint" hidden></div>');
 
   let api = null, studio = null;
+  // 今昔對照頁（compare.html）：依目前地點、年代、鏡位帶過去；畫面左上也放一顆
+  let compareScenes = null;
+  fetch('data/compare.json').then(r => r.json()).then(d => { compareScenes = d.scenes; refreshCompare(); }).catch(() => {});
+  const info = document.querySelector('.scene-info');
+  if (info && !el('viewCompare')) info.insertAdjacentHTML('beforeend', '<a id="viewCompare" class="view-compare" hidden title="同一個鏡位，滑動或並排比較這裡的各個年代">今昔對照 ↗</a>');
+  function refreshCompare() {
+    if (!api || !compareScenes) return;
+    const place = api.placeKey || new URLSearchParams(location.search).get('place'), e = api.eras?.[api.state.era];
+    const href = e ? fromThree(compareScenes, place, e.id, api.state.shot ?? 0) : null;
+    for (const n of [el('spCompare'), el('viewCompare')]) if (n) { n.hidden = !href; if (href) n.href = href; }
+  }
   const status = t => { el('status').textContent = t; };
   const renderEvidence = e => {
     el('evTable').innerHTML = (e.evidence || []).map(([k, c, s]) => `<tr><td>${esc(k)}</td><td class="c-${esc(c)}">${esc(c)}</td><td>${esc(s)}</td></tr>`).join('') || '<tr><td colspan="3">尚未整理</td></tr>';
@@ -75,11 +87,11 @@ export function mountScenePanel({ title, en, story = '', host = el('scenePanel')
       if (!api.keepCaption) { set('viewYear', e.year); set('viewName', e.name); set('viewEnglish', e.en || en); set('modelInfo', e.story); }
       set('story', e.story);
       renderEvidence(e);
-      studio?.refresh();
+      studio?.refresh(); refreshCompare();
     },
     onShot(i) {
       if (!api) return;
-      el('shot').value = String(i);
+      el('shot').value = String(i); refreshCompare();
       if (api.setFocal && api.state.mm) { el('mm').value = api.state.mm; el('mmOut').textContent = api.state.mm + ' mm'; }
     },
     onHour(h) { const n = el('hour'); if (n && document.activeElement !== n) n.value = h; const c = el('clock'); if (c) c.textContent = fmtHour(h); },
@@ -139,7 +151,7 @@ export function mountScenePanel({ title, en, story = '', host = el('scenePanel')
       b.onclick = () => act.run(); el('spToggles').append(b); el('spToggles').hidden = false;
     }
     studio = mountStudio(el('spStudio'), a, { ui, status, title: title || el('viewName')?.textContent || '' });
-    showCredits(creditsOf(a));
+    showCredits(creditsOf(a)); refreshCompare();
     const links = el('spLinks'); links.hidden = !a.extraLinks?.length;
     links.innerHTML = (a.extraLinks || []).map(l => `<a href="${esc(l.href)}">${esc(l.label)}　↗</a>`).join('');
     // 共用框架按鈕（首頁原有場景保留自己的快門與縮放）
