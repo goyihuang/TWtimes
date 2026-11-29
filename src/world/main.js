@@ -92,9 +92,20 @@ export async function createWorld(canvas, ui = {}, place, epochs = null) {
   const depthBld = popDepth(T, 'bld', uPopNow, uKeep, uClear), depthInst = popDepth(T, 'inst', uPopNow, uKeep, uClear);
   // 時代層的地表改色：把現代土地利用（住宅灰、道路）洗成水田或荒野的顏色，保留地形明暗
   const uLand = { value: 0 }, uLandTint = { value: new T.Color('#8a9a6a') };
+  // 水面年代：湖（water 圖層多邊形）範圍內、水位以上 H 公尺內的地形往下壓到水面下，湖面與平原不再同高打架閃爍
+  // uSink：x 水位、y H、z 強度（隨時間軸內插）；uLake：多邊形世界座標（最多 32 點，只取第一個 water 圖層）
+  const uSink = { value: new T.Vector3(0, 1, 0) }, uLake = { value: Array.from({ length: 32 }, () => new T.Vector2()) }, uLakeN = { value: 0 };
   function patchLand(m) {
     m.onBeforeCompile = sh => {
-      sh.uniforms.uLand = uLand; sh.uniforms.uLandTint = uLandTint;
+      sh.uniforms.uLand = uLand; sh.uniforms.uLandTint = uLandTint; sh.uniforms.uSink = uSink; sh.uniforms.uLake = uLake; sh.uniforms.uLakeN = uLakeN;
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 uSink; uniform vec2 uLake[32]; uniform int uLakeN;')
+        .replace('#include <begin_vertex>', `#include <begin_vertex>
+        if (uSink.z > 0. && uLakeN > 2) {
+          vec2 q = (modelMatrix * vec4(transformed, 1.)).xz; bool inLake = false;
+          for (int i = 0, j = 31; i < 32; j = i++) { if (i >= uLakeN) break; vec2 a = uLake[i], b = uLake[j == 31 ? uLakeN - 1 : j];
+            if ((a.y > q.y) != (b.y > q.y) && q.x < (b.x - a.x) * (q.y - a.y) / (b.y - a.y) + a.x) inLake = !inLake; }
+          if (inLake) { float t = clamp((uSink.x + uSink.y - transformed.y) / uSink.y, 0., 1.); transformed.y -= uSink.z * (uSink.y + 2.) * t; }
+        }`);
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uLand; uniform vec3 uLandTint;')
         .replace('#include <map_fragment>', '#include <map_fragment>\n{ float l = dot(diffuseColor.rgb, vec3(.299, .587, .114)); vec3 nat = uLandTint * (.35 + 1.25 * l); float wat = smoothstep(.03, .09, diffuseColor.b - diffuseColor.r); diffuseColor.rgb = mix(diffuseColor.rgb, nat, uLand * (1. - wat)); }');
     };
@@ -421,6 +432,7 @@ export async function createWorld(canvas, ui = {}, place, epochs = null) {
     if (!epochs) return;
     const m = epochMix(epochs, eraPos);
     clearList.forEach((c, i) => { const [x, z] = frame.toWorld(...c.at), r = (c.rot || 0) * Math.PI / 180; uClear.A.value[i].set(x, z, Math.cos(r), Math.sin(r)); uClear.B.value[i].set(c.size[0] / 2, c.size[1] / 2, m.clear[i]); });
+    uSink.value.set(m.water.level * state.exaggeration, 24 * state.exaggeration, m.water.amount);
     uKeep.value = m.modern; uLand.value = m.land; uLandTint.value.set(m.tintA).lerp(new T.Color(m.tintB), m.k);
     const show = m.modern > 0.5; for (const mm of roadMats) mm.visible = show;
     state.modernLabels = show; dirty = true;
@@ -462,6 +474,8 @@ export async function createWorld(canvas, ui = {}, place, epochs = null) {
   controls.target.y = heightAt(controls.target.x, controls.target.z); lookFrom(controls.target.clone(), qn('d', 10, 900000, V.d ?? 950), qn('pt', 3, 89, V.pt ?? 48), qn('hd', -360, 360, V.hd ?? -20));
   if (epochs) {
     await loadEpochModels(epochs);
+    const lake = epochs.eras.flatMap(e => e.layers || []).find(L => L.type === 'water');
+    if (lake) { const pts = lake.polygon.slice(0, 32); pts.forEach(([lng, lat], i) => uLake.value[i].set(...frame.toWorld(lng, lat))); uLakeN.value = pts.length; }
     ep = buildEpochs(epochs, { T, toWorld: (lng, lat) => frame.toWorld(lng, lat), heightAt, ex: state.exaggeration, label: epochLabel });
     ep.groups.forEach(g => scene.add(g)); scene.add(ep.shared);
     const eq = q.get('era'), ei = epochs.eras.findIndex(e => e.id === eq);

@@ -249,5 +249,8 @@ export function epochMix(def, p) {
   const mA = A.modern ?? 1, mB = Bq.modern ?? 1, lA = A.land?.amount ?? 0, lB = Bq.land?.amount ?? 0;
   const has = (e, c) => (e.clear || []).some(x => JSON.stringify(x) === JSON.stringify(c)) ? 1 : 0;
   const clear = clearRects(def).map(c => lerp(has(A, c), has(Bq, c)));
-  return { clear, modern: lerp(mA, mB), land: lerp(lA, lB), tintA: A.land?.tint || Bq.land?.tint || '#8a9a6a', tintB: Bq.land?.tint || A.land?.tint || '#8a9a6a', k, a, b };
+  // 水面：有 water 圖層的年代，地形在水位附近往下壓（避免平原與水面幾乎同高時互相閃爍）
+  const wl = e => (e.layers || []).find(L => L.type === 'water'), wA = wl(A), wB = wl(Bq);
+  const water = { level: (wA || wB)?.level ?? 0, amount: lerp(wA ? 1 : 0, wB ? 1 : 0) };
+  return { water, clear, modern: lerp(mA, mB), land: lerp(lA, lB), tintA: A.land?.tint || Bq.land?.tint || '#8a9a6a', tintB: Bq.land?.tint || A.land?.tint || '#8a9a6a', k, a, b };
 }
