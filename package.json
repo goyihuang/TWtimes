@@ -17,6 +17,7 @@
   "dependencies": {
     "@mapbox/vector-tile": "^2.0.5",
     "earcut": "^3.2.4",
+    "gsap": "^3.15.1",
     "leaflet": "^1.9.4",
     "leaflet.markercluster": "^1.5.3",
     "pbf": "^4.0.2",
