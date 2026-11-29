@@ -450,3 +450,21 @@ G:\Ai Data\今昔\全台車站 共有 17 張 PNG、22 支 MP4。「10台南.png�
 - 文資資料：`scripts/fetch-heritage.mjs`＋`.github/workflows/bake-heritage.yml`（每週、GitHub Actions 下載；雲端容器連不到文資局）。照片與簡介不在開放授權內，不收。
 - 平面地圖 `map.html` 也有文化資產開關（`#her=1`）。
 - 測試：`tests/heritage-tours.test.mjs`（npm test）；e2e `tests/heritage-tour-e2e.mjs`。
+
+## 30. 2026-11-29 真實日照與星空、雲海、水面、地形細節、大片樹林（Claude Code，分支 `claude/project-thread-437ckb`）
+
+- 起因：使用者要「真實日照和星空、升級水面雲霧地形、大片樹林」。說明見 `docs/sky-forest.md`。
+- `src/world/astro.js`：依日期、臺灣時間、經緯度算太陽（NOAA）、月亮（Meeus 主項）方位高度、月相、恆星時（純函式，`tests/sky-forest.test.mjs` 驗證）。網址 `date=YYYY-MM-DD`（預設今天），參數面板有「日期」滑桿。
+- `src/world/sky.js`：五千顆真實星星（`public/data/sky/stars.json`，由 `tools/sky/stars.mjs` 從 d3-celestial〔BSD-3〕產生）、依月相畫的月亮；夜裡主光改為月光。
+- `src/world/forest.js`＋`tile-worker.js` 的 `forest()`：z11–14 山區撒看板樹（程序樹形，海拔分闊葉／針葉），遠的圖磚一棵代表一叢。`forest=0` 關閉。
+- `src/world/water.js`：海面與年代湖面波紋；地形貼圖上的河川水庫反光、陡坡岩壁色、近看細部；雲海（`cs=<公尺>`，參數面板「雲海高度」）。
+- 導覽站點新欄位 `date`、`cs`；新導覽 `public/data/tours/sky-forest.json`（玉山雲海日出、阿里山森林、日月潭、太魯閣、中秋月出、合歡山星空）。
+- e2e：`tests/sky-forest-e2e.mjs`（截圖到 `tests/out-sky/`）。
+
+## 31. 2026-11-29 素材管線：老照片修復、立面拉正、Blender 年代建物積木（Claude Code）
+
+- 起因：使用者提到「Blender、老照片修復等工具適合用來做素材。建物造型重現」。說明見 `docs/asset-pipeline.md`。
+- `tools/photo/restore.py`：去刮痕、灰塵、降噪、色階、放大。Real-ESRGAN 用 ONNX（`export_esrgan_onnx.py` 或 Actions 產生），去背用 rembg。輸出會附修復紀錄 .json。
+- `tools/photo/rectify.py`：四點透視校正，輸出每公尺固定像素的立面，可量窗距、可當貼圖。
+- `tools/blender/building_kit.py`＋`specs/*.json`：用規格 JSON 生成年代建物（量體、窗、寄棟／馬薩屋頂、老虎窗、圓頂、門廊）。PyPI 的 `bpy` 就能跑，不用另外裝 Blender。示範用的臺南州廳是草模，還沒放進網頁。
+- Actions：`bake-models.yml`（重建 GLB）、`photo-tools.yml`（轉 ONNX 並測試）。冒煙測試：`tools/photo/test_photo_tools.py`。

@@ -82,6 +82,7 @@ export const ASSETS = [
     params: {}, build: T => { const g = new T.Group(); window.addTaipeiStation(T, g, gen === 5, gen); return centerOnGround(T, g, { keepY: true }); } })),
   { id: 'tainan-1900', name: '臺南停車場（1900 木造站房）', cat: 'landmark', era: ['japan'], year: '1900', note: '臺南第一代站房 GLB（Blender 建模）。', glb: 'models/tainan-1900.glb', origin: { href: './?place=tainan', label: '臺南驛前' }, params: {} },
   { id: 'tainan-1936', name: '臺南驛（1936 現存站房）', cat: 'landmark', era: ['japan', 'postwar', 'now'], year: '1936', note: '臺南驛第二代站房 GLB，二樓曾為鐵道飯店。', glb: 'models/tainan-1936.glb', origin: { href: './?place=tainan', label: '臺南驛前' }, params: {} },
+  { id: 'tainan-prefecture-1916', name: '臺南州廳（1916）', cat: 'landmark', era: ['japan', 'postwar', 'now'], year: '1916', note: '森山松之助設計的臺南州廳（今國立臺灣文學館）GLB。', glb: 'models/tainan-prefecture-1916.glb', origin: { href: './?place=tainan', label: '臺南' }, params: {} },
   { id: 'tainan-canopy', name: '月臺雨棚（臺南驛）', cat: 'landmark', era: ['japan', 'postwar'], year: '1936', note: '臺南驛月臺的鋼構雨棚 GLB。', glb: 'models/tainan-canopy.glb', origin: { href: './?place=tainan', label: '臺南驛前' }, params: {} },
 
   // ── 城門城牆（臺北府城 GLB）──

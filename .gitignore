@@ -7,3 +7,5 @@ __pycache__/
 public/data/osm/
 tests/out/
 tests/out-*/
+tools/photo/models/
+tools/blender/_preview/

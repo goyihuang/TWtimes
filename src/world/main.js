@@ -15,16 +15,13 @@ import { AU, atmo, palette, WEATHER_ATMO, makeClouds } from './atmo.js';
 import { createHistory } from './history.js';
 import { buildEpochs, epochMix, clearRects, loadEpochModels } from './epochs.js';
 import { createFlyer } from './fly.js';
+import { sky as skyAt, todayTW, doyOf, dateOfDoy, fmtMD } from './astro.js';
+import { createNightSky } from './sky.js';
+import { createForest } from './forest.js';
+import { patchWater, patchTerrain, createCloudSea, WU } from './water.js';
 
 const mmToFov = mm => 2 * Math.atan(12 / mm) * 180 / Math.PI;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-function sunDir(hour, lat, decl = 8) {
-  const L = lat * Math.PI / 180, d = decl * Math.PI / 180, H = (hour - 12) * 15 * Math.PI / 180;
-  const E = Math.asin(Math.sin(L) * Math.sin(d) + Math.cos(L) * Math.cos(d) * Math.cos(H));
-  let A = Math.acos(clamp((Math.sin(d) - Math.sin(E) * Math.sin(L)) / (Math.cos(E) * Math.cos(L)), -1, 1)); if (H > 0) A = 2 * Math.PI - A;
-  return { v: new T.Vector3(Math.sin(A) * Math.cos(E), Math.sin(E), -Math.cos(A) * Math.cos(E)).normalize(), elev: E * 180 / Math.PI };
-}
-
 // 地名標籤（透明底、白邊字）
 function labelTexture(text, kind) {
   const big = kind === 'city' ? 1.25 : kind === 'town' ? 1.05 : kind === 'peak' ? 0.9 : 0.85;
@@ -63,10 +60,11 @@ export async function createWorld(canvas, ui = {}, place, epochs = null) {
   const start = ll.length === 2 && ll.every(Number.isFinite) && ll[0] > TAIWAN.s && ll[0] < TAIWAN.n && ll[1] > TAIWAN.w && ll[1] < TAIWAN.e ? { lat: ll[0], lng: ll[1] } : { lat: place.lat, lng: place.lng };
   const state = {
     era: 0, shot: 0, mm: qn('mm', 14, 135, 28), hour: qn('t', 0, 23.75, 17), weather: ['clear', 'cloudy', 'rain', 'fog'].includes(q.get('w')) ? q.get('w') : 'clear', walk: false, night: 0,
-    seed: qn('seed', 1, 9999, 1) | 0, heightScale: qn('hs', 0.5, 2, 1), roadScale: qn('rs', 0.6, 1.6, 1), exaggeration: qn('ex', 1, 3, 1), detail: qn('det', 0.5, 2, lowEnd ? 0.75 : 1),
-    clay: q.get('clay') === '1', trees: q.get('trees') !== '0', labels: q.get('labels') !== '0',
+    seed: qn('seed', 1, 9999, 1) | 0, heightScale: qn('hs', 0.5, 2, 1), roadScale: qn('rs', 0.6, 1.6, 1), exaggeration: qn('ex', 1, 3, 1), detail: qn('det', 0.5, 2, lowEnd ? 0.75 : 1), cs: qn('cs', 0, 3500, 0),
+    clay: q.get('clay') === '1', trees: q.get('trees') !== '0', forest: q.get('forest') !== '0', labels: q.get('labels') !== '0',
     pop: q.has('pop') ? q.get('pop') !== '0' : !matchMedia('(prefers-reduced-motion: reduce)').matches,
   };
+  state.date = /^\d{4}-\d{2}-\d{2}$/.test(q.get('date') || '') ? q.get('date') : todayTW();
   const frame = makeFrame(start.lat, start.lng);
 
   // ── 天空、光源、海面 ──
@@ -74,11 +72,14 @@ export async function createWorld(canvas, ui = {}, place, epochs = null) {
   const sun = new T.DirectionalLight(0xfff1dc, 3); sun.castShadow = true; const sm = lowEnd ? 2048 : 4096; sun.shadow.mapSize.set(sm, sm);
   sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.08; scene.add(sun, sun.target);
   const hemi = new T.HemisphereLight(0xcfe0f2, 0x8a7a62, 0.6); scene.add(hemi);
+  const forest = createForest({ sun, hemi });   // 山區大片樹林（看板樹）
   const pmrem = new T.PMREMGenerator(renderer), envScene = new T.Scene(), envSky = new Sky(); envSky.scale.setScalar(1000); envScene.add(envSky);
   let envRT = null;
   const sea = new T.Mesh(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ color: 0x2f5562, roughness: 0.12, metalness: 0.1, envMapIntensity: 1.1 }));
-  sea.position.y = -0.3; sea.receiveShadow = true; scene.add(sea); atmo(sea.material);
+  sea.position.y = -0.3; sea.receiveShadow = true; scene.add(sea); patchWater(sea.material); atmo(sea.material);
   const clouds = makeClouds(lowEnd ? 45 : 80); scene.add(clouds); const CU = clouds.userData.U;
+  // 雲海：?cs=<雲頂海拔公尺>（0 關閉）；故事導覽站點也能指定
+  const cloudSea = createCloudSea(CU); scene.add(cloudSea.mesh);
   const RN = lowEnd ? 2500 : 6000, rainPos = new Float32Array(RN * 6);
   for (let i = 0; i < RN; i++) { const x = (Math.random() - 0.5) * 140, y = Math.random() * 60, z = (Math.random() - 0.5) * 140; rainPos.set([x, y, z, x + 0.05, y + 0.9, z + 0.03], i * 6); }
   const rainGeo = new T.BufferGeometry(); rainGeo.setAttribute('position', new T.BufferAttribute(rainPos, 3));
@@ -140,7 +141,7 @@ export async function createWorld(canvas, ui = {}, place, epochs = null) {
   const queue = []; let busy = 0, gen = 1;
   const world = new T.Group(); scene.add(world);
   const labelGroup = new T.Group(); scene.add(labelGroup);
-  const optsFor = z => ({ vector: !!vecURL, exaggeration: state.exaggeration, texSize: z >= 14 ? (lowEnd ? 512 : 1024) : z >= 11 ? 512 : 256, seed: state.seed, heightScale: state.heightScale, roadScale: state.roadScale, trees: state.trees, treeMax: lowEnd ? 1500 : 3500, clay: state.clay });
+  const optsFor = z => ({ vector: !!vecURL, exaggeration: state.exaggeration, texSize: z >= 14 ? (lowEnd ? 512 : 1024) : z >= 11 ? 512 : 256, seed: state.seed, heightScale: state.heightScale, roadScale: state.roadScale, trees: state.trees, treeMax: lowEnd ? 1500 : 3500, forest: state.forest, forestDensity: lowEnd ? 0.5 : 1, clay: state.clay });
   const pending = new Map();
   workers.forEach(w => w.onmessage = e => onTile(e.data));
   let rr = 0;
@@ -166,7 +167,7 @@ export async function createWorld(canvas, ui = {}, place, epochs = null) {
     geo.computeBoundingSphere();
     const tex = new T.Texture(r.bitmap); tex.flipY = false; tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 8; tex.needsUpdate = true; tex.wrapS = tex.wrapT = T.ClampToEdgeWrapping;
     const tm = new T.MeshStandardMaterial({ map: state.clay ? null : tex, color: state.clay ? 0xd9d6cf : 0xffffff, roughness: 0.96, side: T.DoubleSide });
-    tm.userData.tex = tex; terrainMats.add(tm); if (epochs) patchLand(tm); hist.patch(tm); atmo(tm);
+    tm.userData.tex = tex; terrainMats.add(tm); if (epochs) patchLand(tm); if (!state.clay) patchTerrain(tm); hist.patch(tm); atmo(tm);
     const ground = new T.Mesh(geo, tm); ground.receiveShadow = true; ground.castShadow = t.z >= 12; tm.shadowSide = T.BackSide; g.add(ground); // 地形不投影（雙面材質會把自己整片遮暗）；山的明暗由貼圖裡的地形陰影負責
     if (r.buildings && r.buildings.position.length) {
       const bg = new T.BufferGeometry();
@@ -186,6 +187,7 @@ export async function createWorld(canvas, ui = {}, place, epochs = null) {
       for (let i = 0; i < n; i++) { const s = r.trees[i * 4 + 3]; m4.compose(new T.Vector3(r.trees[i * 4], r.trees[i * 4 + 1] - 0.3, r.trees[i * 4 + 2]), qq.setFromAxisAngle(up, i * 2.4), new T.Vector3(s, s * (0.9 + (i % 7) * 0.05), s)); ci.setMatrixAt(i, m4); ti.setMatrixAt(i, m4); ci.setColorAt(i, col.setHSL(0.24 + (i % 11) * 0.007, 0.3 + (i % 5) * 0.04, 0.2 + (i % 9) * 0.014)); }
       ci.castShadow = ti.castShadow = true; ci.receiveShadow = true; ci.customDepthMaterial = ti.customDepthMaterial = depthInst; ci.computeBoundingSphere(); ti.computeBoundingSphere(); ci.name = 'trees'; ti.name = 'trees'; ci.visible = ti.visible = state.trees; g.add(ci, ti);
     }
+    if (r.forest?.length) { const fm2 = forest.build(r.forest, t.z); if (fm2) { fm2.name = 'trees'; fm2.visible = state.trees; g.add(fm2); } }
     Object.assign(t, { tm, histId: null, group: g, grid: r.grid, N: r.N, stats: r.stats, labels: r.labels, vecError: r.vecError });
     g.visible = false; world.add(g);
     popTimes(t, time);
@@ -274,13 +276,20 @@ export async function createWorld(canvas, ui = {}, place, epochs = null) {
   // ── 天氣與時刻 ──
   function climate() {
     // 光色依太陽高度角內插（與圓山場景同一套色票），天氣改變霾、低霧、雲與明暗
-    const { v, elev } = sunDir(state.hour, frame.lat0), w = state.weather, W = WEATHER_ATMO[w] || WEATHER_ATMO.clear, P = palette(elev), dark = W.dark;
+    const sk = skyAt(state.date, state.hour, frame.lat0, frame.lng0); state.sky = sk;
+    const v = new T.Vector3(...sk.sun.v), elev = sk.sun.alt, w = state.weather, W = WEATHER_ATMO[w] || WEATHER_ATMO.clear, P = palette(elev), dark = W.dark;
     const day = T.MathUtils.smoothstep(elev, -6, 8), golden = 1 - T.MathUtils.smoothstep(elev, 4, 30);
     const overcast = w === 'rain' ? 1 : w === 'cloudy' ? 0.6 : w === 'fog' ? 0.5 : 0;
     state.night = 1 - day; state.sun = v; state.W = W; state.golden = golden;
     for (const u of [su, envSky.material.uniforms]) { u.sunPosition.value.copy(v).multiplyScalar(1000); u.turbidity.value = 2.4 + W.haze * 1.5 + dark * 6; u.rayleigh.value = 1.5 + golden * 0.9 + W.haze * 0.2 - dark * 0.8; u.mieCoefficient.value = 0.004 + W.haze * 0.0025; u.mieDirectionalG.value = 0.84; }
     sun.color.copy(P.sun); sun.intensity = P.sunI * 1.45 * (1 - dark * 0.78) * (1 - overcast * 0.15);
-    if (state.night > 0.5) { sun.color.set('#9cb4e6'); sun.intensity = 0.5 * (1 - dark * 0.6); }
+    // 夜裡主光改由月亮（依月相與月亮高度）；月亮在地平線下時只剩微弱天光
+    if (state.night > 0.5) {
+      const mUp = T.MathUtils.smoothstep(sk.moon.alt, 0, 25) * sk.illum;
+      sun.color.set('#9cb4e6'); sun.intensity = (0.18 + 0.55 * mUp) * (1 - dark * 0.6);
+      if (sk.moon.alt > 2) state.sun = new T.Vector3(...sk.moon.v);
+    }
+    state.starVis = T.MathUtils.smoothstep(-elev, 5, 13) * (1 - dark) * (w === 'clear' ? 1 : w === 'cloudy' ? 0.35 : 0);
     hemi.color.copy(P.hemiS).lerp(new T.Color('#8a9096'), dark * 0.6); hemi.groundColor.copy(P.hemiG); hemi.intensity = P.hemiI * (1 + dark * 0.6) * 0.85;
     renderer.toneMappingExposure = 0.66 * (state.night > 0.5 ? 1.6 : 1) * (1 - dark * 0.08);
     const fogCol = P.fog.clone().lerp(new T.Color(state.night > 0.5 ? '#1a2029' : '#9ea6ab'), dark * 0.65);
@@ -296,6 +305,7 @@ export async function createWorld(canvas, ui = {}, place, epochs = null) {
     const wet = w === 'rain' ? 1 : 0; for (const { m, rough, color } of wetMats) { m.roughness = rough * (1 - wet * 0.75); m.color.copy(color).multiplyScalar(1 - wet * 0.3); }
     rain.visible = w === 'rain';
     post.bloom.strength = 0.12 + state.night * 0.32; post.bloom.threshold = 2.4 - state.night * 1.3; post.bloom.radius = 0.5;
+    forest.sync(state.sun, state.exaggeration);
     updateEnv();
   }
   let envTimer = 0; function updateEnv() { clearTimeout(envTimer); envTimer = setTimeout(() => { envRT?.dispose(); envRT = pmrem.fromScene(envScene, 0.02); scene.environment = envRT.texture; scene.environmentIntensity = 0.06 + (1 - state.night) * 0.24; }, 60); }
@@ -370,6 +380,7 @@ export async function createWorld(canvas, ui = {}, place, epochs = null) {
   function resize() { const { width, height } = canvas.getBoundingClientRect(); if (!width || !height) return; renderer.setSize(width, height, false); post.setSize(width, height, renderer.getPixelRatio()); camera.aspect = width / height; camera.updateProjectionMatrix(); }
   new ResizeObserver(resize).observe(canvas); resize();
   controls.addEventListener('change', () => { dirty = true; });
+  let nightSky = null;
   const clock = new T.Clock(); let time = 0, lastUpdate = 0, statusIdle = null;
   function frameLoop() {
     const dt = Math.min(0.05, clock.getDelta()); time += dt;
@@ -401,6 +412,9 @@ export async function createWorld(canvas, ui = {}, place, epochs = null) {
     if (state.sun) { sun.position.copy(f0).addScaledVector(state.sun, fd * 3); sun.target.position.copy(f0); Object.assign(sun.shadow.camera, { left: -fd, right: fd, top: fd, bottom: -fd, near: fd * 0.5, far: fd * 6 }); sun.shadow.camera.updateProjectionMatrix(); }
     if (pin.userData.sp) { const h = clamp(camera.position.distanceTo(pin.position) * 0.06, 20, 4000); pin.position.y = heightAt(pin.position.x, pin.position.z); pin.userData.sp.position.y = h + 3; pin.userData.stem.scale.set(clamp(h / 60, 0.5, 30), h, clamp(h / 60, 0.5, 30)); pin.userData.stem.position.y = h / 2; pin.visible = !state.walk && !state.atlasPins && !document.body.classList.contains('clean-view'); }
     labelGroup.visible = state.labels && state.modernLabels !== false && !document.body.classList.contains('clean-view');
+    WU.uTime.value = time; WU.uDetail.value = state.hist ? 0.3 : 1; WU.uExag.value = state.exaggeration; WU.uCanopy.value = state.trees && state.forest && !state.clay ? 1 : 0; WU.uWave.value = state.weather === 'rain' ? 1.8 : state.weather === 'cloudy' ? 1.3 : 1;
+    cloudSea.update(state.cs * state.exaggeration, camera);
+    nightSky?.update(state.sky, frame.lat0, state.starVis || 0, camera.far * 0.7, camera.position, time);
     stepEpochs(dt);
     if (rain.visible) { const p = rainGeo.attributes.position.array; for (let i = 0; i < p.length; i += 6) { p[i + 1] -= dt * 26; p[i + 4] -= dt * 26; if (p[i + 1] < 0) { p[i + 1] += 60; p[i + 4] += 60; } } rainGeo.attributes.position.needsUpdate = true; rain.position.set(camera.position.x, camera.position.y - 30, camera.position.z); }
     if ((dirty && time - lastUpdate > 0.15) || time - lastUpdate > 1) { dirty = false; lastUpdate = time; updateTiles(); }
@@ -434,7 +448,7 @@ export async function createWorld(canvas, ui = {}, place, epochs = null) {
     u.searchParams.set('d', Math.round(dist)); u.searchParams.set('hd', Math.round(heading())); u.searchParams.set('pt', Math.round(pt));
     S('t', state.hour, 17); S('w', state.weather, 'clear'); S('mm', state.mm, 28); S('seed', state.seed, 1); S('hs', state.heightScale, 1); S('rs', state.roadScale, 1); S('ex', state.exaggeration, 1);
     S('pop', state.pop ? '1' : '0', '1'); S('clay', state.clay ? '1' : '0', '0'); S('trees', state.trees ? '1' : '0', '1'); S('labels', state.labels ? '1' : '0', '1'); S('walk', state.walk ? '1' : '0', '0');
-    S('orbit', state.orbit ? '1' : '0', '0'); S('hist', state.hist || '', ''); S('hop', state.hist ? state.histOp.toFixed(2) : '0.85', '0.85'); S('modern', state.modern ? '1' : '0', '1');
+    S('orbit', state.orbit ? '1' : '0', '0'); S('date', state.date, todayTW()); S('cs', String(state.cs), '0'); S('hist', state.hist || '', ''); S('hop', state.hist ? state.histOp.toFixed(2) : '0.85', '0.85'); S('modern', state.modern ? '1' : '0', '1');
     u.searchParams.delete('shot'); u.searchParams.delete('cam');
     return u.href;
   }
@@ -513,6 +527,7 @@ export async function createWorld(canvas, ui = {}, place, epochs = null) {
 
   // ── 初始鏡頭 ──
   climate();
+  createNightSky(scene).then(n => { nightSky = n; }).catch(e => console.warn('星表載入失敗', e));
   const [sx, sz] = frame.toWorld(start.lng, start.lat);
   const V = epochs?.view || {};
   lookFrom(new T.Vector3(sx, 0, sz), qn('d', 10, 900000, V.d ?? 950), qn('pt', 3, 89, V.pt ?? 48), qn('hd', -360, 360, V.hd ?? -20));
@@ -526,7 +541,7 @@ export async function createWorld(canvas, ui = {}, place, epochs = null) {
     await loadEpochModels(epochs);
     const lake = epochs.eras.flatMap(e => e.layers || []).find(L => L.type === 'water');
     if (lake) { const pts = lake.polygon.slice(0, 32); pts.forEach(([lng, lat], i) => uLake.value[i].set(...frame.toWorld(lng, lat))); uLakeN.value = pts.length; }
-    ep = buildEpochs(epochs, { T, toWorld: (lng, lat) => frame.toWorld(lng, lat), heightAt, ex: state.exaggeration, label: epochLabel });
+    ep = buildEpochs(epochs, { T, toWorld: (lng, lat) => frame.toWorld(lng, lat), heightAt, ex: state.exaggeration, label: epochLabel, water: m => { if (!m.userData.water) { m.userData.water = true; patchWater(m); atmo(m); } } });
     ep.groups.forEach(g => scene.add(g)); scene.add(ep.shared);
     const eq = q.get('era'), ei = epochs.eras.findIndex(e => e.id === eq);
     let e0 = ei >= 0 ? ei : /^\d+$/.test(eq || '') ? Math.min(epochs.eras.length - 1, +eq) : (epochs.start ?? 0);
@@ -559,7 +574,7 @@ export async function createWorld(canvas, ui = {}, place, epochs = null) {
     walkHint: 'W A S D／方向鍵移動・拖曳轉向・Shift 快走｜手機：左半邊拖曳前進、右半邊轉向',
     weathers: { clear: '晴天', cloudy: '多雲', rain: '雨天', fog: '霧' },
     setEra, setShot, setFocal, snapshot, shareURL,
-    setHour(h) { state.hour = h; climate(); }, setWeather(w) { state.weather = w; climate(); },
+    setHour(h) { state.hour = h; climate(); }, setDate(d) { if (/^\d{4}-\d{2}-\d{2}$/.test(d)) { state.date = d; climate(); } }, setCloudSea(h) { state.cs = clamp(+h || 0, 0, 3500); }, get cloudSea() { return state.cs; }, setWeather(w) { state.weather = w; climate(); },
     // 全臺地圖整合：古地圖、現代建物開關、視角換算（給 2D 地圖切換用）
     historyLayers: hist.layers,
     setHistory(id, op) { state.hist = hist.layers.some(l => l.id === id) ? id : null; if (op != null) state.histOp = op; hist.set(state.hist, state.histOp); dirty = true; },
@@ -572,6 +587,8 @@ export async function createWorld(canvas, ui = {}, place, epochs = null) {
     cameraView() { const v = curView(), [lng, lat] = frame.toLngLat(v.x, v.z); return { ll: [lat, lng], d: v.d, pt: v.pt, hd: v.hd }; },
     zoom(f) { if (state.walk) { setFocal(clamp(state.mm / f, 14, 135)); return; } camera.position.sub(controls.target).multiplyScalar(f).add(controls.target); controls.update(); dirty = true; },
     params: [
+      { id: 'doy', label: '日期', min: 1, max: 365, step: 1, format: v => fmtMD(dateOfDoy(v, +state.date.slice(0, 4))), get: () => doyOf(state.date), set: v => { state.date = dateOfDoy(v, +state.date.slice(0, 4)); climate(); } },
+      { id: 'cs', label: '雲海高度', min: 0, max: 3000, step: 50, format: v => v > 0 ? `${v} m` : '關', get: () => state.cs, set: v => { state.cs = v; } },
       { id: 'ex', label: '地形起伏', min: 1, max: 3, step: 0.25, unit: '×', get: () => state.exaggeration, set: v => { state.exaggeration = v; later(() => reloadAll()); } },
       { id: 'hs', label: '推估樓高', min: 0.5, max: 2, step: 0.05, unit: '×', get: () => state.heightScale, set: v => { state.heightScale = v; later(() => reloadAll(true)); } },
       { id: 'rs', label: '路寬', min: 0.6, max: 1.6, step: 0.05, unit: '×', get: () => state.roadScale, set: v => { state.roadScale = v; later(() => reloadAll(true)); } },

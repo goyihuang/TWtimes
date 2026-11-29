@@ -68,6 +68,8 @@ export async function mountSceneSwitcher({ host = document.querySelector('.desti
   // 全臺地圖（立體為主、可切平面）放在頁首主選單（index.html #navWorld），這裡只更新連結帶上目前景點
   const navWorld = $('navWorld');
   if (navWorld) { navWorld.href = cur ? worldHref(cur) : './?place=tw'; if (q.get('place') === 'tw' && !q.get('epochs')) navWorld.setAttribute('aria-current', 'page'); }
+  // 臺灣年代記：帶上目前景點，打開就篩出這裡的故事
+  const navChron = $('navChronicle'); if (navChron && cur) navChron.href = './chronicle.html#sc=' + encodeURIComponent(cur.id);
   host.before(bar); document.body.classList.add('ss-ready');
   bar.querySelector('.ss-chip.on')?.scrollIntoView({ block: 'nearest', inline: 'center' });
 

@@ -1,0 +1,29 @@
+name: 老照片修復工具
+
+# 1. 把 Real-ESRGAN x4plus 權重轉成 ONNX（之後在任何電腦用 onnxruntime 跑 tools/photo/restore.py，不需要 PyTorch），上傳成 artifact。
+# 2. 跑 tools/photo 的冒煙測試（合成一張有灰塵、刮痕、斜拍的「老照片」，修復、拉正立面、檢查結果）。
+# 照片本身不進 repo：修復請在自己的電腦跑（見 docs/asset-pipeline.md）。
+on:
+  push:
+    branches: [main, 'claude/**']
+    paths:
+      - tools/photo/**
+      - .github/workflows/photo-tools.yml
+  workflow_dispatch:
+
+jobs:
+  tools:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy pillow onnxruntime onnx onnxscript torch --extra-index-url https://download.pytorch.org/whl/cpu
+      - run: python3 tools/photo/export_esrgan_onnx.py
+      - run: python3 tools/photo/test_photo_tools.py --esrgan
+      - uses: actions/upload-artifact@v4
+        with:
+          name: realesrgan-x4-onnx
+          path: tools/photo/models/realesrgan-x4.onnx
