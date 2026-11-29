@@ -168,5 +168,6 @@ window.saveScenePhoto = (canvas, title) => {
 // 失敗時的統一訊息
 export function showLoadError(name, err) {
   console.error(err);
-  const l = el('loading'); if (l) { l.hidden = false; l.textContent = `${name}載入失敗：${err?.message || err}。請確認瀏覽器已開啟硬體加速後重新整理。`; }
+  const l = el('loading'); if (l) { l.hidden = false; const msg = String(err?.message || err), net = /連線|fetch|network|逾時|timeout/i.test(msg);
+    l.textContent = net ? `${name}載入失敗：${msg.replace(/（.*$/, '')}。資料來源暫時連不上，請稍後重新整理，或從上方換一處。` : `${name}載入失敗：${msg}。請確認瀏覽器已開啟硬體加速後重新整理。`; }
 }
