@@ -14,13 +14,16 @@ const PATH_W = { pedestrian: 6, footway: 2.2, cycleway: 2.4, steps: 2.4, path: 1
 const MAJOR = new Set(['motorway', 'trunk', 'primary', 'secondary', 'tertiary']);
 const WALLS = ['#d9d2c3', '#e7e2d6', '#c9c3b5', '#dacbb3', '#c0c5bf', '#e4d8c9', '#cdd5d1', '#d7c1b0', '#b8bab3', '#ece8de', '#d9b8a6', '#a9bead', '#c7b49b'];
 const hex = h => { const n = parseInt(h.slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
-const WALL_RGB = WALLS.map(hex);
+// 牆色略壓暗、偏暖，在圓山式暖光與霧裡不會白得像方塊
+const WALL_RGB = WALLS.map(hex).map(([r, g, b]) => [r * 0.86, g * 0.82, b * 0.76]);
 
 // ── 地表配色 ──
 const LANDCOVER = { wood: '#56714a', forest: '#56714a', grass: '#8ea468', farmland: '#b4b98b', wetland: '#7f9c8a', sand: '#d9cfab', rock: '#9e978a', ice: '#eef1f2', scrub: '#7c9160' };
 const LANDUSE = { residential: '#a8a294', suburb: '#a8a294', neighbourhood: '#a8a294', commercial: '#ad9f94', retail: '#af9e92', industrial: '#a09b92', railway: '#b3aca2', cemetery: '#a3ae8d', school: '#d0c4aa', university: '#d0c4aa', college: '#d0c4aa', kindergarten: '#d0c4aa', hospital: '#d3c2b5', stadium: '#9fb67b', pitch: '#9fb67b', playground: '#a9bb83', military: '#b4ad95', quarry: '#b2a898', garages: '#b9b4ab', dam: '#a8a59c', track: '#b5805c', zoo: '#93aa72', theme_park: '#a8b583', bus_station: '#b3aca2' };
 const PARK = '#86a266', WATER = '#4d7380', ROAD_MAJOR = '#5a5c59', ROAD_MINOR = '#6c6d69', PATH = '#b6a88f', RAIL = '#5b5550', RUNWAY = '#8f908c', BLD = '#a39c92';
 
+const h2 = (x, y) => { let t = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263); t = Math.imul(t ^ (t >>> 13), 1274126177); return ((t ^ (t >>> 16)) >>> 0) / 4294967296; };
+function vnoise(x, y) { const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, a = h2(i, j), b = h2(i + 1, j), c = h2(i, j + 1), d = h2(i + 1, j + 1), su = u * u * (3 - 2 * u), sv = v * v * (3 - 2 * v); return a + (b - a) * su + (c - a) * sv + (a - b - c + d) * su * sv; }
 function hypso(h, slope) {
   // 平原農地 → 丘陵林地 → 高山林 → 高山岩屑
   const stops = [[-50, [0.25, 0.39, 0.44]], [2, [0.56, 0.58, 0.42]], [60, [0.52, 0.57, 0.39]], [400, [0.45, 0.55, 0.36]], [1500, [0.34, 0.45, 0.29]], [2600, [0.40, 0.44, 0.33]], [3300, [0.55, 0.53, 0.47]], [4000, [0.62, 0.60, 0.56]]];
@@ -136,6 +139,8 @@ async function buildTile(job, signal) {
     const slope = Math.hypot(dx, dz), c = hypso(h, slope);
     // 西北光的地形陰影，補足網格解析度以下的稜線細節
     const shade = Math.max(0.55, Math.min(1.25, 1 + (-dx * 0.7 - dz * 0.7) * 0.45 / (1 + slope * 0.3)));
+    // 林冠斑駁（圓山式山林質感）：丘陵以上加兩層雜訊，近看像一叢叢樹冠，遠看是有層次的山色
+    if (h > 30 && !opts.clay) { const gx = x * B + i, gy = y * B + j, n = vnoise(gx / 3.2, gy / 3.2) * 0.6 + vnoise(gx / 11, gy / 11) * 0.4, f = Math.min(1, (h - 30) / 120) * (1 - Math.min(1, slope / 1.6) * 0.5); const m = 1 + (n - 0.5) * 0.34 * f; c[0] *= m; c[1] *= m * (1 + (n - 0.5) * 0.06 * f); c[2] *= m; }
     const k = (j * B + i) * 4; d[k] = c[0] * shade * 255; d[k + 1] = c[1] * shade * 255; d[k + 2] = c[2] * shade * 255; d[k + 3] = 255;
   }
   bg.putImageData(img, 0, 0); g.imageSmoothingQuality = 'high'; g.drawImage(base, 0, 0, T, T);

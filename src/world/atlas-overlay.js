@@ -1,0 +1,147 @@
+// 全臺地圖整合進全臺立體地景：搜尋、景點標記與預覽卡、中研院古地圖貼地形、切換平面地圖。
+// 平面地圖（map.html）保留為「平面」切換：兩邊用同一組經緯度與縮放換算，切過去位置不跑掉。
+import { Vector3 } from 'three';
+import { indexScene, scoreScene, normalize } from '../atlas/search.js';
+import { sceneHref, modeOf, MODE_LABEL } from '../shared/registry.js';
+import { loadPlaces, placeHref } from '../shared/places.js';
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// 3D 鏡頭距離 ↔ Leaflet 縮放（約略：z14 ≈ 鳥瞰街區 950 m）
+export const distToZoom = d => Math.max(6, Math.min(18, Math.round(14 - Math.log2(Math.max(50, d) / 950))));
+export const zoomToDist = z => 950 * 2 ** (14 - z);
+export function mapHref({ lat, lng, d }, hist, sel) {
+  const p = new URLSearchParams(); if (sel) p.set('sel', sel);
+  p.set('v', `${lat.toFixed(4)},${lng.toFixed(4)},${distToZoom(d)}`);
+  if (hist) p.set('hist', hist);
+  return './map.html#' + p.toString();
+}
+
+export async function mountAtlasOverlay(api, { base = document.baseURI, currentId = null } = {}) {
+  const viewer = document.getElementById('stage')?.parentElement; if (!viewer) return null;
+  const [registry, places] = await Promise.all([
+    fetch(new URL('data/scene-registry.json', base)).then(r => r.json()).catch(() => ({ scenes: [] })),
+    loadPlaces(base).then(d => d.places).catch(() => []),
+  ]);
+  api.state.atlasPins = true;   // 景點標記由這裡畫，關掉引擎內建的單一景點標記
+  const scenes = registry.scenes.filter(s => Number.isFinite(s.lat) && Number.isFinite(s.lng));
+  const regIds = new Set(registry.scenes.map(s => s.id));
+  // 搜尋對象：地景資料庫（今昔）＋ 101 處現代街景
+  const items = [
+    ...registry.scenes.map(s => ({ kind: 'scene', s, idx: indexScene(s) })),
+    ...places.filter(p => !regIds.has(p.id)).map(p => ({ kind: 'place', s: p, idx: indexScene({ name: p.name, aliases: p.aliases, city: p.city, district: p.district, types: [p.kind] }) })),
+  ];
+
+  const root = document.createElement('div'); root.className = 'wa'; root.innerHTML = `
+    <div class="wa-search" role="search">
+      <input id="waQ" type="search" placeholder="搜尋地名、舊名、車站…" autocomplete="off" aria-label="搜尋地景">
+      <ol id="waRes" class="wa-res" hidden></ol>
+    </div>
+    <div class="wa-tools">
+      <a id="wa2d" class="wa-btn" href="./map.html" title="切換到平面地圖（同一位置）">平面地圖</a>
+      <button id="waLayerBtn" class="wa-btn" aria-expanded="false" aria-controls="waLayer">古地圖</button>
+      <div id="waLayer" class="wa-layer" hidden>
+        <label>中研院百年歷史地圖<select id="waHist"><option value="">（不疊古地圖）</option>${api.historyLayers.map(l => `<option value="${l.id}">${esc(l.label)}</option>`).join('')}</select></label>
+        <label>透明度<input id="waOp" type="range" min="0.1" max="1" step="0.05"></label>
+        <label class="row"><input id="waModern" type="checkbox"> 顯示現代建物與道路</label>
+        <p class="fine" id="waNote"></p>
+        <p class="fine">中央研究院「臺灣百年歷史地圖」，CC BY-NC 非商業授權。</p>
+      </div>
+    </div>
+    <div class="wa-pins" id="waPins" aria-label="景點標記"></div>
+    <article class="wa-card" id="waCard" hidden aria-live="polite"></article>`;
+  viewer.appendChild(root);
+  const $ = id => root.querySelector('#' + id);
+
+  // ── 搜尋 ──
+  const q = $('waQ'), res = $('waRes'); let hits = [], hi = 0;
+  function search() {
+    const t = q.value.trim(); if (!t) { res.hidden = true; return; }
+    hits = items.map(it => ({ it, sc: scoreScene(t, it.idx) * (it.kind === 'scene' ? 1.15 : 1) })).filter(h => h.sc > 0).sort((a, b) => b.sc - a.sc).slice(0, 8).map(h => h.it);
+    hi = 0;
+    res.innerHTML = hits.length ? hits.map((it, i) => `<li><button data-i="${i}" ${i === 0 ? 'class="on"' : ''}><b>${esc(it.s.name)}</b><small>${esc(it.s.city || '')}${it.s.district ? '・' + esc(it.s.district) : ''}・${it.kind === 'scene' ? MODE_LABEL[modeOf(it.s)] : '現代街景'}</small></button></li>`).join('') : '<li class="none">找不到符合的地景</li>';
+    res.hidden = false;
+  }
+  function pick(it) {
+    res.hidden = true; q.blur();
+    if (!Number.isFinite(it.s.lat)) { location.href = sceneHref(it.s); return; }
+    api.flyTo(it.s.lat, it.s.lng, 950); openCard(it.kind === 'scene' ? it.s : { ...it.s, _place: true });
+  }
+  q.addEventListener('input', search);
+  q.addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); hi = (hi + (e.key === 'ArrowDown' ? 1 : -1) + hits.length) % Math.max(1, hits.length); res.querySelectorAll('button').forEach((b, i) => b.classList.toggle('on', i === hi)); }
+    else if (e.key === 'Enter' && hits[hi]) pick(hits[hi]);
+    else if (e.key === 'Escape') { res.hidden = true; q.blur(); }
+  });
+  res.addEventListener('click', e => { const b = e.target.closest('button[data-i]'); if (b) pick(hits[+b.dataset.i]); });
+  addEventListener('keydown', e => { if (e.key === '/' && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName)) { e.preventDefault(); q.focus(); } });
+
+  // ── 古地圖 ──
+  const lb = $('waLayerBtn'), lp = $('waLayer'), hs = $('waHist'), op = $('waOp'), mo = $('waModern');
+  lb.onclick = () => { lp.hidden = !lp.hidden; lb.setAttribute('aria-expanded', String(!lp.hidden)); };
+  hs.value = api.state.hist || ''; op.value = api.state.histOp; mo.checked = api.state.modern;
+  const note = () => { const L = api.historyLayers.find(l => l.id === hs.value); $('waNote').textContent = L?.note || ''; lb.classList.toggle('on', !!L); lb.textContent = L ? `古地圖：${L.year}` : '古地圖'; };
+  hs.onchange = () => { api.setHistory(hs.value || null, +op.value); if (hs.value && api.state.modern) { mo.checked = false; api.setModern(false); } if (!hs.value && !api.state.modern) { mo.checked = true; api.setModern(true); } note(); };
+  op.oninput = () => api.setHistoryOpacity(+op.value);
+  mo.onchange = () => api.setModern(mo.checked);
+  note();
+
+  // ── 景點標記：HTML 標記跟著 3D 位置投影；已上線的今昔場景一律顯示，現代街景在近處才顯示 ──
+  const pinsBox = $('waPins');
+  const pins = [
+    ...scenes.map(s => ({ s, live: modeOf(s) === 'history3d' })),
+    ...places.filter(p => !regIds.has(p.id)).map(p => ({ s: { ...p, _place: true }, live: false, minor: true })),
+  ].map(p => {
+    const b = document.createElement('button'); b.type = 'button';
+    b.className = 'wa-pin' + (p.live ? ' live' : '') + (p.minor ? ' minor' : '') + (p.s.id === currentId ? ' cur' : '');
+    b.innerHTML = `<i></i><span>${esc(p.s.name)}</span>`; b.title = p.s.name;
+    b.onclick = e => { e.stopPropagation(); openCard(p.s); };
+    pinsBox.appendChild(b);
+    const [x, z] = api.frame.toWorld(p.s.lng, p.s.lat);
+    return { ...p, b, x, z };
+  });
+  const V = new Vector3(); let lastKey = '';
+  function place() {
+    const cam = api.camera, r = pinsBox.getBoundingClientRect(), d = cam.position.distanceTo(api.controls.target);
+    const clean = document.body.classList.contains('clean-view') || api.state.walk;
+    const key = [cam.position.x, cam.position.y, cam.position.z, r.width, r.height, clean].map(v => typeof v === 'number' ? v.toFixed(1) : v).join();
+    if (key === lastKey) return; lastKey = key;
+    for (const p of pins) {
+      const show = !clean && (p.minor ? d < 25000 : d < 2500000 || p.live);
+      if (!show) { p.b.hidden = true; continue; }
+      // 太遠的標記擠在地平線上：現代街景只顯示鏡頭距離 4 倍內、今昔景點 25 倍內（全臺俯瞰時全部顯示）
+      const far = Math.hypot(p.x - cam.position.x, p.z - cam.position.z);
+      if (d < 150000 && far > Math.max(3000, d * (p.live ? 25 : 4))) { p.b.hidden = true; continue; }
+      V.set(p.x, api.heightAt(p.x, p.z) + 10, p.z).project(cam);
+      const off = V.z > 1 || Math.abs(V.x) > 1.05 || Math.abs(V.y) > 1.05 || (-V.y * 0.5 + 0.5) * r.height < 70;
+      p.b.hidden = off; if (off) continue;
+      p.b.style.transform = `translate(${(V.x * 0.5 + 0.5) * r.width}px, ${(-V.y * 0.5 + 0.5) * r.height}px)`;
+      p.b.classList.toggle('far', d > 60000 && !p.live);
+    }
+  }
+  (function loop() { place(); requestAnimationFrame(loop); })();
+
+  // ── 預覽卡 ──
+  const card = $('waCard');
+  function openCard(s) {
+    const isPlace = s._place || !regIds.has(s.id), href = isPlace ? placeHref(s) : sceneHref(s);
+    const years = (s.eras || []).map(e => e.year).filter(Boolean);
+    card.innerHTML = `<button class="wa-x" aria-label="關閉">×</button>
+      ${s.thumbnail ? `<img src="${esc(new URL(s.thumbnail, base).href)}" alt="">` : ''}
+      <div><small>${esc(s.city || '')}${s.district ? '・' + esc(s.district) : ''}・${isPlace ? '現代街景' : MODE_LABEL[modeOf(s)]}</small>
+      <h3>${esc(s.name)}</h3>${years.length ? `<p class="yrs">${years.map(esc).join(' → ')}</p>` : ''}
+      ${s.summary ? `<p>${esc(s.summary.slice(0, 90))}${s.summary.length > 90 ? '…' : ''}</p>` : ''}
+      <div class="wa-acts"><a class="go" href="${esc(href)}">${isPlace || modeOf(s) === 'modern' ? '進入現代街景' : '進入 3D 今昔'} ↗</a>
+      <button class="fly">飛近一點</button><a href="${esc(mapHref({ lat: s.lat, lng: s.lng, d: 950 }, api.state.hist, isPlace ? null : s.id))}">平面地圖</a></div></div>`;
+    card.hidden = false;
+    card.querySelector('.wa-x').onclick = () => { card.hidden = true; };
+    card.querySelector('.fly').onclick = () => api.flyTo(s.lat, s.lng, 420);
+  }
+
+  // ── 平面地圖連結：帶目前位置與古地圖 ──
+  const a2d = $('wa2d');
+  const refresh2d = () => { a2d.href = mapHref(api.view(), api.state.hist); };
+  a2d.addEventListener('pointerenter', refresh2d); a2d.addEventListener('focus', refresh2d); a2d.addEventListener('click', refresh2d);
+  return { openCard, search: t => { q.value = t; search(); return hits.map(h => h.s.id); } };
+}
+export { normalize };
