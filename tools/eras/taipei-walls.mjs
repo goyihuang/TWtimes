@@ -1,5 +1,6 @@
 // 產生 public/data/eras/taipei-walls.json（臺北府城・城門近景，app.js 街景引擎）。執行：node tools/eras/taipei-walls.mjs
-// 與 public/data/epochs/taipei-basin.json（地形全景）共用一條時間軸：湖、1884 府城全景在地形引擎，1900 之後在這裡，雙方以 goto 互指。
+// 臺北車站與五城門的近景（街景入口）；整體故事在 public/data/epochs/taipei-basin.json 的鳥瞰時間軸，從那裡點進來。
+// 臺北車站歷代站房用 taipei-station.js（tpstation 圖項），位置是舊臺北站前地圖原點在本場景的位置。
 // 座標：場景本地公尺 [x, z]，原點與 public/taipeicity-map.js 相同（121.5128E, 25.0412N），x 往東、z 往南。
 import { writeFileSync } from 'node:fs';
 import { QING_STREETS } from '../maps/taipei-qing.mjs';
@@ -13,6 +14,8 @@ const G = {
   bei: { at: [121.511224, 25.047729], rot: -15 }, dong: { at: [121.517677, 25.039024], rot: -105 }, nan: { at: [121.515021, 25.035126], rot: 172 },
   xnan: { at: [121.508085, 25.036910], rot: 155 }, xi: { at: [121.508540, 25.042110], rot: 75 },
 };
+const TP = L([121.517, 25.04775]);
+const station = gen => ({ type: 'tpstation', gen, at: TP });
 const gate = (k, file) => ({ type: 'model', url: `models/${file}.glb`, at: L(G[k].at), yaw: r2(G[k].rot * Math.PI / 180 * 1000) / 1000, name: file });
 
 // 城牆走向（今中華路、忠孝西路、中山南路、愛國西路）
@@ -61,32 +64,39 @@ const RAMP_A = [[121.5098, 25.04822], [121.51112, 25.04818], [121.51180, 25.0479
 const RAMP_B = [[121.5098, 25.04822], [121.51030, 25.04760], [121.51080, 25.04715], [121.51140, 25.04690], [121.51200, 25.04670]];
 
 const GATE_EV = ['城門外形', 'B', '本專案 Blender 依使用者素材照片重建（tools/blender/taipei_gates.py）；城台平面取 OSM 輪廓，高度依照片人物比例推估'];
-const BASIN = id => `./?place=tw&epochs=taipei-basin&era=${id}`;
 const eras = [
-  { id: 'lake', year: '1697', name: '康熙臺北湖', short: '康熙臺北湖（盆地全景）', story: '1694 年大地震後，盆地西北角陷落成鹹水湖。這一代在臺北盆地全景。', goto: BASIN('lake') },
-  { id: 'qing', year: '1884', name: '臺北府城建城', short: '建城・石城五門（府城全景）', story: '1884 年石城完工，周長約 4.5 公里，開五座城門。城牆全貌在臺北盆地全景。', goto: BASIN('qing') },
   {
-    id: '1900', year: '1900', world: 0, groups: ['fields', 'streets', 'wall-rest', 'moat', 'west-road', 'gates-qing', 'ximen'], name: '臺北府城', short: '拆城開始・西牆先倒',
+    id: '1891', year: '1891', world: 0, groups: ['fields', 'streets', 'wall-full', 'moat-full', 'gates-qing', 'ximen', 'st1'], name: '臺北府城', short: '城牆完整・火車碼頭',
+    story: '府城完工後第七年。劉銘傳興建的鐵路通車，在北門外設「臺北火車碼頭」（大稻埕站），木造站房坐落在城北的田野裡。五座城門與完整的城牆、護城河都還在，城內沿西門街、府前街是兩排低矮街屋。',
+    evidence: [['臺北火車碼頭', 'B', '1891 年基隆—臺北段通車；站房外形與位置依本專案臺北車站第一代重建（taipei-generations.js）'], ['城牆、五城門', 'B', '同 1884 府城全景'], ['城內街屋', 'C', '示意']],
+  },
+  {
+    id: '1900', year: '1900', world: 0, groups: ['fields', 'streets', 'wall-rest', 'moat', 'west-road', 'gates-qing', 'ximen', 'st2'], name: '臺北府城', short: '拆城開始・西牆先倒',
     story: '日本統治第五年，總督府以市區改正為名開始拆城：最先拆的是面向艋舺的西側城牆，城石拿去砌下水道與官舍；甕城也在這幾年拆掉。北、東、南三面城牆和五座城門暫時還在，城內沿著西門街、府前街是兩排低矮的街屋，衙署之間還有大片水田。',
     evidence: [['西側城牆先拆', 'B', '1900 年起拆除西城牆，1904 年前全部拆完'], ['五座城門位置', 'A', '北、東、南、小南門取 OSM 輪廓；西門依原址紀念位置（OSM node 5173474719）'], ['北門外形', 'A', '單簷碉堡式、紅磚牆、圓窗，現存原貌'], ['東、南、西門外形', 'B', '日治初期照片：封閉城樓、正面圓窗、重簷歇山燕尾脊'], ['小南門外形', 'B', '1896 年照片：開敞式城樓、燕尾脊'], ['城高、城寬', 'B', '文獻約一丈五尺（4.8 m）、一丈二尺（3.8 m）'], ['城內街屋、衙署', 'C', '沿清代街道（今衡陽路、博愛路、重慶南路北段等）以連棟街屋示意，衙署為院落量體'], ['護城河', 'C', '以城牆外 14 m 示意']],
   },
   {
-    id: '1905', year: '1905', world: 0, groups: ['fields', 'streets', 'sanxian', 'gates-qing'], name: '臺北府城', short: '西門拆除・三線道',
+    id: '1905', year: '1905', world: 0, groups: ['fields', 'streets', 'sanxian', 'gates-qing', 'st2'], name: '臺北府城', short: '西門拆除・三線道',
     story: '城牆在 1904 年前全部拆完，原址開成中間車道、兩側慢車道、以兩排行道樹分隔的「三線道」。1905 年西門寶成門也被拆掉，是五門中唯一消失的一座。其餘四門孤立在林蔭大道上，像城市的紀念碑。',
     evidence: [['西門 1905 年拆除', 'A', '寶成門是唯一被拆的城門，原址在今衡陽路與中華路口'], ['三線道', 'A', '日治市區改正，於城牆原址闢建林蔭大道；道寬、行道樹間距為示意'], GATE_EV, ['城內街屋', 'C', '示意']],
   },
   {
-    id: '1966', year: '1966', world: 1, groups: ['gates-modern'], name: '臺北城門', short: '三門改建北方宮殿式',
+    id: '1966', year: '1966', world: 1, groups: ['gates-modern', 'st3'], name: '臺北城門', short: '三門改建北方宮殿式',
     story: '1966 年臺北市政府以整頓市容、配合觀光為由，把東門、南門、小南門的閩南式城樓拆掉，改建成綠琉璃瓦、紅柱、白色雉堞的北方宮殿式，只留下石砌城台。北門沒有動，成為唯一保留清代原貌的城門。',
     evidence: [['改建年份與範圍', 'A', '1966 年東、南、小南門改建，北門未改（國定古蹟說明）'], ['改建後外形', 'A', '依現況照片：綠琉璃瓦歇山頂、黃色脊飾、紅柱、白色雉堞'], ['周邊建物', 'C', '用今日 OSM 建物示意，不是 1966 年的實際街景']],
   },
   {
-    id: '1977', year: '1977', world: 1, groups: ['gates-modern', 'ramp'], name: '臺北城門', short: '北門被引道包圍',
+    id: '1977', year: '1977', world: 1, groups: ['gates-modern', 'ramp', 'st3'], name: '臺北城門', short: '北門被引道包圍',
     story: '1976 年開工的忠孝橋，臺北端的引道沿著忠孝西路架高，在北門兩側分岔落地。此後近四十年，北門被困在高架橋與車流之間，只能從橋下仰望。',
     evidence: [['引道包圍北門', 'A', '1976 年開工的忠孝橋臺北端匝道（使用者素材照片）；2016 年拆除'], ['引道線形、高度', 'C', '示意：沿忠孝西路架高約 9 m，於北門北側、南側各一支落地'], ['周邊建物', 'C', '用今日 OSM 建物示意']],
   },
   {
-    id: 'today', year: '2017', world: 1, groups: ['gates-modern', 'plaza'], name: '臺北城門', short: '引道拆除・北門廣場',
+    id: '1986', year: '1986', world: 1, groups: ['gates-modern', 'ramp', 'st4'], name: '臺北車站・北門', short: '鐵路地下化・臨時站',
+    story: '1986 年館前路的第三代站房拆除，鐵路地下化工程期間改用臨時站。北門仍被忠孝橋引道圍住；1989 年第四代（今日）站房啟用。',
+    evidence: [['臨時站', 'B', '依本專案臺北車站第四代重建（taipei-generations.js）'], ['引道', 'C', '同 1977'], ['周邊建物', 'C', '用今日 OSM 建物示意']],
+  },
+  {
+    id: 'today', year: '2017', world: 1, groups: ['gates-modern', 'plaza', 'st5'], name: '臺北城門', short: '引道拆除・北門廣場',
     story: '2016 年忠孝橋引道拆除，2017 年北門廣場完工，北門重新露出全貌，與鐵道部、郵政博物館連成一片。四座城門仍立在當年的城牆線上，今天的中華路、忠孝西路、中山南路、愛國西路就是一百多年前的城牆。',
     evidence: [['引道拆除、北門廣場', 'A', '2016 年 2 月拆除忠孝橋引道；2017 年北門廣場啟用'], ['道路、建物', 'A', 'OpenStreetMap'], ['廣場鋪面範圍', 'C', '示意']],
   },
@@ -97,6 +107,10 @@ const groups = {
   fields: { world: 0, items: [{ type: 'surface', points: bounds, y: .18, mat: '@paddy', period: 12 }] },
   // 清代城內街道（昔世界的路面在 0.1 m 以下，會被田地蓋住，所以在這裡另畫）
   streets: { world: 0, items: QING_STREETS.map(([, path]) => ({ type: 'strip', points: path.map(L), w: 7, y: .2, mat: '@dirt' })) },
+  'wall-full': { world: 0, items: [{ type: 'wall', points: closed(RING), h: 4.8, w: 3.8, mat: '@wall', cap: '@wallcap' }] },
+  'moat-full': { world: 0, items: [{ type: 'strip', points: closed(RING).map(p => outward(p, 14)), w: 7, y: .21, mat: '@water' }] },
+  st1: { world: 0, items: [station(1)] }, st2: { world: 0, items: [station(2)] },
+  st3: { world: 1, items: [station(3)] }, st4: { world: 1, items: [station(4)] }, st5: { world: 1, items: [station(5)] },
   'wall-rest': { world: 0, items: [{ type: 'wall', points: REST, h: 4.8, w: 3.8, mat: '@wall', cap: '@wallcap' }] },
   moat: { world: 0, items: [{ type: 'strip', points: REST.map(p => outward(p, 14)), w: 7, y: .21, mat: '@water' }] },
   'west-road': { world: 0, items: [{ type: 'strip', points: WEST, w: 14, y: .22, mat: '@dirt' }] },

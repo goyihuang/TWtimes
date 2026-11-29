@@ -24,6 +24,16 @@ try {
   api = await createWorld(canvas, panel.ui, place, epochs);
 } catch (err) { showLoadError('全臺立體地景', err); throw err; }
 window.world = api;
+// 時代層的街景入口（epochs.entries）：城門、車站近景用點的進去，不在時間軸上跳；年代帶到街景裡最接近的那一代
+const E = epochs?.entries;
+if (E?.places?.length) {
+  const yr = id => parseInt(epochs.eras.find(e => e.id === id)?.year ?? id, 10) || 0;
+  const pick = i => { const y = parseInt(epochs.eras[i]?.year, 10) || 0; let best = E.years[0]; for (const id of E.years) if (yr(id) <= y) best = id; return best; };
+  const links = i => E.places.map(p => ({ label: p.label, href: `./?place=${p.place}&year=${pick(i)}` }));
+  api.extraLinks = links(api.state?.era ?? 0);
+  const onEra = panel.ui.onEra;
+  panel.ui.onEra = i => { onEra?.(i); const box = document.getElementById('spLinks'); if (!box) return; const L = links(i); box.querySelectorAll('a').forEach((a, k) => { if (L[k]) a.href = L[k].href; }); };
+}
 panel.bind(api);
 el('loading').hidden = true;
 el('sourceBtn').onclick = () => openDialog('TAIWAN IN 3D', '全臺立體地景：資料來源', `<div class="prose">

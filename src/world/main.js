@@ -442,18 +442,34 @@ export async function createWorld(canvas, ui = {}, place, epochs = null) {
   function mood(i) { const m = epochs?.eras[i]?.mood; if (!m) return; if (m.hour != null) { state.hour = m.hour; ui.onHour?.(m.hour); } if (m.weather) { state.weather = m.weather; ui.onWeather?.(m.weather); } climate(); }
   // 年代帶 goto：這個年代在街景引擎（例如臺北盆地 → 城門近景），選到就換頁，同一條時間軸接下去
   function gotoEra(i) { const g = epochs?.eras[i]?.goto; if (!g) return false; location.href = new URL(g, location.href).href; return true; }
+  // 年代鏡位（era.view）：切換年代時鏡頭滑到該年代的鏡位；拖曳時間軸時跟著內插，湖退、城起、城拆在同一個視角連續演變
+  let glide = null, viewReady = false;
+  const eraView = i => { const v = epochs?.eras[i]?.view; if (!v?.ll) return null; const [x, z] = frame.toWorld(v.ll[1], v.ll[0]); return { x, z, d: v.d ?? 950, pt: v.pt ?? 40, hd: v.hd ?? heading() }; };
+  function curView() { const t = controls.target, d = camera.position.distanceTo(t); return { x: t.x, z: t.z, d, pt: Math.asin(clamp((camera.position.y - t.y) / d, -1, 1)) * 180 / Math.PI, hd: heading() }; }
+  function mixView(a, b, k) { const e = (u, v) => u + (v - u) * k, dh = ((b.hd - a.hd) % 360 + 540) % 360 - 180; return { x: e(a.x, b.x), z: e(a.z, b.z), d: Math.exp(e(Math.log(a.d), Math.log(b.d))), pt: e(a.pt, b.pt), hd: a.hd + dh * k }; }
+  function showView(v) { lookFrom(new T.Vector3(v.x, heightAt(v.x, v.z), v.z), v.d, v.pt, v.hd); }
+  function glideTo(i, sec = 2.6) { const v = eraView(i); if (!v || state.walk) return; glide = { a: curView(), b: v, t: 0, sec }; }
+  const stopGlide = () => { glide = null; };
+  canvas.addEventListener('pointerdown', stopGlide); canvas.addEventListener('wheel', stopGlide, { passive: true });
+  function stepGlide(dt) {
+    if (!glide) return; glide.t += dt; const u = Math.min(1, glide.t / glide.sec), k = u * u * (3 - 2 * u);
+    showView(mixView(glide.a, glide.b, k)); if (u >= 1) glide = null;
+  }
   function setEra(i, animate = true) {
     if (!epochs || !ep) { ui.onEra?.(0); return; }
     i = clamp(i | 0, 0, epochs.eras.length - 1);
     if (gotoEra(i)) return;
     const from = ep.groups[state.era];
     grow.finish();
+    // 第一次（載入時）若網址指定了鏡位 d，就不改鏡頭
+    if (!animate) { const v = eraView(i); if (v && !state.walk && (viewReady || !q.has('d'))) showView(v); viewReady = true; } else glideTo(i);
     if (!animate || TRANSITION.mode === 'cut' || i === state.era) { applyEra(i); eraPos = eraTarget = i; applyMix(); mood(i); return; }
     applyEra(i); grow.start(from, ep.groups[i], epochCenter(), { ground: 0 }); eraTarget = i; mood(i);
   }
-  const scrubber = eraScrubber({ grow, group: i => ep.groups[i], center: epochCenter, apply: applyEra, current: () => state.era, opts: () => ({ ground: 0 }), blend: (a, b, k) => { eraPos = a + k; eraTarget = eraPos; applyMix(); } });
+  const scrubber = eraScrubber({ grow, group: i => ep.groups[i], center: epochCenter, apply: applyEra, current: () => state.era, opts: () => ({ ground: 0 }), blend: (a, b, k) => { eraPos = a + k; eraTarget = eraPos; applyMix(); const va = eraView(a), vb = eraView(b); if (va && vb && !state.walk) { glide = null; showView(mixView(va, vb, k)); } } });
   function stepEpochs(dt) {
     if (!epochs) return;
+    stepGlide(dt);
     if (grow.update(dt)) dirty = true;
     if (!scrubbing && eraPos !== eraTarget) {
       const d = eraTarget - eraPos, v = dt / Math.max(0.3, TRANSITION.seconds) * Math.max(1, Math.abs(d));
@@ -497,7 +513,7 @@ export async function createWorld(canvas, ui = {}, place, epochs = null) {
   return {
     renderer, scene, camera, controls, post, state, sun, eras: epochEras || [era], shots, frame, tiles, heightAt, flyTo, credits, replayPop,
     epochs, get epochGroups() { return ep?.groups; },
-    ...(epochs ? { grow, THREE: T, transitions: ['grow', 'cut'], scrub(a, b, k) { if (epochs.eras[a]?.goto || epochs.eras[b]?.goto) return; scrubbing = true; scrubber.scrub(a, b, k); }, endScrub(t) { if (gotoEra(t)) return; scrubbing = false; scrubber.endScrub(t); eraTarget = t; mood(t); } } : {}),
+    ...(epochs ? { grow, THREE: T, transitions: ['grow', 'cut'], scrub(a, b, k) { if (epochs.eras[a]?.goto || epochs.eras[b]?.goto) return; scrubbing = true; scrubber.scrub(a, b, k); }, endScrub(t) { if (gotoEra(t)) return; scrubbing = false; scrubber.endScrub(t); eraTarget = t; mood(t); glideTo(t, 0.8); } } : {}),
     focusLatLng() { const [lng, lat] = frame.toLngLat(controls.target.x, controls.target.z); return { lat, lng, name: place.name || '', hour: state.hour, size: clamp(camera.position.distanceTo(controls.target) * 0.6, 100, 1000) }; },
     get shown() { return shown; },
     stats: () => ({ ...nearStats(), tiles: shown.size, loading: [...tiles.values()].filter(t => t.state === 'loading' || t.state === 'queued').length, errors: [...tiles.values()].filter(t => t.state === 'error').map(t => t.key + ':' + t.err), vecErrors: [...shown].filter(t => t.vecError).length }),

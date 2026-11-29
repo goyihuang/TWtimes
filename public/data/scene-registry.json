@@ -74,12 +74,12 @@
       "entry": "./?place=roundhouse", "status": "live", "confidence": "C"
     },
     {
-      "id": "taipei-station", "name": "臺北車站・五代站房", "nameEn": "Taipei Main Station · Five Generations", "aliases": ["臺北車站", "台北車站", "臺北驛", "臺北停車場", "火車碼頭", "北車"],
+      "id": "taipei-station", "name": "臺北車站・北門", "nameEn": "Taipei Main Station · North Gate", "aliases": ["臺北車站", "台北車站", "臺北驛", "臺北停車場", "火車碼頭", "北車", "北門", "承恩門", "北門廣場", "忠孝橋引道"],
       "city": "臺北市", "district": "中正區", "lat": 25.047717, "lng": 121.517114, "coordSource": "OSM（public/taipei-map.js）",
       "types": ["車站"], "themes": ["臺灣鐵道百年"], "buildingStatus": "已拆除", "tags": ["清代鐵道", "劉銘傳", "館前路", "地下化"],
       "eras": [{ "year": "1891", "period": "qing" }, { "year": "1901", "period": "japanese" }, { "year": "1941", "period": "japanese" }, { "year": "1986", "period": "postwar" }, { "year": "1989", "period": "postwar" }, { "year": "今", "period": "modern" }],
       "thumbnail": "thumbs/taipei-station.jpg",
-      "summary": "從清代大稻埕火車碼頭、1901 紅磚停車場、1941 館前路站房，到 1989 年至今的中國宮殿式站房，五代站房依年代切換，另有影像對照頁。",
+      "summary": "臺北車站與北門同一個街景：1891 城牆完整、北門外的火車碼頭；1900 西牆先倒、1901 紅磚停車場；1905 三線道；1966 館前路站房與宮殿式城門；1977 忠孝橋引道包圍北門；1986 地下化臨時站；2017 北門廣場與今日站房。另有五代站房影像對照頁。",
       "sources": [{ "label": "國家文化記憶庫", "url": "https://tcmb.culture.tw/zh-tw/detail?id=463901&indexCode=Culture_Place" }],
       "license": "街道 © OpenStreetMap contributors（ODbL）",
       "entry": "./?place=taipei", "extra": { "label": "五代影像對照", "href": "taipei.html" }, "status": "live", "confidence": "B"
@@ -88,9 +88,9 @@
       "id": "taipei-basin", "name": "臺北盆地與府城", "nameEn": "Taipei Basin · Lake, Walled City, Metropolis", "aliases": ["臺北盆地三時代", "臺北湖", "台北湖", "康熙臺北湖", "臺北府城", "台北城", "清代臺北城", "五城門", "北門", "承恩門", "東門", "景福門", "南門", "麗正門", "小南門", "重熙門", "西門", "寶成門", "三線道", "忠孝橋引道", "北門廣場", "艋舺", "大稻埕"],
       "city": "臺北市", "district": "中正區", "lat": 25.058, "lng": 121.508, "coordSource": "盆地中心概略位置",
       "types": ["城堡古蹟", "河川水岸"], "themes": ["城門城牆"], "buildingStatus": "已改建", "tags": ["清代", "城門", "湖泊", "地形"],
-      "eras": [{"year": "1697", "period": "qing"}, {"year": "1884", "period": "qing"}, {"year": "1900", "period": "japanese"}, {"year": "1905", "period": "japanese"}, {"year": "1966", "period": "postwar"}, {"year": "1977", "period": "postwar"}, {"year": "2017", "period": "modern"}],
+      "eras": [{"year": "1697", "period": "qing"}, {"year": "1853", "period": "qing"}, {"year": "1884", "period": "qing"}, {"year": "1900", "period": "japanese"}, {"year": "1905", "period": "japanese"}, {"year": "1966", "period": "postwar"}, {"year": "1977", "period": "postwar"}, {"year": "2017", "period": "modern"}],
       "thumbnail": "thumbs/taipei-basin.jpg",
-      "summary": "同一片盆地走過七個時代：1697 年郁永河看見的康熙臺北湖；1884 年石城五門的臺北府城；1900 年西牆先拆；1905 年西門拆除、城牆原址開成三線道；1966 年東門、南門、小南門改建北方宮殿式；1977 年北門被忠孝橋引道包圍；2017 年引道拆除、北門廣場。拖曳時間軸，湖水退去、城牆長出又倒下、城樓換頂、大樓升起。",
+      "summary": "同一個鳥瞰視角走過八個時代：1697 年郁永河看見的康熙臺北湖；1853 年湖淤成水田、艋舺與大稻埕；1884 年石城五門的臺北府城；1900 年西牆先拆；1905 年西門拆除、城牆原址開成三線道；1966 年東門、南門、小南門改建北方宮殿式；1977 年北門被忠孝橋引道包圍；2017 年引道拆除、北門廣場。拖曳時間軸，鏡頭從盆地一路拉近府城：湖水退去、城牆長出又倒下、城樓換頂、大樓升起。城門與臺北車站可以點進近景。",
       "sources": [{ "label": "郁永河《裨海紀遊》（維基文庫）", "url": "https://zh.wikisource.org/wiki/%E8%A3%A8%E6%B5%B7%E7%B4%80%E9%81%8A" }, { "label": "OpenStreetMap", "url": "https://www.openstreetmap.org/copyright" }],
       "license": "地形 Mapzen／AWS Terrain Tiles；街道 © OpenStreetMap contributors（ODbL）；城門模型為本專案 Blender 依照片重建；湖岸、城牆高度、甕城、引道線形與聚落為示意",
       "entry": "./?place=tw&epochs=taipei-basin", "status": "live", "confidence": "C"

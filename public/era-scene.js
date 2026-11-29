@@ -7,7 +7,7 @@
   const INDEX = window.ERA_SCENE_INDEX = [
     { id: 'taichung-station', place: 'station', geo: 'GEODATA' },
     // also：同一張地圖的其他地點（鏡位不同）共用這份年代資料
-    { id: 'taipei-walls', place: 'beimen', also: ['dongmen', 'nanmen', 'xiaonanmen', 'ximen'], geo: 'TAIPEICITY' },
+    { id: 'taipei-walls', place: 'beimen', also: ['taipei', 'dongmen', 'nanmen', 'xiaonanmen', 'ximen'], geo: 'TAIPEICITY' },
   ];
   const loaded = window.eraScenes = {};   // place key → 資料
 
@@ -138,6 +138,8 @@
       },
       // 臺中驛站房（landmark.js makeStation）：放在場景原點、與本地座標同向
       station(g, it) { const o = window.makeStation(T, !!it.modern, { elevated: it.elevated }); g.add(o); },
+      // 臺北車站歷代站房（taipei-station.js，gen 1–5）：原本畫在臺北站前地圖的本地座標，at 為那張地圖原點在本場景的位置
+      tpstation(g, it) { if (!window.addTaipeiStation) return; const h = new T.Group(); h.position.set(it.at[0], 0, it.at[1]); window.addTaipeiStation(T, h, it.gen === 5, it.gen); g.add(h); },
       // GLB 模型（Blender 匯出）：at 為底面中心，yaw 為弧度、scale 倍率。非同步載入，載完才出現。
       model(g, it) {
         if (!T.GLTFLoader) { console.warn('年代場景：沒有 GLTFLoader（gltf-loader.js）'); return; }

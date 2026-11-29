@@ -6,13 +6,13 @@ const places=[
  {name:['第一市場','東協廣場'],district:'第一市場街區',en:'FIRST MARKET',key:'market',camera:[-147,50,31],walk:[-116.2,-25.2]},
  {city:'changhua',name:['彰化驛','彰化車站'],district:'彰化車站與站前廣場',en:'CHANGHUA STATION',key:'changhua',camera:[56,7.6,225],walk:[29,204],look:[-9,5.5,196]},
  {city:'changhua',name:['彰化機關庫','彰化扇形車庫'],district:'彰化扇形車庫',en:'CHANGHUA ROUNDHOUSE',key:'roundhouse',camera:[182,9.7,-220],walk:[184,-253.5],look:[164,3.6,-275]},
- {city:'taipei',name:['臺北第三代站房','臺北車站'],district:'臺北車站與館前路口',en:'TAIPEI MAIN STATION',key:'taipei',camera:[-261,17.5,107],walk:[-231,89],look:[-100,10,8],era:1970,thumb:'scene-taipei'},
+ {city:'taipei',name:['臺北車站・北門','臺北車站・北門'],district:'臺北車站與北門',en:'TAIPEI STATION · NORTH GATE',key:'taipei',camera:[330,80,-960],walk:[260,-800],look:[170,6,-725],era:1900,thumb:'scene-taipei'},
  {city:'kaohsiung',name:['高雄驛','高雄車站'],district:'高雄車站與站前廣場',en:'KAOHSIUNG STATION',key:'kaohsiung',camera:[-23,11.6,79],walk:[-10,43],look:[0,12,-10],era:1940,thumb:'scene-kaohsiung'},
- {city:'taipeicity',name:['北門・承恩門','北門・承恩門'],district:'承恩門與北門廣場',en:'NORTH GATE',key:'beimen',camera:[-109.9,22,-786.1],walk:[-138.4,-764.8],look:[-158.9,7,-726.8],era:1900,thumb:'scene-taipei'},
- {city:'taipeicity',name:['東門・景福門','東門・景福門'],district:'景福門與中山南路',en:'EAST GATE',key:'dongmen',camera:[551.2,22,291.3],walk:[529.8,262.8],look:[491.8,7,242.2],era:1900,thumb:'scene-taipei'},
- {city:'taipeicity',name:['南門・麗正門','南門・麗正門'],district:'麗正門與愛國西路',en:'SOUTH GATE',key:'nanmen',camera:[182.6,22,741],walk:[208.2,716.4],look:[224,7,676.2],era:1900,thumb:'scene-taipei'},
- {city:'taipeicity',name:['小南門・重熙門','小南門・重熙門'],district:'重熙門與延平南路',en:'LITTLE SOUTH GATE',key:'xiaonanmen',camera:[-534.1,22,527.5],walk:[-502.3,511.4],look:[-475.5,7,477.6],era:1900,thumb:'scene-taipei'},
- {city:'taipeicity',name:['西門・寶成門','西門原址'],district:'寶成門原址（中華路衡陽路口）',en:'WEST GATE',key:'ximen',camera:[-489,22,-150.3],walk:[-467.6,-121.8],look:[-429.6,7,-101.3],era:1900,thumb:'scene-taipei'}
+ {city:'taipei',name:['北門・承恩門','北門・承恩門'],district:'承恩門與北門廣場',en:'NORTH GATE',key:'beimen',camera:[-109.9,22,-786.1],walk:[-138.4,-764.8],look:[-158.9,7,-726.8],era:1900,thumb:'scene-taipei'},
+ {city:'taipei',name:['東門・景福門','東門・景福門'],district:'景福門與中山南路',en:'EAST GATE',key:'dongmen',camera:[551.2,22,291.3],walk:[529.8,262.8],look:[491.8,7,242.2],era:1900,thumb:'scene-taipei'},
+ {city:'taipei',name:['南門・麗正門','南門・麗正門'],district:'麗正門與愛國西路',en:'SOUTH GATE',key:'nanmen',camera:[182.6,22,741],walk:[208.2,716.4],look:[224,7,676.2],era:1900,thumb:'scene-taipei'},
+ {city:'taipei',name:['小南門・重熙門','小南門・重熙門'],district:'重熙門與延平南路',en:'LITTLE SOUTH GATE',key:'xiaonanmen',camera:[-534.1,22,527.5],walk:[-502.3,511.4],look:[-475.5,7,477.6],era:1900,thumb:'scene-taipei'},
+ {city:'taipei',name:['西門・寶成門','西門原址'],district:'寶成門原址（中華路衡陽路口）',en:'WEST GATE',key:'ximen',camera:[-489,22,-150.3],walk:[-467.6,-121.8],look:[-429.6,7,-101.3],era:1900,thumb:'scene-taipei'}
 ];
 let index=0,modern=true,walking=false,wide=false,dirty=true,renderer,scene,camera,sun,worlds=[],mapState,drag,focus={x:0,y:5,z:0},distance=60,theta=0,elevation=.24,heading=0,pitch=0,eye={x:0,z:0},toastTimer,photos=[],ready=false;
 let arcadeLens=false,entranceLens=false,plazaLens=true, crowdTime=0, crowdMoving=!matchMedia('(prefers-reduced-motion: reduce)').matches, stageVisible=true;
@@ -54,9 +54,9 @@ const cityOf=i=>places[i].city||'taichung';
 const cities={
   taichung:{map:window.GEODATA,title:'臺中舊城',name:'臺中',en:'TAICHUNG'},
   changhua:{map:window.CHANGHUA,title:'彰化鐵道街區',name:'彰化',en:'CHANGHUA'},
-  taipei:{map:window.TAIPEI,title:'臺北站前',name:'臺北',en:'TAIPEI'},
-  kaohsiung:{map:window.KAOHSIUNG,title:'高雄站前',name:'高雄',en:'KAOHSIUNG'},
-  taipeicity:{map:window.TAIPEICITY,title:'臺北府城',name:'臺北府城',en:'TAIPEI WALLED CITY'}
+  // 臺北：府城街區地圖（含車站與五城門），年代由 public/data/eras/taipei-walls.json 提供；舊站前地圖 window.TAIPEI 與五代站房切換已併入
+  taipei:{map:window.TAIPEICITY,title:'臺北府城與車站',name:'臺北',en:'TAIPEI'},
+  kaohsiung:{map:window.KAOHSIUNG,title:'高雄站前',name:'高雄',en:'KAOHSIUNG'}
 };
 const activeMap=()=>cities[cityOf(index)].map;
 const cityTitle=()=>cities[cityOf(index)].title;
@@ -97,7 +97,7 @@ function tcEndScrub(t){const g=window.eraGrow,p=tcPairNow;tcPairNow=null;if(!p){
  const done=()=>{tcApply(t===p.b?p.b:p.a);syncArcadeLink(new URL(location.href));updateLabels();window.atlasWorkshop?.eraChanged();dirty=true};
  if(g&&(p.from||p.to))g.settle(t===p.b,done);else done();dirty=true}
 
-const isTaipei=()=>places[index].key==='taipei';
+const isTaipei=()=>false;   // 舊「五代站房」切換：臺北車站已併入臺北府城年代場景（taipei-walls.json），這段不再使用
 const tpActive=()=>TAIPEI_GENERATIONS[(modern?5:tpPast)-1];
 const pastLabel=()=>isTaipei()?TAIPEI_GENERATIONS[tpPast-1].period:pastYear()+' 年代';
 TAIPEI_GENERATIONS.forEach((r,i)=>$('tpGeneration').append(new Option(r.year+'　'+r.name,i+1)));
@@ -136,7 +136,7 @@ function changeTaipei(n){
   updateLabels();window.atlasWorkshop?.eraChanged();dirty=true;
 }
 $('tpGeneration').onchange=e=>changeTaipei(Number(e.target.value));
-const bookmarks={taichung:0,changhua:3,taipei:5,kaohsiung:6,taipeicity:7};
+const bookmarks=Object.fromEntries(Object.keys(cities).map(c=>[c,Math.max(0,places.findIndex(p=>(p.city||'taichung')===c))]));
 function browsePlace(i){if(!ready)return;if(window.atlasWorkshop?.active())$('browseTab').click();choose(i)}
 for(const city of Object.keys(cities)){
   $(city+'City').onclick=()=>browsePlace(bookmarks[city]);
@@ -192,7 +192,7 @@ if(isTaipei()){const r=tpActive();$('tpGeneration').value=String(modern?5:tpPast
  $('tpCompare').href='taipei.html?left='+(modern?tpPast:n)+'&right=5';
 }
 for(const key of Object.keys(cities))$(key+'City').setAttribute('aria-pressed',String(key===city));
-$('destination').value=String(index);$('taipeiLenses').hidden=!['taipei','kaohsiung'].includes(city);$('tpWide').textContent=city==='kaohsiung'?'俯瞰站區':'站區全景';$('tpClose').textContent=city==='kaohsiung'?'近看帝冠站房':'近看本年代站房';$('old').querySelector('span').textContent=pastLabel();$('viewName').textContent=placeTitle();$('stationLenses').hidden=index!==0;$('plazaView').setAttribute('aria-pressed',String(plazaLens&&!entranceLens));$('entranceView').setAttribute('aria-pressed',String(entranceLens));$('heritageView').setAttribute('aria-pressed',String(!plazaLens&&!arcadeLens));$('arcadeView').setAttribute('aria-pressed',String(arcadeLens));$('arcadeStudy').hidden=!arcadeLens;$('viewYear').textContent=isTc()?(tcEra===TC.length-1&&TC[tcEra].world===1?'Present day':TC[tcEra].id):modern?'Present day':isTaipei()?tpActive().period:pastYear()+'s';$('viewEnglish').textContent=index===0&&modern&&plazaLens?'TAICHUNG STATION':place.en;$('old').setAttribute('aria-pressed',String(!modern));$('now').setAttribute('aria-pressed',String(modern));$('modelInfo').textContent=modern?'當代圖資 · 依地圖與影像重建':pastLabel()+'意象 · 依照片與現代街廓重建';$('places').innerHTML=places.map((p,i)=>cityOf(i)!==cityOf(index)?'':'<button class="place '+(i===index?'active':'')+'" aria-pressed="'+(i===index)+'" data-index="'+i+'"><span class="place-thumb" style="background-image:url('+ (p.thumb||(p.key==='roundhouse'?'scene-roundhouse':'archive-'+p.key))+'.jpg)"></span><span><strong>'+p.district+'</strong><small>'+p.en+'</small></span><span class="goto">'+(i===index?'●':'›')+'</span></button>').join('');$('places').querySelectorAll('button').forEach(b=>b.onclick=()=>choose(+b.dataset.index));if(landmarks[index])$('coord').textContent=landmarks[index].lat.toFixed(3)+'° N / '+landmarks[index].lon.toFixed(3)+'° E';if(isTaipei()){const r=tpActive();$('coord').textContent='約 '+(25.04775-r.z/111320).toFixed(3)+'° N / '+(121.517+r.x/100850).toFixed(3)+'° E'}$('orbitBtn').classList.toggle('on',!walking);$('walkBtn').classList.toggle('on',walking);$('orbitBtn').setAttribute('aria-pressed',String(!walking));$('walkBtn').setAttribute('aria-pressed',String(walking));$('walkControls').hidden=!walking;window.atlasWorkshop?.updateCaption();window.dispatchEvent(new Event('atlas-change'))}
+$('destination').value=String(index);$('taipeiLenses').hidden=city!=='kaohsiung';$('tpWide').textContent=city==='kaohsiung'?'俯瞰站區':'站區全景';$('tpClose').textContent=city==='kaohsiung'?'近看帝冠站房':'近看本年代站房';$('old').querySelector('span').textContent=pastLabel();$('viewName').textContent=placeTitle();$('stationLenses').hidden=index!==0;$('plazaView').setAttribute('aria-pressed',String(plazaLens&&!entranceLens));$('entranceView').setAttribute('aria-pressed',String(entranceLens));$('heritageView').setAttribute('aria-pressed',String(!plazaLens&&!arcadeLens));$('arcadeView').setAttribute('aria-pressed',String(arcadeLens));$('arcadeStudy').hidden=!arcadeLens;$('viewYear').textContent=isTc()?(tcEra===TC.length-1&&TC[tcEra].world===1?'Present day':TC[tcEra].id):modern?'Present day':isTaipei()?tpActive().period:pastYear()+'s';$('viewEnglish').textContent=index===0&&modern&&plazaLens?'TAICHUNG STATION':place.en;$('old').setAttribute('aria-pressed',String(!modern));$('now').setAttribute('aria-pressed',String(modern));$('modelInfo').textContent=modern?'當代圖資 · 依地圖與影像重建':pastLabel()+'意象 · 依照片與現代街廓重建';$('places').innerHTML=places.map((p,i)=>cityOf(i)!==cityOf(index)?'':'<button class="place '+(i===index?'active':'')+'" aria-pressed="'+(i===index)+'" data-index="'+i+'"><span class="place-thumb" style="background-image:url('+ (p.thumb||(p.key==='roundhouse'?'scene-roundhouse':'archive-'+p.key))+'.jpg)"></span><span><strong>'+p.district+'</strong><small>'+p.en+'</small></span><span class="goto">'+(i===index?'●':'›')+'</span></button>').join('');$('places').querySelectorAll('button').forEach(b=>b.onclick=()=>choose(+b.dataset.index));if(landmarks[index])$('coord').textContent=landmarks[index].lat.toFixed(3)+'° N / '+landmarks[index].lon.toFixed(3)+'° E';if(isTaipei()){const r=tpActive();$('coord').textContent='約 '+(25.04775-r.z/111320).toFixed(3)+'° N / '+(121.517+r.x/100850).toFixed(3)+'° E'}$('orbitBtn').classList.toggle('on',!walking);$('walkBtn').classList.toggle('on',walking);$('orbitBtn').setAttribute('aria-pressed',String(!walking));$('walkBtn').setAttribute('aria-pressed',String(walking));$('walkControls').hidden=!walking;window.atlasWorkshop?.updateCaption();window.dispatchEvent(new Event('atlas-change'))}
 
 function choose(i){
  if(!places[i])return;shotNo=0;eraGrowFinish();
@@ -283,6 +283,7 @@ const tainanOption=document.createElement('optgroup');tainanOption.label='臺南
 $('tainanCity').onclick=()=>location.assign('?place=tainan');
 $('destination').onchange=e=>/^\d+$/.test(e.target.value)?browsePlace(Number(e.target.value)):location.assign('?place='+e.target.value);
 const MODULE_PLACES=['tainan','anping','yuanshan','osm','tw'];
+{const u=new URL(location.href),g=u.searchParams.get('generation');if(u.searchParams.get('place')==='taipei'&&g&&!u.searchParams.has('year')){u.searchParams.set('year',{1:'1891',2:'1900',3:'1977',4:'1986',5:'today'}[g]||'1900');u.searchParams.delete('generation');history.replaceState(null,'',u)}}   // 舊五代站房網址
 if(!MODULE_PLACES.includes(new URLSearchParams(location.search).get('place'))){updateLabels();requestAnimationFrame(()=>setTimeout(start,0))}
 window.saveTainanPhoto=(canvas,title)=>{
  photos.unshift({id:Date.now(),title,image:canvas.toDataURL('image/jpeg',.86)});
@@ -295,7 +296,6 @@ window.saveTainanPhoto=(canvas,title)=>{
 let lensMM=0,shotNo=0;
 const SHOT_SETS={
  station:[['站前廣場','plaza'],['高架站入口','entrance'],['舊站近看','heritage'],['1930 年代騎樓（人眼）','arcade'],['鳥瞰','aerial']],
- taipei:[['近看本年代站房','start'],['站區全景','wide'],['鳥瞰','aerial'],['人眼高度','eye']],
  kaohsiung:[['站前廣場','start'],['近看帝冠站房','close'],['俯瞰站區','wide'],['人眼高度','eye']],
  default:[['起始鏡位','start'],['鳥瞰','aerial'],['人眼高度','eye']]
 };
