@@ -1,9 +1,12 @@
 // 全臺地圖整合進全臺立體地景：搜尋、景點標記與預覽卡、中研院古地圖貼地形、切換平面地圖。
 // 平面地圖（map.html）保留為「平面」切換：兩邊用同一組經緯度與縮放換算，切過去位置不跑掉。
 import { Vector3 } from 'three';
+import { gsap } from 'gsap';
 import { indexScene, scoreScene, normalize } from '../atlas/search.js';
 import { sceneHref, modeOf, MODE_LABEL } from '../shared/registry.js';
 import { loadPlaces, placeHref } from '../shared/places.js';
+import { mountHeritageUI } from './heritage-ui.js';
+import { loadTourIndex, mountTour } from './tour.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -19,9 +22,12 @@ export function mapHref({ lat, lng, d }, hist, sel) {
 
 export async function mountAtlasOverlay(api, { base = document.baseURI, currentId = null } = {}) {
   const viewer = document.getElementById('stage')?.parentElement; if (!viewer) return null;
-  const [registry, places] = await Promise.all([
+  const [registry, places, overlays, views, tours] = await Promise.all([
     fetch(new URL('data/scene-registry.json', base)).then(r => r.json()).catch(() => ({ scenes: [] })),
     loadPlaces(base).then(d => d.places).catch(() => []),
+    fetch(new URL('data/overlays.json', base)).then(r => r.json()).then(d => d.overlays).catch(() => []),
+    fetch(new URL('data/views.json', base)).then(r => r.json()).then(d => d.views).catch(() => []),
+    loadTourIndex(base).catch(() => []),
   ]);
   api.state.atlasPins = true;   // 景點標記由這裡畫，關掉引擎內建的單一景點標記
   const scenes = registry.scenes.filter(s => Number.isFinite(s.lat) && Number.isFinite(s.lng));
@@ -39,13 +45,23 @@ export async function mountAtlasOverlay(api, { base = document.baseURI, currentI
     </div>
     <div class="wa-tools">
       <a id="wa2d" class="wa-btn" href="./map.html" title="切換到平面地圖（同一位置）">平面地圖</a>
-      <button id="waLayerBtn" class="wa-btn" aria-expanded="false" aria-controls="waLayer">古地圖</button>
-      <div id="waLayer" class="wa-layer" hidden>
+      <button id="waTourBtn" class="wa-btn accent" aria-expanded="false" aria-controls="waTours" ${tours.length ? '' : 'hidden'}>故事導覽</button>
+      <button id="waCamBtn" class="wa-btn" aria-expanded="false" aria-controls="waCam">鏡頭</button>
+      <button id="waLayerBtn" class="wa-btn" aria-expanded="false" aria-controls="waLayer">圖層</button>
+      <div id="waTours" class="wa-layer wa-pop" hidden>${tours.map(t => `<button class="wa-tourpick" data-id="${esc(t.id)}"><b>${esc(t.title)}</b><small>${t.stops.length} 站・${esc(t.summary || '')}</small></button>`).join('')}</div>
+      <div id="waCam" class="wa-layer wa-pop" hidden>
+        <div class="wa-views">${views.map(v => `<button class="wa-btn" data-v="${esc(v.id)}">${esc(v.label)}</button>`).join('')}</div>
+        <label class="row"><input id="waOrbit" type="checkbox"> 自動環繞（一操作就停）</label>
+      </div>
+      <div id="waLayer" class="wa-layer wa-pop" hidden>
+        <section class="wa-sec"><b>古地圖</b>
         <label>中研院百年歷史地圖<select id="waHist"><option value="">（不疊古地圖）</option>${api.historyLayers.map(l => `<option value="${l.id}">${esc(l.label)}</option>`).join('')}</select></label>
         <label>透明度<input id="waOp" type="range" min="0.1" max="1" step="0.05"></label>
-        <label class="row"><input id="waModern" type="checkbox"> 顯示現代建物與道路</label>
         <p class="fine" id="waNote"></p>
-        <p class="fine">中央研究院「臺灣百年歷史地圖」，CC BY-NC 非商業授權。</p>
+        <p class="fine">中央研究院「臺灣百年歷史地圖」，CC BY-NC 非商業授權。</p></section>
+        ${overlays.map(o => `<section class="wa-sec" data-overlay="${esc(o.id)}"></section>`).join('')}
+        <section class="wa-sec"><label class="row"><input id="waModern" type="checkbox"> 顯示現代建物與道路</label></section>
+        <p class="fine" id="waCredits"></p>
       </div>
     </div>
     <div class="wa-pins" id="waPins" aria-label="景點標記"></div>
@@ -65,7 +81,7 @@ export async function mountAtlasOverlay(api, { base = document.baseURI, currentI
   function pick(it) {
     res.hidden = true; q.blur();
     if (!Number.isFinite(it.s.lat)) { location.href = sceneHref(it.s); return; }
-    api.flyTo(it.s.lat, it.s.lng, 950); openCard(it.kind === 'scene' ? it.s : { ...it.s, _place: true });
+    api.flyTo(it.s.lat, it.s.lng, 950).then(() => syncSoon()); openCard(it.kind === 'scene' ? it.s : { ...it.s, _place: true });
   }
   q.addEventListener('input', search);
   q.addEventListener('keydown', e => {
@@ -78,13 +94,39 @@ export async function mountAtlasOverlay(api, { base = document.baseURI, currentI
 
   // ── 古地圖 ──
   const lb = $('waLayerBtn'), lp = $('waLayer'), hs = $('waHist'), op = $('waOp'), mo = $('waModern');
-  lb.onclick = () => { lp.hidden = !lp.hidden; lb.setAttribute('aria-expanded', String(!lp.hidden)); };
+  // 三個彈出面板（導覽、鏡頭、圖層）同時只開一個
+  const pops = [[$('waTourBtn'), $('waTours')], [$('waCamBtn'), $('waCam')], [lb, lp]];
+  for (const [b, p] of pops) b.onclick = () => { const open = p.hidden; for (const [b2, p2] of pops) { p2.hidden = true; b2.setAttribute('aria-expanded', 'false'); } p.hidden = !open; b.setAttribute('aria-expanded', String(open)); if (open) gsap.fromTo(p, { opacity: 0, y: -6 }, { opacity: 1, y: 0, duration: 0.25, ease: 'power2.out' }); };
   hs.value = api.state.hist || ''; op.value = api.state.histOp; mo.checked = api.state.modern;
-  const note = () => { const L = api.historyLayers.find(l => l.id === hs.value); $('waNote').textContent = L?.note || ''; lb.classList.toggle('on', !!L); lb.textContent = L ? `古地圖：${L.year}` : '古地圖'; };
+  const note = () => { const L = api.historyLayers.find(l => l.id === hs.value); $('waNote').textContent = L?.note || ''; lb.classList.toggle('on', !!L || !!heritage?.on); lb.textContent = L ? `圖層・${L.year}` : '圖層'; syncSoon(); };
   hs.onchange = () => { api.setHistory(hs.value || null, +op.value); if (hs.value && api.state.modern) { mo.checked = false; api.setModern(false); } if (!hs.value && !api.state.modern) { mo.checked = true; api.setModern(true); } note(); };
-  op.oninput = () => api.setHistoryOpacity(+op.value);
-  mo.onchange = () => api.setModern(mo.checked);
-  note();
+  op.oninput = () => { api.setHistoryOpacity(+op.value); syncSoon(); };
+  mo.onchange = () => { api.setModern(mo.checked); syncSoon(); };
+
+  // ── 資料圖層（overlays.json）：目前有文化資產；新的 kind 在這裡接 ──
+  let heritage = null;
+  for (const o of overlays) {
+    const box2 = root.querySelector(`[data-overlay="${o.id}"]`);
+    if (o.kind === 'heritage-points') heritage = mountHeritageUI(api, { box: box2, card: $('waCard'), meta: o, scenes: registry.scenes, base, onChange: () => { lb.classList.toggle('on', !!api.state.hist || !!heritage?.on); credits(); syncSoon(); } });
+  }
+  const credits = () => { $('waCredits').textContent = [heritage?.credit()].filter(Boolean).join('；'); };
+
+  // ── 鏡頭：預設鏡位（views.json）、自動環繞 ──
+  $('waCam').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; const v = views.find(x => x.id === b.dataset.v); api.setOrbit(false); orb.checked = false; api.flyView(v).then(syncSoon); });
+  const orb = $('waOrbit'); orb.checked = !!api.state.orbit; orb.onchange = () => { api.setOrbit(orb.checked); syncSoon(); };
+  addEventListener('pointerdown', () => { setTimeout(() => { orb.checked = !!api.state.orbit; }, 0); }, true);
+
+  // ── 故事導覽 ──
+  const tour = mountTour(api, viewer, tours, { setHeritage: v => heritage?.setOn(v), onChange: () => { hs.value = api.state.hist || ''; op.value = api.state.histOp; mo.checked = api.state.modern; note(); } });
+  $('waTours').onclick = e => { const b = e.target.closest('[data-id]'); if (!b) return; $('waTours').hidden = true; $('waTourBtn').setAttribute('aria-expanded', 'false'); card.hidden = true; tour.start(b.dataset.id); };
+
+  // ── 網址記住畫面：位置、鏡頭、古地圖、圖層篩選、導覽站；分享出去打開就是同一個畫面 ──
+  const baseShare = api.shareURL.bind(api);
+  api.shareURL = () => { const u = new URL(baseShare()); heritage?.url(u); tour.url(u); return u.href; };
+  let syncT = 0;
+  function syncSoon() { clearTimeout(syncT); syncT = setTimeout(() => { try { history.replaceState(history.state, '', api.shareURL()); } catch { } }, 700); }
+  api.controls.addEventListener('end', syncSoon);
+  note(); credits();
 
   // ── 景點標記：HTML 標記跟著 3D 位置投影；已上線的今昔場景一律顯示，現代街景在近處才顯示 ──
   const pinsBox = $('waPins');
@@ -140,8 +182,8 @@ export async function mountAtlasOverlay(api, { base = document.baseURI, currentI
 
   // ── 平面地圖連結：帶目前位置與古地圖 ──
   const a2d = $('wa2d');
-  const refresh2d = () => { a2d.href = mapHref(api.view(), api.state.hist); };
+  const refresh2d = () => { a2d.href = mapHref(api.view(), api.state.hist) + (heritage?.on ? '&her=1' : ''); };
   a2d.addEventListener('pointerenter', refresh2d); a2d.addEventListener('focus', refresh2d); a2d.addEventListener('click', refresh2d);
-  return { openCard, search: t => { q.value = t; search(); return hits.map(h => h.s.id); } };
+  return { openCard, heritage, tour, views, search: t => { q.value = t; search(); return hits.map(h => h.s.id); } };
 }
 export { normalize };

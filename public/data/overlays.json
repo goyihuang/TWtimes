@@ -1,0 +1,16 @@
+{
+  "note": "全臺立體地景與平面地圖共用的資料圖層清單。新增圖層：放資料檔、在這裡加一筆，並在 src/world/overlays/ 寫對應的呈現方式（kind）。",
+  "overlays": [
+    {
+      "id": "heritage",
+      "kind": "heritage-points",
+      "label": "文化資產",
+      "src": "data/heritage/tw-heritage.json",
+      "source": "文化部文化資產局 國家文化資產網",
+      "sourceUrl": "https://nchdb.boch.gov.tw/",
+      "license": "政府資料開放授權條款－第 1 版",
+      "licenseUrl": "https://data.gov.tw/license",
+      "disclaimer": "位置與年份僅供參考，正式資料請以文化資產主管機關公告為準。"
+    }
+  ]
+}

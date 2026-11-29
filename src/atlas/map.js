@@ -4,6 +4,7 @@ import 'leaflet/dist/leaflet.css';
 import 'leaflet.markercluster';
 import 'leaflet.markercluster/dist/MarkerCluster.css';
 import { BASEMAPS, HISTORY_LAYERS, HISTORY_ATTRIBUTION } from './layers.js';
+import { catById, toObj, caseUrl, LEVEL_NAME } from '../shared/heritage.js';
 
 const TAIWAN = L.latLngBounds([21.7, 118.1], [26.5, 122.2]);
 const BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
@@ -115,11 +116,29 @@ export function createMap(el, { onSelect, onCounty, onView }) {
     const x = map.containerPointToLayerPoint([size.x * swipe, 0]).x;
     pane.style.clip = `rect(${nw.y}px, ${x}px, ${se.y}px, ${nw.x}px)`;
   }
+  // 文化資產（與立體地景共用 public/data/heritage/tw-heritage.json）：canvas 圓點，依類別上色
+  let heritage = null, heritageLoad = null;
+  const escH = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  async function setHeritage(on) {
+    if (!on) { if (heritage) map.removeLayer(heritage); return; }
+    if (!heritageLoad) heritageLoad = fetch(new URL('data/heritage/tw-heritage.json', document.baseURI)).then(r => r.json()).then(doc => {
+      const renderer = L.canvas({ padding: 0.3 }), g = L.layerGroup();
+      for (const h of doc.items.map(toObj)) {
+        const c = catById[h.cat]; if (!c) continue;
+        L.circleMarker([h.lat, h.lng], { renderer, radius: 5, color: '#fff', weight: 1.5, fillColor: c.color, fillOpacity: 0.95 })
+          .bindPopup(`<div class="osm-pop-in"><small>${escH(c.label)}${h.level ? '・' + LEVEL_NAME[h.level] : ''}</small><strong>${escH(h.name)}</strong><span>${escH(h.city + h.dist)}${h.year ? `・約 ${h.year} 年` : ''}</span><a href="${escH(caseUrl(h))}" target="_blank" rel="noreferrer">國家文化資產網 ↗</a><a href="./?place=tw&ll=${h.lat},${h.lng}&d=700&her=1">在全臺立體地景中看 ↗</a></div>`, { className: 'osm-pop' })
+          .addTo(g);
+      }
+      g.getAttribution = () => '文化資產 © 文化部文化資產局（政府資料開放授權）';
+      return (heritage = g);
+    });
+    (await heritageLoad).addTo(map);
+  }
   map.on('move zoom resize', clip);
   map.on('moveend', () => { const c = map.getCenter(); onView?.(c.lat, c.lng, map.getZoom()); });
 
   return {
-    map, setBasemap, setHistory, setOpacity, setSwipe, setScenes, focusScene, fitScenes, highlightCities,
+    map, setBasemap, setHistory, setHeritage, setOpacity, setSwipe, setScenes, focusScene, fitScenes, highlightCities,
     get basemap() { return baseId; }, get history() { return historyId; },
     setView: (lat, lng, z) => map.setView([lat, lng], z, { animate: false }),
     invalidate: () => { map.invalidateSize(); clip(); },

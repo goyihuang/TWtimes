@@ -440,3 +440,13 @@ G:\Ai Data\今昔\全台車站 共有 17 張 PNG、22 支 MP4。「10台南.png�
 - `public/gltf-loader.js`：three r160 的 GLTFLoader 改成掛在 `window.THREE`，資料檔可用 `model` 圖項放 GLB。
 - 跨尺度：年代可帶 `goto`（街景與時代層兩邊都支援），選到就換頁，讓「臺北湖 → 府城 → 城門近景」是同一條時間軸。
 - 測試：`tests/era-scenes.test.mjs`。
+
+## 29. 2026-11-29 故事導覽、鏡頭預設、全臺文化資產圖層（Claude Code，分支 `claude/project-thread-437ckb`）
+
+- 起因：使用者請研究奈良「文化財総覧 WebGIS」等網站後，選了第一批「故事導覽流暢化」＋「全臺文化資產圖層」，並要求方便擴充景點。說明見 `docs/heritage-tours.md`。
+- 資料驅動：`public/data/tours/`（導覽）、`views.json`（鏡頭預設）、`overlays.json`（資料圖層）。
+- `src/world/fly.js`：GSAP 鏡頭弧線飛行；`main.js` 新增 `flyView`、`cameraView`、`setOrbit`、`stopFly`，`flyTo` 改走飛行；`orbit=1`。
+- `src/world/tour.js`、`heritage-layer.js`、`heritage-ui.js`；`atlas-overlay.js` 工具列改為「故事導覽／鏡頭／圖層」，網址即時記住畫面。
+- 文資資料：`scripts/fetch-heritage.mjs`＋`.github/workflows/bake-heritage.yml`（每週、GitHub Actions 下載；雲端容器連不到文資局）。照片與簡介不在開放授權內，不收。
+- 平面地圖 `map.html` 也有文化資產開關（`#her=1`）。
+- 測試：`tests/heritage-tours.test.mjs`（npm test）；e2e `tests/heritage-tour-e2e.mjs`。

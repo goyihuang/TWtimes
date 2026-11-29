@@ -22,6 +22,7 @@ function readHash() {
   if (p.get('base')) state.base = p.get('base');
   state.hist = p.get('hist');
   if (p.get('op')) state.op = Math.min(1, Math.max(0.1, +p.get('op') || 0.85));
+  state.her = p.get('her') === '1';
   state.swipe = p.has('swipe') ? Math.min(1, Math.max(0, +p.get('swipe'))) : null;
   const v = (p.get('v') || '').split(',').map(Number);
   state.view = v.length === 3 && v.every(Number.isFinite) ? v : null;
@@ -33,6 +34,7 @@ function update3dLink() {
   if (state.view) { p.set('ll', `${state.view[0].toFixed(5)},${state.view[1].toFixed(5)}`); p.set('d', Math.round(950 * 2 ** (14 - state.view[2]))); }
   else if (state.sel) p.set('id', state.sel);
   if (state.hist) { p.set('hist', state.hist); if (state.op !== 0.85) p.set('hop', state.op.toFixed(2)); p.set('modern', '0'); }
+  if (state.her) p.set('her', '1');
   a.href = './?' + p.toString();
 }
 function writeHash() {
@@ -43,6 +45,7 @@ function writeHash() {
   if (state.sel) p.set('sel', state.sel);
   if (state.base !== 'emap') p.set('base', state.base);
   if (state.hist) { p.set('hist', state.hist); if (state.op !== 0.85) p.set('op', state.op.toFixed(2)); if (state.swipe != null) p.set('swipe', state.swipe.toFixed(2)); }
+  if (state.her) p.set('her', '1');
   if (state.view) p.set('v', state.view.map((n, i) => n.toFixed(i === 2 ? 2 : 4)).join(','));
   update3dLink();
   const hash = p.toString();
@@ -199,7 +202,7 @@ function ensureMap() {
     $('map').addEventListener('basemap-error', e => toast(`「${e.detail.label}」底圖無法連線，暫時改用離線縣市輪廓。`, () => { $('basemap').value = 'none'; mapApi.setBasemap('none'); }));
     mapApi.setBasemap(state.base);
     if (state.view) mapApi.setView(...state.view);
-    mapApi.setHistory(state.hist); mapApi.setOpacity(state.op); mapApi.setSwipe(state.swipe);
+    mapApi.setHistory(state.hist); mapApi.setOpacity(state.op); mapApi.setSwipe(state.swipe); if (state.her) mapApi.setHeritage(true);
     update({ flyTo: !state.view && !!state.sel });
     window.__atlas = { state, mapApi, results: () => results.map(r => r.scene.id) };
   });
@@ -227,6 +230,8 @@ function setupLayerControls() {
     document.querySelector('.swipe-line').hidden = !(on && state.swipe != null);
     if (on && state.swipe != null) document.querySelector('.swipe-line').style.left = (state.swipe * 100) + '%';
   };
+  $('heritageOn').checked = !!state.her; $('heritageNote').hidden = !state.her;
+  $('heritageOn').onchange = e => { state.her = e.target.checked; $('heritageNote').hidden = !state.her; ensureMap().then(() => mapApi.setHeritage(state.her)); writeHash(); };
   $('basemap').onchange = e => { state.base = e.target.value; mapApi?.setBasemap(state.base); writeHash(); };
   $('history').onchange = e => { state.hist = e.target.value || null; mapApi?.setHistory(state.hist); sync(); writeHash(); const n = HISTORY_LAYERS.find(h => h.id === state.hist)?.note; if (n) toast(n); };
   $('opacity').oninput = e => { state.op = +e.target.value; mapApi?.setOpacity(state.op); writeHash(); };
