@@ -1,0 +1,50 @@
+name: 重建 Blender 年代建物模型
+
+# 用 PyPI 的 bpy（Blender 當 Python 模組）重跑 tools/blender/ 的建模腳本與積木規格，輸出 public/models/*.glb。
+# 模型有變才提交。觸發：建模腳本或規格改了、或到 Actions 手動執行。
+on:
+  push:
+    branches: [main, 'claude/**']
+    paths:
+      - tools/blender/**
+      - .github/workflows/bake-models.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: models-bake-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  bake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: pip install bpy pillow numpy
+      - name: 建模腳本
+        run: |
+          for f in tools/blender/*.py; do
+            case "$(basename "$f")" in common.py|building_kit.py) continue;; esac
+            echo "::group::$f"; python3 "$f"; echo "::endgroup::"
+          done
+      - name: 積木規格
+        run: for s in tools/blender/specs/*.json; do python3 tools/blender/building_kit.py "$s" --no-preview; done
+      - name: 預覽圖（artifact）
+        run: for s in tools/blender/specs/*.json; do python3 tools/blender/building_kit.py "$s"; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: model-previews
+          path: tools/blender/_preview/
+      - run: |
+          if [ -z "$(git status --porcelain -- public/models)" ]; then echo "模型沒有變動"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/models
+          git commit -m "重建 Blender 年代建物模型"
+          git push
