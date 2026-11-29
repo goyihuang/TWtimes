@@ -3,7 +3,7 @@
 // 臺北車站歷代站房用 taipei-station.js（tpstation 圖項），位置是舊臺北站前地圖原點在本場景的位置。
 // 座標：場景本地公尺 [x, z]，原點與 public/taipeicity-map.js 相同（121.5128E, 25.0412N），x 往東、z 往南。
 import { writeFileSync } from 'node:fs';
-import { QING_STREETS } from '../maps/taipei-qing.mjs';
+import { QING_STREETS, QING_PATHS, QING_PONDS } from '../maps/taipei-qing.mjs';
 
 const ORIGIN = [121.5128, 25.0412], MX = 100850, MZ = 111320;
 const r2 = v => Math.round(v * 100) / 100;
@@ -104,9 +104,10 @@ const eras = [
 
 const bounds = [[-860, -980], [-860, 870], [830, 870], [830, -980]];
 const groups = {
-  fields: { world: 0, items: [{ type: 'surface', points: bounds, y: .18, mat: '@paddy', period: 12 }] },
+  // 水田與水塘（水塘依府城復原模型）
+  fields: { world: 0, items: [{ type: 'surface', points: bounds, y: .18, mat: '@paddy', period: 12 }, ...QING_PONDS.map(p => ({ type: 'surface', ring: { at: L(p.at), r: p.r, n: 20 }, y: .2, mat: '@water' }))] },
   // 清代城內街道（昔世界的路面在 0.1 m 以下，會被田地蓋住，所以在這裡另畫）
-  streets: { world: 0, items: QING_STREETS.map(([, path]) => ({ type: 'strip', points: path.map(L), w: 7, y: .2, mat: '@dirt' })) },
+  streets: { world: 0, items: [...QING_STREETS.map(([, path]) => ({ type: 'strip', points: path.map(L), w: 7, y: .2, mat: '@dirt' })), ...QING_PATHS.map(([, path]) => ({ type: 'strip', points: path.map(L), w: 3.5, y: .2, mat: '@path' }))] },
   'wall-full': { world: 0, items: [{ type: 'wall', points: closed(RING), h: 4.8, w: 3.8, mat: '@wall', cap: '@wallcap' }] },
   'moat-full': { world: 0, items: [{ type: 'strip', points: closed(RING).map(p => outward(p, 14)), w: 7, y: .21, mat: '@water' }] },
   st1: { world: 0, items: [station(1)] }, st2: { world: 0, items: [station(2)] },
@@ -133,7 +134,7 @@ const out = {
   frame: { x: 0, y: 0, z: 0, yaw: 0 },
   materials: {
     paddy: { color: '#7f9152', roughness: .95, lift: 2 }, wall: { color: '#a8a296', tex: 'concrete', roughness: .95 }, wallcap: '#8a8174',
-    water: { color: '#5f7d78', roughness: .15, metalness: .05, lift: 4 }, dirt: { color: '#c2af92', tex: 'gravel', roughness: .95, lift: 4 },
+    water: { color: '#5f7d78', roughness: .15, metalness: .05, lift: 4 }, dirt: { color: '#c2af92', tex: 'gravel', roughness: .95, lift: 4 }, path: { color: '#cbbd9c', roughness: .95, lift: 4 },
     deck: { color: '#b4b1a9', tex: 'concrete', roughness: .9 }, pier: { color: '#a19e96', tex: 'concrete', roughness: .9 }, pavers: { color: '#cfc7b8', tex: 'pavers', roughness: .9, lift: 4 },
   },
   eras, groups,
