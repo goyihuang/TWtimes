@@ -45,4 +45,17 @@ label{display:flex;align-items:center;gap:6px;font-size:.82rem;font-weight:650}s
 .captions li b{display:inline-block;width:1.5em;text-align:center;border-radius:2px;color:#fff;background:#7a7a6c;font-size:.72rem}
 .captions .gA{background:#3b6b4c}.captions .gB{background:#9a7a2c}.captions .gC{background:#8a5a48}
 .foot{font-size:.75rem;color:#6a6f62;margin-top:22px}
-@media (max-width:720px){.angle{margin-left:0}.place{border:0}.captions{grid-template-columns:1fr}.cp-head nav a:first-child{display:none}.canvas.pair{grid-template-columns:1fr}}
+@media (max-width:720px){.angle{margin-left:0}.place{border:0}.captions{grid-template-columns:1fr}.canvas.pair{grid-template-columns:1fr}}
+
+/* 2026-11-30 全站頁首統一：頁首只放品牌與主選單，「在 3D 場景看」移到標題旁 */
+.cp-head{gap:22px;justify-content:flex-start}
+.cp-head a.site-brand{font-size:19px}
+.cp-head .site-nav a{font-size:13.5px}
+@media (max-width:1100px){.cp-head .site-nav a{font-size:13px}}@media (max-width:640px){.cp-head{gap:8px}.cp-head .site-nav a{font-size:12.5px}}
+.mast-right{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.mast .to3d{text-decoration:none;font-size:.86rem;white-space:nowrap;padding:.55em .9em}
+/* 滑動對照整張落在第一屏（900 px 高的螢幕也看得到圖說列） */
+.canvas:not(.pair){max-width:calc((100dvh - 250px) * var(--ar,16/9))}
+.to-chron{font-size:.86rem;color:var(--rust,#a34730);white-space:nowrap;margin-left:auto}
+.legend .to-chron+button{margin-left:12px}
+@media (max-width:720px){.legend #hint{flex-basis:100%}.to-chron{margin-left:0}}

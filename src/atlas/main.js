@@ -1,5 +1,8 @@
 // 全臺地圖首頁：MAP／ATLAS／TIME 三模式共用搜尋與篩選狀態
 import './atlas.css';
+import { mountSiteNav } from '../shared/site-nav.js';
+// 全臺地圖的平面版：頁首「全臺地圖」切回立體地景（同一位置），連結由 update3dLink 更新
+mountSiteNav({ current: 'world' });
 import { indexScene, runQuery, FILTER_GROUPS } from './search.js';
 import { BASEMAPS, HISTORY_LAYERS } from './layers.js';
 import { sceneHref } from '../shared/registry.js';

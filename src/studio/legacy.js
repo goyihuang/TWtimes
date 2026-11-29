@@ -5,13 +5,14 @@ import * as THREE from 'three';
 
 const FILES = ['surfaces.js', 'shophouse.js', 'precinct-data.js', 'elevated-station.js', 'landmark.js', 'taipei-generations.js', 'taipei-station.js', 'pedestrians.js', 'era-scene.js'];
 let ready = null;
-const loadScript = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('載入失敗 ' + src)); document.head.append(s); });
+// async=false：全部同時下載、依清單順序執行（原本一支下載完才開始下一支）
+const loadScript = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.async = false; s.onload = res; s.onerror = () => rej(new Error('載入失敗 ' + src)); document.head.append(s); });
 
 export function loadLegacy() {
   if (ready) return ready;
   if (!window.THREE) window.THREE = THREE;
   // shophouse.js 用目前街區地圖找「面向道路的那一面」；片場沒有地圖，改由每次蓋街屋前設定一條假想道路（見 catalog.js）
   if (!window.activeMap) window.activeMap = () => window.__studioMap || { roads: [], buildings: [] };
-  ready = FILES.reduce((p, f) => p.then(() => loadScript(f)), Promise.resolve()).then(() => window);
+  ready = Promise.all(FILES.map(loadScript)).then(() => window);
   return ready;
 }

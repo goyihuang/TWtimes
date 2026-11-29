@@ -8,6 +8,7 @@ import { indexScene, runQuery } from '../atlas/search.js';
 import { REGIONS, regionOf, modeOf, MODE_LABEL, sceneHref, worldHref, currentScene, geoOrder, project, MINI } from './registry.js';
 import './taiwanmd.css';
 import { loadTaiwanMd, articlesFor, readingHTML } from './taiwanmd.js';
+import { mountSiteNav, rememberThreeD } from './site-nav.js';
 import { loadPlaces, groupByCity, placeHref, placeLabel, randomPlace, searchPlaces } from './places.js';
 
 const $ = id => document.getElementById(id);
@@ -69,9 +70,13 @@ export async function mountSceneSwitcher({ host = document.querySelector('.desti
 `;
   // 全臺地圖（立體為主、可切平面）放在頁首主選單（index.html #navWorld），這裡只更新連結帶上目前景點
   const navWorld = $('navWorld');
-  if (navWorld) { navWorld.href = cur ? worldHref(cur) : './?place=tw'; if (q.get('place') === 'tw' && !q.get('epochs')) navWorld.setAttribute('aria-current', 'page'); }
+  if (navWorld) { navWorld.href = cur ? worldHref(cur) : './?place=tw'; }
   // 臺灣年代記：帶上目前景點，打開就篩出這裡的故事
   const navChron = $('navChronicle'); if (navChron && cur) navChron.href = './chronicle.html#sc=' + encodeURIComponent(cur.id);
+  // 全站主選單：標出目前頁面；今昔對照帶上這個景點；記下這個 3D 網址給其他頁的「3D 街景」
+  const onWorld = q.get('place') === 'tw' && !q.get('epochs');
+  if (!onWorld) rememberThreeD();
+  mountSiteNav({ current: onWorld ? 'world' : 'scene', sceneId: cur?.id || null, keep: ['world', 'chronicle'] });
   host.before(bar); document.body.classList.add('ss-ready');
   // Taiwan.md 延伸閱讀：放在場景面板「重建依據」下方（面板可能比目錄晚掛上，等一下）
   const tmdKey = curPlace ? ['places', curPlace.id] : cur ? ['scenes', cur.id] : null;
