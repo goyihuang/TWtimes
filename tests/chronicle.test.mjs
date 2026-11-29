@@ -91,13 +91,29 @@ assert(filterStories(stories, { themes: ['臺灣鐵道百年'], cities: ['臺南
 assert(filterStories(stories, { only3d: true }, opt).every(s => s.go.some(g => g.place)), '篩選：只看可進 3D');
 assert(filterStories(stories, { scene: 'tainan-station' }, opt).every(s => s.scene === 'tainan-station') && filterStories(stories, { scene: 'tainan-station' }, opt).length >= 4, '篩選：從 3D 場景帶過來的景點');
 
-// ── 延伸閱讀（Taiwan.md，CC BY-SA 4.0）：tools/chronicle/taiwanmd-links.mjs 產生 ──
+// ── Taiwan.md 延伸閱讀與指標（CC BY-SA 4.0）：tools/taiwanmd/sync.mjs 產生 public/data/taiwanmd.json ──
 {
-  const R = read('chronicle-read.json'); const { PICKS } = await import('../tools/chronicle/taiwanmd-links.mjs');
-  const ids = new Set(stories.map(s => s.id)), keys = Object.keys(R.stories);
-  assert(R.site?.name === 'Taiwan.md' && R.site.license === 'CC BY-SA 4.0' && /^https:\/\/creativecommons\.org\/licenses\/by-sa\/4\.0/.test(R.site.licenseUrl), '延伸閱讀：標明來源與授權');
-  assert(keys.every(k => ids.has(k)), '延伸閱讀：每個 key 都是年代記的故事');
-  assert(keys.length >= stories.length * 0.8, `延伸閱讀：${keys.length}/${stories.length} 則有文章`);
-  assert(Object.values(R.stories).every(l => l.length >= 1 && l.length <= 3 && l.every(r => r.title && /^https:\/\/taiwan\.md\/[a-z]+\//.test(r.url))), '延伸閱讀：每則 1–3 篇、網址是 Taiwan.md 繁中文章');
-  assert(keys.every(k => JSON.stringify(PICKS[k]) === JSON.stringify(R.stories[k].map(r => r.title))), '延伸閱讀：資料檔與產生器的配對一致（改 PICKS 後要重新執行）');
+  const D = read('taiwanmd.json'), M = await import('../tools/taiwanmd/sync.mjs');
+  const { articlesFor, readingHTML, indicatorsHTML, formatIndicator, sparkPath } = await import('../src/shared/taiwanmd.js');
+  const ids = new Set(stories.map(s => s.id)), scIds = new Set(reg.scenes.map(s => s.id));
+  const p101 = read('places-101.json'), plIds = new Set((p101.places || p101).map(p => p.id));
+  const herIds = new Set(read('heritage/tw-heritage.json').items.map(h => h[0]));
+  assert(D.site?.name === 'Taiwan.md' && D.site.license === 'CC BY-SA 4.0' && /^https:\/\/creativecommons\.org\/licenses\/by-sa\/4\.0/.test(D.site.licenseUrl), 'Taiwan.md：標明來源與授權');
+  const arts = Object.values(D.articles);
+  assert(arts.every(a => a.title && /^https:\/\/taiwan\.md\/[a-z]+\//.test(a.url) && typeof a.desc === 'string'), `Taiwan.md：${arts.length} 篇文章都是 taiwan.md 繁中網址`);
+  const groups = [['stories', ids], ['scenes', scIds], ['places', plIds], ['heritage', herIds]];
+  for (const [g, set] of groups) {
+    const keys = Object.keys(D[g] || {});
+    assert(keys.length && keys.every(k => set.has(k)) && Object.values(D[g]).every(l => l.length >= 1 && l.length <= 3 && l.every(k => D.articles[k])), `Taiwan.md：${g} ${keys.length} 筆，id 都存在、每筆 1–3 篇`);
+  }
+  assert(Object.keys(D.stories).length === stories.length, '延伸閱讀：每則年代記都有文章');
+  assert(Object.keys(D.stories).every(k => k in M.STORIES) && Object.keys(D.scenes).every(k => k in M.SCENES) && Object.keys(D.places).every(k => k in M.PLACES), '資料檔與產生器的配對一致（改清單後要重新執行）');
+  assert(D.indicators.items.map(i => i.id).join() === M.INDICATORS.join() && D.indicators.items.every(i => i.agency && i.period && Number.isFinite(i.value)), '指標：都有原提供機關、時間與數值');
+  // 畫面片段
+  const html = readingHTML(D, articlesFor(D, 'stories', 'tayouan'), { expand: true });
+  assert(/<details class="tmd-item">/.test(html) && /CC BY-SA 4\.0/.test(html) && /摘要轉載自原文/.test(html), '延伸閱讀：可展開摘要並標授權');
+  assert(readingHTML(D, []) === '' && readingHTML(null, [{}]) === '', '沒有文章或資料沒載到時不顯示');
+  assert(formatIndicator({ value: 23213251, format: 'count', unit: '人' }) === '2321.3 萬人' && formatIndicator({ value: 20.7, format: 'percent', unit: '%' }) === '20.7%' && formatIndicator({ value: 82070000, format: 'count', unit: '人次' }) === '8207 萬人次', '指標數字格式');
+  assert(sparkPath([[2015, 1], [2025, 2]]).startsWith('M2.0 24.0') && sparkPath([[1, 1]]) === '', '迷你折線');
+  assert(/原提供：/.test(indicatorsHTML(D)) && /政府資料開放授權條款/.test(indicatorsHTML(D)), '指標：標原提供機關與授權');
 }

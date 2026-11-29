@@ -62,17 +62,26 @@
 - 場景內的故事模式（`&story=1`）只講單一地點的各年代；年代記把所有地點放在一起。
 - 文字多取自各場景的年代敘事（eras），改場景敘事時，年代記這邊的對應故事記得一起看。
 
-## 延伸閱讀（Taiwan.md）
+## Taiwan.md：延伸閱讀與「今天的臺灣」指標
 
-- 每則故事下方列 1–3 篇 [Taiwan.md](https://taiwan.md) 的相關文章。Taiwan.md 是開源的臺灣知識庫，文章附註腳出處，內容授權 CC BY-SA 4.0。
-- 本站只放文章標題與連結，不轉載內文。每則故事和左欄說明都標出來源與授權。
-- 資料檔 `public/data/chronicle-read.json` 由 `tools/chronicle/taiwanmd-links.mjs` 產生，不要手改。要改配對，改那支程式裡的 `PICKS`（故事 id → 文章完整標題）再執行：
+[Taiwan.md](https://taiwan.md) 是開源的臺灣知識庫，文章附註腳出處，內容授權 CC BY-SA 4.0。站上四個地方用到它：
+
+| 位置 | 顯示 |
+| --- | --- |
+| 年代記每則故事 | 「延伸閱讀」1–3 篇，點標題展開一句摘要，再連到全文 |
+| 年代記「現代」段最後 | 「今天的臺灣」6 項全國指標（數值、時間、迷你折線、原提供機關） |
+| 3D 場景與 101 街景的右側面板 | 「重建依據」下方的延伸閱讀（可展開摘要） |
+| 全臺地圖的景點預覽卡、文資圖層的案件卡 | 延伸閱讀連結 |
+
+- 資料檔 `public/data/taiwanmd.json` 由 `tools/taiwanmd/sync.mjs` 產生，不要手改。配對清單在那支程式裡：`STORIES`（年代記）、`SCENES`（3D 景點）、`PLACES`（101 街景）、`HERITAGE_EXTRA`／`HERITAGE_PREFIX`（文資；名稱和文章標題開頭相同的自動配對）、`INDICATORS`（指標）。配對寫文章標題開頭即可，對到多篇會報錯。
 
 ```
-node tools/chronicle/taiwanmd-links.mjs            # 下載 Taiwan.md 文章索引（約 16 MB），產生 chronicle-read.json
-node tools/chronicle/taiwanmd-links.mjs --check    # 只檢查：文章還在、標題沒改
+node tools/taiwanmd/sync.mjs              # 下載文章索引（約 16 MB）與指標，產生 taiwanmd.json
+node tools/taiwanmd/sync.mjs --suggest    # 列出還沒配對的景點、故事的候選文章，人工確認後加進清單
+node tools/taiwanmd/sync.mjs --check      # 只檢查：配對的文章都還在
 ```
 
-- 文章索引取自 Taiwan.md repo 的 `public/api/articles.json`（raw.githubusercontent.com）。taiwan.md 網站本身在雲端容器連不上，但索引讀得到。
-- 新增年代記故事時，在 `PICKS` 補上它的文章。找文章可以用 Taiwan.md 的 MCP（`npx -y taiwanmd mcp serve`，免金鑰）搜尋。
-- 測試會檢查：標明來源與授權、每個 key 都是年代記故事、網址是 Taiwan.md 文章、資料檔與 `PICKS` 一致。
+- 來源：Taiwan.md repo 的 `public/api/articles.json` 與 `src/data/data-hub/indicators.json`（raw.githubusercontent.com）。taiwan.md 網站本身在雲端容器連不上。
+- 授權：轉載的只有文章標題、一句摘要（description 欄位）與指標數值，每處都標「來自 Taiwan.md（CC BY-SA 4.0）」，摘要另註「轉載自原文」。指標數值依原提供機關的授權（政府資料開放授權條款第 1 版為主），卡片上逐項標出機關。
+- 共用程式 `src/shared/taiwanmd.js`（純 JS，可測試），樣式 `src/shared/taiwanmd.css` 由 `scene-switcher.js`（首頁、3D 場景）與年代記頁引入。
+- 新增年代記故事或景點時，跑 `--suggest` 找文章、補進清單、重新產生。測試會檢查 id 都存在、每筆 1–3 篇、資料檔與清單一致、指標都有原提供機關。

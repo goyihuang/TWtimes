@@ -1,9 +1,11 @@
 // 臺灣年代記：把站上所有今昔故事排在一條時間線上，可依時代、地點、主題瀏覽與搜尋，每則可跳進對應 3D 場景與年代。
 // 資料：public/data/chronicle.json（故事）＋ scene-registry.json（景點縮圖、別名）＋ epochs／tours（按鈕上的名稱）
-//      ＋ chronicle-read.json（延伸閱讀：Taiwan.md 文章連結，CC BY-SA 4.0，由 tools/chronicle/taiwanmd-links.mjs 產生）。
+//      ＋ taiwanmd.json（延伸閱讀與「今天的臺灣」指標：Taiwan.md，CC BY-SA 4.0，由 tools/taiwanmd/sync.mjs 產生）。
 import '../shared/tokens.css';
 import './chronicle.css';
 import { placeKey } from '../shared/registry.js';
+import '../shared/taiwanmd.css';
+import { loadTaiwanMd, articlesFor, readingHTML, indicatorsHTML } from '../shared/taiwanmd.js';
 import { periodOf, goKind, goHref, goLabel, defaultEraName, filterStories, sortStories, norm } from './links.js';
 
 const $ = id => document.getElementById(id);
@@ -11,7 +13,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const getJSON = url => fetch(url).then(r => { if (!r.ok) throw Error(url + ' ' + r.status); return r.json(); });
 
 const state = { q: '', periods: [], themes: [], cities: [], only3d: false, scene: null, focus: null };
-let data, reads = null, stories = [], periods = [], sceneById = new Map(), sceneByPlace = new Map(), epochs = {}, tours = {};
+let data, tmd = null, stories = [], periods = [], sceneById = new Map(), sceneByPlace = new Map(), epochs = {}, tours = {};
 
 // ---------- 網址狀態：#q=&p=&t=&c=&d=1&s=故事id（可分享） ----------
 function readHash() {
@@ -55,8 +57,7 @@ function storyCard(s) {
   const thumb = sc?.thumbnail ? `<img class="c-thumb" src="${esc(sc.thumbnail)}" alt="" loading="lazy">` : '';
   const tags = (s.themes || []).map(t => `<button type="button" class="c-tag" data-theme="${esc(t)}">${esc(t)}</button>`).join('');
   const src = (s.sources || []).map(x => x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.label)}</a>` : esc(x.label)).join('、');
-  const rd = reads?.stories?.[s.id] || [];
-  const read = rd.length ? `<div class="c-read"><span>延伸閱讀</span>${rd.map(r => `<a href="${esc(r.url)}" target="_blank" rel="noopener" title="${esc(r.title)}">${esc(r.title.replace(/[：:].*$/, ''))}</a>`).join('')}<small>來自 <a href="${esc(reads.site.url)}" target="_blank" rel="noopener">${esc(reads.site.name)}</a>（<a href="${esc(reads.site.licenseUrl)}" target="_blank" rel="noopener">${esc(reads.site.license)}</a>）</small></div>` : '';
+  const read = readingHTML(tmd, articlesFor(tmd, 'stories', s.id), { expand: true });
   return `<article class="c-story${state.focus === s.id ? ' focus' : ''}" id="s-${esc(s.id)}" data-id="${esc(s.id)}">
     <div class="c-year"><b>${esc(s.yearLabel)}</b><small>${esc(per?.label || '')}</small></div>
     <div class="c-card">
@@ -77,7 +78,7 @@ function render() {
   // 依時代分段
   $('list').innerHTML = res.length ? periods.map(p => {
     const inP = res.filter(s => periodOf(s.year, periods) === p.id); if (!inP.length) return '';
-    return `<section class="c-period" id="p-${p.id}" data-period="${p.id}"><h2><span>${esc(p.label)}</span><small>${esc(p.en || '')}</small><em>${esc(rangeText(p))}</em></h2>${inP.map(storyCard).join('')}</section>`;
+    return `<section class="c-period" id="p-${p.id}" data-period="${p.id}"><h2><span>${esc(p.label)}</span><small>${esc(p.en || '')}</small><em>${esc(rangeText(p))}</em></h2>${inP.map(storyCard).join('')}${p.to == null ? indicatorsHTML(tmd) : ''}</section>`;
   }).join('') : `<p class="c-empty">沒有符合的故事。<button type="button" id="emptyReset">清除篩選</button></p>`;
   $('emptyReset')?.addEventListener('click', resetAll);
   $('count').innerHTML = (state.scene ? `<b>${esc(sceneById.get(state.scene)?.name)}</b> 的故事・` : '') + (res.length === stories.length ? `共 ${stories.length} 則，依年代排序` : `符合 ${res.length} / ${stories.length} 則`) + (state.scene ? '<button type="button" id="allScenes">看全部年代記</button>' : '');
@@ -152,8 +153,8 @@ function wire() {
 }
 
 async function main() {
-  const [chron, reg, rd] = await Promise.all([getJSON('./data/chronicle.json'), getJSON('./data/scene-registry.json'), getJSON('./data/chronicle-read.json').catch(() => null)]);
-  reads = rd;
+  const [chron, reg, rd] = await Promise.all([getJSON('./data/chronicle.json'), getJSON('./data/scene-registry.json'), loadTaiwanMd()]);
+  tmd = rd;
   data = chron; periods = chron.periods; stories = sortStories(chron.stories);
   for (const s of reg.scenes) { sceneById.set(s.id, s); const k = placeKey(s); if (k && !sceneByPlace.has(k)) sceneByPlace.set(k, s); }
   // 按鈕上要顯示時代層與導覽的名稱

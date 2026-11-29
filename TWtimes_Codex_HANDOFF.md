@@ -484,3 +484,8 @@ G:\Ai Data\今昔\全台車站 共有 17 張 PNG、22 支 MP4。「10台南.png�
 - 年代記 42 則故事都配了 1–3 篇 Taiwan.md 文章（CC BY-SA 4.0）。本站只放標題與連結，每則故事都標出來源與授權。
 - 資料檔是 `public/data/chronicle-read.json`，產生器是 `tools/chronicle/taiwanmd-links.mjs`（`--check` 檢查連結是否失效）。說明見 `docs/chronicle.md`「延伸閱讀」。
 
+## 34. 2026-11-29 Taiwan.md 深度整合（Claude Code，分支 `claude/project-thread-437ckb`）
+
+- 使用者選「全做，含現代指標」。現在四個地方用到 Taiwan.md：年代記延伸閱讀（可展開摘要）；年代記「現代」段的「今天的臺灣」6 項指標；3D 場景與 101 街景的面板；全臺地圖景點卡與文資卡。
+- 原本的 `chronicle-read.json`、`tools/chronicle/taiwanmd-links.mjs` 併入 `public/data/taiwanmd.json`，產生器改為 `tools/taiwanmd/sync.mjs`，新增 `--suggest` 自動列候選文章。說明見 `docs/chronicle.md`。
+

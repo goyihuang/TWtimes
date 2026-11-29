@@ -6,6 +6,7 @@ import { indexScene, scoreScene, normalize } from '../atlas/search.js';
 import { sceneHref, modeOf, MODE_LABEL } from '../shared/registry.js';
 import { loadPlaces, placeHref } from '../shared/places.js';
 import { mountHeritageUI } from './heritage-ui.js';
+import { loadTaiwanMd, articlesFor, readingHTML } from '../shared/taiwanmd.js';
 import { loadTourIndex, mountTour } from './tour.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -21,6 +22,7 @@ export function mapHref({ lat, lng, d }, hist, sel) {
 }
 
 export async function mountAtlasOverlay(api, { base = document.baseURI, currentId = null } = {}) {
+  let tmd = null; loadTaiwanMd(base).then(d => { tmd = d; });                      // Taiwan.md 延伸閱讀（預覽卡用，晚到就下次打開才有）
   const viewer = document.getElementById('stage')?.parentElement; if (!viewer) return null;
   const [registry, places, overlays, views, tours] = await Promise.all([
     fetch(new URL('data/scene-registry.json', base)).then(r => r.json()).catch(() => ({ scenes: [] })),
@@ -173,6 +175,7 @@ export async function mountAtlasOverlay(api, { base = document.baseURI, currentI
       <div><small>${esc(s.city || '')}${s.district ? '・' + esc(s.district) : ''}・${isPlace ? '現代街景' : MODE_LABEL[modeOf(s)]}</small>
       <h3>${esc(s.name)}</h3>${years.length ? `<p class="yrs">${years.map(esc).join(' → ')}</p>` : ''}
       ${s.summary ? `<p>${esc(s.summary.slice(0, 90))}${s.summary.length > 90 ? '…' : ''}</p>` : ''}
+      ${readingHTML(tmd, articlesFor(tmd, isPlace ? 'places' : 'scenes', s.id))}
       <div class="wa-acts"><a class="go" href="${esc(href)}">${isPlace || modeOf(s) === 'modern' ? '進入現代街景' : '進入 3D 今昔'} ↗</a>
       <button class="fly">飛近一點</button><a href="${esc(mapHref({ lat: s.lat, lng: s.lng, d: 950 }, api.state.hist, isPlace ? null : s.id))}">平面地圖</a></div></div>`;
     card.hidden = false;
