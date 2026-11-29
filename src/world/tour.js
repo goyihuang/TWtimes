@@ -41,6 +41,9 @@ export function mountTour(api, viewer, tours, hooks = {}) {
     if (api.state.hist && api.state.hist !== want) { const o = { v: api.state.histOp }; await new Promise(r => { histTween = gsap.to(o, { v: 0.02, duration: instant ? 0 : 0.5, onUpdate: () => api.setHistoryOpacity(o.v), onComplete: r, onInterrupt: r }); }); if (my !== run) return; api.setHistory(null); }
     api.setModern(s.modern !== false);
     if (s.heritage) hooks.setHeritage?.(true);
+    // 日期、雲海：站點有指定就套用；這個導覽有站點用過雲海，沒指定的站就關掉
+    if (s.date) api.setDate?.(s.date);
+    if (s.cs != null) api.setCloudSea?.(s.cs); else if (tour.stops.some(x => x.cs != null)) api.setCloudSea?.(0);
     // 時刻跟著飛行漸變
     hourTween?.kill();
     if (s.hour != null) { const o = { h: api.state.hour }; hourTween = gsap.to(o, { h: s.hour, duration: instant ? 0 : 2.4, ease: 'sine.inOut', onUpdate: () => api.setHour(o.h) }); }

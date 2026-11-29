@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#243b35">
+<title>今昔街影｜臺灣年代記：從史前到今天</title>
+<meta name="description" content="臺灣年代記：從八仙洞、卑南遺址、大員熱蘭遮城、康熙臺北湖、臺北府城，到日治車站與今天。依時代、地點、主題瀏覽與搜尋，每則故事都能進入對應的 3D 今昔場景與年代。">
+</head>
+<body>
+<header class="c-top">
+  <a href="./" class="brand"><span class="brand-mark">街</span><span>今昔街影<small>FORMOSA STREET ATLAS</small></span></a>
+  <nav class="c-nav" aria-label="主選單">
+    <a href="./chronicle.html" aria-current="page">臺灣年代記</a>
+    <a href="./?place=tw">全臺地圖</a>
+    <a href="./map.html">平面地圖</a>
+    <a href="./">3D 街景</a>
+  </nav>
+</header>
+
+<section class="c-hero">
+  <div class="c-eyebrow"><span class="line"></span><span id="heroEn">A CHRONICLE OF TAIWAN</span></div>
+  <h1 id="heroTitle">臺灣年代記<span class="dot">.</span></h1>
+  <p id="heroSummary"></p>
+  <p class="c-stat"><span><b id="nAll">–</b> 則故事</span><span><b id="n3d">–</b> 則可進 3D 場景</span><span><b id="nPlaces">–</b> 個地點</span></p>
+</section>
+
+<nav class="c-ruler" id="ruler" aria-label="時代尺：點時代篩選，點圓點跳到那則故事"></nav>
+
+<div class="c-body">
+  <aside class="c-side" aria-label="搜尋與篩選">
+    <form id="searchForm" class="c-search" role="search">
+      <label for="q" class="sr">搜尋故事</label>
+      <input id="q" type="search" placeholder="搜尋地名、年代、人物…" title="按 / 聚焦搜尋" autocomplete="off" enterkeyhint="search">
+    </form>
+    <details class="c-filter" id="filterBox" open>
+      <summary>篩選 <span id="activeCount"></span></summary>
+      <div id="filters"></div>
+      <label class="c-only3d"><input type="checkbox" id="only3d"> 只看可進 3D 場景的</label>
+      <button type="button" id="reset" class="c-reset">清除篩選</button>
+    </details>
+    <p class="c-count" id="count" aria-live="polite"></p>
+    <p class="c-credit">故事資料 <code>public/data/chronicle.json</code>，取自站上各 3D 場景的年代敘事與故事導覽。考古遺址位置：文化部文化資產局國家文化資產網開放資料。「延伸閱讀」連到 <a href="https://taiwan.md" target="_blank" rel="noopener">Taiwan.md</a> 的文章（<a href="https://creativecommons.org/licenses/by-sa/4.0/deed.zh-hant" target="_blank" rel="noopener">CC BY-SA 4.0</a>），本站只列標題與連結。</p>
+  </aside>
+  <main class="c-list" id="list" tabindex="-1"></main>
+</div>
+<p id="toast" class="c-toast" role="status" hidden></p>
+<script type="module" src="./src/chronicle/main.js"></script>
+</body>
+</html>

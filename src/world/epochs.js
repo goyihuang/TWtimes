@@ -62,7 +62,7 @@ export function buildEpochs(def, ctx) {
     const tri = earcut(pts.flat()), pos = new Float32Array(pts.length * 3);
     pts.forEach(([x, z], i) => pos.set([x, y, z], i * 3));
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setIndex(tri); g.computeVertexNormals(); for (let i = 1; i < g.attributes.normal.array.length; i += 3) g.attributes.normal.array[i] = Math.abs(g.attributes.normal.array[i]);
-    const m = new T.Mesh(g, mat(L.color || '#4f7a7c', { roughness: 0.15, metalness: 0.05, envMapIntensity: 1.2, side: T.DoubleSide })); m.receiveShadow = true; m.name = 'epoch-water';
+    const m = new T.Mesh(g, mat(L.color || '#4f7a7c', { roughness: 0.15, metalness: 0.05, envMapIntensity: 1.2, side: T.DoubleSide })); m.receiveShadow = true; m.name = 'epoch-water'; ctx.water?.(m.material);   // 主程式可替水面加波紋（water.js）
     return m;
   }
   function wall(L) {
