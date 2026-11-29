@@ -27,7 +27,7 @@
       "summary": "六個時代的臺中車站：1930 泥土廣場、1950 柏油廣場、1960 圓環銅像噴水池、2015 紅磚拱門、2017 新站鷹架到當代；1917 年落成的紅磚站房與 2016 年高架新站同框。可在站前廣場、高架入口、舊站近看與 1930 年代騎樓四種鏡位切換今昔，並用街屋工坊改樓層與外觀。",
       "sources": [{ "label": "OpenStreetMap", "url": "https://www.openstreetmap.org/copyright" }],
       "license": "街道 © OpenStreetMap contributors（ODbL）；模型為本專案 Blender 依照片重建",
-      "entry": "./?place=station", "status": "live", "confidence": "B"
+      "entry": "./?place=station", "extra": { "label": "今昔對照", "href": "compare.html?scene=taichung-station" }, "status": "live", "confidence": "B"
     },
     {
       "id": "taichung-greenriver", "name": "綠川・新盛橋", "nameEn": "Green River · Shinsei Bridge", "aliases": ["綠川", "中山綠橋", "新盛橋", "宮原眼科"],
@@ -38,7 +38,7 @@
       "summary": "垂柳、卵石護岸與圓球欄杆的新盛橋，對照整治後的綠川水岸與宮原眼科。",
       "sources": [{ "label": "OpenStreetMap", "url": "https://www.openstreetmap.org/copyright" }],
       "license": "街道 © OpenStreetMap contributors（ODbL）",
-      "entry": "./?place=river", "status": "live", "confidence": "C"
+      "entry": "./?place=river", "extra": { "label": "今昔對照", "href": "compare.html?scene=taichung-greenriver" }, "status": "live", "confidence": "C"
     },
     {
       "id": "taichung-market", "name": "第一市場", "nameEn": "First Market", "aliases": ["東協廣場", "第一廣場", "臺中第一市場"],
@@ -49,7 +49,7 @@
       "summary": "日治時期的第一市場街區，今日是東協廣場一帶。",
       "sources": [{ "label": "OpenStreetMap", "url": "https://www.openstreetmap.org/copyright" }],
       "license": "街道 © OpenStreetMap contributors（ODbL）",
-      "entry": "./?place=market", "status": "live", "confidence": "C"
+      "entry": "./?place=market", "extra": { "label": "今昔對照", "href": "compare.html?scene=taichung-market" }, "status": "live", "confidence": "C"
     },
     {
       "id": "changhua-station", "name": "彰化驛", "nameEn": "Shōka Station", "aliases": ["彰化車站", "彰化火車站", "彰化驛"],
@@ -60,7 +60,7 @@
       "summary": "彰化車站與站前廣場的今昔對照。",
       "sources": [{ "label": "國立臺灣歷史博物館典藏", "url": "https://collections.nmth.gov.tw/CollectionContent.aspx?a=132&rno=2001.008.0929" }],
       "license": "街道 © OpenStreetMap contributors（ODbL）",
-      "entry": "./?place=changhua", "status": "live", "confidence": "C"
+      "entry": "./?place=changhua", "extra": { "label": "今昔對照", "href": "compare.html?scene=changhua-station" }, "status": "live", "confidence": "C"
     },
     {
       "id": "changhua-roundhouse", "name": "彰化機關庫", "nameEn": "Changhua Roundhouse", "aliases": ["彰化扇形車庫", "扇形車庫", "機關車庫"],
@@ -71,7 +71,7 @@
       "summary": "臺灣僅存仍在使用的扇形車庫，轉車臺與十二股車庫線。",
       "sources": [{ "label": "OpenStreetMap", "url": "https://www.openstreetmap.org/copyright" }],
       "license": "街道 © OpenStreetMap contributors（ODbL）",
-      "entry": "./?place=roundhouse", "status": "live", "confidence": "C"
+      "entry": "./?place=roundhouse", "extra": { "label": "今昔對照", "href": "compare.html?scene=changhua-roundhouse" }, "status": "live", "confidence": "C"
     },
     {
       "id": "taipei-station", "name": "臺北車站・北門", "nameEn": "Taipei Main Station · North Gate", "aliases": ["臺北車站", "台北車站", "臺北驛", "臺北停車場", "火車碼頭", "北車", "北門", "承恩門", "北門廣場", "忠孝橋引道"],
@@ -82,7 +82,7 @@
       "summary": "臺北車站與北門同一個街景：1891 城牆完整、北門外的火車碼頭；1900 西牆先倒、1901 紅磚停車場；1905 三線道；1966 館前路站房與宮殿式城門；1977 忠孝橋引道包圍北門；1986 地下化臨時站；2017 北門廣場與今日站房。另有五代站房影像對照頁。",
       "sources": [{ "label": "國家文化記憶庫", "url": "https://tcmb.culture.tw/zh-tw/detail?id=463901&indexCode=Culture_Place" }],
       "license": "街道 © OpenStreetMap contributors（ODbL）",
-      "entry": "./?place=taipei", "extra": { "label": "五代影像對照", "href": "taipei.html" }, "status": "live", "confidence": "B"
+      "entry": "./?place=taipei", "extra": { "label": "五代今昔對照", "href": "compare.html?scene=taipei-station" }, "status": "live", "confidence": "B"
     },
     {
       "id": "taipei-basin", "name": "臺北盆地與府城", "nameEn": "Taipei Basin · Lake, Walled City, Metropolis", "aliases": ["臺北盆地三時代", "臺北湖", "台北湖", "康熙臺北湖", "臺北府城", "台北城", "清代臺北城", "五城門", "北門", "承恩門", "東門", "景福門", "南門", "麗正門", "小南門", "重熙門", "西門", "寶成門", "三線道", "忠孝橋引道", "北門廣場", "艋舺", "大稻埕"],
@@ -104,7 +104,7 @@
       "summary": "臺灣神社與兩代明治橋、戰後臺灣大飯店，到 1973 年宮殿式圓山大飯店；基隆河與劍潭山的四個時代，含時刻、天氣與膠彩濾鏡。",
       "sources": [{ "label": "Wikipedia：Grand Hotel (Taipei)", "url": "https://en.wikipedia.org/wiki/Taipei_Grand_Hotel" }],
       "license": "程序化重建，未內嵌館藏影像",
-      "entry": "./?place=yuanshan", "status": "live", "confidence": "B"
+      "entry": "./?place=yuanshan", "extra": { "label": "今昔對照", "href": "compare.html?scene=yuanshan" }, "status": "live", "confidence": "B"
     },
     {
       "id": "tainan-station", "name": "臺南驛前・百年府城門戶", "nameEn": "Tainan Station", "aliases": ["臺南車站", "台南車站", "臺南驛", "台南火車站", "鐵道飯店"],
@@ -115,7 +115,7 @@
       "summary": "第一代木造站房、1936 年第二代站房與鐵道飯店、戰後白牆、地下化前，到 2026 年地下站啟用。Blender 站房、六鏡位、天氣日夜與漫步。",
       "sources": [{ "label": "交通部鐵道局 2026-10-19 新聞稿", "url": "https://www.rb.gov.tw/zh-TW/main/main_188/news/main_347/20261019_105610/" }, { "label": "重建依據表", "url": "https://github.com/goyihuang/TWtimes/blob/main/docs/tainan-evidence.md" }],
       "license": "街道 © OpenStreetMap contributors（ODbL）；站房為本專案 Blender 模型",
-      "entry": "./?place=tainan", "status": "live", "confidence": "B"
+      "entry": "./?place=tainan", "extra": { "label": "今昔對照", "href": "compare.html?scene=tainan-station" }, "status": "live", "confidence": "B"
     },
     {
       "id": "anping-zeelandia", "name": "安平古堡・熱蘭遮城與大員市鎮", "nameEn": "Fort Zeelandia · Anping", "aliases": ["安平古堡", "熱蘭遮城", "臺灣城", "大員", "大員市鎮", "安平老街", "延平街", "Zeelandia", "Tayouan"],
@@ -126,7 +126,7 @@
       "summary": "1644 年荷蘭人的熱蘭遮城與大員市鎮、1871 年湯姆生拍下的殘牆、1935 年日治史料館與燈塔，到今天的安平古堡與老街。城堡平面依成大疊圖描線，以現存外堡南牆校正。",
       "sources": [{ "label": "重建依據表", "url": "https://github.com/goyihuang/TWtimes/blob/main/docs/anping-evidence.md" }, { "label": "OpenStreetMap", "url": "https://www.openstreetmap.org/copyright" }],
       "license": "街道 © OpenStreetMap contributors（ODbL）；城堡與市鎮為本專案程式模型",
-      "entry": "./?place=anping", "status": "live", "confidence": "B"
+      "entry": "./?place=anping", "extra": { "label": "今昔對照", "href": "compare.html?scene=anping-zeelandia" }, "status": "live", "confidence": "B"
     },
     {
       "id": "kaohsiung-station", "name": "高雄驛", "nameEn": "Takao Station", "aliases": ["高雄車站", "高雄火車站", "帝冠式站房", "高雄願景館"],
@@ -137,7 +137,7 @@
       "summary": "1941 年帝冠式高雄驛與今日地下化後的站區。",
       "sources": [{ "label": "OpenStreetMap", "url": "https://www.openstreetmap.org/copyright" }],
       "license": "街道 © OpenStreetMap contributors（ODbL）",
-      "entry": "./?place=kaohsiung", "status": "live", "confidence": "C"
+      "entry": "./?place=kaohsiung", "extra": { "label": "今昔對照", "href": "compare.html?scene=kaohsiung-station" }, "status": "live", "confidence": "C"
     },
     {
       "id": "hsinchu-station", "name": "新竹驛", "nameEn": "Shinchiku Station", "aliases": ["新竹車站", "新竹火車站"],

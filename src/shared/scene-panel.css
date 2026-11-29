@@ -101,3 +101,9 @@ body.clip-recording #stage:after{content:"錄影中";position:absolute;top:10px;
 .story-hint{font:11px var(--sans);letter-spacing:.08em;color:var(--muted);text-align:center;padding:7px;border-top:1px solid var(--rule);background:#f3eedf}
 .story-open .view-caption{opacity:0}
 @media(max-width:620px){.story{left:8px;right:8px;width:auto;top:auto;height:46%;bottom:8px}.story-scroll{padding:14vh 14px 40vh}.story-ch h3{font-size:18px}}
+/* 今昔對照頁入口（compare.html） */
+.sp-actions .sp-compare{flex:1 1 30%;font-size:.78rem;border:1px solid #965939;border-radius:var(--radius);background:#965939;color:#fff;padding:.42em .6em;white-space:nowrap;text-align:center;text-decoration:none}
+.sp-actions .sp-compare:hover{background:#7c4629}
+.view-compare{background:#965939e6;color:#fff;border-radius:3px;padding:5px 9px;font-size:11px;text-decoration:none;font-weight:600}
+.view-compare:hover{background:#7c4629}.view-compare[hidden]{display:none}
+body.clean-view .view-compare{display:none}

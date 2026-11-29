@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-Hant-TW"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#23382e">
+<title>今昔對照｜今昔街影</title><meta name="description" content="同一個鏡位，滑動或並排比較臺灣各地車站、城門、古堡與街區的不同年代，並一鍵進入對應的 3D 場景。">
+<link rel="stylesheet" href="./src/compare/compare.css"></head>
+<body>
+<header class="cp-head"><a href="./" class="brand"><b>街</b> 今昔街影</a><nav aria-label="主選單"><a href="./?place=tw">全臺地圖</a><a id="back" class="to3d" href="./">進入 3D 場景 ↗</a></nav></header>
+<main>
+<div class="mast"><div><p class="eyebrow" id="en">BEFORE · AFTER</p><h1><span id="title">今昔對照</span><i>・</i>今昔對照</h1></div>
+<div class="controls" role="group" aria-label="顯示方式"><button id="wipe" aria-pressed="true">滑動對照</button><button id="pair" aria-pressed="false">並排全圖</button><button id="all" aria-pressed="false">全部年代</button></div></div>
+<section class="toolbar" aria-label="比較設定">
+<label class="place">景點<select id="scene"></select></label>
+<label>左圖<select id="left"></select></label><button id="swap" aria-label="交換左右年代" title="交換左右年代">⇄</button><label>右圖<select id="right"></select></label>
+<label class="angle">取景<select id="angle"></select></label></section>
+<div id="canvas" class="canvas">
+<figure id="rightFrame"><img id="rightImg" alt=""><figcaption id="rightTag"></figcaption><a class="go3d" id="rightGo">在 3D 看這一年 ↗</a></figure>
+<figure id="leftFrame"><img id="leftImg" alt=""><figcaption id="leftTag"></figcaption><a class="go3d" id="leftGo">在 3D 看這一年 ↗</a></figure>
+<div id="divider" aria-hidden="true"><b>‹　›</b></div><input id="split" type="range" min="0" max="100" value="50" aria-label="左圖顯示比例">
+<div id="status" role="status" hidden></div></div>
+<div id="grid" class="grid" hidden></div>
+<div class="legend"><p id="hint"></p><button id="share">複製此對照連結</button></div>
+<div class="captions"><article id="leftInfo"></article><article id="rightInfo"></article></div>
+<p class="foot">3D 畫面為本站依史料重建的情境，可信度與出處見各年代說明及 3D 場景的「重建依據」。館藏照片版權屬原典藏單位。</p>
+</main>
+<script type="module" src="./src/compare/main.js"></script>
+</body></html>

@@ -1,0 +1,128 @@
+// 今昔對照：任一景點、任兩個年代，滑動對照／並排全圖／全部年代，並可一鍵進入對應年代與鏡位的 3D 場景。
+// 資料：public/data/compare.json（說明 docs/compare.md）。舊網址 taipei.html?left=&right=&angle= 轉到這裡。
+import { threeURL, imagePath } from './links.js';
+import { eraTexts } from './eras.js';
+
+const $ = id => document.getElementById(id);
+const q = new URLSearchParams(location.search);
+const { scenes } = await (await fetch('data/compare.json')).json();
+let scene = scenes.find(s => s.id === q.get('scene')) || scenes.find(s => s.place === q.get('place')) || scenes[0];
+let texts = {}, left, right, angle, mode = ['pair', 'all'].includes(q.get('mode')) ? q.get('mode') : 'wipe', revision = 0;
+const slider = $('split'), canvas = $('canvas'), status = $('status');
+
+for (const s of scenes) $('scene').add(new Option(s.title, s.id));
+
+const era = id => scene.eras.find(e => e.id === id);
+const has = (e, a) => !!imagePath(scene, e, a);
+const label = e => { const t = texts[e.id] || {}; return [t.year || e.year || e.id, t.short || t.name].filter(Boolean).join('　'); };
+
+async function openScene(s, init = {}) {
+  scene = s; $('scene').value = s.id;
+  texts = await eraTexts(s).catch(() => ({}));
+  for (const side of ['left', 'right']) $(side).replaceChildren(...s.eras.map(e => new Option(label(e), e.id)));
+  $('angle').replaceChildren(...s.angles.map(a => new Option(a.name, a.id)));
+  left = era(init.left)?.id || s.left || s.eras[0].id;
+  right = era(init.right)?.id || s.right || s.eras.at(-1).id;
+  if (right === left) right = s.eras.find(e => e.id !== left)?.id || right;
+  angle = s.angles.find(a => a.id === init.angle)?.id || s.angles[0].id;
+  $('title').textContent = s.title; $('en').textContent = s.en || 'BEFORE · AFTER';
+  document.title = s.title + '・今昔對照｜今昔街影';
+  return update();
+}
+
+function setSplit(v) {
+  slider.value = Math.max(0, Math.min(100, v)); canvas.style.setProperty('--split', slider.value + '%');
+  slider.setAttribute('aria-valuetext', '左圖 ' + slider.value + '%，右圖 ' + (100 - slider.value) + '%');
+}
+setSplit(q.has('split') && Number.isFinite(+q.get('split')) ? +q.get('split') : 50);
+
+function saveLink() {
+  const u = new URL(location.href);
+  u.search = new URLSearchParams({ scene: scene.id, left, right, angle, mode, split: slider.value });
+  history.replaceState(null, '', u);
+}
+
+// 兩邊都有影像的鏡位才能選；目前鏡位缺圖就換到第一個可用的
+function fixAngle() {
+  const L = era(left), R = era(right), opts = $('angle').options;
+  scene.angles.forEach((a, i) => { opts[i].disabled = mode === 'all' ? !scene.eras.some(e => has(e, a)) : !(has(L, a) && has(R, a)); });
+  const cur = scene.angles.find(a => a.id === angle);
+  if (!cur || opts[scene.angles.indexOf(cur)].disabled) angle = (scene.angles.find((a, i) => !opts[i].disabled) || scene.angles[0]).id;
+  $('angle').value = angle;
+}
+
+function info(side, e, a) {
+  const t = texts[e.id] || {}, box = $(side + 'Info');
+  const small = document.createElement('small'), h = document.createElement('h2'), p = document.createElement('p');
+  const kind = e.kind?.[a.id] || (a.render === false ? '情境重建圖' : '3D 場景畫面');
+  small.textContent = (side === 'left' ? '左圖' : '右圖') + '　／　' + (t.year || e.year || '') + ' · ' + kind + ' · ' + a.name;
+  h.textContent = t.name || label(e); p.textContent = t.story || '';
+  const go = document.createElement('a'); go.href = threeURL(scene, e, a); go.textContent = '進入這一年代的 3D 場景（同鏡位）↗';
+  const nodes = [small, h, p, go];
+  if (t.source?.url) { const s = document.createElement('a'); s.href = t.source.url; s.textContent = (t.source.label || '查看史料') + ' ↗'; s.target = '_blank'; s.rel = 'noreferrer'; nodes.push(s); }
+  if (t.evidence?.length) {
+    const d = document.createElement('details'), sm = document.createElement('summary'); sm.textContent = '重建依據';
+    const ul = document.createElement('ul');
+    for (const [what, grade, src] of t.evidence) { const li = document.createElement('li'); li.innerHTML = '<b></b> <span></span>'; li.firstChild.textContent = grade; li.firstChild.className = 'g' + grade; li.lastChild.textContent = what + '：' + src; ul.append(li); }
+    d.append(sm, ul); nodes.push(d);
+  }
+  box.replaceChildren(...nodes);
+}
+
+function show(side, id) {
+  const e = era(id), a = scene.angles.find(x => x.id === angle), t = texts[id] || {};
+  $(side + 'Tag').textContent = (t.year || e.year || '') + '　' + (t.short || t.name || '');
+  $(side + 'Go').href = threeURL(scene, e, a);
+  info(side, e, a);
+  const img = $(side + 'Img'); img.alt = (t.name || '') + '，' + a.name;
+  img.src = imagePath(scene, e, a);
+  return img.decode().then(() => { if (side === 'left' && img.naturalWidth) canvas.style.setProperty('--ar', img.naturalWidth + '/' + img.naturalHeight); });
+}
+
+function grid() {
+  const a = scene.angles.find(x => x.id === angle), g = $('grid');
+  g.replaceChildren(...scene.eras.filter(e => has(e, a)).map(e => {
+    const t = texts[e.id] || {}, f = document.createElement('figure'), img = new Image(), cap = document.createElement('figcaption'), go = document.createElement('a');
+    img.src = imagePath(scene, e, a); img.alt = (t.name || '') + '，' + a.name; img.loading = 'lazy';
+    cap.textContent = (t.year || e.year || '') + '　' + (t.short || t.name || '');
+    go.className = 'go3d'; go.href = threeURL(scene, e, a); go.textContent = '3D ↗';
+    f.append(img, cap, go); return f;
+  }));
+}
+
+async function update() {
+  const ticket = ++revision;
+  $('left').value = left; $('right').value = right; fixAngle();
+  for (const m of ['wipe', 'pair', 'all']) $(m).setAttribute('aria-pressed', String(mode === m));
+  canvas.classList.toggle('pair', mode === 'pair'); canvas.hidden = mode === 'all'; $('grid').hidden = mode !== 'all';
+  document.querySelector('.captions').hidden = mode === 'all';
+  for (const id of ['left', 'right', 'swap']) $(id).disabled = mode === 'all';
+  const a = scene.angles.find(x => x.id === angle);
+  $('back').href = threeURL(scene, era(right), a);
+  $('hint').textContent = (mode === 'all' ? '這個取景的所有年代，依年代排列。' : mode === 'pair' ? '兩張全圖依序呈現。' : '左右拖曳，或用方向鍵移動分隔線。')
+    + (a.render === false ? (scene.note || '館藏照片與情境圖的拍攝位置、比例各異。') : '3D 畫面是同一個鏡位，點「在 3D 看這一年」可接著自己轉動鏡頭。');
+  saveLink();
+  if (mode === 'all') { grid(); status.hidden = true; return; }
+  status.textContent = '載入影像中…'; status.hidden = false;
+  try { await Promise.all([show('left', left), show('right', right)]); if (ticket === revision) status.hidden = true; }
+  catch {
+    if (ticket !== revision) return;
+    status.textContent = '這一格影像還沒拍好或載入失敗，'; const b = document.createElement('button'); b.textContent = '重新載入'; b.onclick = update; status.append(b);
+  }
+}
+
+$('scene').onchange = () => openScene(scenes.find(s => s.id === $('scene').value));
+$('left').onchange = e => { const v = e.target.value; if (v === right) right = left; left = v; update(); };
+$('right').onchange = e => { const v = e.target.value; if (v === left) left = right; right = v; update(); };
+$('swap').onclick = () => { [left, right] = [right, left]; update(); };
+for (const m of ['wipe', 'pair', 'all']) $(m).onclick = () => { mode = m; update(); };
+$('angle').onchange = e => { angle = e.target.value; update(); };
+slider.oninput = () => setSplit(slider.value); slider.onchange = saveLink;
+const drag = e => { const b = canvas.getBoundingClientRect(); setSplit(Math.round(100 * (e.clientX - b.left) / b.width)); };
+slider.onpointerdown = e => { e.preventDefault(); slider.focus({ preventScroll: true }); slider.setPointerCapture(e.pointerId); drag(e); };
+slider.onpointermove = e => { if (slider.hasPointerCapture(e.pointerId)) drag(e); };
+slider.onlostpointercapture = saveLink;
+$('share').onclick = async () => { saveLink(); try { await navigator.clipboard.writeText(location.href); $('share').textContent = '已複製連結'; setTimeout(() => $('share').textContent = '複製此對照連結', 1800); } catch { prompt('複製此對照連結', location.href); } };
+
+await openScene(scene, { left: q.get('left'), right: q.get('right'), angle: q.get('angle') });
+window.compareReady = true;
