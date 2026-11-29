@@ -1,0 +1,22 @@
+{
+  "id": "tainan-prefecture-1916",
+  "name": "臺南州廳（1916 落成）草模",
+  "year": 1916,
+  "confidence": "低：草模。量體、層數、馬薩屋頂與中央圓頂依公開照片的一般印象推估，尺寸未經測量；待用老照片（tools/photo/rectify.py 拉正的立面）校正窗距、層高與圓頂比例。",
+  "sources": [
+    { "label": "Wikipedia：National Museum of Taiwan Literature（臺南州廳，森山松之助設計，1916 落成）", "url": "https://en.wikipedia.org/wiki/National_Museum_of_Taiwan_Literature" }
+  ],
+  "materials": { "wall": { "color": "#e8dcc2" }, "trim": { "color": "#f3eee2" }, "roof": { "color": "#4a5257" }, "metal": { "color": "#5d7a6c" } },
+  "blocks": [
+    { "name": "西端塔樓", "x0": -36, "x1": -25, "y0": -2, "y1": 20, "floors": 2, "floorH": 5.2, "roof": { "type": "mansard", "rise": 5.0, "inset": 2.0, "top": 1.0, "dormerBay": 5 }, "windows": { "bay": 3.6, "arch": true } },
+    { "name": "東端塔樓", "x0": 25, "x1": 36, "y0": -2, "y1": 20, "floors": 2, "floorH": 5.2, "roof": { "type": "mansard", "rise": 5.0, "inset": 2.0, "top": 1.0, "dormerBay": 5 }, "windows": { "bay": 3.6, "arch": true } },
+    { "name": "西翼", "x0": -25, "x1": -9, "y0": 4, "y1": 18, "floors": 2, "floorH": 5.2, "roof": { "type": "mansard", "rise": 3.8, "inset": 1.6, "top": 0.9, "dormerBay": 4 }, "windows": { "bay": 4.0, "sides": ["front", "back"] } },
+    { "name": "東翼", "x0": 9, "x1": 25, "y0": 4, "y1": 18, "floors": 2, "floorH": 5.2, "roof": { "type": "mansard", "rise": 3.8, "inset": 1.6, "top": 0.9, "dormerBay": 4 }, "windows": { "bay": 4.0, "sides": ["front", "back"] } },
+    { "name": "中央玄關", "x0": -9, "x1": 9, "y0": 2, "y1": 21, "floors": 2, "floorH": 5.2, "parapet": 1.0, "roof": { "type": "flat" }, "windows": { "bay": 4.5, "arch": true, "skip": ["front1", "front2"] } },
+    { "name": "西側翼", "x0": -36, "x1": -25, "y0": -40, "y1": -2, "floors": 2, "floorH": 5.2, "roof": { "type": "hip", "rise": 3.2 }, "windows": { "bay": 4.0, "sides": ["left", "right"] } },
+    { "name": "東側翼", "x0": 25, "x1": 36, "y0": -40, "y1": -2, "floors": 2, "floorH": 5.2, "roof": { "type": "hip", "rise": 3.2 }, "windows": { "bay": 4.0, "sides": ["left", "right"] } },
+    { "name": "後翼", "x0": -25, "x1": 25, "y0": -40, "y1": -29, "floors": 2, "floorH": 5.2, "roof": { "type": "hip", "rise": 3.2 }, "windows": { "bay": 4.0, "sides": ["back", "front"] } }
+  ],
+  "domes": [ { "x": 0, "y": 11.5, "z": 12.15, "half": 6.5, "h": 9.0, "drum": 2.2 } ],
+  "porch": { "x0": -6.5, "x1": 6.5, "y": 21, "depth": 4.2, "h": 5.0, "columns": 4, "base": 0.9 }
+}

@@ -460,3 +460,11 @@ G:\Ai Data\今昔\全台車站 共有 17 張 PNG、22 支 MP4。「10台南.png�
 - `src/world/water.js`：海面與年代湖面波紋；地形貼圖上的河川水庫反光、陡坡岩壁色、近看細部；雲海（`cs=<公尺>`，參數面板「雲海高度」）。
 - 導覽站點新欄位 `date`、`cs`；新導覽 `public/data/tours/sky-forest.json`（玉山雲海日出、阿里山森林、日月潭、太魯閣、中秋月出、合歡山星空）。
 - e2e：`tests/sky-forest-e2e.mjs`（截圖到 `tests/out-sky/`）。
+
+## 31. 2026-11-29 素材管線：老照片修復、立面拉正、Blender 年代建物積木（Claude Code）
+
+- 起因：使用者提到「Blender、老照片修復等工具適合用來做素材。建物造型重現」。說明見 `docs/asset-pipeline.md`。
+- `tools/photo/restore.py`：去刮痕、灰塵、降噪、色階、放大。Real-ESRGAN 用 ONNX（`export_esrgan_onnx.py` 或 Actions 產生），去背用 rembg。輸出會附修復紀錄 .json。
+- `tools/photo/rectify.py`：四點透視校正，輸出每公尺固定像素的立面，可量窗距、可當貼圖。
+- `tools/blender/building_kit.py`＋`specs/*.json`：用規格 JSON 生成年代建物（量體、窗、寄棟／馬薩屋頂、老虎窗、圓頂、門廊）。PyPI 的 `bpy` 就能跑，不用另外裝 Blender。示範用的臺南州廳是草模，還沒放進網頁。
+- Actions：`bake-models.yml`（重建 GLB）、`photo-tools.yml`（轉 ONNX 並測試）。冒煙測試：`tools/photo/test_photo_tools.py`。
