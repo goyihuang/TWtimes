@@ -20,7 +20,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install numpy pillow onnxruntime onnx torch --extra-index-url https://download.pytorch.org/whl/cpu
+      - run: pip install numpy pillow onnxruntime onnx onnxscript torch --extra-index-url https://download.pytorch.org/whl/cpu
       - run: python3 tools/photo/export_esrgan_onnx.py
       - run: python3 tools/photo/test_photo_tools.py --esrgan
       - uses: actions/upload-artifact@v4

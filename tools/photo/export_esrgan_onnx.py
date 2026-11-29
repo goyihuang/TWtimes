@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """把 Real-ESRGAN x4plus（BSD-3-Clause，xinntao/Real-ESRGAN）權重轉成 ONNX，之後 restore.py 用 onnxruntime 跑，不需要 PyTorch。
 
-需要：pip install torch（CPU 版即可）。只要做一次；GitHub Actions「photo-tools」工作流程會自動做並上傳成 artifact。
+需要：pip install torch onnx onnxscript（torch 用 CPU 版即可）。只要做一次；GitHub Actions「photo-tools」工作流程會自動做並上傳成 artifact。
 用法：python3 tools/photo/export_esrgan_onnx.py [輸出路徑]
 """
 import os, sys, urllib.request
