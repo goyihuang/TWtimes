@@ -124,11 +124,11 @@ export function mountScenePanel({ title, en, story = '', host = el('scenePanel')
       const b = document.createElement('button'); b.textContent = t.label; if (t.title) b.title = t.title; b.setAttribute('aria-pressed', String(!!t.on()));
       b.onclick = () => { t.set(!t.on()); b.setAttribute('aria-pressed', String(!!t.on())); }; t.button = b; return b;
     }));
-    // 片場參數（選配）：params [{ id, label, min, max, step, unit, get(), set(v) }]、actions [{ label, title?, run() }]
+    // 片場參數（選配）：params [{ id, label, min, max, step, unit, format?(v), get(), set(v) }]、actions [{ label, title?, run() }]
     const pr = el('spParams'); pr.hidden = !a.params?.length;
     pr.replaceChildren(...(a.params || []).map(p => {
       const row = document.createElement('label'); row.className = 'sp-row';
-      const fmt = v => (p.unit === '×' ? (+v).toFixed(2) : v) + (p.unit || '');
+      const fmt = v => p.format ? p.format(+v) : (p.unit === '×' ? (+v).toFixed(2) : v) + (p.unit || '');
       row.innerHTML = `${esc(p.label)} <output>${esc(fmt(p.get()))}</output><input type="range" min="${p.min}" max="${p.max}" step="${p.step}" value="${p.get()}" data-param="${esc(p.id)}">`;
       const inp = row.querySelector('input'), out = row.querySelector('output');
       inp.oninput = () => { p.set(+inp.value); out.textContent = fmt(inp.value); };

@@ -26,7 +26,7 @@
 
 - `hist`：中研院古地圖 id（`src/atlas/layers.js`），到站後淡入；下一站沒有就淡出。`hop` 透明度。
 - `modern: false`：藏起現代建物與道路（看古地圖時用）。
-- `hour`：時刻，飛行途中光線漸變。`heritage: true`：打開文化資產圖層。
+- `hour`：時刻，飛行途中光線漸變。`date`：日期（`YYYY-MM-DD`，太陽、月亮、星星依此計算）。`cs`：雲海高度（公尺，0 關閉；導覽裡有站用過雲海，沒指定的站會關掉）。`heritage: true`：打開文化資產圖層。
 - `link`：「進入 3D 場景」按鈕，測試會檢查指向已上線場景。
 - 測試 `tests/heritage-tours.test.mjs` 檢查每站有標題、年份、文字、鏡位在臺灣、古地圖 id 存在。
 
