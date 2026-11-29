@@ -3,6 +3,7 @@
 // 城門位置、立面方位取 OSM 城門輪廓外接矩形；城牆走向依拆城後的三線道（今中華路、忠孝西路、中山南路、愛國西路）。
 // 城門模型：tools/blender/taipei_gates.py → public/models/tpe-gate-*.glb。時代層格式見 docs/epochs.md。
 import { writeFileSync, readFileSync } from 'node:fs';
+import { QING_STREETS, QING_PATHS, QING_COMPOUNDS, QING_FARMS, QING_PONDS } from '../maps/taipei-qing.mjs';
 const LAKE = JSON.parse(readFileSync(new URL('./taipei-lake.json', import.meta.url)));
 
 const r6 = x => Math.round(x * 1e6) / 1e6;
@@ -59,12 +60,43 @@ const sanxian = (color) => [
 
 // 城內、城外聚落（固定亂數示意）
 const SETTLE = (seed, polygon, count, o = {}) => ({ type: 'settlement', seed, count, polygon, angle: o.angle ?? -15, size: o.size || [10, 17], height: o.height || [3.5, 6], wall: o.wall || '#cdbb9c', roof: o.roof || '#8c4f3a' });
-const INNER = [[121.5093, 25.0446], [121.5140, 25.0438], [121.5134, 25.0404], [121.5088, 25.0412]];   // 西門街、府前街一帶
-const INNER2 = [[121.5100, 25.0470], [121.5150, 25.0460], [121.5146, 25.0448], [121.5098, 25.0455]];  // 北門街、撫臺街
 const MANKA = [[121.4945, 25.042], [121.5045, 25.0415], [121.505, 25.0335], [121.4985, 25.03], [121.493, 25.0335]];
 const DADAO_EARLY = [[121.5080, 25.0580], [121.5115, 25.0580], [121.5118, 25.0545], [121.5083, 25.0543]];   // 1853 剛建街的大稻埕（今迪化街南段一帶）
 const DADAO = [[121.5065, 25.064], [121.5135, 25.064], [121.514, 25.053], [121.5075, 25.0525]];
 const towns = [SETTLE(23, MANKA, 620, { angle: 5, wall: '#cdb898', roof: '#874a35' }), SETTLE(24, DADAO, 560, { angle: 0, wall: '#cfbb98', roof: '#8a4c36' })];
+// 城內配置：依府城復原模型（tools/maps/taipei-qing.mjs）——街屋只沿西門街、北門街、府前街等西北半部街道連棟，東南多為水田與零星農舍
+const hsh = n => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+const inComp = p => QING_COMPOUNDS.some(k => { const t = k.rot * Math.PI / 180, dx = (p[0] - k.at[0]) * M_LNG, dz = (p[1] - k.at[1]) * M_LAT, u = dx * Math.cos(t) + dz * Math.sin(t), v = -dx * Math.sin(t) + dz * Math.cos(t); return Math.abs(u) < k.w / 2 + 4 && Math.abs(v) < k.d / 2 + 4; });
+const nearGate = p => Object.values(G).some(g => dist(p, g.at) < 34);
+const qingTown = (grow = 1, roof = '#8c4f3a') => {
+  const rows = [], halls = [], farms = []; let n = 0;
+  for (const [, path, dens] of QING_STREETS) for (let i = 0; i < path.length - 1; i++) {
+    const a = path[i], b = path[i + 1], L = dist(a, b), t = bearing(a, b), tr = t * Math.PI / 180, m = Math.floor(L / 6.5);
+    for (let k = 0; k < m; k++) for (const side of [-1, 1]) {
+      n++; const f = (k + 0.5) / m, depth = 11 + hsh(n) * 6, c = off([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f], -Math.sin(tr) * side * (3.5 + depth / 2), Math.cos(tr) * side * (3.5 + depth / 2));
+      if (nearGate(c) || inComp(c) || hsh(n + 7) > dens * grow * 0.93) continue;
+      rows.push({ at: c, size: [6, Math.round(depth * 10) / 10, Math.round((3.6 + hsh(n + 3) * 2.2) * 10) / 10], rot: Math.round(t * 10) / 10 });
+    }
+  }
+  for (const k of QING_COMPOUNDS) {
+    const t = k.rot * Math.PI / 180, P = (u, v) => off(k.at, u * Math.cos(t) - v * Math.sin(t), u * Math.sin(t) + v * Math.cos(t)), rot = Math.round((k.rot + 90) * 10) / 10;
+    // 院落：沿深度方向（v）由南往北 前門、中堂、正堂，兩側廂房
+    halls.push({ at: P(0, -k.d * 0.42), size: [k.w * 0.5, 5, 4.2], rot: k.rot, name: k.name, labelLift: 10 });
+    halls.push({ at: P(0, -k.d * 0.05), size: [k.w * 0.62, 9, 5.4], rot: k.rot });
+    halls.push({ at: P(0, k.d * 0.33), size: [k.w * 0.72, 10, 6.4], rot: k.rot });
+    halls.push({ at: P(-k.w * 0.4, 0), size: [k.d * 0.6, 5, 4], rot });
+    halls.push({ at: P(k.w * 0.4, 0), size: [k.d * 0.6, 5, 4], rot });
+  }
+  QING_FARMS.forEach((p, i) => { farms.push({ at: p, size: [12, 7, 3.6], rot: -14 }); farms.push({ at: off(p, 8, -6), size: [7, 6, 3.2], rot: 76 }); });
+  return [
+    ...QING_PONDS.map(o => ({ type: 'surface', ellipse: { at: o.at, r: o.r, rot: -14 }, color: '#5f8088', water: true, lift: 0.15 })),
+    ...QING_PATHS.map(([, path]) => ({ type: 'road', path, width: 3.5, color: '#bfae88', lift: 0.1 })),
+    ...QING_STREETS.map(([, path]) => ({ type: 'road', path, width: 7, color: '#b3a48a', lift: 0.12 })),
+    { type: 'buildings', wall: '#cdbb9c', roof, roofType: 'gable', face: 'none', items: rows },
+    { type: 'buildings', wall: '#d8cbb2', roof: '#9a3f2c', roofType: 'hip', face: 'none', items: halls },
+    { type: 'buildings', wall: '#c9b48e', roof: '#8a7a5a', roofType: 'gable', face: 'none', items: farms },
+  ];
+};
 const labels = (extra = []) => [
   { type: 'label', at: [121.5132, 25.0414], text: '臺北府城', kind: 'city', lift: 70 },
   { type: 'label', at: [121.4995, 25.0372], text: '艋舺', kind: 'city', lift: 45 },
@@ -112,33 +144,33 @@ const eras = [
   {
     id: 'qing', year: '1884', name: '建城・石城五門', en: 'TAIPEI WALLED CITY · 1884',
     story: '康熙年間的湖早已淤成水田。1879 年設臺北府，1882 年動工、1884 年石城完工：周長約 4.5 公里，城高約一丈五尺，開東、西、南、北、小南五門。北門、東門外還有半圓的甕城，城外繞著護城河。城內衙署之間多是空地與水田，熱鬧的是城外西邊的艋舺與北邊的大稻埕。',
-    evidence: [['城牆走向', 'B', '1900–1904 年拆除後原址成為三線道，即今中華路、忠孝西路、中山南路、愛國西路；依現代路線重建'], ['五座城門位置、方位', 'A', '北門、東門、南門、小南門現存，取 OSM 輪廓；西門依原址紀念位置（OSM node 5173474719）'], ['北門外形', 'A', '單簷碉堡式城樓、紅磚牆、圓窗，為現存原貌。' + GATE_SRC], ['東門、南門、西門外形', 'B', '依日治初期照片：封閉城樓、正面圓窗、重簷歇山燕尾脊；細部簡化'], ['小南門外形', 'B', '依 1896 年照片：開敞式城樓、燕尾脊'], ['甕城', 'B', '北門、東門甕城見於日治初期照片（東門甕城門額「巖疆保障」、北門「巖疆鎖鑰」）；平面形狀示意'], ['城高、城寬', 'B', '文獻記載約一丈五尺（4.8 m）、寬一丈二尺（3.8 m）'], ['護城河、城內外房舍', 'C', '示意：護城河以城牆外 14 m 繪出；房舍以固定亂數散布']],
+    evidence: [['城牆走向', 'B', '1900–1904 年拆除後原址成為三線道，即今中華路、忠孝西路、中山南路、愛國西路；依現代路線重建'], ['五座城門位置、方位', 'A', '北門、東門、南門、小南門現存，取 OSM 輪廓；西門依原址紀念位置（OSM node 5173474719）'], ['北門外形', 'A', '單簷碉堡式城樓、紅磚牆、圓窗，為現存原貌。' + GATE_SRC], ['東門、南門、西門外形', 'B', '依日治初期照片：封閉城樓、正面圓窗、重簷歇山燕尾脊；細部簡化'], ['小南門外形', 'B', '依 1896 年照片：開敞式城樓、燕尾脊'], ['甕城', 'B', '北門、東門甕城見於日治初期照片（東門甕城門額「巖疆保障」、北門「巖疆鎖鑰」）；平面形狀示意'], ['城高、城寬', 'B', '文獻記載約一丈五尺（4.8 m）、寬一丈二尺（3.8 m）'], ['護城河', 'C', '示意：以城牆外 14 m 繪出'], ['城內街道、衙署、廟宇', 'B', '依府城復原模型俯瞰圖描點，以五座城門對位換算（殘差約 10 m）；名稱對照《臺灣臺北城之圖》'], ['街屋、農舍外形', 'C', '示意：沿街連棟、院落以前門中堂正堂兩廂表示']],
     modern: 0, land: { tint: '#8f9a5c', amount: 0.85 }, mood: { hour: 16.2, weather: 'clear' },
     view: { ll: [25.0418, 121.5126], d: 1750, pt: 42, hd: -20 },
     clear: CLEAR,
     layers: [
       wall(WALL, true), moat(WALL, true), weng(G.bei, 30, 15), weng(G.dong, 34, 17),
       gate('bei', 'tpe-gate-beimen'), gate('dong', 'tpe-gate-dongmen-qing'), gate('nan', 'tpe-gate-nanmen-qing'), gate('xnan', 'tpe-gate-xiaonanmen-qing'), gate('xi', 'tpe-gate-ximen-qing'),
-      SETTLE(21, INNER, 140), SETTLE(22, INNER2, 70), ...towns, ...labels(),
+      ...qingTown(0.9), ...towns, ...labels(),
     ],
   },
   {
     id: '1900', year: '1900', name: '拆城開始・西牆先倒', en: 'THE WEST WALL COMES DOWN · 1900',
     story: '日本統治第五年，總督府以市區改正為名開始拆城：最先拆的是面向艋舺的西側城牆，城石拿去砌下水道、監獄與官舍。甕城也在這幾年間拆掉。其他三面城牆和五座城門暫時還在。',
-    evidence: [['西側城牆先拆', 'B', '1900 年起拆除西城牆，1904 年前全部拆完（臺北市政府文化局、國家文化記憶庫）'], ['甕城拆除', 'B', '日治初期照片可見拆除前後對照；確切年份未定，示意與西牆同期'], ['城門外形', 'B', '同 1884'], ['房舍', 'C', '示意']],
+    evidence: [['西側城牆先拆', 'B', '1900 年起拆除西城牆，1904 年前全部拆完（臺北市政府文化局、國家文化記憶庫）'], ['甕城拆除', 'B', '日治初期照片可見拆除前後對照；確切年份未定，示意與西牆同期'], ['城門外形', 'B', '同 1884'], ['城內配置', 'B', '同 1884，依府城復原模型'], ['街屋外形', 'C', '示意']],
     modern: 0, land: { tint: '#8f9a5c', amount: 0.8 }, mood: { hour: 9.5, weather: 'cloudy' },
     view: { ll: [25.0418, 121.5126], d: 1650, pt: 42, hd: -20 },
     clear: CLEAR,
     layers: [
       wall(REST, false), moat(REST, false), { type: 'road', path: WEST, width: 16, color: '#a39783', lift: 0.08 },
       gate('bei', 'tpe-gate-beimen'), gate('dong', 'tpe-gate-dongmen-qing'), gate('nan', 'tpe-gate-nanmen-qing'), gate('xnan', 'tpe-gate-xiaonanmen-qing'), gate('xi', 'tpe-gate-ximen-qing'),
-      SETTLE(21, INNER, 170), SETTLE(22, INNER2, 90), ...towns, ...labels(),
+      ...qingTown(1), ...towns, ...labels(),
     ],
   },
   {
     id: '1905', year: '1905', name: '西門拆除・三線道', en: 'BOULEVARD ON THE WALL LINE · 1905',
     story: '城牆在 1904 年前全部拆完，原址開成中間車道、兩側慢車道、以兩排行道樹分隔的「三線道」。1905 年西門寶成門也被拆掉，成為五門中唯一消失的一座。其餘四門孤立在三線道上，像城市的紀念碑。',
-    evidence: [['西門 1905 年拆除', 'A', '寶成門是唯一被拆的城門，原址在今衡陽路與中華路口'], ['三線道', 'A', '日治市區改正，於城牆原址闢建林蔭大道；道寬約 40 m 為示意'], ['四座城門', 'B', '外形同 1884'], ['房舍', 'C', '示意']],
+    evidence: [['西門 1905 年拆除', 'A', '寶成門是唯一被拆的城門，原址在今衡陽路與中華路口'], ['三線道', 'A', '日治市區改正，於城牆原址闢建林蔭大道；道寬約 40 m 為示意'], ['四座城門', 'B', '外形同 1884'], ['城內配置', 'B', '同 1884，依府城復原模型'], ['街屋外形', 'C', '示意']],
     modern: 0, land: { tint: '#929c62', amount: 0.75 }, mood: { hour: 8.5, weather: 'clear' },
     view: { ll: [25.0418, 121.5126], d: 1600, pt: 42, hd: -20 },
     clear: CLEAR,
@@ -146,7 +178,7 @@ const eras = [
       ...sanxian('#a99d86'),
       gate('bei', 'tpe-gate-beimen'), gate('dong', 'tpe-gate-dongmen-qing'), gate('nan', 'tpe-gate-nanmen-qing'), gate('xnan', 'tpe-gate-xiaonanmen-qing'),
       { type: 'label', at: G.xi.at, text: '西門原址（1905 拆除）', kind: 'town', lift: 18 },
-      SETTLE(21, INNER, 200, { roof: '#6e5a4e' }), SETTLE(22, INNER2, 110, { roof: '#6e5a4e' }), ...towns, ...labels(),
+      ...qingTown(1.05, '#6e5a4e'), ...towns, ...labels(),
     ],
   },
   {

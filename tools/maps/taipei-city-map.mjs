@@ -29,42 +29,50 @@ for (const [id, t, pts] of src.ways) {
   } else if (t.leisure === 'park' && p.length > 3) grass.push(p.slice(0, -1));
 }
 
-// ── 清代城內街道（昔世界）：依今日沿襲清代街路的道路概略定線 ──
-// 西門街＝衡陽路、北門街＝博愛路北段、府前街＝重慶南路北段、府後街＝館前路南段、文武街＝貴陽街一段以北概略、
-// 南門街、東門街、小南門街為城門往城內的直路。均為示意（C）。
-import { G, QING_STREETS } from './taipei-qing.mjs';
-const pastRoads = QING_STREETS.map(([name, path], i) => ({ id: 'qing' + i, name, type: 'residential', width: 7, points: path.map(local) }));
-// 沿街街屋：兩側連棟，面寬 4.5–6 m、進深 14–18 m，離道路中心 4.5 m；離城門 30 m 內不蓋
+// ── 清代城內（昔世界）：依使用者素材的府城復原模型俯瞰圖描點（tools/maps/taipei-qing.mjs）──
+// 街屋只排在模型上有連棟街屋的街（西門街、北門街、府前街、府後街、撫臺街、府署前街），城南、城東是水田、零星農舍與水塘。
+import { G, QING_STREETS, QING_PATHS, QING_COMPOUNDS, QING_FARMS } from './taipei-qing.mjs';
+const pastRoads = [...QING_STREETS.map(([name, path], i) => ({ id: 'qing' + i, name, type: 'residential', width: 7, points: path.map(local) })),
+  ...QING_PATHS.map(([name, path], i) => ({ id: 'qingp' + i, name, type: 'service', width: 3.5, points: path.map(local) }))];
+// 沿街街屋：兩側連棟，面寬 4.5–6 m、進深 14–18 m，離道路中心 4.5 m；離城門 34 m 內不蓋；密度依模型
 const pastBuildings = [];
 let n = 0;
+const r2 = q => q.map(v => Math.round(v * 100) / 100);
 const nearGate = q => Object.values(G).some(g => { const a = local(g); return Math.hypot(a[0] - q[0], a[1] - q[1]) < 34; });
-for (const [name, path] of QING_STREETS) {
+const COMP = QING_COMPOUNDS.map(c => { const [x, z] = local(c.at), t = -c.rot * Math.PI / 180; return { x, z, c: Math.cos(t), s: Math.sin(t), hw: c.w / 2 + 4, hd: c.d / 2 + 4 }; });
+const inCompound = ([x, z]) => COMP.some(k => { const dx = x - k.x, dz = z - k.z, u = dx * k.c + dz * k.s, v = -dx * k.s + dz * k.c; return Math.abs(u) < k.hw && Math.abs(v) < k.hd; });
+for (const [, path, density] of QING_STREETS) {
   const P = path.map(local);
   for (let i = 0; i < P.length - 1; i++) {
     const [ax, az] = P[i], [bx, bz] = P[i + 1], L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L, vx = -uz, vz = ux;
     for (const side of [-1, 1]) {
-      for (let s = 6; s < L - 6;) {
-        const w = 4.5 + hash(++n) * 1.5, d = 14 + hash(n + 7) * 4, off = 4.5, c = [ax + ux * (s + w / 2), az + uz * (s + w / 2)];
-        if (!nearGate(c) && hash(n + 3) > 0.12) {
+      for (let s = 3; s < L - 3;) {
+        const w = 4.5 + hash(++n) * 1.5, d = 14 + hash(n + 7) * 4, off = 4.5, c = [ax + ux * (s + w / 2) + vx * side * (off + d / 2), az + uz * (s + w / 2) + vz * side * (off + d / 2)];
+        if (!nearGate(c) && !inCompound(c) && hash(n + 3) < density * 0.93) {
           const p0 = [ax + ux * s + vx * side * off, az + uz * s + vz * side * off], p1 = [p0[0] + ux * w, p0[1] + uz * w];
           const p2 = [p1[0] + vx * side * d, p1[1] + vz * side * d], p3 = [p0[0] + vx * side * d, p0[1] + vz * side * d];
-          const r2 = q => q.map(v => Math.round(v * 100) / 100);
           pastBuildings.push({ id: 'qh' + n, name: '', type: 'house', height: 4, points: [p0, p1, p2, p3].map(r2) });
         }
-        s += w + (hash(n + 11) > 0.9 ? 3 : 0.15);
+        s += w + (hash(n + 11) > 0.92 ? 3 : 0.15);
       }
     }
   }
 }
-// 衙署、廟宇（院落量體示意）：布政使司衙門、臺北府署、考棚、文廟、天后宮
-const COMPOUNDS = [['布政使司衙門', [121.5101, 25.0432], 70, 55], ['臺北府署', [121.5122, 25.0450], 50, 45], ['考棚', [121.5148, 25.0405], 45, 40], ['文廟', [121.5150, 25.0372], 55, 50], ['天后宮', [121.5156, 25.0425], 32, 40]];
-for (const [name, at, w, d] of COMPOUNDS) {
-  const [cx, cz] = local(at), H = (x0, z0, x1, z1, h, i) => pastBuildings.push({ id: `qc${name}${i}`, name, type: 'civic', height: h, points: [[x0, z0], [x1, z0], [x1, z1], [x0, z1]].map(q => q.map(v => Math.round(v * 100) / 100)) });
-  H(cx - w / 2, cz - d / 2, cx + w / 2, cz - d / 2 + 8, 6.5, 0);           // 正堂
-  H(cx - w / 2, cz + d / 2 - 7, cx + w / 2, cz + d / 2, 5, 1);             // 前門
-  H(cx - w / 2, cz - d / 2 + 10, cx - w / 2 + 7, cz + d / 2 - 9, 4.5, 2);  // 左廂
-  H(cx + w / 2 - 7, cz - d / 2 + 10, cx + w / 2, cz + d / 2 - 9, 4.5, 3);  // 右廂
+// 矩形（中心 x,z、寬 w 沿街廓方位、深 d、方位 rot 度）
+const rect = (x, z, w, d, rot) => { const t = -rot * Math.PI / 180, c = Math.cos(t), s = Math.sin(t); return [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]].map(([u, v]) => r2([x + u * c - v * s, z + u * s + v * c])); };
+// 衙署、廟宇院落：正堂、前門、左右廂，院內留空
+for (const k of QING_COMPOUNDS) {
+  const [cx, cz] = local(k.at), t = -k.rot * Math.PI / 180, c = Math.cos(t), s = Math.sin(t), W = k.w, D = k.d;
+  const at = (u, v) => [cx + u * c - v * s, cz + u * s + v * c];
+  const H = (u, v, w, d, h, i) => { const [x, z] = at(u, v); pastBuildings.push({ id: `qc${k.name}${i}`, name: k.name, type: 'civic', height: h, points: rect(x, z, w, d, k.rot) }); };
+  H(0, -D / 2 + 5, W * 0.7, 10, 6.5, 0);                 // 正堂（北）
+  H(0, D * 0.05, W * 0.5, 9, 5.5, 1);                    // 中堂
+  H(0, D / 2 - 4, W * 0.45, 8, 5, 2);                    // 前門（南）
+  H(-W / 2 + 4, 0, 8, D * 0.75, 4.5, 3);                 // 左廂
+  H(W / 2 - 4, 0, 8, D * 0.75, 4.5, 4);                  // 右廂
 }
+// 田間零星農舍（三合院量體示意）
+QING_FARMS.forEach((f, i) => { const [x, z] = local(f); pastBuildings.push({ id: 'qf' + i, name: '', type: 'house', height: 4, points: rect(x, z, 14, 9, -14) }); pastBuildings.push({ id: 'qfw' + i, name: '', type: 'house', height: 3.6, points: rect(x - 5.5, z + 7, 4, 8, -14) }); });
 
 const landmarks = [['北門・承恩門', 'beimen', G.bei], ['東門・景福門', 'dongmen', G.dong], ['南門・麗正門', 'nanmen', G.nan], ['小南門・重熙門', 'xiaonanmen', G.xnan], ['西門・寶成門', 'ximen', G.xi]]
   .map(([name, code, g]) => { const [x, z] = local(g); return { name, code, x, z, lon: g[0], lat: g[1] }; });
