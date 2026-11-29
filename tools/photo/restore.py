@@ -52,6 +52,8 @@ def descratch(im, thr=0.035, run=0.5, block=64):
         line = ((dl > thr) & (dr > thr)) | ((dl < -thr) & (dr < -thr))
         hit = line.mean(0) > run
         hit[:6] = hit[-6:] = False
+        # 真的刮痕一段只有寥寥幾條；同一段命中太多欄，是印刷網點、上色明信片的筆觸或細密紋理，整段不動
+        if hit.sum() > max(4, W * 0.01): continue
         hit = hit | np.roll(hit, 1) | np.roll(hit, -1)          # 刮痕邊緣的半亮像素一起補
         for x in np.nonzero(hit)[0]:
             L, R = x - 1, x + 1
@@ -109,7 +111,9 @@ def restore(src, dst, scale=2, gray=False, do_cutout=False, upscaler='auto'):
     im = Image.open(src); im = ImageOps.exif_transpose(im).convert('RGB'); size0 = im.size
     im = neutralize(im, gray); steps.append('灰階' if gray else '色偏校正（灰世界，保留三成原色）')
     im, ns = descratch(im); steps.append(f'去直向刮痕（{ns} 段）')
-    im, frac = despeckle(im); steps.append(f'去灰塵（修掉 {frac * 100:.2f}% 像素）')
+    im2, frac = despeckle(im)
+    if frac > 0.02: steps.append(f'異常點占 {frac * 100:.1f}%，判斷是印刷網點或底紋而非灰塵，略過去灰塵')   # 硬修會把細節磨掉
+    else: im = im2; steps.append(f'去灰塵（修掉 {frac * 100:.2f}% 像素）')
     sig = noise_sigma(im)
     if sig > 0.006: im = Image.blend(im, im.filter(ImageFilter.MedianFilter(3)).filter(ImageFilter.GaussianBlur(0.6)), min(1, sig * 50)); steps.append(f'降噪（估計雜訊 {sig:.3f}）')
     else: steps.append(f'雜訊低（{sig:.3f}），不降噪')

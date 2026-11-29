@@ -1,0 +1,230 @@
+{
+  "id": "keelung-station-1908",
+  "name": "第三代基隆驛（1908 落成）",
+  "year": 1908,
+  "confidence": "中：主要尺寸依 1/200 正、背立面圖量出（以一樓約 5 m 推比例，全寬約 37 m；深度依文獻 168 坪推估約 12–15 m，立面圖看不到），外觀色彩依兩張彩色明信片（紅磚牆、鐘塔紅磚白帶、灰白山牆、石板瓦馬薩屋頂、屋脊鐵飾）。窗框細節、屋頂曲面、雨庇鑄鐵花飾簡化。",
+  "sources": [
+    {
+      "label": "基隆驛正立面圖、背立面圖（1/200，使用者素材資料夾）"
+    },
+    {
+      "label": "日治時期明信片「The Keelung Station, Formosa（基隆停車場）」（使用者素材資料夾）"
+    }
+  ],
+  "materials": {
+    "brick": {
+      "color": "#a04a33"
+    },
+    "wall": {
+      "color": "#ded5c2"
+    },
+    "trim": {
+      "color": "#f1ece0"
+    },
+    "roof": {
+      "color": "#4c5459"
+    },
+    "metal": {
+      "color": "#3d4448"
+    },
+    "frame": {
+      "color": "#e9e2d2"
+    },
+    "base": {
+      "color": "#8a857b"
+    }
+  },
+  "blocks": [
+    {
+      "name": "西翼（候車室）",
+      "x0": -18.6,
+      "x1": -7.7,
+      "y0": -6,
+      "y1": 6,
+      "floors": 1,
+      "floorH": 4.9,
+      "base": 0.5,
+      "wall": "brick",
+      "quoins": true,
+      "roof": {
+        "type": "mansard",
+        "rise": 3.0,
+        "inset": 1.8,
+        "top": 0.4,
+        "dormerBay": 2.6,
+        "cresting": 0.5,
+        "dormerW": 1.0,
+        "dormerH": 1.1,
+        "dormerBody": "roof"
+      },
+      "windows": {
+        "bay": 3.6,
+        "w": 1.5,
+        "h": 2.2,
+        "sill": 1.0,
+        "sides": [
+          "front",
+          "back",
+          "left"
+        ],
+        "pilasterStyle": "quoin",
+        "pilaster": 0.5
+      }
+    },
+    {
+      "name": "東翼（行李、站務）",
+      "x0": 7.7,
+      "x1": 18.6,
+      "y0": -6,
+      "y1": 6,
+      "floors": 1,
+      "floorH": 4.9,
+      "base": 0.5,
+      "wall": "brick",
+      "quoins": true,
+      "roof": {
+        "type": "mansard",
+        "rise": 3.0,
+        "inset": 1.8,
+        "top": 0.4,
+        "dormerBay": 2.6,
+        "cresting": 0.5,
+        "dormerW": 1.0,
+        "dormerH": 1.1,
+        "dormerBody": "roof"
+      },
+      "windows": {
+        "bay": 3.6,
+        "w": 1.5,
+        "h": 2.2,
+        "sill": 1.0,
+        "sides": [
+          "front",
+          "back",
+          "right"
+        ],
+        "pilasterStyle": "quoin",
+        "pilaster": 0.5
+      }
+    },
+    {
+      "name": "中央樓（大廳＋鐘塔）",
+      "x0": -7.7,
+      "x1": 7.7,
+      "y0": -7,
+      "y1": 7.5,
+      "floors": 2,
+      "floorH": 5.25,
+      "base": 0.5,
+      "wall": "brick",
+      "quoins": true,
+      "bands": [
+        2.1,
+        3.6,
+        7.4,
+        9.0
+      ],
+      "bandH": 0.28,
+      "gable": {
+        "w": 5.9,
+        "h": 2.2,
+        "depth": 1.6,
+        "out": 0.6,
+        "wall": "stucco"
+      },
+      "roof": {
+        "type": "mansard",
+        "rise": 3.2,
+        "inset": 2.2,
+        "top": 0.5,
+        "dormerBay": 5.5,
+        "cresting": 0.55,
+        "dormerW": 1.0,
+        "dormerH": 1.1,
+        "dormerBody": "roof"
+      },
+      "windows": {
+        "bay": 4.9,
+        "w": 2.0,
+        "h": 2.2,
+        "sill": 1.1,
+        "arch": "round",
+        "skip": [
+          "front1@0",
+          "back1@0"
+        ],
+        "pilasterStyle": "quoin",
+        "pilaster": 0.6
+      },
+      "doors": [
+        {
+          "side": "front",
+          "w": 3.4,
+          "h": 3.4
+        },
+        {
+          "side": "back",
+          "w": 3.4,
+          "h": 3.4
+        }
+      ]
+    }
+  ],
+  "towers": [
+    {
+      "x": 0,
+      "y": 0.25,
+      "z": 14.85,
+      "half": 1.35,
+      "h": 3.4,
+      "spire": 4.5,
+      "finial": 1.8,
+      "wall": "brick"
+    }
+  ],
+  "verandas": [
+    {
+      "name": "西側前廊",
+      "x0": -22.7,
+      "x1": -3.4,
+      "y": 6,
+      "depth": 4.2,
+      "h": 3.5,
+      "drop": 1.1,
+      "bay": 5.5,
+      "side": "front"
+    },
+    {
+      "name": "東側前廊",
+      "x0": 3.4,
+      "x1": 22.7,
+      "y": 6,
+      "depth": 4.2,
+      "h": 3.5,
+      "drop": 1.1,
+      "bay": 5.5,
+      "side": "front"
+    },
+    {
+      "name": "月臺側雨庇",
+      "x0": -23,
+      "x1": 24,
+      "y": -6,
+      "depth": 6.0,
+      "h": 3.9,
+      "drop": 1.0,
+      "bay": 5.0,
+      "side": "back"
+    }
+  ],
+  "porch": {
+    "x0": -3.0,
+    "x1": 3.0,
+    "y": 7.5,
+    "depth": 2.6,
+    "h": 4.3,
+    "columns": 2,
+    "base": 0.5,
+    "iron": true
+  }
+}
