@@ -468,3 +468,13 @@ G:\Ai Data\今昔\全台車站 共有 17 張 PNG、22 支 MP4。「10台南.png�
 - `tools/photo/rectify.py`：四點透視校正，輸出每公尺固定像素的立面，可量窗距、可當貼圖。
 - `tools/blender/building_kit.py`＋`specs/*.json`：用規格 JSON 生成年代建物（量體、窗、寄棟／馬薩屋頂、老虎窗、圓頂、門廊）。PyPI 的 `bpy` 就能跑，不用另外裝 Blender。示範用的臺南州廳是草模，還沒放進網頁。
 - Actions：`bake-models.yml`（重建 GLB）、`photo-tools.yml`（轉 ONNX 並測試）。冒煙測試：`tools/photo/test_photo_tools.py`。
+
+## 32. 2026-11-29 第三代基隆驛（1908）模型、積木擴充（Claude Code，分支 `claude/project-thread-437ckb`）
+
+- 起因：使用者問基隆資料夾（`G:\Ai Data\今昔\基隆`）能不能做老照片對照。資料夾裡有 1/200 正、背立面圖與同角度彩色明信片，足夠建模。`基隆車站/no/` 是 AI 生成圖，不當證據。
+- `tools/blender/specs/keelung-station-1908.json` → `public/models/keelung-station-1908.glb`，量法與還沒做的部分見 `docs/asset-pipeline.md`「目前的模型」。
+- 積木新增：紅磚牆、白色飾帶、隅石、山牆、拱形大門、半圓拱窗、磚石壁柱、屋脊鐵飾、鐘塔（四面鐘）、雨庇長廊、鑄鐵門廊、單層略過窗。預覽多一張正立面正投影，方便和立面圖疊比。
+- `common.world_uv` 會略過 `keep_uv` 物件（鐘面）。注意：bmesh 建的 UV 層名稱和 `uv_layers.new()` 不同，合併時會掉，自訂 UV 一律用 bmesh。
+- `restore.py`：上色明信片的網點、筆觸原本會被當成刮痕修成橫條，現在同一段命中太多欄就跳過，異常點超過 2% 就略過去灰塵。
+- 還沒放進網頁：下一步做基隆驛年代場景（1908 ↔ 今）。
+

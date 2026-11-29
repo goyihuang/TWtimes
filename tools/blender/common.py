@@ -161,7 +161,7 @@ def boolean_cut(target, cutters):
 def world_uv():
     """依每個面的法線方向投影世界座標成 UV（材質 tile 尺寸決定比例）"""
     for ob in bpy.data.objects:
-        if ob.type != 'MESH': continue
+        if ob.type != 'MESH' or ob.get('keep_uv'): continue   # 鐘面等自訂 UV 的物件保留原 UV
         me = ob.data; bm = bmesh.new(); bm.from_mesh(me)
         uvl = bm.loops.layers.uv.verify(); mw = ob.matrix_world
         for f in bm.faces:
