@@ -5,7 +5,10 @@ import '../shared/tokens.css';
 import './chronicle.css';
 import { placeKey } from '../shared/registry.js';
 import '../shared/taiwanmd.css';
+import { mountSiteNav } from '../shared/site-nav.js';
+mountSiteNav({ current: 'chronicle' });
 import { loadTaiwanMd, articlesFor, readingHTML, indicatorsHTML } from '../shared/taiwanmd.js';
+import { fromThree } from '../compare/links.js';
 import { periodOf, goKind, goHref, goLabel, defaultEraName, filterStories, sortStories, norm } from './links.js';
 
 const $ = id => document.getElementById(id);
@@ -13,7 +16,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const getJSON = url => fetch(url).then(r => { if (!r.ok) throw Error(url + ' ' + r.status); return r.json(); });
 
 const state = { q: '', periods: [], themes: [], cities: [], only3d: false, scene: null, focus: null };
-let data, tmd = null, stories = [], periods = [], sceneById = new Map(), sceneByPlace = new Map(), epochs = {}, tours = {};
+let data, tmd = null, stories = [], periods = [], sceneById = new Map(), sceneByPlace = new Map(), epochs = {}, tours = {}, compareScenes = [];
 
 // ---------- 網址狀態：#q=&p=&t=&c=&d=1&s=故事id（可分享） ----------
 function readHash() {
@@ -48,12 +51,22 @@ const ctx = {
 };
 
 // ---------- 畫面 ----------
+// 有今昔對照的景點，多一顆「今昔對照」：同一鏡位，這一年對照另一個年代（public/data/compare.json）
+function compareGo(s) {
+  const g = (s.go || []).find(x => goKind(x) === 'scene' && compareScenes.some(c => c.place === x.place)); if (!g) return '';
+  let href = fromThree(compareScenes, g.place, g.era); if (!href) return '';
+  // 左圖放較早的年代
+  const u = new URL(href, location.href), sc = compareScenes.find(c => c.id === u.searchParams.get('scene')), at = id => sc.eras.findIndex(e => e.id === id);
+  const l = u.searchParams.get('left'), r = u.searchParams.get('right');
+  if (at(l) > at(r)) { u.searchParams.set('left', r); u.searchParams.set('right', l); href = './compare.html' + u.search; }
+  return `<a class="c-go k-compare" href="${esc(href)}">今昔對照<span aria-hidden="true">⇆</span></a>`;
+}
 function storyCard(s) {
   const sc = sceneById.get(s.scene), per = periods.find(p => p.id === periodOf(s.year, periods));
   const go = (s.go || []).map((g, i) => {
     const k = goKind(g), href = goHref(g); if (!href) return '';
     return `<a class="c-go k-${k}${i === 0 ? ' primary' : ''}" href="${esc(href)}">${esc(goLabel(g, ctx))}<span aria-hidden="true">→</span></a>`;
-  }).join('');
+  }).join('') + compareGo(s);
   const thumb = sc?.thumbnail ? `<img class="c-thumb" src="${esc(sc.thumbnail)}" alt="" loading="lazy">` : '';
   const tags = (s.themes || []).map(t => `<button type="button" class="c-tag" data-theme="${esc(t)}">${esc(t)}</button>`).join('');
   const src = (s.sources || []).map(x => x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.label)}</a>` : esc(x.label)).join('、');
@@ -153,7 +166,8 @@ function wire() {
 }
 
 async function main() {
-  const [chron, reg, rd] = await Promise.all([getJSON('./data/chronicle.json'), getJSON('./data/scene-registry.json'), loadTaiwanMd()]);
+  const [chron, reg, rd, cmp] = await Promise.all([getJSON('./data/chronicle.json'), getJSON('./data/scene-registry.json'), loadTaiwanMd(), getJSON('./data/compare.json').catch(() => ({ scenes: [] }))]);
+  compareScenes = cmp.scenes || [];
   tmd = rd;
   data = chron; periods = chron.periods; stories = sortStories(chron.stories);
   for (const s of reg.scenes) { sceneById.set(s.id, s); const k = placeKey(s); if (k && !sceneByPlace.has(k)) sceneByPlace.set(k, s); }

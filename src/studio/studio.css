@@ -109,3 +109,9 @@ body{display:flex;flex-direction:column;min-height:100vh}
   .st-stage-wrap{grid-row:1}.st-side{grid-row:2;max-height:none}.st-lib{grid-row:3;max-height:60vh}
   .st-actions{margin-left:0}.st-title{max-width:none}
 }
+
+/* 2026-11-30 全站頁首統一：片場頁首多了主選單，可能換成兩行，工作區改成填滿剩下的高度（不再假設頁首 52 px） */
+@media(min-width:861px){body{height:100vh;height:100dvh;min-height:0;overflow:hidden}.st-main{height:auto;flex:1 1 0}}
+.st-top{row-gap:6px}
+.st-top .site-nav a{min-height:34px}
+@media(max-width:1380px){.st-top .site-nav svg{display:none}.st-top .site-nav a{padding:0 8px}}

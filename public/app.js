@@ -162,7 +162,7 @@ function aimStation(pos,aim){
   distance=Math.hypot(dx,dy,dz);theta=Math.atan2(dx,dz);elevation=Math.asin(dy/distance);
   eye={x:pos[0],z:pos[2]};heading=Math.atan2(-dx,-dz);pitch=.07;dirty=true;
 };
-const drawer=$('dialog'), stage=$('stage'),mini=$('mini'), held=new Set(), landmarks=[...window.GEODATA.landmarks,...window.CHANGHUA.landmarks,...window.TAIPEI.landmarks,...window.KAOHSIUNG.landmarks,...(window.TAIPEICITY?.landmarks||[])];
+const drawer=$('dialog'), stage=$('stage'),mini=$('mini'), held=new Set(), landmarks=['GEODATA','CHANGHUA','TAIPEI','KAOHSIUNG','TAIPEICITY'].flatMap(k=>window[k]?.landmarks||[]);
 const esc=s=>String(s).replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]));
 try{photos=JSON.parse(localStorage.getItem('street-atlas-photos-v1')||'[]').filter(p=>typeof p.image==='string'&&p.image.startsWith('data:image/jpeg;base64,'))}catch{}
 $('count').textContent=photos.length;

@@ -2,12 +2,15 @@
 // 資料：public/data/compare.json（說明 docs/compare.md）。舊網址 taipei.html?left=&right=&angle= 轉到這裡。
 import { threeURL, imagePath } from './links.js';
 import { eraTexts } from './eras.js';
+import { mountSiteNav, recentScene } from '../shared/site-nav.js';
 
 const $ = id => document.getElementById(id);
 const q = new URLSearchParams(location.search);
 const { scenes } = await (await fetch('data/compare.json')).json();
-let scene = scenes.find(s => s.id === q.get('scene')) || scenes.find(s => s.place === q.get('place')) || scenes[0];
+// 沒指定景點時，開最近在 3D 看過的那一處
+let scene = scenes.find(s => s.id === q.get('scene')) || scenes.find(s => s.place === q.get('place')) || scenes.find(s => s.id === recentScene()) || scenes[0];
 let texts = {}, left, right, angle, mode = ['pair', 'all'].includes(q.get('mode')) ? q.get('mode') : 'wipe', revision = 0;
+const nav = mountSiteNav({ current: 'compare', sceneId: scene.id });
 const slider = $('split'), canvas = $('canvas'), status = $('status');
 
 for (const s of scenes) $('scene').add(new Option(s.title, s.id));
@@ -99,6 +102,9 @@ async function update() {
   for (const id of ['left', 'right', 'swap']) $(id).disabled = mode === 'all';
   const a = scene.angles.find(x => x.id === angle);
   $('back').href = threeURL(scene, era(right), a);
+  // 頁首「3D 街景」也到同一個年代與鏡位；年代記篩出這個景點的故事
+  nav?.update(scene.id); const n3 = $('navScene'); if (n3) n3.href = $('back').getAttribute('href');
+  $('toChron').href = './chronicle.html#sc=' + encodeURIComponent(scene.chronicle || scene.id);
   $('hint').textContent = (mode === 'all' ? '這個取景的所有年代，依年代排列。' : mode === 'pair' ? '兩張全圖依序呈現。' : '左右拖曳，或用方向鍵移動分隔線。')
     + (a.render === false ? (scene.note || '館藏照片與情境圖的拍攝位置、比例各異。') : '3D 畫面是同一個鏡位，點「在 3D 看這一年」可接著自己轉動鏡頭。');
   saveLink();

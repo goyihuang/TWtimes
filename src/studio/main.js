@@ -16,6 +16,7 @@ import { TEMPLATES } from './templates.js';
 import { createEnv, createPost } from './env.js';
 import { LUTS } from '../shared/look.js';
 import { pickMime } from '../shared/clip.js';
+import { mountSiteNav } from '../shared/site-nav.js';
 import { stampCredits, stampGLB, creditLine } from '../shared/credits.js';
 
 const $ = id => document.getElementById(id);
@@ -24,6 +25,7 @@ const rad = d => d * Math.PI / 180, deg = r => r * 180 / Math.PI;
 const STORE = 'tw-studio-v1';
 const toast = (msg, ms = 2600) => { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), ms); };
 
+mountSiteNav({ current: 'studio' });
 await loadLegacy();
 const kit = window.eraSceneKit(T, { materials: {} });
 const ctx = { kit };
