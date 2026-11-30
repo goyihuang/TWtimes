@@ -1,4 +1,27 @@
 {
  "note": "AI 生成（TRELLIS、Hunyuan3D 等）後經 tools/gen3d/import.mjs 整理的模型。片場建物庫自動讀取；每筆都要有出處（source）與真實高度。說明見 docs/gen3d.md。",
- "assets": []
+ "assets": [
+  {
+   "id": "gen-hsinchu-station",
+   "name": "新竹車站（AI 生成・2009 照片）",
+   "cat": "landmark",
+   "era": [
+    "japan",
+    "postwar",
+    "now"
+   ],
+   "year": "1913",
+   "glb": "models/gen/gen-hsinchu-station.glb",
+   "generator": "TRELLIS",
+   "license": "限非商業使用（TRELLIS 用到 nvdiffrast 等研究授權元件）",
+   "source": "2009 年新竹車站正面照片（使用者素材資料夾 新竹/車站）",
+   "note": "TRELLIS 由單張正面照片生成，背面與側面為推測；照片前景的機車、路燈殘留成邊緣雜塊。高度以鐘樓約 22 m 推估。",
+   "size": [
+    26.79,
+    22,
+    29.69
+   ],
+   "tris": 33530
+  }
+ ]
 }

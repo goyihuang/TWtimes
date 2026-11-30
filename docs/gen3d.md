@@ -31,4 +31,13 @@
 官方 TRELLIS 建議 16 GB 以上顯存、以 Linux 為主。10 GB 顯示卡要用省顯存設定，實際能不能跑要裝起來試一張才知道；裝在 C 槽（環境＋模型約 20–30 GB），Hugging Face 快取也設在 C 槽。
 使用 IgorAherne/trellis-stable-projectorz（v40，自帶 Python 3.11＋CUDA 12.8＋Torch 2.7 預編譯，不需 CUDA Toolkit／VS Build Tools，約 15 GB）：
 - 程式：`C:\AI\trellis\app`；照片放 `C:\AI\trellis\inputs`，輸出 `C:\AI\trellis\outputs`；模型快取 `HF_HOME=C:\AI\hf`（只在啟動腳本裡設定）。
-- `C:\AI\trellis\install_only.bat` 只安裝不啟動。
+- `C:\AI\trellis\install_only.bat` 只安裝不啟動；生成：`C:\AI\trellis\scripts\run_gen.bat 照片 輸出.glb 1024`。
+- 實測（2026-11-30，RTX 3080 10 GB）：半精度，一棟約 2 分鐘（生成 81 秒＋轉 GLB 20 秒），整卡顯存峰值約 8.3 GB；安裝共約 12.7 GB（另有 DINOv2 約 1.2 GB 在 `%USERPROFILE%\.cache\torch\hub`）。跑之前關掉占顯示卡的程式。
+
+## 第一個範例：新竹車站（`gen-hsinchu-station`）
+
+用 2009 年正面照片生成，匯入：`node tools/gen3d/import.mjs hsinchu_station_2009.glb --id gen-hsinchu-station --name "新竹車站（AI 生成・2009 照片）" --height 22 --yaw=-90 --era japan,postwar,now --year 1913 --source …`。
+- TRELLIS 輸出正面朝 +X，所以 `--yaw=-90`（負數要用 `=` 連寫）。
+- 匯入時自動補法線、把金屬度 1 改成 0（不然沒有環境光時一片黑）、雙面、量化頂點。
+- 品質：鐘樓、屋頂、拱窗正確；照片前景的機車、路燈變成邊緣雜塊，背面與側面是推測。下次先去背或裁掉前景再生成。
+- 片場可直接說「放新竹車站」（AI 生成模型會自動登記成名詞）。

@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Document, NodeIO } from '@gltf-transform/core';
 import { getBounds } from '@gltf-transform/functions';
+import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { checkArgs, fitMatrix, upsert } from '../tools/gen3d/import.mjs';
 import { assetById } from '../src/studio/catalog.js';
 
@@ -32,7 +33,7 @@ const d = new Document(), buf = d.createBuffer();
 const pos = d.createAccessor().setType('VEC3').setBuffer(buf).setArray(new Float32Array([-2, 10, -1, 2, 10, -1, 2, 16, -1, -2, 16, -1, -2, 10, 1, 2, 10, 1, 2, 16, 1, -2, 16, 1]));
 const idx = d.createAccessor().setType('SCALAR').setBuffer(buf).setArray(new Uint16Array([0, 1, 2, 0, 2, 3, 4, 6, 5, 4, 7, 6, 0, 4, 5, 0, 5, 1, 3, 2, 6, 3, 6, 7, 0, 3, 7, 0, 7, 4, 1, 5, 6, 1, 6, 2]));
 d.createScene().addChild(d.createNode().setMesh(d.createMesh().addPrimitive(d.createPrimitive().setAttribute('POSITION', pos).setIndices(idx))));
-const io = new NodeIO(), src = join(tmp, 'in.glb'); await io.write(src, d);
+const io = new NodeIO().registerExtensions(ALL_EXTENSIONS), src = join(tmp, 'in.glb'); await io.write(src, d);
 const regBackup = readFileSync(new URL('../src/studio/gen-assets.json', import.meta.url));
 try {
   execFileSync(process.execPath, [new URL('../tools/gen3d/import.mjs', import.meta.url).pathname, src, '--id', 'gen-test-tower', '--name', '測試塔', '--height', '18', '--era', 'japan', '--source', '測試'], { stdio: 'pipe' });

@@ -79,6 +79,12 @@ export const NOUNS = [
   [/演員|站位|主角|替身演員/, 'standin', '演員站位'],
   [/箱子|木箱|方塊|道具/, 'crate', '方塊'],
 ];
+/** 加名詞（AI 生成模型等動態登記的建物）；放在最前面，比通用詞（車站）優先 */
+export function registerNoun(word, asset, label = word) {
+  const esc = String(word).replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/台/g, '臺');
+  if (!esc || NOUNS.some(n => n[1] === asset)) return;
+  NOUNS.unshift([new RegExp(esc), asset, label]);
+}
 // 建物庫沒有的常見建物：用「量體」當替身，名字照叫，提醒使用者
 export const STAND_INS = [
   [/燈塔/, '燈塔', { w: 5, d: 5, h: 18, kind: 'plain', wall: '#f2efe6', roof: '#c0392b' }],

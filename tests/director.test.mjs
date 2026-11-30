@@ -66,5 +66,7 @@ import('../src/studio/director-ai.js').then(({ cleanCommands, systemPrompt, AI_S
   assert.equal(cleanCommands({ commands: Array(20).fill('放樹') }).length, 8);
   const sp = systemPrompt(); assert.match(sp, /椰子樹/); assert.match(sp, /燈塔/); assert.equal(AI_SCHEMA.required[0], 'commands');
   for (const ex of sp.matchAll(/"commands":\[("[^\]]+)\]/g)) for (const c of JSON.parse('[' + ex[1] + ']')) { const r = parseCommand(c); assert(r.ops.length && !r.unknown.length, '範例指令要能解析：' + c + ' ' + JSON.stringify(r)); }
-  console.log('director ok');
+    console.log('director ok');
 });
+// 動態登記名詞（AI 生成模型）
+import('../src/studio/director.js').then(({ registerNoun }) => { registerNoun('新竹車站', 'gen-hsinchu-station'); const o = parseCommand('在遠處放新竹車站').ops[0]; assert.equal(o.asset, 'gen-hsinchu-station'); assert.equal(o.where, 'far'); assert.equal(parseCommand('放車站').ops[0].asset, 'taichung-1917'); });

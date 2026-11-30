@@ -14,7 +14,7 @@ import { emptyDoc, normalize, serialize, history, snap, newId, WEATHERS, encodeS
 import { autoStreet } from './adjacency.js';
 import { ASPECTS, aspectOf, LENSES, MOVES, focalToVFov, sampleShot, shotLength, pathPoints, makeMove, sortKeys, shotSize } from './shot.js';
 import { TEMPLATES } from './templates.js';
-import { parseCommand, applyOps, speechSupported } from './director.js';
+import { parseCommand, applyOps, speechSupported, registerNoun } from './director.js';
 import { aiSupported, aiReady, loadAI, aiRewrite, AI_SIZE } from './director-ai.js';
 import { createEnv, createPost } from './env.js';
 import { LUTS } from '../shared/look.js';
@@ -660,6 +660,8 @@ addEventListener('keydown', e => {
   else if (k === '[' || k === ']') { const i = LENSES.findIndex(f => f >= live.focal - 0.5), j = Math.max(0, Math.min(LENSES.length - 1, k === ']' ? (LENSES[i] > live.focal + 0.5 ? i : i + 1) : i - 1)); live.focal = LENSES[j]; liveToDoc(); commit({ rebuild: false }); renderCamPanel(); toast(live.focal + ' mm'); }
 });
 // ── 用說的搭景：打字或語音 → director.js 解析 → 放建物庫零件、改天氣時刻與鏡頭 ──
+// AI 生成的建物也能用說的放：「放新竹車站」
+for (const a of ASSETS) if (a.generated) registerNoun(a.name.replace(/（.*$/, ''), a.id);
 const ERA_BY_LUT = { qing: 'qing', showa: 'japan', fade60: 'postwar', film85: 'postwar', now: 'now' };
 function sayFrame() {
   const cam = mode === 'edit' ? editorCam : shotCam, t = mode === 'edit' ? editCtl.target : live.target, d = new T.Vector3();

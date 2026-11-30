@@ -1,14 +1,14 @@
 // AI 生成的 GLB（TRELLIS、Hunyuan3D…）→ 整理成片場建物庫能用的模型。
 //
 //   node tools/gen3d/import.mjs <輸入.glb> --id gen-keelung-lighthouse --name "基隆燈塔（AI 生成）" --height 18 \
-//        --era japan,postwar --year 1900 --source "明信片：基隆港燈塔（使用者素材資料夾）" [--yaw 0] [--tris 60000] [--cat landmark] [--generator TRELLIS]
+//        --era japan,postwar --year 1900 --source "明信片：基隆港燈塔（使用者素材資料夾）" [--yaw=-90] [--tris 60000] [--cat landmark] [--generator TRELLIS]
 //
 // 做的事：焊接重複頂點 → 減面到 --tris 以下 → 依真實高度等比縮放 → 底面貼地、水平置中、轉成正面朝 +Z →
 //        寫到 public/models/gen/<id>.glb → 登記到 src/studio/gen-assets.json（片場建物庫會自動讀）。
 // 之後：npm run thumbs-buildings 產生縮圖（要進建物檢視器的話在 public/data/buildings.json 加一筆）→ npm test 跑品質關卡。
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
-import { weld, dedup, prune, simplify, getBounds } from '@gltf-transform/functions';
+import { weld, dedup, prune, simplify, getBounds, normals, quantize } from '@gltf-transform/functions';
 import { MeshoptSimplifier } from 'meshoptimizer';
 import { readFileSync, writeFileSync, mkdirSync, statSync } from 'node:fs';
 import { parseArgs } from 'node:util';
@@ -60,10 +60,16 @@ async function main() {
   await doc.transform(dedup(), weld());
   const target = +a.tris;
   if (tris() > target) await doc.transform(simplify({ simplifier: MeshoptSimplifier, ratio: Math.max(0.01, target / tris()), error: 0.002 }));
+  // AI 輸出常見問題：沒有法線（打光全黑）、金屬度 1（沒有環境貼圖時一片黑）、單面（背面破洞）
+  await doc.transform(normals({ overwrite: false }));
+  for (const m of doc.getRoot().listMaterials()) {
+    if (!m.getMetallicRoughnessTexture() && m.getMetallicFactor() > 0.3) m.setMetallicFactor(0).setRoughnessFactor(0.9);
+    m.setDoubleSided(true);
+  }
   // 把整個場景包進一個根節點，套上縮放貼地矩陣
   const root = doc.createNode('gen-root'); for (const n of scene.listChildren()) { scene.removeChild(n); root.addChild(n); } scene.addChild(root);
   root.setMatrix(fitMatrix(getBounds(scene), +a.height, +a.yaw));
-  await doc.transform(prune());
+  await doc.transform(prune(), quantize());
   const b = getBounds(scene), size = b.max.map((v, i) => +(v - b.min[i]).toFixed(2));
   const outDir = new URL('../../public/models/gen/', import.meta.url); mkdirSync(outDir, { recursive: true });
   const out = fileURLToPath(new URL(a.id + '.glb', outDir));
