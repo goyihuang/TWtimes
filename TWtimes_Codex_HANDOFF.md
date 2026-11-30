@@ -508,3 +508,13 @@ G:\Ai Data\今昔\全台車站 共有 17 張 PNG、22 支 MP4。「10台南.png�
 - 新頁 `buildings.html`（頁首新增「建物」）：型錄清單（城市／類型／年代／現況篩選、等角縮圖、尺寸）＋單棟檢視（360° 旋轉、年代切換、白模、比例人、夜、考證出處、品質檢核、進街景／帶進片場／今昔對照／年代記）。
 - 建物資料一份：模型只在片場建物庫 `src/studio/catalog.js`（補登 PR #37 四個地標 `lm-*`、基隆驛 1908 `keelung-1908`）；建物身分 `public/data/buildings.json` 串年代版本；縮圖 `tools/buildings/thumbs.mjs`。
 - 片場 `?asset=&params=` 可帶參數；物件面板連到檢視器。說明 `docs/buildings.md`，測試 `tests/buildings.test.mjs`。
+
+## 38. 2026-11-30 場景小互動、印章帖、種子網址、片場自動街景（Claude Code，分支 `claude/project-thread-gnt63e`）
+
+- 使用者要「不跳視窗、在 3D 場景裡不經意發現的小互動」，並採用三個構想：Little City（依鄰接決定建物）、Cold Smoke（種子網址）、Summer Festival（找東西集章、解鎖夜景煙火）。只借構想，程式自寫。
+- 場景小互動 `src/shared/wonders.js`＋模型 `wonder-kit.js`＋資料 `public/data/wonders.json`：鴿群（點了飛起、漫步走近驚飛）、燈籠（點亮、入夜自動亮）、人力車（沿路來回、點了搖鈴）、貓（點了跳到別處）、地點章（點建物某處）。已登記臺中驛、臺南驛前、安平；其他場景自動放一群鴿子，全臺地景不放。
+- 印章帖 `src/shared/stamps.js`：悄悄蓋章（畫面右上角朱印一閃、狀態列一句），面板裡折疊的「印章帖」；一個地點蓋齊解鎖「祭典之夜」（燈籠全亮、入夜放煙火、點夜空放一發）。
+- 種子網址：場景網址多 `luck`（小變化種子，預設今天日期）、`fx`（雷雨／颱風，補上 #36 的待辦）、`fest=1`。
+- 片場：`adjacency.js` 自動街景（相鄰街屋騎樓統一、門前緣石與路燈；站前空著自動鋪廣場與椰子樹；環境分頁可關）；「分享網址」把整份搭景壓進 `#s=`。
+- app.js `streetAtlas` 加 `camera` getter；`legacy-bridge.js` 傳 `camera`、`renderer`。
+- 說明 `docs/wonders.md`，測試 `tests/wonders.test.mjs`。效能：低面數、遠處不動、手機減半、減少動態時降級。

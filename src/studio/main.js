@@ -10,7 +10,8 @@ import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { loadLegacy } from './legacy.js';
 import { ASSETS, CATS, ERAS, assetById, paramsOf, filterAssets, centerOnGround } from './catalog.js';
-import { emptyDoc, normalize, serialize, history, snap, newId, WEATHERS } from './doc.js';
+import { emptyDoc, normalize, serialize, history, snap, newId, WEATHERS, encodeShare, decodeShare } from './doc.js';
+import { autoStreet } from './adjacency.js';
 import { ASPECTS, aspectOf, LENSES, MOVES, focalToVFov, sampleShot, shotLength, pathPoints, makeMove, sortKeys, shotSize } from './shot.js';
 import { TEMPLATES } from './templates.js';
 import { createEnv, createPost } from './env.js';
@@ -77,17 +78,20 @@ function prepare(obj) { obj.traverse(o => { if (o.isMesh) { o.castShadow = o.rec
 function buildAsset(asset, p) {
   if (asset.glb) {
     const holder = new T.Group();
-    loadGLB(asset.glb).then(src => { holder.add(prepare(centerOnGround(T, src.clone(true)))); refreshSelection(); }).catch(err => { console.warn(err); toast('模型載入失敗：' + asset.name); });
+    loadGLB(asset.glb).then(src => { holder.add(prepare(centerOnGround(T, src.clone(true)))); refreshSelection(); queueAuto(); }).catch(err => { console.warn(err); toast('模型載入失敗：' + asset.name); });
     return holder;
   }
   try { return prepare(asset.build(T, p, ctx)); } catch (err) { console.error(asset.id, err); toast('建物蓋不出來：' + asset.name); return new T.Group(); }
 }
 function sync() {
   const live = new Set();
+  // 自動街景：相鄰街屋的騎樓統一深度（src/studio/adjacency.js）
+  const arcadeOf = doc.env.autoStreet !== false ? autoStreet(doc.items).arcade : new Map();
   for (const it of doc.items) {
     const asset = assetById[it.asset]; if (!asset) continue;
     live.add(it.id);
-    const p = paramsOf(asset, it.params), sig = it.asset + JSON.stringify(p);
+    const p = paramsOf(asset, it.params); if (arcadeOf.has(it.id)) p.arcade = arcadeOf.get(it.id);
+    const sig = it.asset + JSON.stringify(p);
     let b = built.get(it.id);
     if (!b || b.sig !== sig) {
       if (b) disposeHolder(b.holder);
@@ -99,6 +103,7 @@ function sync() {
   }
   for (const [id, b] of built) if (!live.has(id)) { disposeHolder(b.holder); built.delete(id); }
   if (selected && !live.has(selected)) select(null);
+  syncAuto();
   env.apply(doc.env);
   refreshSelection();
 }
@@ -108,6 +113,34 @@ function disposeHolder(h) {
   h.removeFromParent();
 }
 const itemOf = id => doc.items.find(i => i.id === id);
+
+// ── 自動街景：依鄰接補上的物件（人行道緣石、路燈、站前廣場、椰子樹）。不能選取，關掉「自動街景」就消失 ──
+const autoBuilt = new Map();   // key → { holder, sig }
+function sizeOf(it) {
+  const b = built.get(it.id); if (!b) return null; if (b.size) return b.size;
+  const h = b.holder, r = h.rotation.y, sc = h.scale.x; h.rotation.y = 0; h.scale.setScalar(1); h.updateMatrixWorld(true);
+  const box = new T.Box3().setFromObject(h); h.rotation.y = r; h.scale.setScalar(sc); h.updateMatrixWorld(true);
+  if (box.isEmpty()) return null;
+  const v = box.getSize(new T.Vector3()); b.size = [v.x * sc, v.z * sc]; return b.size;
+}
+let autoTimer = 0;
+function queueAuto() { clearTimeout(autoTimer); autoTimer = setTimeout(syncAuto, 60); }
+function syncAuto() {
+  const extras = doc.env.autoStreet !== false ? autoStreet(doc.items, sizeOf).extras : [];
+  const keep = new Set();
+  extras.forEach((x, k) => {
+    const asset = assetById[x.asset]; if (!asset) return;
+    const key = x.auto + k, sig = JSON.stringify(x); keep.add(key);
+    let a = autoBuilt.get(key);
+    if (a?.sig === sig) return;
+    if (a) disposeHolder(a.holder);
+    const holder = new T.Group(); holder.userData.auto = x.auto; holder.add(buildAsset(asset, paramsOf(asset, x.params)));
+    holder.position.set(x.at[0], 0, x.at[1]); holder.rotation.y = rad(x.yaw || 0);
+    itemsRoot.add(holder); autoBuilt.set(key, { holder, sig });
+  });
+  for (const [key, a] of autoBuilt) if (!keep.has(key)) { disposeHolder(a.holder); autoBuilt.delete(key); }
+  env.apply(doc.env);
+}
 
 // ── 存檔、復原 ──
 let saveTimer = 0;
@@ -395,6 +428,7 @@ function renderEnvPanel() {
     <div class="st-chips weather">${Object.entries(WEATHERS).map(([k, n]) => `<button data-w="${k}" aria-pressed="${e.weather === k}">${n}</button>`).join('')}</div>
     <label class="st-f range"><span>霧氣</span><output id="e_fog_o">${Math.round(e.fog * 100)}%</output><input id="e_fog" type="range" min="0" max="1" step="0.01" value="${e.fog}"></label>
     <label class="st-f check"><span>夜間點亮路燈</span><input type="checkbox" id="e_lights" ${e.lights !== false ? 'checked' : ''}></label>
+    <label class="st-f check" title="街屋並排時騎樓自動接成同一個深度，門前長出人行道與路燈；車站前面空著就自動鋪站前廣場"><span>自動街景（依鄰接）</span><input type="checkbox" id="e_auto" ${e.autoStreet !== false ? 'checked' : ''}></label>
     <label class="st-f"><span>地面</span><select id="e_ground">${[['dirt', '泥土'], ['grass', '草地'], ['asphalt', '柏油'], ['pavers', '石板'], ['concrete', '水泥'], ['studio', '攝影棚灰']].map(([k, n]) => `<option value="${k}" ${k === e.ground ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
     <label class="st-f range"><span>地面範圍</span><output id="e_gs_o">${e.groundSize} m</output><input id="e_gs" type="range" min="60" max="1200" step="20" value="${e.groundSize}"></label></div>
     <div class="st-sec"><h4>縮時（鏡頭播放時時刻推移）</h4>
@@ -412,6 +446,7 @@ function renderEnvPanel() {
   host.querySelectorAll('[data-hour]').forEach(b => b.onclick = () => { doc.env.hour = +b.dataset.hour; commit(); renderEnvPanel(); });
   host.querySelectorAll('[data-w]').forEach(b => b.onclick = () => { doc.env.weather = b.dataset.w; commit(); renderEnvPanel(); });
   $('e_lights').onchange = ev => { doc.env.lights = ev.target.checked; commit(); };
+  $('e_auto').onchange = ev => { doc.env.autoStreet = ev.target.checked; commit(); toast(ev.target.checked ? '自動街景：相鄰街屋接騎樓、站前鋪廣場' : '已關閉自動街景'); };
   $('e_ground').onchange = ev => { doc.env.ground = ev.target.value; commit(); };
   $('e_lut').onchange = ev => { doc.env.lut = ev.target.value; commit({ rebuild: false }); };
   $('e_lapse').onchange = ev => { doc.shot.lapseTo = ev.target.checked ? +$('e_to').value : null; commit({ rebuild: false }); renderEnvPanel(); };
@@ -554,6 +589,14 @@ $('saveFile').onclick = () => { download(new Blob([serialize(doc)], { type: 'app
 $('openFile').onclick = () => $('fileInput').click();
 $('fileInput').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { load(JSON.parse(await f.text()), '已開啟 ' + f.name); frameScene(); } catch (err) { toast('這不是片場場景檔：' + err.message); } };
 $('exportGlb').onclick = exportGLB;
+// 分享網址：整份場景壓縮進 #s=，打開就還原（不經過伺服器）
+$('shareScene').onclick = async () => {
+  try {
+    const u = new URL(location.href); u.search = ''; u.hash = 's=' + await encodeShare(doc);
+    window.history.replaceState(null, '', u.href);
+    try { await navigator.clipboard.writeText(u.href); toast(`已複製分享網址（${(u.href.length / 1024).toFixed(1)} KB）：打開就是同一個搭景與鏡頭`); } catch { toast('網址已放在網址列，可直接複製'); }
+  } catch (err) { toast('這個瀏覽器不支援壓縮，請改用「存檔」'); console.warn(err); }
+};
 $('help').onclick = () => openDialog('操作說明', `<div class="st-prose">
   <h3>搭景</h3><p>點左邊建物庫的卡片放到畫面中央，或把卡片拖進畫面放到指定位置。點畫面上的物件選取，用箭頭移動、切到「旋轉」轉方向；右側「物件」可改樓層、面寬、招牌、路寬等參數。</p>
   <h3>攝影機</h3><p>畫面右下是 CAM A 的即時畫面。按「鏡頭視角」（或 V）透過攝影機看，直接拖曳轉鏡、右鍵平移、滾輪推近。也可以在編輯視角找好角度，按「攝影機移到編輯視角」。焦距用全片幅 36 mm 換算。</p>
@@ -593,5 +636,7 @@ load(start); frameScene(); resize(); renderLibrary();
 // ?asset=id&params={…}：從建物檢視器「帶進片場」，連同年代樣式等參數
 const want = params.get('asset'); if (want && assetById[want]) { let raw = {}; try { raw = JSON.parse(params.get('params') || '{}') || {}; } catch { } addItem(want, [editCtl.target.x, editCtl.target.z], 0, raw); showTab('obj'); }
 if (params.get('view') === 'shot') setMode('shot');
+// #s=…：別人分享的搭景
+if (location.hash.startsWith('#s=')) decodeShare(location.hash.slice(3)).then(d => { load(d, '已開啟分享的片場：' + (d.title || '')); frameScene(); }).catch(err => { console.warn(err); toast('分享網址讀不出來，可能被截斷了'); });
 loop();
 window.studio = { get doc() { return doc; }, bounds: id => { const b = built.get(id); if (!b) return null; const x = new T.Box3().setFromObject(b.holder); return { min: x.min.toArray().map(v => +v.toFixed(2)), max: x.max.toArray().map(v => +v.toFixed(2)) }; }, load, setMode, play, previewAt, addItem, select, scene, renderer, assets: ASSETS, get playT() { return playT; }, set playT(v) { playT = v; previewAt(v); } };

@@ -3,7 +3,7 @@
 // 座標：公尺，+Y 朝上；at 是物件底面中心的 [x, z]。
 export const FORMAT = 'twtimes-studio', VERSION = 1;
 export const WEATHERS = { clear: '晴', cloudy: '陰', rain: '雨', fog: '霧', dust: '揚塵' };
-export const ENV_DEFAULT = { hour: 15.5, weather: 'clear', fog: 0, lut: 'none', lutAmt: 1, grain: 0.15, vignette: 0.3, ground: 'dirt', groundSize: 240, lights: true };
+export const ENV_DEFAULT = { hour: 15.5, weather: 'clear', fog: 0, lut: 'none', lutAmt: 1, grain: 0.15, vignette: 0.3, ground: 'dirt', groundSize: 240, lights: true, autoStreet: true };
 export const SHOT_DEFAULT = { aspect: '2.39', focal: 35, fstop: 0, focus: 0, ease: 'smooth', lapseTo: null, keys: [], cam: { pos: [0, 1.6, 30], target: [0, 4, 0], focal: 35, roll: 0 } };
 
 const num = (v, d, a = -Infinity, b = Infinity) => { const n = Number(v); return Number.isFinite(n) ? Math.min(b, Math.max(a, n)) : d; };
@@ -21,7 +21,7 @@ export function normalize(raw, knownAsset = () => true) {
   if (!raw || typeof raw !== 'object') return { doc: d, dropped };
   d.title = typeof raw.title === 'string' && raw.title.trim() ? raw.title.slice(0, 60) : d.title;
   const e = raw.env || {};
-  d.env = { ...ENV_DEFAULT, hour: num(e.hour, ENV_DEFAULT.hour, 0, 24), weather: WEATHERS[e.weather] ? e.weather : 'clear', fog: num(e.fog, 0, 0, 1), lut: typeof e.lut === 'string' ? e.lut : 'none', lutAmt: num(e.lutAmt, 1, 0, 1), grain: num(e.grain, ENV_DEFAULT.grain, 0, 1), vignette: num(e.vignette, ENV_DEFAULT.vignette, 0, 1), ground: typeof e.ground === 'string' ? e.ground : 'dirt', groundSize: num(e.groundSize, 240, 40, 2000), lights: e.lights !== false };
+  d.env = { ...ENV_DEFAULT, hour: num(e.hour, ENV_DEFAULT.hour, 0, 24), weather: WEATHERS[e.weather] ? e.weather : 'clear', fog: num(e.fog, 0, 0, 1), lut: typeof e.lut === 'string' ? e.lut : 'none', lutAmt: num(e.lutAmt, 1, 0, 1), grain: num(e.grain, ENV_DEFAULT.grain, 0, 1), vignette: num(e.vignette, ENV_DEFAULT.vignette, 0, 1), ground: typeof e.ground === 'string' ? e.ground : 'dirt', groundSize: num(e.groundSize, 240, 40, 2000), lights: e.lights !== false, autoStreet: e.autoStreet !== false };
   for (const it of Array.isArray(raw.items) ? raw.items : []) {
     if (!it || typeof it.asset !== 'string' || !knownAsset(it.asset)) { dropped.push(it?.asset); continue; }
     d.items.push({ id: typeof it.id === 'string' ? it.id : newId(), asset: it.asset, name: typeof it.name === 'string' ? it.name.slice(0, 40) : undefined, at: vec(it.at, [0, 0]), y: num(it.y, 0, -50, 500), yaw: num(it.yaw, 0, -360, 360), scale: num(it.scale, 1, 0.05, 20), params: it.params && typeof it.params === 'object' ? { ...it.params } : {} });
@@ -54,4 +54,18 @@ export function rowAlong(asset, a, b, { gap = 6, params = () => ({}), side = 1 }
   const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz), n = Math.max(1, Math.floor(L / gap + 1e-6));
   const yaw = Math.atan2(dx, dz) * 180 / Math.PI + (side > 0 ? 90 : -90);
   return Array.from({ length: n }, (_, i) => { const u = (i + 0.5) / n; return { id: newId(), asset, at: [a[0] + dx * u, a[1] + dz * u], y: 0, yaw, scale: 1, params: params(i) }; });
+}
+
+// ── 分享網址（#s=…）：把整份場景壓縮進網址，打開就是同一個搭景、同一個鏡頭與天氣時刻 ──
+// deflate-raw（瀏覽器與 Node 18+ 內建 CompressionStream）＋ base64url。
+const b64url = bytes => { let s = ''; for (const b of bytes) s += String.fromCharCode(b); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const unb64url = str => { const s = atob(str.replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(s, c => c.charCodeAt(0)); };
+async function pipe(bytes, stream) { const out = new Response(new Blob([bytes]).stream().pipeThrough(stream)); return new Uint8Array(await out.arrayBuffer()); }
+/** 場景 → 網址片段字串（不含 #s=） */
+export async function encodeShare(doc) {
+  return b64url(await pipe(new TextEncoder().encode(JSON.stringify(doc)), new CompressionStream('deflate-raw')));
+}
+/** 網址片段 → 場景物件（之後一樣要經過 normalize 檢查） */
+export async function decodeShare(str) {
+  return JSON.parse(new TextDecoder().decode(await pipe(unb64url(str), new DecompressionStream('deflate-raw'))));
 }

@@ -2,7 +2,9 @@
 
 獨立的搭景工具＋虛擬攝影棚。從臺灣各年代建物庫挑建物擺出場景，設定攝影機、運鏡、天氣日夜，錄成影片或帶去 Blender／Unreal。
 
-入口：`studio.html`（首頁上方「片場」）。網址參數：`?template=showa|qing|now|blank` 開範本、`?asset=<圖項 id>` 開啟時放入一個建物（給其他 3D 場景做「帶進片場」連結用）、`?view=shot` 直接透過鏡頭看。
+入口：`studio.html`（首頁上方「片場」）。網址參數：`?template=showa|qing|now|blank` 開範本、`?asset=<圖項 id>` 開啟時放入一個建物（給其他 3D 場景做「帶進片場」連結用）、`?view=shot` 直接透過鏡頭看、`#s=…` 開啟別人分享的搭景（上方「分享網址」產生）。
+
+「環境」分頁的「自動街景（依鄰接）」：相鄰街屋騎樓自動接齊、門前長出緣石與路燈，站房前面空著就自動鋪廣場（`src/studio/adjacency.js`，詳見 [wonders.md](wonders.md)）。
 
 ## 程式
 
@@ -15,6 +17,7 @@
 | `src/studio/env.js` | 天空、太陽陰影、時刻、天氣（晴陰雨霧揚塵）、夜間路燈、鏡頭後製（景深、年代調色 LUT、暗角、顆粒）。 |
 | `src/studio/templates.js` | 範本場景。 |
 | `src/studio/main.js` | 編輯器介面、雙視角渲染、時間軸、錄影與匯出。 |
+| `src/studio/adjacency.js` | 自動街景：依鄰接補騎樓、緣石、路燈、站前廣場（純函式）。 |
 
 座標：公尺，+Y 上、+X 東、+Z 南。圖項正面朝本地 +Z，底面在 y=0。
 

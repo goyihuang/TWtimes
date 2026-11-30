@@ -20,6 +20,7 @@ import { mountStory } from './story.js';
 import { stampCredits, showCredits, creditsOf } from './credits.js';
 import { fromThree } from '../compare/links.js';
 import { mountWeatherFx, FX_WEATHERS, FX_BASE } from './weather-fx.js';
+import { mountWonders } from './wonders.js';
 
 const el = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, k => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[k]));
@@ -35,6 +36,7 @@ export function mountScenePanel({ title, en, story = '', host = el('scenePanel')
 <label class="sp-row" data-need="setWeather">天氣<select id="weather"></select></label>
 <label class="sp-row" data-need="setHour">時刻 <output id="clock"></output><input id="hour" type="range" min="0" max="23.75" step=".25" value="15.5"></label>
 <div class="sp-actions"><button id="tnWalk" data-need="toggleWalk" aria-pressed="false">漫步</button><button id="compare" data-need="compare">今昔並排</button><a id="spCompare" class="sp-compare" hidden title="同一個鏡位，滑動或並排比較這裡的各個年代">今昔滑動對照 ↗</a><button id="share" data-need="shareURL">複製場景網址</button><button id="cleanView" aria-pressed="false" title="隱藏畫面上的按鈕與標題（H）">純畫面</button></div>
+<div class="sp-wonders" id="spWonders"></div>
 <div class="sp-params" id="spParams" hidden></div>
 <div class="sp-toggles" id="spToggles" hidden></div>
 <div class="sp-links" id="spLinks" hidden></div>
@@ -62,7 +64,7 @@ export function mountScenePanel({ title, en, story = '', host = el('scenePanel')
   const stage = el('stage');
   if (stage && !el('walkHint')) stage.insertAdjacentHTML('beforeend', '<div id="walkHint" hidden></div>');
 
-  let api = null, studio = null;
+  let api = null, studio = null, wonders = null, wonderSeq = 0;
   const fxHost = el('viewer') || el('stage')?.parentElement;
   const fx = fxHost ? mountWeatherFx(fxHost, { hour: () => api?.state?.hour ?? 12 }) : null;
   // 今昔對照頁（compare.html）：依目前地點、年代、鏡位帶過去；畫面左上也放一顆
@@ -121,6 +123,9 @@ export function mountScenePanel({ title, en, story = '', host = el('scenePanel')
       if (ws.rain) Object.assign(ws, FX_WEATHERS);
       el('weather').replaceChildren(...Object.entries(ws).map(([k, v]) => new Option(v, k)));
       el('weather').value = a.state.weather; fx?.set(a.state.weather);
+      // 分享網址的畫面特效天氣（?fx=storm|typhoon）：引擎照樣收 rain
+      const fxq = new URLSearchParams(location.search).get('fx');
+      if (FX_BASE[fxq] && !bind.fxDone) { bind.fxDone = true; el('weather').value = fxq; fx?.set(fxq); a.setWeather(FX_BASE[fxq]); }
       el('weather').onchange = () => { const w = el('weather').value; fx?.set(w); a.setWeather(FX_BASE[w] || w); };
     } else fx?.set(null);
     if (a.setHour) {
@@ -134,8 +139,13 @@ export function mountScenePanel({ title, en, story = '', host = el('scenePanel')
     if (a.toggleWalk) { el('orbitBtn').onclick = () => { if (a.state.walk) a.toggleWalk(); }; el('walkBtn').onclick = () => { if (!a.state.walk) a.toggleWalk(); }; }
     el('compare').onclick = () => { const { canvas, title: t } = a.compare(); window.saveScenePhoto(stampCredits(canvas, creditsOf(a)), t); status('今昔並排已存入「我的攝影」'); };
     el('share').onclick = async () => {
-      const u = studio?.decorateURL ? studio.decorateURL(a.shareURL()) : a.shareURL(); history.replaceState(null, '', u);
-      try { await navigator.clipboard.writeText(u); status('已複製場景網址（含年代、鏡位與鏡頭位置）'); } catch { status(u); }
+      let u = studio?.decorateURL ? studio.decorateURL(a.shareURL()) : a.shareURL();
+      // 種子網址：加上畫面特效天氣（雷雨、颱風）、場景小互動的種子與祭典之夜，打開就是同一刻
+      const url = new URL(u, location.href), w = el('weather')?.value;
+      if (FX_BASE[w]) url.searchParams.set('fx', w); else url.searchParams.delete('fx');
+      u = wonders ? wonders.decorateURL(url.href) : url.href;
+      history.replaceState(null, '', u);
+      try { await navigator.clipboard.writeText(u); status('已複製場景網址：年代、鏡位、天氣時刻與場景裡的小變化都會一樣'); } catch { status(u); }
     };
     el('cleanView').onclick = toggleClean;
     const tg = el('spToggles'); tg.hidden = !a.toggles?.length;
@@ -168,6 +178,12 @@ export function mountScenePanel({ title, en, story = '', host = el('scenePanel')
     on('shutter', () => { const c = stampCredits(window.cropToGuide(fx ? fx.composite(a.snapshot()) : a.snapshot()), creditsOf(a)); window.saveScenePhoto(c, (el('viewYear')?.textContent || '') + ' · ' + (el('viewName')?.textContent || title)); });
     on('full', () => document.fullscreenElement ? document.exitFullscreen() : el('viewer').requestFullscreen());
     ui.onEra(ui._pendingEra ?? a.state.era); ui.onShot(a.state.shot ?? 0); ui.onWalk(!!a.state.walk);
+    // 場景裡的小互動（src/shared/wonders.js）：鴿子、燈籠、人力車、貓、印章帖、祭典之夜
+    wonders?.dispose(); wonders = null; el('spWonders').replaceChildren();
+    const seq = ++wonderSeq;
+    mountWonders(a, { viewer: el('viewer'), bookHost: el('spWonders'), status, onHour: h => ui.onHour(h) })
+      .then(w => { if (seq !== wonderSeq || api !== a) { w?.dispose(); return; } wonders = w; window.twWonders = w; })
+      .catch(err => console.warn('wonders', err));
     const loading = el('loading'); if (loading) loading.hidden = true;
     if (el('status').textContent === '載入中…') status('');
   }
