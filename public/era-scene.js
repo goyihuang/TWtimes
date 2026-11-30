@@ -7,7 +7,9 @@
   const INDEX = window.ERA_SCENE_INDEX = [
     { id: 'taichung-station', place: 'station', geo: 'GEODATA' },
     // also：同一張地圖的其他地點（鏡位不同）共用這份年代資料
-    { id: 'taipei-walls', place: 'beimen', also: ['taipei', 'dongmen', 'nanmen', 'xiaonanmen', 'ximen'], geo: 'TAIPEICITY' },
+    { id: 'taipei-walls', place: 'beimen', also: ['dongmen', 'nanmen', 'xiaonanmen', 'ximen'], geo: 'TAIPEICITY' },
+    // 同一張地圖的第二條時間軸：只列年代（groupsFrom），群組由上一筆建；臺北車站五代站房（2026-11-30 與府城分開）
+    { id: 'taipei-station', place: 'taipei', geo: 'TAIPEICITY' },
   ];
   const loaded = window.eraScenes = {};   // place key → 資料
 
@@ -197,6 +199,7 @@
   window.addEraScene = function (T, world, modern, geo) {
     const entry = INDEX.find(e => window[e.geo] === geo); if (!entry) return null;
     const def = load(entry); if (!def) return null;
+    for (const other of INDEX) if (other !== entry && window[other.geo] === geo) load(other);   // 同地圖其他時間軸（只有年代）
     const w = modern ? 1 : 0, f = def.frame || { x: 0, y: 0, z: 0, yaw: 0 }, K = kit(T, def), groups = {};
     for (const [name, gd] of Object.entries(def.groups || {})) {
       if ((gd.world ?? 0) !== w) continue;

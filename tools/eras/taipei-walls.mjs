@@ -2,7 +2,8 @@
 // 臺北車站與五城門的近景（街景入口）；整體故事在 public/data/epochs/taipei-basin.json 的鳥瞰時間軸，從那裡點進來。
 // 臺北車站歷代站房用 taipei-station.js（tpstation 圖項），位置是舊臺北站前地圖原點在本場景的位置。
 // 座標：場景本地公尺 [x, z]，原點與 public/taipeicity-map.js 相同（121.5128E, 25.0412N），x 往東、z 往南。
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
+import vm from 'node:vm';
 import { QING_STREETS, QING_PATHS, QING_PONDS } from '../maps/taipei-qing.mjs';
 
 const ORIGIN = [121.5128, 25.0412], MX = 100850, MZ = 111320;
@@ -102,7 +103,7 @@ const eras = [
   },
 ];
 
-const bounds = [[-860, -980], [-860, 870], [830, 870], [830, -980]];
+const bounds = [[-860, -1200], [-860, 870], [830, 870], [830, -1200]];   // 北界延到 -1200：第一代火車碼頭在府城北邊約 1 km
 const groups = {
   // 水田與水塘（水塘依府城復原模型）
   fields: { world: 0, items: [{ type: 'surface', points: bounds, y: .18, mat: '@paddy', period: 12 }, ...QING_PONDS.map(p => ({ type: 'surface', ring: { at: L(p.at), r: p.r, n: 20 }, y: .2, mat: '@water' }))] },
@@ -125,9 +126,14 @@ const groups = {
     { type: 'tree', points: treesNear(closed(RING), -9.5), scale: .95 },
   ] },
   'gates-modern': { world: 1, items: [gate('bei', 'tpe-gate-beimen'), gate('dong', 'tpe-gate-dongmen-1966'), gate('nan', 'tpe-gate-nanmen-1966'), gate('xnan', 'tpe-gate-xiaonanmen-1966')] },
+  // 1941 年（第三代站房落成）四座城門仍是清代樣貌：今世界放一份清代城門
+  'gates-qing-m': { world: 1, items: [gate('bei', 'tpe-gate-beimen'), gate('dong', 'tpe-gate-dongmen-qing'), gate('nan', 'tpe-gate-nanmen-qing'), gate('xnan', 'tpe-gate-xiaonanmen-qing')] },
   ramp: { world: 1, items: [...deck(RAMP_MAIN, 9, 9, 12), ...deck(RAMP_A, 9, 0, 10), ...deck(RAMP_B, 9, 0, 9)] },
   plaza: { world: 1, items: [{ type: 'surface', ring: { at: L(G.bei.at), r: [52, 40], n: 48 }, y: .24, mat: '@pavers', period: 3 }] },
 };
+// 府城每個年代連到「同一年的臺北車站」（五代站房時間軸，place=taipei）
+const stationYear = { 1891: '1891', 1900: '1901', 1905: '1901', 1966: '1941', 1977: '1941', 1986: '1986', today: 'today' };
+for (const e of eras) if (stationYear[e.id]) e.link = { label: '看這一年的臺北車站', href: `./?place=taipei&year=${stationYear[e.id]}` };
 const out = {
   id: 'taipei-walls', title: '臺北府城', place: 'beimen',
   note: '由 tools/eras/taipei-walls.mjs 產生，改配置請改產生器再執行。座標為臺北府城地圖本地公尺（public/taipeicity-map.js）。',
@@ -141,3 +147,38 @@ const out = {
 };
 writeFileSync(new URL('../../public/data/eras/taipei-walls.json', import.meta.url), JSON.stringify(out, null, 1) + '\n');
 console.log('寫出 public/data/eras/taipei-walls.json：', eras.map(e => e.year + (e.goto ? '→地形' : '')).join(' → '));
+
+// ── 臺北車站：五代站房時間軸（place=taipei）──
+// 2026-11-30 使用者決定：車站與府城分成兩條時間軸、用連結互跳。群組沿用上面 taipei-walls 的定義（同一張地圖只建一次），
+// 這裡只列車站自己的年代；每個年代帶 view（鏡頭跟著該代站房，取自 taipei-generations.js 的站址與鏡位）。
+const ctx = { window: {} }; vm.runInNewContext(readFileSync(new URL('../../public/taipei-generations.js', import.meta.url), 'utf8'), ctx);
+const GEN = ctx.window.TAIPEI_GENERATIONS;
+// 舊臺北站前地圖（原點 121.517, 25.04775）→ 本地圖座標
+const tp = (x, z) => [r2(x + TP[0]), r2(z + TP[1])];
+// 舊站前地圖的鏡位搬到府城地圖會卡進 OSM 建物（第三代：館前路東側樓房；第五代：忠孝西路南側大樓），改用視線無遮擋的鏡位
+// （以 taipeicity-map.js 建物輪廓與高度逐點檢查視線，2026-11-30）
+const OFFSET_FIX = { 3: [0, 6, 80], 5: [-24, 16, 138] };
+const viewOf = (g, gen) => { const [x, z] = tp(g.x, g.z), [dx, y, dz] = OFFSET_FIX[gen] || g.offset; return { at: [r2(x + dx), y, r2(z + dz)], look: [x, g.height, z] }; };
+const wallsYear = { 1: '1891', 2: '1900', 3: '1966', 4: '1986', 5: 'today' };
+const STATION = [
+  [1, '1891', 0, ['fields', 'streets', 'wall-full', 'moat-full', 'gates-qing', 'ximen', 'st1'], [['城牆、城門', 'B', '同府城 1891 年']]],
+  [2, '1901', 0, ['fields', 'streets', 'wall-rest', 'moat', 'west-road', 'gates-qing', 'ximen', 'st2'], [['城牆', 'B', '西牆 1900 年起拆除']]],
+  [3, '1941', 1, ['gates-qing-m', 'st3'], [['周邊建物', 'C', '用今日 OSM 建物示意，不是 1941 年的街景']]],
+  [4, '1986', 1, ['gates-modern', 'ramp', 'st4'], [['忠孝橋引道', 'C', '示意'], ['周邊建物', 'C', '用今日 OSM 建物示意']]],
+  [5, 'today', 1, ['gates-modern', 'plaza', 'st5'], [['道路、建物', 'A', 'OpenStreetMap']]],
+];
+const stationEras = STATION.map(([gen, id, world, groups, more]) => {
+  const g = GEN[gen - 1];
+  return {
+    id, year: id === 'today' ? '今' : g.year, world, groups, name: g.name, short: g.short, story: g.note, view: viewOf(g, gen),
+    evidence: [['站房外觀', gen === 4 ? 'B' : 'A', g.reference], ['站址', gen === 1 || gen === 4 ? 'B' : 'A', gen === 1 || gen === 4 ? '概略定位' : 'OpenStreetMap 與館前路軸線'], ...more],
+    link: { label: '看這一年的北門與府城城牆', href: `./?place=beimen&year=${wallsYear[gen]}` },
+  };
+});
+const stationOut = {
+  id: 'taipei-station', title: '臺北車站', place: 'taipei', groupsFrom: 'taipei-walls', follow: true,
+  note: '由 tools/eras/taipei-walls.mjs 產生。群組定義在 taipei-walls.json（同一張地圖），這裡只列五代站房年代與鏡位。',
+  eras: stationEras,
+};
+writeFileSync(new URL('../../public/data/eras/taipei-station.json', import.meta.url), JSON.stringify(stationOut, null, 1) + '\n');
+console.log('寫出 public/data/eras/taipei-station.json：', stationEras.map(e => e.year).join(' → '));

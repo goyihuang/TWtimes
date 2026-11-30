@@ -14,7 +14,11 @@ for (const f of files) {
   assert(d.eras?.length >= 2, `${f}：至少兩個年代`);
   assert.equal(new Set(d.eras.map(e => e.id)).size, d.eras.length, `${f}：年代 id 不重複`);
   assert(d.eras.some(e => !e.goto && (e.world ?? 0) === 0) || d.eras.some(e => !e.goto && e.world === 1), `${f}：至少一個本場景的年代`);
-  const groups = d.groups || {};
+  // groupsFrom：同一張地圖的第二條時間軸只列年代，群組沿用另一份（例：taipei-station → taipei-walls），且兩份要用同一張地圖
+  if (d.groupsFrom) { assert(!d.groups, `${f}：有 groupsFrom 就不要再定義 groups`); const geo = id => src.match(new RegExp(`id: '${id}'[^}]*geo: '(\\w+)'`))?.[1]; assert.equal(geo(d.id), geo(d.groupsFrom), `${f}：groupsFrom 要同一張地圖`); }
+  const base = d.groupsFrom ? JSON.parse(readFileSync(new URL(d.groupsFrom + '.json', dir))) : null;
+  if (base) d.materials = base.materials, d.shapes = base.shapes;
+  const groups = base ? base.groups : d.groups || {};
   for (const e of d.eras) {
     for (const k of ['id', 'year', 'name', 'story']) assert(e[k], `${f} ${e.id}：缺 ${k}`);
     for (const ev of e.evidence || []) assert(['A', 'B', 'C'].includes(ev[1]), `${f} ${e.id}：可信度只能是 A／B／C`);

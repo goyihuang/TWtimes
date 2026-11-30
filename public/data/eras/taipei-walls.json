@@ -88,7 +88,11 @@
      "C",
      "示意"
     ]
-   ]
+   ],
+   "link": {
+    "label": "看這一年的臺北車站",
+    "href": "./?place=taipei&year=1891"
+   }
   },
   {
    "id": "1900",
@@ -148,7 +152,11 @@
      "C",
      "以城牆外 14 m 示意"
     ]
-   ]
+   ],
+   "link": {
+    "label": "看這一年的臺北車站",
+    "href": "./?place=taipei&year=1901"
+   }
   },
   {
    "id": "1905",
@@ -185,7 +193,11 @@
      "C",
      "示意"
     ]
-   ]
+   ],
+   "link": {
+    "label": "看這一年的臺北車站",
+    "href": "./?place=taipei&year=1901"
+   }
   },
   {
    "id": "1966",
@@ -214,7 +226,11 @@
      "C",
      "用今日 OSM 建物示意，不是 1966 年的實際街景"
     ]
-   ]
+   ],
+   "link": {
+    "label": "看這一年的臺北車站",
+    "href": "./?place=taipei&year=1941"
+   }
   },
   {
    "id": "1977",
@@ -244,7 +260,11 @@
      "C",
      "用今日 OSM 建物示意"
     ]
-   ]
+   ],
+   "link": {
+    "label": "看這一年的臺北車站",
+    "href": "./?place=taipei&year=1941"
+   }
   },
   {
    "id": "1986",
@@ -274,7 +294,11 @@
      "C",
      "用今日 OSM 建物示意"
     ]
-   ]
+   ],
+   "link": {
+    "label": "看這一年的臺北車站",
+    "href": "./?place=taipei&year=1986"
+   }
   },
   {
    "id": "today",
@@ -304,7 +328,11 @@
      "C",
      "示意"
     ]
-   ]
+   ],
+   "link": {
+    "label": "看這一年的臺北車站",
+    "href": "./?place=taipei&year=today"
+   }
   }
  ],
  "groups": {
@@ -316,7 +344,7 @@
      "points": [
       [
        -860,
-       -980
+       -1200
       ],
       [
        -860,
@@ -328,7 +356,7 @@
       ],
       [
        830,
-       -980
+       -1200
       ]
      ],
      "y": 0.18,
@@ -3001,6 +3029,51 @@
      ],
      "yaw": 2.70526,
      "name": "tpe-gate-xiaonanmen-1966"
+    }
+   ]
+  },
+  "gates-qing-m": {
+   "world": 1,
+   "items": [
+    {
+     "type": "model",
+     "url": "models/tpe-gate-beimen.glb",
+     "at": [
+      -158.94,
+      -726.81
+     ],
+     "yaw": -0.26180000000000003,
+     "name": "tpe-gate-beimen"
+    },
+    {
+     "type": "model",
+     "url": "models/tpe-gate-dongmen-qing.glb",
+     "at": [
+      491.85,
+      242.23
+     ],
+     "yaw": -1.8326,
+     "name": "tpe-gate-dongmen-qing"
+    },
+    {
+     "type": "model",
+     "url": "models/tpe-gate-nanmen-qing.glb",
+     "at": [
+      223.99,
+      676.16
+     ],
+     "yaw": 3.0019699999999996,
+     "name": "tpe-gate-nanmen-qing"
+    },
+    {
+     "type": "model",
+     "url": "models/tpe-gate-xiaonanmen-qing.glb",
+     "at": [
+      -475.51,
+      477.56
+     ],
+     "yaw": 2.70526,
+     "name": "tpe-gate-xiaonanmen-qing"
     }
    ]
   },
