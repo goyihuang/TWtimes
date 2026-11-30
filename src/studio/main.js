@@ -14,6 +14,7 @@ import { emptyDoc, normalize, serialize, history, snap, newId, WEATHERS, encodeS
 import { autoStreet } from './adjacency.js';
 import { ASPECTS, aspectOf, LENSES, MOVES, focalToVFov, sampleShot, shotLength, pathPoints, makeMove, sortKeys, shotSize } from './shot.js';
 import { TEMPLATES } from './templates.js';
+import { parseCommand, applyOps, speechSupported } from './director.js';
 import { createEnv, createPost } from './env.js';
 import { LUTS } from '../shared/look.js';
 import { pickMime } from '../shared/clip.js';
@@ -638,7 +639,7 @@ $('help').onclick = () => openDialog('操作說明', `<div class="st-prose">
   <h3>攝影機</h3><p>畫面右下是 CAM A 的即時畫面。按「鏡頭視角」（或 V）透過攝影機看，直接拖曳轉鏡、右鍵平移、滾輪推近。也可以在編輯視角找好角度，按「攝影機移到編輯視角」。焦距用全片幅 36 mm 換算。</p>
   <h3>運鏡</h3><p>在下方時間軸拖到某個秒數、調好鏡頭，按「＋ 關鍵影格」（K）。兩格以上就能播放（空白鍵）。「鏡頭」分頁的運鏡範本可一鍵產生推軌、橫移、升降、環繞、搖攝。</p>
   <h3>環境與輸出</h3><p>「環境」調時刻、天氣、霧、年代調色；開縮時可讓鏡頭播放時從白天走到黃昏。「輸出」可拍照、錄影片、下載場景 GLB 與鏡頭軌跡（.chan、JSON）。</p>
-  <h3>快速鍵</h3><p>G 移動・R 旋轉・F 置中・Delete 刪除・Ctrl＋D 複製・Ctrl＋Z 復原・V 切換視角・K 關鍵影格・空白鍵 播放・[ ] 換焦距・Esc 取消選取</p>
+  <h3>快速鍵</h3><p>G 移動・R 旋轉・F 置中・Delete 刪除・Ctrl＋D 複製・Ctrl＋Z 復原・V 切換視角・K 關鍵影格・空白鍵 播放・[ ] 換焦距・Esc 取消選取・T（按住）說話・/ 打字搭景</p>
   <h3>存檔</h3><p>場景自動存在這個瀏覽器。「存檔」下載 .json，可在別台電腦「開啟」繼續做。</p></div>`);
 function openDialog(title, html) { $('dialogTitle').textContent = title; $('dialogBody').innerHTML = html; $('dialog').showModal(); }
 $('dialogClose').onclick = () => $('dialog').close();
@@ -653,8 +654,63 @@ addEventListener('keydown', e => {
   else if (k === 'f') focusSelected(); else if (k === 'v') setMode(mode === 'edit' ? 'shot' : 'edit');
   else if (k === 'k') $('addKey').click(); else if (k === ' ') { e.preventDefault(); $('play').click(); }
   else if (k === 'escape') select(null);
+  else if (k === '/') { e.preventDefault(); $('sayText').focus(); }
+  else if (k === 't' && !e.repeat) listen(true);
   else if (k === '[' || k === ']') { const i = LENSES.findIndex(f => f >= live.focal - 0.5), j = Math.max(0, Math.min(LENSES.length - 1, k === ']' ? (LENSES[i] > live.focal + 0.5 ? i : i + 1) : i - 1)); live.focal = LENSES[j]; liveToDoc(); commit({ rebuild: false }); renderCamPanel(); toast(live.focal + ' mm'); }
 });
+// ── 用說的搭景：打字或語音 → director.js 解析 → 放建物庫零件、改天氣時刻與鏡頭 ──
+const ERA_BY_LUT = { qing: 'qing', showa: 'japan', fade60: 'postwar', film85: 'postwar', now: 'now' };
+function sayFrame() {
+  const cam = mode === 'edit' ? editorCam : shotCam, t = mode === 'edit' ? editCtl.target : live.target, d = new T.Vector3();
+  cam.getWorldDirection(d); d.y = 0; if (d.lengthSq() < 1e-6) d.set(0, 0, -1); d.normalize();
+  return { center: [t.x, t.z], dir: [d.x, d.z] };
+}
+function sayShow(html, ms = 7000) { const o = $('sayOut'); o.innerHTML = html; o.hidden = false; clearTimeout(sayShow.h); sayShow.h = setTimeout(() => { o.hidden = true; }, ms); }
+function runCommand(text) {
+  text = String(text || '').trim(); if (!text) return;
+  const r = parseCommand(text, { era: ERA_BY_LUT[doc.env.lut] || null });
+  const out = applyOps(doc, r.ops, { frame: sayFrame(), assetById, paramsOf, selected });
+  const said = [...out.said];
+  if (out.said.length) { stopPlay(); doc = out.doc; commit(); renderEnvPanel(); if (out.added.length) select(out.added[out.added.length - 1]); else renderObjPanel(); }
+  for (const u of out.ui) {
+    if (u.op === 'undo') { $('undo').click(); said.push('復原一步'); }
+    else if (u.op === 'template' && TEMPLATES[u.key]) { load(TEMPLATES[u.key].make(), '已換成範本：' + TEMPLATES[u.key].name); frameScene(); said.push('換成「' + TEMPLATES[u.key].name + '」'); }
+    else if (u.op === 'removeSelected') { if (selected) { removeSelected(); said.push('刪掉選取的物件'); } else r.notes.push('先點一個物件再說「刪掉這個」。'); }
+    else if (u.op === 'setSelected') { const it = itemOf(selected); if (it) { it.params = { ...it.params, ...paramsOf(assetById[it.asset], { ...it.params, ...u.params }) }; commit(); renderObjPanel(); said.push('改了選取的物件'); } else r.notes.push('先點一個物件，再說「改成五層樓」。'); }
+    else if (u.op === 'lens') { live.focal = u.focal; liveToDoc(); commit({ rebuild: false }); renderCamPanel(); said.push(`鏡頭 ${u.focal} mm`); }
+    else if (u.op === 'camera') {
+      stopPlay();
+      doc.shot.keys = makeMove(u.move, { pos: live.pos.toArray(), target: live.target.toArray(), focal: live.focal, roll: live.roll }, { seconds: u.seconds, dist: 12 });
+      commit({ rebuild: false }); renderCamPanel(); setMode('shot'); playT = 0; play(); said.push(`運鏡「${MOVES[u.move]}」${u.seconds} 秒`);
+    }
+  }
+  const msg = (said.length ? '<b>✓</b> ' + esc(said.join('；')) : '') + r.notes.map(n => `<br><span class="warn">${esc(n)}</span>`).join('');
+  sayShow(msg.replace(/^<br>/, '') || '<span class="warn">沒有聽懂，按 ? 看看可以怎麼說。</span>');
+  return { ...r, said };
+}
+$('say').onsubmit = e => { e.preventDefault(); const v = $('sayText').value; $('sayText').value = ''; runCommand(v); };
+$('sayHelp').onclick = () => openDialog('用說的搭景', `<p>在畫面下方打字，或按住 <kbd>T</kbd>／麥克風說話。東西會放在目前畫面中央附近，方向跟著你看的方向。說錯了說「復原」。</p>
+  <h3>放東西</h3><p>「左邊放一排日治街屋」「兩側種很多行道樹」「在車站旁邊停兩台公車」「放一座現代的臺北車站」「遠處放北門」「來三台人力車」</p>
+  <h3>天氣時刻</h3><p>「改成黃昏下雨」「晚上八點起濃霧」「清晨」「放晴」「地面換成柏油，範圍 2 公里」「老照片調色」「縮時到晚上九點」</p>
+  <h3>鏡頭</h3><p>「鏡頭推軌 10 秒」「環繞」「空拍升起」「85mm 長鏡頭」</p>
+  <h3>修改</h3><p>「刪掉所有人力車」「改成五層樓」（先點選街屋）「清空」「換成府城北門範本」</p>
+  <h3>建物庫沒有的</h3><p>燈塔、廟、學校、倉庫、船等會先放「量體替身」，名字照叫；之後有正式模型再換。</p>
+  <p class="st-hint">這個功能在你的瀏覽器裡用規則解析，不連網、不需要 API 金鑰；語音辨識用瀏覽器內建的（Chrome、Edge、Safari）。</p>`);
+let rec = null;
+function listen(on) {
+  if (!speechSupported()) { if (on) sayShow('<span class="warn">這個瀏覽器不支援語音輸入（Firefox 沒有），請用打字。</span>'); return; }
+  if (on && !rec) {
+    const R = window.SpeechRecognition || window.webkitSpeechRecognition; rec = new R();
+    rec.lang = 'zh-TW'; rec.interimResults = true; rec.continuous = false; let finalText = '';
+    rec.onresult = e => { let t = ''; for (const r of e.results) t += r[0].transcript; $('sayText').value = t; if (e.results[e.results.length - 1].isFinal) finalText = t; };
+    rec.onerror = e => { if (e.error !== 'aborted' && e.error !== 'no-speech') sayShow('<span class="warn">語音辨識失敗：' + esc(e.error) + '</span>'); };
+    rec.onend = () => { $('sayMic').classList.remove('on'); const t = finalText || $('sayText').value; rec = null; if (t) { $('sayText').value = ''; runCommand(t); } };
+    try { rec.start(); $('sayMic').classList.add('on'); } catch { rec = null; }
+  } else if (!on && rec) rec.stop();
+}
+$('sayMic').addEventListener('pointerdown', e => { e.preventDefault(); listen(true); });
+addEventListener('pointerup', () => { if (rec) listen(false); });
+addEventListener('keyup', e => { if (e.key.toLowerCase() === 't' && rec) listen(false); });
 function frameScene() {
   const b = new T.Box3().setFromObject(itemsRoot); if (b.isEmpty()) return;
   const c = b.getCenter(new T.Vector3()), r = b.getSize(new T.Vector3()).length() * 0.55;
@@ -675,4 +731,4 @@ if (params.get('view') === 'shot') setMode('shot');
 // #s=…：別人分享的搭景
 if (location.hash.startsWith('#s=')) decodeShare(location.hash.slice(3)).then(d => { load(d, '已開啟分享的片場：' + (d.title || '')); frameScene(); }).catch(err => { console.warn(err); toast('分享網址讀不出來，可能被截斷了'); });
 loop();
-window.studio = { get doc() { return doc; }, bounds: id => { const b = built.get(id); if (!b) return null; const x = new T.Box3().setFromObject(b.holder); return { min: x.min.toArray().map(v => +v.toFixed(2)), max: x.max.toArray().map(v => +v.toFixed(2)) }; }, load, setMode, play, previewAt, addItem, select, scene, renderer, assets: ASSETS, get playT() { return playT; }, set playT(v) { playT = v; previewAt(v); } };
+window.studio = { get doc() { return doc; }, bounds: id => { const b = built.get(id); if (!b) return null; const x = new T.Box3().setFromObject(b.holder); return { min: x.min.toArray().map(v => +v.toFixed(2)), max: x.max.toArray().map(v => +v.toFixed(2)) }; }, load, setMode, play, previewAt, addItem, say: runCommand, select, scene, renderer, assets: ASSETS, get playT() { return playT; }, set playT(v) { playT = v; previewAt(v); } };
