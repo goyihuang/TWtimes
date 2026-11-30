@@ -1,5 +1,7 @@
 # AI 生成建物模型（離線素材管線）
 
+> **2026-12-01 結論**：新竹車站試做後，使用者認為 AI 生成的模型（前景雜塊、背面靠猜、寫實貼圖）跟網站的低多邊形風格不合，**不放上網站**。這套工具保留在本機當參考：用來快速看一棟建物的量體比例、屋頂形狀，再用程序化積木（src/landmarks）或 Blender 手工重建成網站風格。`gen-assets.json` 保持空的。
+
 建物庫缺的建物（燈塔、廟、學校、日式宿舍…），用照片在自己的電腦上生成 3D 模型，整理後放進片場建物庫與建物檢視器。全部免費：模型與程式都是開源授權，在本機顯示卡上跑，不用雲端。
 
 ```
@@ -34,7 +36,7 @@
 - `C:\AI\trellis\install_only.bat` 只安裝不啟動；生成：`C:\AI\trellis\scripts\run_gen.bat 照片 輸出.glb 1024`。
 - 實測（2026-11-30，RTX 3080 10 GB）：半精度，一棟約 2 分鐘（生成 81 秒＋轉 GLB 20 秒），整卡顯存峰值約 8.3 GB；安裝共約 12.7 GB（另有 DINOv2 約 1.2 GB 在 `%USERPROFILE%\.cache\torch\hub`）。跑之前關掉占顯示卡的程式。
 
-## 第一個範例：新竹車站（`gen-hsinchu-station`）
+## 試做紀錄：新竹車站（已撤下）
 
 用 2009 年正面照片生成，匯入：`node tools/gen3d/import.mjs hsinchu_station_2009.glb --id gen-hsinchu-station --name "新竹車站（AI 生成・2009 照片）" --height 22 --yaw=-90 --era japan,postwar,now --year 1913 --source …`。
 - TRELLIS 輸出正面朝 +X，所以 `--yaw=-90`（負數要用 `=` 連寫）。
