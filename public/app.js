@@ -73,7 +73,8 @@ const isTc=()=>{const d=ES();TC=d?.eras||[];return TC.length>1};
 const tcWorld=e=>TC[e]?.world===1?1:0;
 const tcDefault=w=>w===1?TC.map(e=>e.world===1&&!e.goto).lastIndexOf(true):TC.findIndex(e=>!e.goto&&(e.world||0)===0);
 const tcGroups=w=>worlds[w]?.userData.eraGroups||{};
-function tcShow(w,e){const on=new Set(tcWorld(e)===w?TC[e]?.groups||[]:[]);for(const [n,g] of Object.entries(tcGroups(w)))g.visible=on.has(n)}
+// 年代帶 hideOsm：收起這個世界的 OSM 現代建物（例：1941 年不該有今天的高樓），改由年代群組的街屋代替
+function tcShow(w,e){const on=new Set(tcWorld(e)===w?TC[e]?.groups||[]:[]);for(const [n,g] of Object.entries(tcGroups(w)))g.visible=on.has(n);const hide=tcWorld(e)===w&&!!TC[e]?.hideOsm;worlds[w]?.traverse(o=>{if(o.userData?.buildingRanges)o.visible=!hide})}
 // 換地點時把這張地圖的年代群組都回到預設（昔＝第一個昔年代、今＝最後一個今年代）；同城其他地點也要，免得留著上一個年代的物件
 function tcReset(){const d=ES()||worlds.find(w=>w?.userData.eraDef)?.userData.eraDef;if(!d)return;TC=d.eras;for(const w of [0,1]){const e=tcDefault(w);if(e>=0)tcShow(w,e)}tcEra=tcDefault(modern?1:0);isTc()}
 function tcPair(a,b){const wa=tcWorld(a),wb=tcWorld(b);

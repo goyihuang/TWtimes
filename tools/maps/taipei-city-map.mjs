@@ -23,7 +23,7 @@ const roads = [], buildings = [], grass = [];
 for (const [id, t, pts] of src.ways) {
   const p = pts.map(q => local(ll(q)));
   if (t.highway && WIDTH[t.highway] && p.length > 1) roads.push({ id: String(id), name: t.name || '', type: t.highway, width: WIDTH[t.highway], points: p });
-  else if ((t.building || t['building:part']) && p.length > 3 && aboveGround(t) && !GATES.has(id) && !inStation(id, pts.map(ll))) {
+  else if ((t.building || t['building:part']) && p.length > 3 && aboveGround(t) && t.building !== 'roof' && !GATES.has(id) && !inStation(id, pts.map(ll))) {
     const ring = p.slice(0, -1), a = area(ring), lv = parseFloat(t['building:levels']);
     const h = parseFloat(t.height) || (lv ? lv * 3.3 : a < 120 ? 7 + hash(id) * 4 : a < 600 ? 11 + hash(id) * 10 : 16 + hash(id) * 18);
     buildings.push({ id: String(id), name: t.name || '', type: t.building || 'yes', height: Math.round(h * 10) / 10, points: ring });
