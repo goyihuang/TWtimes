@@ -33,5 +33,10 @@ export const HISTORY_LAYERS = [
   { id: 'JM300K_1934', year: 1934, period: 'japanese', label: '1934 臺灣全圖（第三版）', maxNativeZoom: 12, url: SINICA('JM300K_1934-jpg') },
   { id: 'AM50K_1944', year: 1944, period: 'japanese', label: '1944 美軍五萬分一地形圖', maxNativeZoom: 16, url: SINICA('AM50K_1944-png') },
   { id: 'AMCityPlan_1945', year: 1945, period: 'japanese', label: '1945 美軍城市地圖', maxNativeZoom: 17, note: '只涵蓋主要城市，請放大到市區', url: SINICA('AMCityPlan_1945-png') },
+  // 戰後四層：2026-11-30 從中研院 WMTS GetCapabilities 取得圖層代號，在使用者瀏覽器實測臺中、臺南、臺北三處最高有內容的層級。
+  { id: 'TM50K_1954', year: 1954, period: 'postwar', label: '1954 臺灣地形圖（五萬分一）', maxNativeZoom: 15, url: SINICA('TM50K_1954-png') },
   { id: '1956_Landuse', year: 1956, period: 'postwar', label: '1956 土地利用及林型圖', maxNativeZoom: 15, url: SINICA('1956_Landuse-png') },
+  { id: 'Taiwan_Corona_1966', year: 1966, period: 'postwar', label: '1966 Corona 衛星影像', maxNativeZoom: 15, note: '只涵蓋嘉義以北（臺南、高雄沒有）', url: SINICA('Taiwan_Corona_1966-png') },
+  { id: 'TM25K_1966', year: 1966, period: 'postwar', label: '1966 二萬五千分一地形圖', maxNativeZoom: 15, url: SINICA('TM25K_1966-png') },
+  { id: 'TM25K_1989', year: 1989, period: 'postwar', label: '1989 經建一版地形圖（二萬五千分一）', maxNativeZoom: 17, url: SINICA('TM25K_1989-jpg') },
 ];
