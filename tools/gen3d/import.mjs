@@ -47,7 +47,7 @@ export function upsert(registry, entry) {
 }
 
 async function main() {
-  const { values: a, positionals } = parseArgs({ allowPositionals: true, options: { id: { type: 'string' }, name: { type: 'string' }, height: { type: 'string' }, era: { type: 'string' }, year: { type: 'string', default: '' }, source: { type: 'string' }, yaw: { type: 'string', default: '0' }, tris: { type: 'string', default: '60000' }, cat: { type: 'string', default: 'landmark' }, generator: { type: 'string', default: 'TRELLIS' }, note: { type: 'string', default: '' } } });
+  const { values: a, positionals } = parseArgs({ allowPositionals: true, options: { id: { type: 'string' }, name: { type: 'string' }, height: { type: 'string' }, era: { type: 'string' }, year: { type: 'string', default: '' }, source: { type: 'string' }, yaw: { type: 'string', default: '0' }, tris: { type: 'string', default: '60000' }, cat: { type: 'string', default: 'landmark' }, generator: { type: 'string', default: 'TRELLIS' }, license: { type: 'string', default: '限非商業使用（TRELLIS 用到 nvdiffrast 等研究授權元件）' }, note: { type: 'string', default: '' } } });
   const input = positionals[0];
   const errs = input ? checkArgs(a) : ['用法：node tools/gen3d/import.mjs <輸入.glb> --id gen-… --name … --height 18 --era japan --source …'];
   if (errs.length) { console.error(errs.join('\n')); process.exit(1); }
@@ -71,7 +71,7 @@ async function main() {
   const bytes = statSync(out).size;
   const regPath = new URL('../../src/studio/gen-assets.json', import.meta.url);
   const reg = JSON.parse(readFileSync(regPath, 'utf8'));
-  const entry = { id: a.id, name: a.name, cat: a.cat, era: a.era.split(','), year: a.year, glb: 'models/gen/' + a.id + '.glb', generator: a.generator, source: a.source, note: a.note, size, tris: Math.round(tris()) };
+  const entry = { id: a.id, name: a.name, cat: a.cat, era: a.era.split(','), year: a.year, glb: 'models/gen/' + a.id + '.glb', generator: a.generator, license: a.license, source: a.source, note: a.note, size, tris: Math.round(tris()) };
   writeFileSync(regPath, JSON.stringify(upsert(reg, entry), null, 1) + '\n');
   console.log(`✓ ${a.id}：${Math.round(before).toLocaleString('en')} → ${entry.tris.toLocaleString('en')} 三角面，尺寸 ${size.join(' × ')} m，${(bytes / 1e6).toFixed(2)} MB`);
   if (bytes > 3e6) console.log('⚠ 超過 3 MB：建物檢視器品質關卡會警告，可降 --tris 或在 TRELLIS 輸出時把貼圖改 1024');

@@ -41,7 +41,7 @@ try {
   assert(Math.abs(b.max[1] - 18) < 1e-3 && Math.abs(b.min[1]) < 1e-3, '高度 18、底面貼地');
   assert(Math.abs(b.min[0] + b.max[0]) < 1e-3, '水平置中');
   const g = JSON.parse(readFileSync(new URL('../src/studio/gen-assets.json', import.meta.url))).assets.find(x => x.id === 'gen-test-tower');
-  assert.deepEqual(g.size, [12, 18, 6]); assert.equal(g.glb, 'models/gen/gen-test-tower.glb');
+  assert.deepEqual(g.size, [12, 18, 6]); assert.match(g.license, /非商業/); assert.equal(g.glb, 'models/gen/gen-test-tower.glb');
   rmSync(outPath);
 } finally { (await import('node:fs')).writeFileSync(new URL('../src/studio/gen-assets.json', import.meta.url), regBackup); rmSync(tmp, { recursive: true, force: true }); }
 console.log('gen3d ok');

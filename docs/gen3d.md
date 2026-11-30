@@ -23,9 +23,12 @@
 
 - **出處必填**：每個模型記下用了哪張照片或圖面；建物檢視器的可信度標 C（示意）。
 - **真實高度必填**：AI 生成的模型沒有比例，要依文獻或照片推估高度。
-- **授權**：TRELLIS 是 MIT；照片本身的授權另外確認（文資局圖片不在開放授權內，只能當參考不能直接用來生成再釋出時要小心）。
+- **授權**：TRELLIS 程式是 MIT，但 Windows 版（trellis-stable-projectorz）用到 nvdiffrast 等只限研究／非商業的元件，所以生成的模型標「限非商業使用」（gen-assets.json 的 license 欄，片場說明會顯示），不併入網站以 MIT 釋出的模型；照片本身的授權另外確認（文資局圖片不在開放授權內，只能當參考不能直接用來生成再釋出時要小心）。
 - **品質**：AI 從單張照片猜背面與屋頂，正面像、背面常常是猜的；拍片取景用正面最可靠。
 
 ## 安裝（Windows，RTX 3080 10 GB）
 
-官方 TRELLIS 建議 16 GB 以上顯存、以 Linux 為主。10 GB 顯示卡要用省顯存設定，實際能不能跑要裝起來試一張才知道；裝在 C 槽（環境＋模型約 20–30 GB），Hugging Face 快取也設在 C 槽。安裝步驟依使用者選的方式另行記錄於本節。
+官方 TRELLIS 建議 16 GB 以上顯存、以 Linux 為主。10 GB 顯示卡要用省顯存設定，實際能不能跑要裝起來試一張才知道；裝在 C 槽（環境＋模型約 20–30 GB），Hugging Face 快取也設在 C 槽。
+使用 IgorAherne/trellis-stable-projectorz（v40，自帶 Python 3.11＋CUDA 12.8＋Torch 2.7 預編譯，不需 CUDA Toolkit／VS Build Tools，約 15 GB）：
+- 程式：`C:\AI\trellis\app`；照片放 `C:\AI\trellis\inputs`，輸出 `C:\AI\trellis\outputs`；模型快取 `HF_HOME=C:\AI\hf`（只在啟動腳本裡設定）。
+- `C:\AI\trellis\install_only.bat` 只安裝不啟動。

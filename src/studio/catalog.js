@@ -219,7 +219,7 @@ function kitItem(T, ctx, it) { const g = new T.Group(); ctx.kit.add(g, it); retu
 
 // ── AI 生成模型（tools/gen3d/import.mjs 登記在 gen-assets.json）──
 for (const g of GEN.assets || []) ASSETS.push({ id: g.id, name: g.name, cat: g.cat || 'landmark', era: g.era, year: g.year || '', glb: g.glb, params: {},
-  note: `由照片以 ${g.generator || 'AI'} 生成、再整理比例與面數的模型（品質依原照片而定）。${g.note || ''}出處：${g.source}`, generated: true });
+  note: `由照片以 ${g.generator || 'AI'} 生成、再整理比例與面數的模型（品質依原照片而定）。${g.note || ''}出處：${g.source}。授權：${g.license || '限非商業使用'}。`, generated: true, license: g.license || '限非商業使用' });
 
 export const assetById = Object.fromEntries(ASSETS.map(a => [a.id, a]));
 /** 外部擴充：登記新圖項（同 id 會覆蓋） */
