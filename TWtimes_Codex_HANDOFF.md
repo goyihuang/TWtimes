@@ -518,3 +518,8 @@ G:\Ai Data\今昔\全台車站 共有 17 張 PNG、22 支 MP4。「10台南.png�
 - 片場：`adjacency.js` 自動街景（相鄰街屋騎樓統一、門前緣石與路燈；站前空著自動鋪廣場與椰子樹；環境分頁可關）；「分享網址」把整份搭景壓進 `#s=`。
 - app.js `streetAtlas` 加 `camera` getter；`legacy-bridge.js` 傳 `camera`、`renderer`。
 - 說明 `docs/wonders.md`，測試 `tests/wonders.test.mjs`。效能：低面數、遠處不動、手機減半、減少動態時降級。
+
+## 39. 2026-11-30 逐格算圖與年代轉場短片（Claude Code，分支 `claude/project-thread-hjmk6i`）
+
+- 借鏡 CineMap（無授權檔，只借構想）：短片與片場錄影改成虛擬時鐘逐格算圖、WebCodecs＋mediabunny 編 MP4，不掉格；短片可一鏡到底從目前年代長成選定年代；推近／拉遠等比內插。
+- 程式：`src/shared/frame-render.js`、`src/shared/clip.js`、`src/shared/scene-tools.js`（年代轉場、畫質選單）、`src/studio/main.js`（錄影方式）。測試 `tests/frame-render.test.mjs`。說明 `docs/frame-render.md`。

@@ -17,6 +17,7 @@ import { TEMPLATES } from './templates.js';
 import { createEnv, createPost } from './env.js';
 import { LUTS } from '../shared/look.js';
 import { pickMime } from '../shared/clip.js';
+import { canFrameRender, virtualClock, openEncoder, frameCount } from '../shared/frame-render.js';
 import { mountSiteNav } from '../shared/site-nav.js';
 import { stampCredits, stampGLB, creditLine } from '../shared/credits.js';
 
@@ -457,13 +458,14 @@ const RES = { '720': 1280, '1080': 1920, '1440': 2560, '2160': 3840 };
 function outSize(key) { const L = RES[key] || 1920, A = aspectOf(doc.shot.aspect); const even = v => Math.round(v / 2) * 2; return A >= 1 ? [L, even(L / A)] : [even(L * A), L]; }
 function credits() { const c = new Set(); for (const it of doc.items) { const a = assetById[it.asset]; if (a?.credit) c.add(a.credit); } c.add('今昔時空 TWtimes 片場'); return [...c]; }
 function renderOutPanel() {
-  const host = $('tab-out'), ok = !!(globalThis.MediaRecorder && HTMLCanvasElement.prototype.captureStream && pickMime());
+  const exactOk = canFrameRender(), ok = exactOk || !!(globalThis.MediaRecorder && HTMLCanvasElement.prototype.captureStream && pickMime()), host = $('tab-out');
   host.innerHTML = `<div class="st-sec"><span class="kicker">OUTPUT</span><h3>輸出</h3>
     <label class="st-f"><span>解析度（長邊）</span><select id="r_res">${Object.entries(RES).map(([k, v]) => `<option value="${k}" ${k === '1080' ? 'selected' : ''}>${v} px</option>`).join('')}</select></label>
     <p class="st-note" id="r_size"></p>
     <label class="st-f check"><span>畫面蓋上出處</span><input type="checkbox" id="r_credit" checked></label>
+    ${exactOk ? `<label class="st-f"><span>錄影方式</span><select id="r_mode"><option value="30">逐格算圖 30 fps（不掉格）</option><option value="24">逐格算圖 24 fps（電影）</option><option value="60">逐格算圖 60 fps</option><option value="rt">即時錄影</option></select></label>` : ''}
     <div class="st-row"><button id="r_shot" class="primary">拍一張（PNG）</button><button id="r_rec" class="primary" ${ok ? '' : 'disabled title="這個瀏覽器不支援錄影"'}>錄製鏡頭（影片）</button></div>
-    <p class="st-note">錄影會從第 0 秒播到最後一格，用即時速度錄下 CAM A 的畫面（含調色、景深）。電腦越快越順。</p></div>
+    <p class="st-note">錄影會從第 0 秒播到最後一格，錄下 CAM A 的畫面（含調色、景深）。逐格算圖是一格一格算好再編成 MP4，電腦慢也不掉格，只是要等比較久；即時錄影則是電腦越快越順。</p></div>
     <div class="st-sec"><h4>帶去其他軟體</h4>
     <div class="st-row"><button id="r_glb">場景 GLB</button><button id="r_chan">鏡頭軌跡 .chan</button><button id="r_json">鏡頭軌跡 JSON</button></div>
     <p class="st-note">GLB：整個片場的 3D 模型（Blender、Unreal、Unity 可開）。.chan：每格攝影機位置、旋轉與視角（24 fps），Blender（Import Nuke chan）、Nuke、After Effects 可匯入，跟 GLB 座標一致。</p></div>
@@ -493,6 +495,40 @@ function snapshot() {
 }
 function record() {
   if (doc.shot.keys.length < 2) { toast('先加兩個以上的關鍵影格才能錄鏡頭'); return; }
+  const m = $('r_mode')?.value;
+  if (m && m !== 'rt' && canFrameRender()) return recordExact(+m);
+  recordRealtime();
+}
+// 逐格算圖（src/shared/frame-render.js，借鏡 CineMap）：虛擬時鐘每格只走 1/fps 秒，算完一格就編碼一格
+function recordExact(fps) {
+  withOutputSize(async (W, H, restore) => {
+    const out = document.createElement('canvas'); out.width = W; out.height = H;
+    let enc;
+    try { enc = await openEncoder(out, { fps }); } catch (err) { console.warn(err); restore(); toast('這個瀏覽器無法逐格算圖，改用即時錄影'); return recordRealtime(); }
+    const N = frameCount(duration(), fps) + 1;
+    let stopped = false, i = 0, vclock = null;
+    recorder = { out, W, H, stop: () => { stopped = true; } };
+    $('recBadge').hidden = false; $('r_rec').textContent = '停止算圖';
+    try {
+      vclock = virtualClock(fps); clock.getDelta();
+      playT = 0; previewAt(0); playing = true; $('play').textContent = '❚❚';
+      for (; i < N && !stopped; i++) {
+        await vclock.step();
+        await enc.add(i);
+        if (i % 6 === 0) $('recTime').textContent = `${i + 1}/${N}`;
+      }
+    } catch (err) { console.error(err); toast('算圖失敗：' + err.message); }
+    vclock?.stop(); clock.getDelta();
+    playing = false; $('play').textContent = '▶';
+    recorder = null; $('recBadge').hidden = true; restore(); renderOutPanel(); env.apply(doc.env);
+    if (!i) { enc.cancel(); return; }
+    toast('封裝 MP4…');
+    const blob = await enc.finish();
+    window.lastStudioClip = { size: blob.size, frames: i, fps, codec: enc.codec };
+    download(blob, `${fileBase()}-${doc.shot.aspect.replace(':', 'x')}-${fps}fps.mp4`); toast(`影片已下載（${W} × ${H}，${i} 格、${fps} fps，MP4）`);
+  });
+}
+function recordRealtime() {
   withOutputSize((W, H, restore) => {
     const out = document.createElement('canvas'); out.width = W; out.height = H;
     const mime = pickMime(), rec = new MediaRecorder(out.captureStream(30), { mimeType: mime, videoBitsPerSecond: Math.round(W * H * 30 * 0.18) }), chunks = [];

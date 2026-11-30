@@ -167,7 +167,7 @@ export function mountScenePanel({ title, en, story = '', host = el('scenePanel')
       const b = document.createElement('button'); b.textContent = act.label; if (act.title) b.title = act.title; b.className = 'sp-action';
       b.onclick = () => act.run(); el('spToggles').append(b); el('spToggles').hidden = false;
     }
-    studio = mountStudio(el('spStudio'), a, { ui, status, title: title || el('viewName')?.textContent || '' });
+    studio = mountStudio(el('spStudio'), a, { ui, status, title: title || el('viewName')?.textContent || '', timeline });
     showCredits(creditsOf(a)); refreshCompare();
     const links = el('spLinks'); links.hidden = !a.extraLinks?.length;
     links.innerHTML = (a.extraLinks || []).map(l => `<a href="${esc(l.href)}">${esc(l.label)}　↗</a>`).join('');
