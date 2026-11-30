@@ -6,7 +6,7 @@ const places=[
  {name:['第一市場','東協廣場'],district:'第一市場街區',en:'FIRST MARKET',key:'market',camera:[-147,50,31],walk:[-116.2,-25.2]},
  {city:'changhua',name:['彰化驛','彰化車站'],district:'彰化車站與站前廣場',en:'CHANGHUA STATION',key:'changhua',camera:[56,7.6,225],walk:[29,204],look:[-9,5.5,196]},
  {city:'changhua',name:['彰化機關庫','彰化扇形車庫'],district:'彰化扇形車庫',en:'CHANGHUA ROUNDHOUSE',key:'roundhouse',camera:[182,9.7,-220],walk:[184,-253.5],look:[164,3.6,-275]},
- {city:'taipei',name:['臺北車站・北門','臺北車站・北門'],district:'臺北車站與北門',en:'TAIPEI STATION · NORTH GATE',key:'taipei',camera:[330,80,-960],walk:[260,-800],look:[170,6,-725],era:1900,thumb:'scene-taipei'},
+ {city:'taipei',name:['臺北車站','臺北車站'],district:'臺北車站五代站房',en:'TAIPEI MAIN STATION',key:'taipei',camera:[330,80,-960],walk:[260,-800],look:[170,6,-725],era:1900,thumb:'scene-taipei'},
  {city:'kaohsiung',name:['高雄驛','高雄車站'],district:'高雄車站與站前廣場',en:'KAOHSIUNG STATION',key:'kaohsiung',camera:[-23,11.6,79],walk:[-10,43],look:[0,12,-10],era:1940,thumb:'scene-kaohsiung'},
  {city:'taipei',name:['北門・承恩門','北門・承恩門'],district:'承恩門與北門廣場',en:'NORTH GATE',key:'beimen',camera:[-109.9,22,-786.1],walk:[-138.4,-764.8],look:[-158.9,7,-726.8],era:1900,thumb:'scene-taipei'},
  {city:'taipei',name:['東門・景福門','東門・景福門'],district:'景福門與中山南路',en:'EAST GATE',key:'dongmen',camera:[551.2,22,291.3],walk:[529.8,262.8],look:[491.8,7,242.2],era:1900,thumb:'scene-taipei'},
@@ -73,20 +73,23 @@ const isTc=()=>{const d=ES();TC=d?.eras||[];return TC.length>1};
 const tcWorld=e=>TC[e]?.world===1?1:0;
 const tcDefault=w=>w===1?TC.map(e=>e.world===1&&!e.goto).lastIndexOf(true):TC.findIndex(e=>!e.goto&&(e.world||0)===0);
 const tcGroups=w=>worlds[w]?.userData.eraGroups||{};
-function tcShow(w,e){const on=new Set(tcWorld(e)===w?TC[e]?.groups||[]:[]);for(const [n,g] of Object.entries(tcGroups(w)))g.visible=on.has(n)}
+// 年代帶 hideOsm：收起這個世界的 OSM 現代建物（例：1941 年不該有今天的高樓），改由年代群組的街屋代替
+function tcShow(w,e){const on=new Set(tcWorld(e)===w?TC[e]?.groups||[]:[]);for(const [n,g] of Object.entries(tcGroups(w)))g.visible=on.has(n);const hide=tcWorld(e)===w&&!!TC[e]?.hideOsm;worlds[w]?.traverse(o=>{if(o.userData?.buildingRanges)o.visible=!hide})}
 // 換地點時把這張地圖的年代群組都回到預設（昔＝第一個昔年代、今＝最後一個今年代）；同城其他地點也要，免得留著上一個年代的物件
-function tcReset(){const d=worlds.find(w=>w?.userData.eraDef)?.userData.eraDef;if(!d)return;TC=d.eras;for(const w of [0,1]){const e=tcDefault(w);if(e>=0)tcShow(w,e)}tcEra=tcDefault(modern?1:0);isTc()}
+function tcReset(){const d=ES()||worlds.find(w=>w?.userData.eraDef)?.userData.eraDef;if(!d)return;TC=d.eras;for(const w of [0,1]){const e=tcDefault(w);if(e>=0)tcShow(w,e)}tcEra=tcDefault(modern?1:0);isTc()}
 function tcPair(a,b){const wa=tcWorld(a),wb=tcWorld(b);
  if(wa!==wb){tcShow(wa,a);tcShow(wb,b);return [worlds[wa],worlds[wb]]}
  const A=new Set(TC[a].groups||[]),B=new Set(TC[b].groups||[]),G=tcGroups(wa);tcShow(wa,a);
  const from=[...A].filter(n=>!B.has(n)&&G[n]).map(n=>G[n]),to=[...B].filter(n=>!A.has(n)&&G[n]).map(n=>G[n]);
  return [from.length?from:null,to.length?to:null]}
 function tcApply(e){tcEra=e;modern=tcWorld(e)===1;worlds.forEach((w,i)=>w.visible=i===Number(modern));tcShow(tcWorld(e),e)}
+// 年代帶 view（例：臺北車站五代站房）且資料檔 follow：切換年代時鏡頭跟著該年代主體
+function tcFrame(e){const v=TC[e]?.view;if(!v||walking||!ES()?.follow)return;aimStation(v.at,v.look)}
 function tcGrowCenter(){return walking?{x:eye.x,y:0,z:eye.z}:focus}
 function tcGoto(n){const g=TC[n]?.goto;if(!g)return false;location.href=new URL(g,location.href).href;return true}
 function changeTc(n,animate=true){
  if(!ready||!isTc()||n===tcEra||!TC[n])return;if(tcGoto(n))return;window.atlasWorkshop?.beforeEra();eraGrowFinish();
- const a=tcEra,[from,to]=tcPair(a,n);tcApply(n);
+ const a=tcEra,[from,to]=tcPair(a,n);tcApply(n);tcFrame(n);
  const g=window.eraGrow;if(animate&&g&&window.TW_TRANSITION?.mode!=='cut'&&from!==to&&(from||to)){if(from===worlds[0]||from===worlds[1])tcShow(tcWorld(a),a);g.start(from,to,tcGrowCenter())}
  syncArcadeLink(new URL(location.href));updateLabels();window.atlasWorkshop?.eraChanged();dirty=true}
 function tcScrub(a,b,k){const g=window.eraGrow;if(!g||!isTc()||TC[a]?.goto||TC[b]?.goto)return;
@@ -97,7 +100,7 @@ function tcEndScrub(t){const g=window.eraGrow,p=tcPairNow;tcPairNow=null;if(!p){
  const done=()=>{tcApply(t===p.b?p.b:p.a);syncArcadeLink(new URL(location.href));updateLabels();window.atlasWorkshop?.eraChanged();dirty=true};
  if(g&&(p.from||p.to))g.settle(t===p.b,done);else done();dirty=true}
 
-const isTaipei=()=>false;   // 舊「五代站房」切換：臺北車站已併入臺北府城年代場景（taipei-walls.json），這段不再使用
+const isTaipei=()=>false;   // 舊「五代站房」切換（舊臺北站前地圖）不再使用：五代站房改由年代場景 taipei-station.json（府城地圖）提供
 const tpActive=()=>TAIPEI_GENERATIONS[(modern?5:tpPast)-1];
 const pastLabel=()=>isTaipei()?TAIPEI_GENERATIONS[tpPast-1].period:pastYear()+' 年代';
 TAIPEI_GENERATIONS.forEach((r,i)=>$('tpGeneration').append(new Option(r.year+'　'+r.name,i+1)));
@@ -275,7 +278,7 @@ function frame(t){
   }
   requestAnimationFrame(frame);
 }
-function start(){try{if(!window.THREE||!window.GEODATA||!window.makeStation)throw Error('模型檔案未載入');renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.75));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;stage.append(renderer.domElement);scene=new THREE.Scene();scene.fog=new THREE.FogExp2('#d5dfe2',.0019);camera=new THREE.PerspectiveCamera(44,1,.3,2600);sky();scene.add(new THREE.HemisphereLight('#e7f2fc','#a39e8f',1.75));sun=new THREE.DirectionalLight('#fff1de',2.05);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-110,right:110,top:110,bottom:-110,near:1,far:380});sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=.035;sun.shadow.bias=-.00025;scene.add(sun,sun.target);ready=true;const query=new URLSearchParams(location.search),requested=query.get('place');if(requested==='taipei'&&/^[1-5]$/.test(query.get('generation'))){const n=Number(query.get('generation'));modern=n===5;if(!modern)tpPast=n}if(['past','now'].includes(query.get('era'))&&requested!=='taipei'&&query.get('view')!=='arcade')modern=query.get('era')==='now';if(requested==='station'&&query.get('view')==='arcade'){arcadeLens=true;plazaLens=false;walking=true;modern=query.get('era')==='now'}choose(Math.max(0,places.findIndex(p=>p.key===requested)));{const y=isTc()?TC.findIndex(e=>e.id===query.get('year')&&!e.goto):-1;if(y>=0)changeTc(y,false)}restoreShared(query);resize();render();$('loading').hidden=true;new ResizeObserver(resize).observe(stage);new IntersectionObserver(([e])=>{stageVisible=e.isIntersecting;if(stageVisible)dirty=true}).observe(stage);requestAnimationFrame(frame)}catch(e){console.error(e);$('loading').textContent='無法開啟立體街景。請使用支援 WebGL 的瀏覽器並開啟硬體加速。仍可在「時空手記」欣賞影像。';$('shutter').disabled=true;paintMap()}}
+function start(){try{if(!window.THREE||!window.GEODATA||!window.makeStation)throw Error('模型檔案未載入');renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.75));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;stage.append(renderer.domElement);scene=new THREE.Scene();scene.fog=new THREE.FogExp2('#d5dfe2',.0019);camera=new THREE.PerspectiveCamera(44,1,.3,2600);sky();scene.add(new THREE.HemisphereLight('#e7f2fc','#a39e8f',1.75));sun=new THREE.DirectionalLight('#fff1de',2.05);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-110,right:110,top:110,bottom:-110,near:1,far:380});sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=.035;sun.shadow.bias=-.00025;scene.add(sun,sun.target);ready=true;const query=new URLSearchParams(location.search),requested=query.get('place');if(requested==='taipei'&&/^[1-5]$/.test(query.get('generation'))){const n=Number(query.get('generation'));modern=n===5;if(!modern)tpPast=n}if(['past','now'].includes(query.get('era'))&&requested!=='taipei'&&query.get('view')!=='arcade')modern=query.get('era')==='now';if(requested==='station'&&query.get('view')==='arcade'){arcadeLens=true;plazaLens=false;walking=true;modern=query.get('era')==='now'}choose(Math.max(0,places.findIndex(p=>p.key===requested)));{const y=isTc()?TC.findIndex(e=>e.id===query.get('year')&&!e.goto):-1;if(y>=0)changeTc(y,false);if(isTc())tcFrame(tcEra)}restoreShared(query);resize();render();$('loading').hidden=true;new ResizeObserver(resize).observe(stage);new IntersectionObserver(([e])=>{stageVisible=e.isIntersecting;if(stageVisible)dirty=true}).observe(stage);requestAnimationFrame(frame)}catch(e){console.error(e);$('loading').textContent='無法開啟立體街景。請使用支援 WebGL 的瀏覽器並開啟硬體加速。仍可在「時空手記」欣賞影像。';$('shutter').disabled=true;paintMap()}}
 $('shutter').onclick=()=>{if(!ready)return;window.atlasWorkshop?.beforeEra();eraGrowFinish();render();let src=window.cropToGuide?window.cropToGuide(renderer.domElement):renderer.domElement,out=document.createElement('canvas'),factor=Math.min(1,1500/src.width);out.width=Math.round(src.width*factor);const photoH=Math.round(src.height*factor),bar=Math.max(44,Math.round(out.width*.037));out.height=photoH+bar;const c=out.getContext('2d');c.drawImage(src,0,0,out.width,photoH);c.fillStyle='#f4f0e3';c.fillRect(0,photoH,out.width,bar);c.fillStyle='#2a3c31';let size=Math.max(11,Math.round(bar*.33)),title=(window.atlasWorkshop?.photoName()||placeTitle())+' · '+(modern?'當代':pastLabel()+'意象')+(window.atlasWorkshop?.hasEdits()?' · 自訂':'');c.font='bold '+size+'px serif';c.fillText(title,12,photoH+bar*.48);c.font=Math.max(8,Math.round(bar*.23))+'px sans-serif';c.fillText('今昔街影   /   © OpenStreetMap contributors',12,photoH+bar*.82);
  let shot={id:Date.now(),title,image:out.toDataURL('image/jpeg',.86)};photos.unshift(shot);let saved=true;try{localStorage.setItem('street-atlas-photos-v1',JSON.stringify(photos))}catch{saved=false} $('count').textContent=photos.length;const f=document.querySelector('.flash');f.classList.remove('fire');void f.offsetWidth;f.classList.add('fire');toast(saved?'已收藏於「我的攝影」':'本機空間已滿，請在「我的攝影」下載此張照片')};
 const tainanOption=document.createElement('optgroup');tainanOption.label='臺南';tainanOption.append(new Option('臺南車站與站前廣場','tainan'),new Option('安平古堡・熱蘭遮城','anping'));$('destination').append(tainanOption);
@@ -283,7 +286,7 @@ const tainanOption=document.createElement('optgroup');tainanOption.label='臺南
 $('tainanCity').onclick=()=>location.assign('?place=tainan');
 $('destination').onchange=e=>/^\d+$/.test(e.target.value)?browsePlace(Number(e.target.value)):location.assign('?place='+e.target.value);
 const MODULE_PLACES=['tainan','anping','yuanshan','osm','tw'];
-{const u=new URL(location.href),g=u.searchParams.get('generation');if(u.searchParams.get('place')==='taipei'&&g&&!u.searchParams.has('year')){u.searchParams.set('year',{1:'1891',2:'1900',3:'1977',4:'1986',5:'today'}[g]||'1900');u.searchParams.delete('generation');history.replaceState(null,'',u)}}   // 舊五代站房網址
+{const u=new URL(location.href),g=u.searchParams.get('generation');if(u.searchParams.get('place')==='taipei'&&g&&!u.searchParams.has('year')){u.searchParams.set('year',{1:'1891',2:'1901',3:'1941',4:'1986',5:'today'}[g]||'today');u.searchParams.delete('generation');history.replaceState(null,'',u)}}   // 舊五代站房網址
 if(!MODULE_PLACES.includes(new URLSearchParams(location.search).get('place'))){updateLabels();requestAnimationFrame(()=>setTimeout(start,0))}
 window.saveTainanPhoto=(canvas,title)=>{
  photos.unshift({id:Date.now(),title,image:canvas.toDataURL('image/jpeg',.86)});

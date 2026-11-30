@@ -82,11 +82,6 @@
      "id": "3d",
      "name": "3D 街景",
      "shot": 0
-    },
-    {
-     "id": "3d-air",
-     "name": "3D 鳥瞰",
-     "shot": 1
     }
    ],
    "eras": [
@@ -103,7 +98,7 @@
     },
     {
      "id": "2",
-     "scene": "1900",
+     "scene": "1901",
      "gen": 2,
      "img": {
       "front": "taipei-views/2-front.jpg",
@@ -112,7 +107,7 @@
     },
     {
      "id": "3",
-     "scene": "1966",
+     "scene": "1941",
      "gen": 3,
      "img": {
       "front": "taipei-views/3-front.jpg",

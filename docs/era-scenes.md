@@ -103,3 +103,22 @@ app.js 用舊版 three（`public/three.min.js`，r160），所以另外放了同
 ## 昔世界的專用街區（`pastRoads`／`pastBuildings`）
 
 街區地圖檔（如 `public/taipeicity-map.js`）可以另外提供 `pastRoads`、`pastBuildings`；有的話，昔世界改用它們，不再拿 OSM 現代建物降高度。臺北府城用 `tools/maps/taipei-city-map.mjs` 依清代街路（`tools/maps/taipei-qing.mjs`，示意 C）排出沿街街屋與衙署、廟宇院落。注意：昔世界 0.1 m 以下的路面會被田地蓋住，要看得到的路面請用 `strip` 畫在 0.2 m 左右。
+
+### 同一張地圖兩條時間軸：臺北車站 ↔ 北門／府城（2026-11-30）
+
+使用者決定車站和府城分開，用連結互跳：
+
+- `taipei-walls.json`（place `beimen`，五城門共用）：府城城牆時間軸 1891 → 2017，負責定義所有群組。
+- `taipei-station.json`（place `taipei`）：五代站房時間軸 1891、1901、1941、1986、今。檔案寫 `"groupsFrom": "taipei-walls"`，只列年代，不再定義群組（同一張地圖只建一次）。
+- 年代可帶 `view: { at, look }`，資料檔設 `"follow": true` 時，切換年代鏡頭會對準該年代主體（`app.js` 的 `tcFrame`）。鏡位以 `taipeicity-map.js` 建物輪廓檢查過視線不被擋。
+- 年代可帶 `link: { label, href }`，側欄顯示成「看這一年的北門與府城城牆 ↗」，隨年代更新（`legacy-bridge.js`）。
+- 兩份都由 `tools/eras/taipei-walls.mjs` 產生。景點登記（`scene-registry.json` 的 `eraFile`）與今昔對照的年代要和年代檔一致，`tests/era-sync.test.mjs` 會檢查。
+
+#### 站區地景（2026-11-30）
+使用者說五代站房的鐵道與周邊太冷清、部分年代有不該存在的建物。新增圖項：
+- `rail`：沿 points 的道碴＋鋼軌＋枕木（InstancedMesh），`tracks` 股數。1891 劉銘傳線（示意）、1901–1986 今中華路與市民大道的舊平面鐵路走廊。
+- `blocks`：多邊形擠出的街屋群（合成一個網格）；產生器的 `rowHouses()` 沿路排連棟街屋。
+- `osmtown`：執行時把目前地圖的 OSM 輪廓降成指定高度區間的舊街屋（不把輪廓寫進資料檔）。
+- `crowd`：上身、雙腿、頭三個 InstancedMesh 的路人，`colors` 是年代服裝色盤。
+- 年代 `hideOsm: true`：收起該世界的 OSM 現代建物（1941、1986 用），由 `osmtown` 代替，避免出現 1990 年代以後的高樓。
+- 府城地圖不再擠出 `building=roof`（棚架、雨庇），以前會變成站前 11 m 的實心方塊。

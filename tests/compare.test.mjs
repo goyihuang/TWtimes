@@ -25,7 +25,7 @@ for (const s of scenes) {
     : src === 'legacy' ? Object.keys(LEGACY[s.place] || {}) : src === 'taipei-generations' ? null
     : src.startsWith('era:') ? JSON.parse(readFileSync(`public/data/eras/${src.slice(4)}.json`, 'utf8')).eras.map(e => e.id) : assert.fail(s.id + ' 未知的 text 來源 ' + src);
   if (known) for (const e of s.eras) assert.ok(known.includes(e.scene), `${s.id} 年代 ${e.id} 的 scene「${e.scene}」不在 3D 年代資料裡`);
-  else { assert.equal(s.eras.length, taipeiGen); for (const e of s.eras) assert.ok(JSON.parse(readFileSync('public/data/eras/taipei-walls.json', 'utf8')).eras.some(x => x.id === e.scene)); }
+  else { assert.equal(s.eras.length, taipeiGen); for (const e of s.eras) assert.ok(JSON.parse(readFileSync('public/data/eras/taipei-station.json', 'utf8')).eras.some(x => x.id === e.scene)); }   // 五代站房時間軸（2026-11-30 與府城分開）
   // 每一格都有影像，或明確標示沒有（館藏照片鏡位）
   for (const e of s.eras) for (const a of s.angles) {
     const p = imagePath(s, e, a); if (!p) continue;

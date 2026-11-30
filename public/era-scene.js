@@ -7,7 +7,9 @@
   const INDEX = window.ERA_SCENE_INDEX = [
     { id: 'taichung-station', place: 'station', geo: 'GEODATA' },
     // also：同一張地圖的其他地點（鏡位不同）共用這份年代資料
-    { id: 'taipei-walls', place: 'beimen', also: ['taipei', 'dongmen', 'nanmen', 'xiaonanmen', 'ximen'], geo: 'TAIPEICITY' },
+    { id: 'taipei-walls', place: 'beimen', also: ['dongmen', 'nanmen', 'xiaonanmen', 'ximen'], geo: 'TAIPEICITY' },
+    // 同一張地圖的第二條時間軸：只列年代（groupsFrom），群組由上一筆建；臺北車站五代站房（2026-11-30 與府城分開）
+    { id: 'taipei-station', place: 'taipei', geo: 'TAIPEICITY' },
   ];
   const loaded = window.eraScenes = {};   // place key → 資料
 
@@ -172,6 +174,77 @@
         const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); geo.computeVertexNormals();
         const o = new T.Mesh(geo, mat(it.mat || '#999999', { double: true })); o.receiveShadow = true; g.add(o);
       },
+      // 鐵道：沿 points 的道碴帶＋鋼軌＋枕木（InstancedMesh）；tracks 股數、spacing 股距（公尺），一次繪製
+      rail(g, it) {
+        const P = shape(it.points), n = it.tracks ?? 1, sp = it.spacing ?? 4.5, y = it.y ?? .2;
+        const offsets = Array.from({ length: n }, (_, i) => (i - (n - 1) / 2) * sp);
+        B.strip(g, { points: P, w: n * sp + 1.6, y, mat: it.ballast || { color: '#8d877b', tex: 'gravel', roughness: .95, lift: 5 } });
+        const rails = [], ties = [];
+        for (let i = 0; i < P.length - 1; i++) {
+          const [ax, az] = P[i], [bx, bz] = P[i + 1], L = Math.hypot(bx - ax, bz - az); if (L < .1) continue;
+          const ux = (bx - ax) / L, uz = (bz - az) / L, nx = -uz, nz = ux, yaw = -Math.atan2(uz, ux);
+          for (const o of offsets) {
+            for (const r of [-.72, .72]) rails.push([(ax + bx) / 2 + nx * (o + r), (az + bz) / 2 + nz * (o + r), L + .05, yaw]);
+            for (let t = .35; t < L; t += .7) ties.push([ax + ux * t + nx * o, az + uz * t + nz * o, yaw]);
+          }
+        }
+        const o = new T.Object3D();
+        const railM = new T.InstancedMesh(geos.box, mat({ color: '#5b5752', roughness: .45, metalness: .6 }), rails.length);
+        rails.forEach(([x, z, L, yaw], i) => { o.position.set(x, y + .2, z); o.rotation.set(0, yaw, 0); o.scale.set(L, .14, .09); o.updateMatrix(); railM.setMatrixAt(i, o.matrix); });
+        const tieM = new T.InstancedMesh(geos.box, mat({ color: it.tie || '#5e4a38', roughness: .95 }), ties.length);
+        ties.forEach(([x, z, yaw], i) => { o.position.set(x, y + .08, z); o.rotation.set(0, yaw, 0); o.scale.set(.24, .12, 2.5); o.updateMatrix(); tieM.setMatrixAt(i, o.matrix); });
+        railM.receiveShadow = tieM.receiveShadow = true; g.add(railM, tieM);
+      },
+      // 街屋群：多邊形輪廓擠出（[{ p: [[x,z]…], h, c? }]），全部合成一個網格；立面用 facade 窗格，屋頂另一材質
+      blocks(g, it) {
+        const pos = [], uv = [], rpos = [];
+        for (const b of it.list) {
+          const P = b.p, h = b.h, n = P.length;
+          for (let i = 0; i < n; i++) {
+            const [ax, az] = P[i], [bx, bz] = P[(i + 1) % n], L = Math.hypot(bx - ax, bz - az); if (L < .05) continue;
+            for (const [x, yy, z, u, v] of [[ax, 0, az, 0, 0], [bx, 0, bz, L, 0], [bx, h, bz, L, h], [ax, 0, az, 0, 0], [bx, h, bz, L, h], [ax, h, az, 0, h]]) { pos.push(x, yy, z); uv.push(u / 3.6, v / 3.3); }
+          }
+          const ids = T.ShapeUtils.triangulateShape(P.map(q => new T.Vector2(...q)), []);
+          for (const t of ids) for (const i of [t[2], t[1], t[0]]) rpos.push(P[i][0], h, P[i][1]);
+        }
+        // 牆面法線朝外：輪廓順序不一定，用雙面材質避免背面消失
+        const wg = new T.BufferGeometry(); wg.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); wg.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); wg.computeVertexNormals();
+        const wm = facade(it.wall || '#d9cfbb', it.kind || 'win').clone(); wm.side = T.DoubleSide;
+        const w = new T.Mesh(wg, wm); w.castShadow = w.receiveShadow = true; g.add(w);
+        const rg = new T.BufferGeometry(); rg.setAttribute('position', new T.Float32BufferAttribute(rpos, 3)); rg.computeVertexNormals();
+        const r = new T.Mesh(rg, mat({ color: it.roof || '#8a7f72', double: true })); r.castShadow = r.receiveShadow = true; g.add(r);
+      },
+      // 用目前街區地圖（例：TAIPEICITY）的 OSM 輪廓蓋「降層」的舊街屋：center/r 範圍、面積上下限、高度區間 h、skip 矩形 [x0,z0,x1,z1]、part [第幾份, 共幾份] 分色
+      osmtown(g, it) {
+        const map = window[it.map || 'TAIPEICITY']; if (!map) return;
+        const hs = n => ((Math.sin(n * 12.9898) * 43758.5453) % 1 + 1) % 1, [k, of] = it.part || [0, 1], list = [];
+        map.buildings.forEach((b, i) => {
+          if (i % of !== k) return;
+          const P = b.points, c = P.reduce((a, q) => [a[0] + q[0] / P.length, a[1] + q[1] / P.length], [0, 0]);
+          if (Math.hypot(c[0] - it.center[0], c[1] - it.center[1]) > it.r) return;
+          const A = Math.abs(P.reduce((a, q, j) => { const r = P[(j + 1) % P.length]; return a + q[0] * r[1] - r[0] * q[1]; }, 0) / 2);
+          if (A > (it.maxArea ?? 1e9) || A < (it.minArea ?? 0)) return;
+          if ((it.skip || []).some(([x0, z0, x1, z1]) => c[0] > x0 && c[0] < x1 && c[1] > z0 && c[1] < z1)) return;
+          list.push({ p: P, h: it.h[0] + hs(+b.id % 9973 || i) * (it.h[1] - it.h[0]) });
+        });
+        B.blocks(g, { list, wall: it.wall, roof: it.roof, kind: it.kind });
+      },
+      // 人群：在 rect（{ at, size }）或 points 附近隨機站立的路人（身體＋頭，InstancedMesh），colors 是該年代服裝色盤
+      crowd(g, it) {
+        let seed = it.seed ?? 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+        const spots = it.points || Array.from({ length: it.count ?? 40 }, () => [it.rect.at[0] + (rnd() - .5) * it.rect.size[0], it.rect.at[1] + (rnd() - .5) * it.rect.size[1]]);
+        const cols = it.colors || ['#3b3f45', '#e8e1d2', '#5d6b78', '#8a6d4e', '#2f3a34'], o = new T.Object3D(), c = new T.Color(), N = spots.length;
+        // 上身（彩色、略扁）＋雙腿（深色）＋頭：三個 InstancedMesh，遠看像人而不是柱子
+        const body = new T.InstancedMesh(geos.cyl, new T.MeshStandardMaterial({ roughness: .85 }), N), legs = new T.InstancedMesh(geos.cyl, new T.MeshStandardMaterial({ roughness: .9 }), N), head = new T.InstancedMesh(geos.ball, mat('#c9a58a'), N);
+        spots.forEach(([x, z], i) => {
+          const hgt = 1.55 + rnd() * .25, yaw = rnd() * Math.PI * 2, col = cols[Math.floor(rnd() * cols.length)];
+          o.rotation.set(0, yaw, 0);
+          o.position.set(x, hgt * .7, z); o.scale.set(.2, hgt * .36, .13); o.updateMatrix(); body.setMatrixAt(i, o.matrix); body.setColorAt(i, c.set(col));
+          o.position.set(x, hgt * .26, z); o.scale.set(.13, hgt * .52, .09); o.updateMatrix(); legs.setMatrixAt(i, o.matrix); legs.setColorAt(i, c.set(rnd() < .7 ? '#2a2c30' : col).multiplyScalar(.8));
+          o.position.set(x, hgt * .94, z); o.scale.setScalar(.11); o.updateMatrix(); head.setMatrixAt(i, o.matrix);
+        });
+        body.castShadow = legs.castShadow = head.castShadow = true; g.add(body, legs, head);
+      },
       // 重複：offsets（[[dx, dz], …]）或 step＋count 沿直線、ring 沿橢圓排列，item 可為單一圖項或陣列
       repeat(g, it) {
         const offs = it.offsets || (it.ring ? Array.from({ length: it.ring.count }, (_, i) => { const a = (it.ring.start || 0) + i * (it.ring.step ?? Math.PI * 2 / it.ring.count); return [it.ring.at[0] + Math.cos(a) * it.ring.r[0], it.ring.at[1] + Math.sin(a) * it.ring.r[1]]; })
@@ -197,6 +270,7 @@
   window.addEraScene = function (T, world, modern, geo) {
     const entry = INDEX.find(e => window[e.geo] === geo); if (!entry) return null;
     const def = load(entry); if (!def) return null;
+    for (const other of INDEX) if (other !== entry && window[other.geo] === geo) load(other);   // 同地圖其他時間軸（只有年代）
     const w = modern ? 1 : 0, f = def.frame || { x: 0, y: 0, z: 0, yaw: 0 }, K = kit(T, def), groups = {};
     for (const [name, gd] of Object.entries(def.groups || {})) {
       if ((gd.world ?? 0) !== w) continue;

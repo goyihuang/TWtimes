@@ -16,7 +16,7 @@ function eras() {
     id: String(i + 1), year: r.year, name: r.short, story: r.note,
     evidence: [['站房外觀', i === 3 ? 'B' : 'A', r.reference], ['站址', i === 0 || i === 3 ? 'B' : 'A', i === 0 || i === 3 ? '概略定位' : 'OpenStreetMap 與館前路軸線'], ['周邊街屋、人物', 'C', '示意']],
   }));
-  if (s.isTc) return s.eraScene.eras.map(e => ({ id: e.id, year: e.year, name: e.short || e.name, story: e.story, evidence: e.evidence, goto: e.goto }));
+  if (s.isTc) return s.eraScene.eras.map(e => ({ id: e.id, year: e.year, name: e.short || e.name, story: e.story, evidence: e.evidence, goto: e.goto, link: e.link }));
   const d = DATA[key];
   return [{ id: 'past', year: s.pastYear() + ' 年代', ...d.past }, { id: 'now', year: '當代', ...d.now }];
 }
@@ -52,6 +52,9 @@ function refresh() {
     boundKey = key; api.eras = eras(); api.shots = s.shots();
     panel.bind(api);
   } else { panel.sync(); panel.ui.onHour(s.hour); panel.ui.onWeather(s.weather); }
+  // 年代互跳連結（例：臺北車站某一代 ↔ 同一年的北門與府城），跟著目前年代換
+  const links = document.getElementById('spLinks'), link = s.isTc ? s.eraScene?.eras?.[s.tcEra]?.link : null;
+  if (links) { links.hidden = !link; links.innerHTML = ''; if (link) { const a = document.createElement('a'); a.href = link.href; a.textContent = link.label + '　↗'; links.append(a); } }
 }
 addEventListener('atlas-change', refresh);
 refresh();

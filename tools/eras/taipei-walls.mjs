@@ -2,7 +2,8 @@
 // 臺北車站與五城門的近景（街景入口）；整體故事在 public/data/epochs/taipei-basin.json 的鳥瞰時間軸，從那裡點進來。
 // 臺北車站歷代站房用 taipei-station.js（tpstation 圖項），位置是舊臺北站前地圖原點在本場景的位置。
 // 座標：場景本地公尺 [x, z]，原點與 public/taipeicity-map.js 相同（121.5128E, 25.0412N），x 往東、z 往南。
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
+import vm from 'node:vm';
 import { QING_STREETS, QING_PATHS, QING_PONDS } from '../maps/taipei-qing.mjs';
 
 const ORIGIN = [121.5128, 25.0412], MX = 100850, MZ = 111320;
@@ -102,7 +103,7 @@ const eras = [
   },
 ];
 
-const bounds = [[-860, -980], [-860, 870], [830, 870], [830, -980]];
+const bounds = [[-860, -1200], [-860, 870], [830, 870], [830, -1200]];   // 北界延到 -1200：第一代火車碼頭在府城北邊約 1 km
 const groups = {
   // 水田與水塘（水塘依府城復原模型）
   fields: { world: 0, items: [{ type: 'surface', points: bounds, y: .18, mat: '@paddy', period: 12 }, ...QING_PONDS.map(p => ({ type: 'surface', ring: { at: L(p.at), r: p.r, n: 20 }, y: .2, mat: '@water' }))] },
@@ -125,9 +126,79 @@ const groups = {
     { type: 'tree', points: treesNear(closed(RING), -9.5), scale: .95 },
   ] },
   'gates-modern': { world: 1, items: [gate('bei', 'tpe-gate-beimen'), gate('dong', 'tpe-gate-dongmen-1966'), gate('nan', 'tpe-gate-nanmen-1966'), gate('xnan', 'tpe-gate-xiaonanmen-1966')] },
+  // 1941 年（第三代站房落成）四座城門仍是清代樣貌：今世界放一份清代城門
+  'gates-qing-m': { world: 1, items: [gate('bei', 'tpe-gate-beimen'), gate('dong', 'tpe-gate-dongmen-qing'), gate('nan', 'tpe-gate-nanmen-qing'), gate('xnan', 'tpe-gate-xiaonanmen-qing')] },
   ramp: { world: 1, items: [...deck(RAMP_MAIN, 9, 9, 12), ...deck(RAMP_A, 9, 0, 10), ...deck(RAMP_B, 9, 0, 9)] },
   plaza: { world: 1, items: [{ type: 'surface', ring: { at: L(G.bei.at), r: [52, 40], n: 48 }, y: .24, mat: '@pavers', period: 3 }] },
 };
+// ── 臺北車站五代的站區地景（2026-11-30 使用者：鐵道與周邊太冷清、部分年代有不該存在的建物）──
+// 只給 taipei-station.json 的年代用；府城時間軸不受影響。可信度：鐵道線形 B（依今中華路、市民大道的舊鐵道走廊）、1891 線形與街屋 C（示意）。
+const hsh = n => ((Math.sin(n * 12.9898) * 43758.5453) % 1 + 1) % 1;
+// 沿路兩側（或單側）的連棟街屋：面寬 4.5–6 m、進深 12–16 m，離路中心 off m，依 density 留空
+function rowHouses(path, sides, { density = .8, off = 5, h = [4, 6], seed = 1, skip = () => false } = {}) {
+  const out = []; let n = seed * 1000;
+  for (let i = 0; i < path.length - 1; i++) {
+    const [ax, az] = path[i], [bx, bz] = path[i + 1], Ls = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / Ls, uz = (bz - az) / Ls, vx = -uz, vz = ux;
+    for (const side of sides) for (let t = 2; t < Ls - 2;) {
+      const w = 4.5 + hsh(++n) * 1.5, d = 12 + hsh(n + 5) * 4;
+      const p0 = [ax + ux * t + vx * side * off, az + uz * t + vz * side * off], p1 = [p0[0] + ux * w, p0[1] + uz * w];
+      const p2 = [p1[0] + vx * side * d, p1[1] + vz * side * d], p3 = [p0[0] + vx * side * d, p0[1] + vz * side * d];
+      const c = [(p0[0] + p2[0]) / 2, (p0[1] + p2[1]) / 2];
+      if (hsh(n + 3) < density && !skip(c)) out.push({ p: [p0, p1, p2, p3].map(q => q.map(r2)), h: r2(h[0] + hsh(n + 7) * (h[1] - h[0])) });
+      t += w + (hsh(n + 11) > .9 ? 4 : .2);
+    }
+  }
+  return out;
+}
+const near = (c, at, r) => Math.hypot(c[0] - at[0], c[1] - at[1]) < r;
+// 舊鐵道走廊：北門西側往南沿今中華路到萬華，往東沿今市民大道（1989 年地下化前的平面鐵路）
+const CORRIDOR = [[-290, -745], [-150, -772], [0, -776], [224, -772], [362, -790], [591, -812], [792, -779], [900, -770]];
+const SOUTHLINE = [[-290, -745], [-318, -650], [-361, -540], [-450, -110], [-520, 74], [-600, 413], [-640, 520]];
+// 1891 劉銘傳鐵路：大稻埕火車碼頭東西向，往南繞府城西側（示意）
+const LINE1891 = [[-860, -1150], [-353, -1104], [100, -1132], [850, -1182]];
+const SOUTH1891 = [[-420, -1110], [-360, -960], [-310, -820], [-290, -745], ...SOUTHLINE.slice(1)];
+const ST1 = [-353.43, -1082.15], ST2 = [224.57, -718.15], ST4 = [134.57, -724.15], ST5 = [435.07, -725.55];
+const QING = ['#2f3a4a', '#1f2328', '#d8cfb8', '#4a5a6a', '#6b5a48'], TAISHO = ['#2b2f35', '#e6e0d0', '#4d5b66', '#7a6650', '#c9c2b0', '#3a4a3c'];
+const SHOWA = ['#2a2d31', '#ece6d8', '#56606b', '#8c7356', '#b9c4cc', '#40513f', '#a2483e'], MODERN = ['#1f2326', '#f2f2ee', '#3d5a80', '#b23a3a', '#8aa0b0', '#e0b84c', '#4f6b4f', '#7c7c84'];
+// 1941：今日 OSM 建物輪廓在執行時降成 2–4 層街屋（osmtown 圖項，不把輪廓寫進資料檔），代替今天的高樓
+const TOWN41 = { center: ST2, r: 650, maxArea: 2200, minArea: 25, h: [6.5, 13.5], skip: [[-1e4, -800, 1e4, -752], [90, -770, 360, -640]] };
+const ALONG1901 = [[-159, -700], [40, -694], [200, -690], [330, -690]], NORTHGATE_ROAD = [[-159, -727], [-230, -860], [-300, -990], [-353, -1060]];
+Object.assign(groups, {
+  'rail-1891': { world: 0, items: [{ type: 'rail', points: LINE1891, tracks: 1 }, { type: 'rail', points: SOUTH1891, tracks: 1 }] },
+  'rail-1901': { world: 0, items: [{ type: 'rail', points: CORRIDOR, tracks: 2 }, { type: 'rail', points: SOUTHLINE, tracks: 2 }] },
+  'rail-postwar': { world: 1, items: [{ type: 'rail', points: CORRIDOR, tracks: 4 }, { type: 'rail', points: SOUTHLINE, tracks: 2 }] },
+  'town-1891': { world: 0, items: [
+    { type: 'blocks', wall: '#b9a88c', kind: 'plain', roof: '#7a5a48', list: [...rowHouses([[-860, -1090], [-560, -1080], [-400, -1072]], [-1, 1], { density: .85, seed: 1, h: [4, 5] }), ...rowHouses(NORTHGATE_ROAD, [-1, 1], { density: .35, seed: 2, h: [3.6, 4.5], skip: c => near(c, ST1, 40) })] },
+    { type: 'crowd', rect: { at: [ST1[0] + 4, ST1[1] + 22], size: [34, 14] }, count: 22, colors: QING, seed: 11 },
+    { type: 'crowd', rect: { at: [-640, -1084], size: [200, 6] }, count: 30, colors: QING, seed: 12 },
+  ] },
+  'town-1901': { world: 0, items: [
+    { type: 'blocks', wall: '#c7b59a', kind: 'win', roof: '#6f5c4c', list: rowHouses(ALONG1901, [1], { density: .7, seed: 3, h: [4.5, 7], skip: c => near(c, ST2, 45) }) },
+    { type: 'crowd', rect: { at: [ST2[0], ST2[1] + 30], size: [60, 22] }, count: 40, colors: TAISHO, seed: 13 },
+    { type: 'tree', points: ALONG1901.slice(1).map(([x, z], i) => [x + 15 + i * 3, z + 12]), scale: .9 },
+  ] },
+  'town-1941': { world: 1, items: [
+    { type: 'osmtown', ...TOWN41, part: [0, 3], wall: '#d9cdb5', roof: '#6f6a62' },
+    { type: 'osmtown', ...TOWN41, part: [1, 3], wall: '#b98e6c', roof: '#5f5650' },
+    { type: 'osmtown', ...TOWN41, part: [2, 3], wall: '#e5e1d6', roof: '#7c766c' },
+    { type: 'tree', points: [...Array(16)].flatMap((_, i) => [[212, -655 + i * 11], [236, -655 + i * 11]]), scale: 1.05 },
+    { type: 'crowd', rect: { at: [ST2[0], ST2[1] + 40], size: [80, 30] }, count: 70, colors: SHOWA, seed: 14 },
+  ] },
+  // 1986：收起今日 OSM（新光摩天大樓 1993 年才完工），用同樣輪廓降成 3–10 層
+  'town-1986': { world: 1, items: [
+    { type: 'osmtown', center: ST4, r: 700, maxArea: 4000, minArea: 25, h: [9, 32], skip: [[-1e4, -800, 1e4, -752], [60, -765, 260, -670]], part: [0, 2], wall: '#d8d4ca', roof: '#77746c' },
+    { type: 'osmtown', center: ST4, r: 700, maxArea: 4000, minArea: 25, h: [9, 32], skip: [[-1e4, -800, 1e4, -752], [60, -765, 260, -670]], part: [1, 2], wall: '#c9b9a2', roof: '#6e6a64' },
+  ] },
+  'crowd-1986': { world: 1, items: [{ type: 'crowd', rect: { at: [ST4[0], ST4[1] + 34], size: [70, 26] }, count: 80, colors: MODERN, seed: 15 }] },
+  'crowd-today': { world: 1, items: [
+    { type: 'crowd', rect: { at: [ST5[0], ST5[1] + 95], size: [150, 26] }, count: 110, colors: MODERN, seed: 16 },
+    { type: 'tree', points: [...Array(14)].map((_, i) => [ST5[0] - 78 + i * 12, ST5[1] + 112]), scale: 1.1 },
+  ] },
+});
+
+// 府城每個年代連到「同一年的臺北車站」（五代站房時間軸，place=taipei）
+const stationYear = { 1891: '1891', 1900: '1901', 1905: '1901', 1966: '1941', 1977: '1941', 1986: '1986', today: 'today' };
+for (const e of eras) if (stationYear[e.id]) e.link = { label: '看這一年的臺北車站', href: `./?place=taipei&year=${stationYear[e.id]}` };
 const out = {
   id: 'taipei-walls', title: '臺北府城', place: 'beimen',
   note: '由 tools/eras/taipei-walls.mjs 產生，改配置請改產生器再執行。座標為臺北府城地圖本地公尺（public/taipeicity-map.js）。',
@@ -141,3 +212,38 @@ const out = {
 };
 writeFileSync(new URL('../../public/data/eras/taipei-walls.json', import.meta.url), JSON.stringify(out, null, 1) + '\n');
 console.log('寫出 public/data/eras/taipei-walls.json：', eras.map(e => e.year + (e.goto ? '→地形' : '')).join(' → '));
+
+// ── 臺北車站：五代站房時間軸（place=taipei）──
+// 2026-11-30 使用者決定：車站與府城分成兩條時間軸、用連結互跳。群組沿用上面 taipei-walls 的定義（同一張地圖只建一次），
+// 這裡只列車站自己的年代；每個年代帶 view（鏡頭跟著該代站房，取自 taipei-generations.js 的站址與鏡位）。
+const ctx = { window: {} }; vm.runInNewContext(readFileSync(new URL('../../public/taipei-generations.js', import.meta.url), 'utf8'), ctx);
+const GEN = ctx.window.TAIPEI_GENERATIONS;
+// 舊臺北站前地圖（原點 121.517, 25.04775）→ 本地圖座標
+const tp = (x, z) => [r2(x + TP[0]), r2(z + TP[1])];
+// 舊站前地圖的鏡位搬到府城地圖會卡進 OSM 建物（第三代：館前路東側樓房；第五代：忠孝西路南側大樓），改用視線無遮擋的鏡位
+// （以 taipeicity-map.js 建物輪廓與高度逐點檢查視線，2026-11-30）
+const OFFSET_FIX = { 3: [0, 6, 80], 5: [-24, 16, 138] };
+const viewOf = (g, gen) => { const [x, z] = tp(g.x, g.z), [dx, y, dz] = OFFSET_FIX[gen] || g.offset; return { at: [r2(x + dx), y, r2(z + dz)], look: [x, g.height, z] }; };
+const wallsYear = { 1: '1891', 2: '1900', 3: '1966', 4: '1986', 5: 'today' };
+const STATION = [
+  [1, '1891', 0, ['fields', 'streets', 'wall-full', 'moat-full', 'gates-qing', 'ximen', 'st1', 'rail-1891', 'town-1891'], [['城牆、城門', 'B', '同府城 1891 年'], ['鐵道線形、大稻埕街屋、行人', 'C', '示意']]],
+  [2, '1901', 0, ['fields', 'streets', 'wall-rest', 'moat', 'west-road', 'gates-qing', 'ximen', 'st2', 'rail-1901', 'town-1901'], [['城牆', 'B', '西牆 1900 年起拆除'], ['鐵道走廊', 'B', '今中華路、市民大道的舊平面鐵路'], ['站前街屋、行人', 'C', '示意']]],
+  [3, '1941', 1, ['gates-qing-m', 'st3', 'rail-postwar', 'town-1941'], [['鐵道走廊', 'B', '今中華路、市民大道的舊平面鐵路'], ['周邊街屋', 'C', '依今日 OSM 輪廓降為 2–4 層示意，不顯示今日高樓']], { hideOsm: true }],
+  [4, '1986', 1, ['gates-modern', 'ramp', 'st4', 'rail-postwar', 'town-1986', 'crowd-1986'], [['忠孝橋引道', 'C', '示意'], ['鐵道', 'B', '1989 年地下化前仍為平面鐵路'], ['周邊建物', 'C', '依今日 OSM 輪廓降為 3–10 層示意，不顯示 1990 年代以後的高樓']], { hideOsm: true }],
+  [5, 'today', 1, ['gates-modern', 'plaza', 'st5', 'crowd-today'], [['道路、建物', 'A', 'OpenStreetMap'], ['行人、行道樹', 'C', '示意']]],
+];
+const stationEras = STATION.map(([gen, id, world, groups, more, extra = {}]) => {
+  const g = GEN[gen - 1];
+  return {
+    id, year: id === 'today' ? '今' : g.year, world, groups, name: g.name, short: g.short, story: g.note, view: viewOf(g, gen),
+    evidence: [['站房外觀', gen === 4 ? 'B' : 'A', g.reference], ['站址', gen === 1 || gen === 4 ? 'B' : 'A', gen === 1 || gen === 4 ? '概略定位' : 'OpenStreetMap 與館前路軸線'], ...more],
+    link: { label: '看這一年的北門與府城城牆', href: `./?place=beimen&year=${wallsYear[gen]}` }, ...extra,
+  };
+});
+const stationOut = {
+  id: 'taipei-station', title: '臺北車站', place: 'taipei', groupsFrom: 'taipei-walls', follow: true,
+  note: '由 tools/eras/taipei-walls.mjs 產生。群組定義在 taipei-walls.json（同一張地圖），這裡只列五代站房年代與鏡位。',
+  eras: stationEras,
+};
+writeFileSync(new URL('../../public/data/eras/taipei-station.json', import.meta.url), JSON.stringify(stationOut, null, 1) + '\n');
+console.log('寫出 public/data/eras/taipei-station.json：', stationEras.map(e => e.year).join(' → '));
