@@ -19,6 +19,7 @@ import { mountTimeline } from './timeline.js';
 import { mountStory } from './story.js';
 import { stampCredits, showCredits, creditsOf } from './credits.js';
 import { fromThree } from '../compare/links.js';
+import { mountWeatherFx, FX_WEATHERS, FX_BASE } from './weather-fx.js';
 
 const el = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, k => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[k]));
@@ -62,6 +63,8 @@ export function mountScenePanel({ title, en, story = '', host = el('scenePanel')
   if (stage && !el('walkHint')) stage.insertAdjacentHTML('beforeend', '<div id="walkHint" hidden></div>');
 
   let api = null, studio = null;
+  const fxHost = el('viewer') || el('stage')?.parentElement;
+  const fx = fxHost ? mountWeatherFx(fxHost, { hour: () => api?.state?.hour ?? 12 }) : null;
   // 今昔對照頁（compare.html）：依目前地點、年代、鏡位帶過去；畫面左上也放一顆
   let compareScenes = null;
   fetch('data/compare.json').then(r => r.json()).then(d => { compareScenes = d.scenes; refreshCompare(); }).catch(() => {});
@@ -95,7 +98,7 @@ export function mountScenePanel({ title, en, story = '', host = el('scenePanel')
       if (api.setFocal && api.state.mm) { el('mm').value = api.state.mm; el('mmOut').textContent = api.state.mm + ' mm'; }
     },
     onHour(h) { const n = el('hour'); if (n && document.activeElement !== n) n.value = h; const c = el('clock'); if (c) c.textContent = fmtHour(h); },
-    onWeather(w) { const n = el('weather'); if (n) n.value = w; },
+    onWeather(w) { const n = el('weather'); if (!n || FX_BASE[n.value] === w) return; n.value = w; fx?.set(w); },
     onToggle() { (api?.toggles || []).forEach(t => t.button?.setAttribute('aria-pressed', String(!!t.on()))); },
     onWalk(on) { el('tnWalk').setAttribute('aria-pressed', String(on)); el('orbitBtn')?.classList.toggle('on', !on); el('walkBtn')?.classList.toggle('on', !!on); const h = el('walkHint'); if (h) { h.hidden = !on || !api?.walkHint; if (api?.walkHint) h.textContent = api.walkHint; } },
   };
@@ -113,9 +116,13 @@ export function mountScenePanel({ title, en, story = '', host = el('scenePanel')
       el('mm').oninput = () => { a.setFocal(+el('mm').value); el('mmOut').textContent = el('mm').value + ' mm'; };
     }
     if (a.setWeather) {
-      el('weather').replaceChildren(...Object.entries(a.weathers || { clear: '晴天', cloudy: '多雲', rain: '雨天', fog: '晨霧' }).map(([k, v]) => new Option(v, k)));
-      el('weather').value = a.state.weather; el('weather').onchange = () => a.setWeather(el('weather').value);
-    }
+      // 引擎有雨天就加上雷雨、颱風（引擎照樣下雨，閃電與強風由畫面特效疊上）
+      const ws = { ...(a.weathers || { clear: '晴天', cloudy: '多雲', rain: '雨天', fog: '晨霧' }) };
+      if (ws.rain) Object.assign(ws, FX_WEATHERS);
+      el('weather').replaceChildren(...Object.entries(ws).map(([k, v]) => new Option(v, k)));
+      el('weather').value = a.state.weather; fx?.set(a.state.weather);
+      el('weather').onchange = () => { const w = el('weather').value; fx?.set(w); a.setWeather(FX_BASE[w] || w); };
+    } else fx?.set(null);
     if (a.setHour) {
       el('hour').value = a.state.hour; el('clock').textContent = fmtHour(a.state.hour);
       el('hour').oninput = () => { studio?.stopLapse(); a.setHour(+el('hour').value); el('clock').textContent = fmtHour(+el('hour').value); };
@@ -158,7 +165,7 @@ export function mountScenePanel({ title, en, story = '', host = el('scenePanel')
     const on = (id, fn) => { const n = el(id); if (n && a.frameButtons !== false) n.onclick = fn; };
     on('resetView', () => a.setShot(+el('shot').value));
     if (a.zoom) { on('plus', () => a.zoom(0.82)); on('minus', () => a.zoom(1.22)); }
-    on('shutter', () => { const c = stampCredits(window.cropToGuide(a.snapshot()), creditsOf(a)); window.saveScenePhoto(c, (el('viewYear')?.textContent || '') + ' · ' + (el('viewName')?.textContent || title)); });
+    on('shutter', () => { const c = stampCredits(window.cropToGuide(fx ? fx.composite(a.snapshot()) : a.snapshot()), creditsOf(a)); window.saveScenePhoto(c, (el('viewYear')?.textContent || '') + ' · ' + (el('viewName')?.textContent || title)); });
     on('full', () => document.fullscreenElement ? document.exitFullscreen() : el('viewer').requestFullscreen());
     ui.onEra(ui._pendingEra ?? a.state.era); ui.onShot(a.state.shot ?? 0); ui.onWalk(!!a.state.walk);
     const loading = el('loading'); if (loading) loading.hidden = true;
