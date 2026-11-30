@@ -55,7 +55,7 @@ export async function createStreetscape(canvas, ui = {}, place) {
   const state = {
     era: 0, shot: 0, mm: 28, hour: qn('t', 0, 23.75, 15.5), weather: ['clear', 'cloudy', 'rain', 'fog'].includes(q.get('w')) ? q.get('w') : 'clear', walk: false, night: 0,
     seed: qn('seed', 1, 9999, 1) | 0, heightScale: qn('hs', 0.5, 2, 1), roadScale: qn('rs', 0.6, 1.6, 1), radius: qn('r', 150, 500, 350) | 0,
-    clay: q.get('clay') === '1', trees: q.get('trees') !== '0', props: q.get('props') !== '0',
+    clay: q.get('clay') === '1', trees: q.get('trees') !== '0', props: q.get('props') !== '0', landmarks: q.get('lm') !== '0',
   };
 
   // ── 資料 ──
@@ -69,7 +69,7 @@ export async function createStreetscape(canvas, ui = {}, place) {
     grow.finish();
     const old = street;
     if (old && !(animate && TRANSITION.mode === 'grow')) { scene.remove(old.root); old.dispose(); }
-    street = buildStreet(data, { seed: state.seed, heightScale: state.heightScale, roadScale: state.roadScale, radius: state.radius, clay: state.clay, trees: state.trees, props: state.props });
+    street = buildStreet(data, { seed: state.seed, heightScale: state.heightScale, roadScale: state.roadScale, radius: state.radius, clay: state.clay, trees: state.trees, props: state.props, landmarks: state.landmarks, origin: [place.lat, place.lng] });
     scene.add(street.root);
     if (animate && TRANSITION.mode === 'grow') grow.start(old?.root || null, street.root, state.walk ? camera.position : controls.target, { onDone: () => { if (old) { scene.remove(old.root); old.dispose(); } } });
     const R = state.radius; Object.assign(sun.shadow.camera, { left: -R, right: R, top: R, bottom: -R, near: 10, far: R * 4 }); sun.shadow.camera.updateProjectionMatrix();
@@ -178,6 +178,8 @@ export async function createStreetscape(canvas, ui = {}, place) {
       ['道路、建物外框、水域與綠地', 'A', `OpenStreetMap（${data.how}${data.fetched ? '，資料日期 ' + data.fetched : ''}）`],
       ['建物高度', known / Math.max(1, s.buildings) > 0.5 ? 'B' : 'C', `${known} 棟取自 OSM 高度／樓層，${s.guessed} 棟依用途與面積推估（可用「重擲推估高度」換一組）`],
       ['立面、招牌、鐵窗、水塔、行道樹', 'C', '程序化示意，非實景'],
+      ...(s.roofs ? [['斜屋頂、圓頂、廟宇屋脊', 'B', `${s.roofs} 棟依 OSM 屋頂標籤（roof:shape）生成；廟宇未標屋頂者以燕尾脊示意`]] : []),
+      ...s.landmarks.map(l => [`地標：${l.name}`, l.grade, `程序化重建（src/landmarks/），依據：${l.credit}`]),
     ];
     ui.onEra?.(0);
   }
@@ -185,7 +187,7 @@ export async function createStreetscape(canvas, ui = {}, place) {
     const u = new URL(location.href), p = camera.position, t = state.walk ? camera.position.clone().add(new T.Vector3(Math.sin(yaw) * 5, Math.sin(pitch) * 5, Math.cos(yaw) * 5)) : controls.target;
     const S = (k, v, d) => { if (v === d) u.searchParams.delete(k); else u.searchParams.set(k, v); };
     u.searchParams.set('place', 'osm'); S('t', state.hour, 15.5); S('w', state.weather, 'clear'); u.searchParams.set('mm', state.mm);
-    S('seed', state.seed, 1); S('hs', state.heightScale, 1); S('rs', state.roadScale, 1); S('r', state.radius, 350); S('clay', state.clay ? '1' : '0', '0'); S('trees', state.trees ? '1' : '0', '1'); S('props', state.props ? '1' : '0', '1');
+    S('seed', state.seed, 1); S('hs', state.heightScale, 1); S('rs', state.roadScale, 1); S('r', state.radius, 350); S('clay', state.clay ? '1' : '0', '0'); S('trees', state.trees ? '1' : '0', '1'); S('props', state.props ? '1' : '0', '1'); S('lm', state.landmarks ? '1' : '0', '1');
     u.searchParams.set('cam', [p.x, p.y, p.z, t.x, t.y, t.z].map(v => v.toFixed(1)).join(',')); if (state.walk) u.searchParams.set('walk', '1'); else u.searchParams.delete('walk'); u.searchParams.delete('shot');
     return u.href;
   }
@@ -228,7 +230,7 @@ export async function createStreetscape(canvas, ui = {}, place) {
       { id: 'rs', label: '路寬', min: 0.6, max: 1.6, step: 0.05, unit: '×', get: () => state.roadScale, set: v => { state.roadScale = v; later(); } },
       { id: 'r', label: '範圍半徑', min: 150, max: 500, step: 10, unit: ' m', get: () => state.radius, set: v => { state.radius = v; later(); } },
     ],
-    toggles: [toggle('clay', '白模檢視', '所有建物與地面改成單一白色，方便看量體與光影', 'clay'), toggle('trees', '樹木', '行道樹與公園樹', 'trees'), toggle('props', '街道道具', '頂樓水塔、加蓋鐵皮屋、路燈', 'props')],
+    toggles: [toggle('clay', '白模檢視', '所有建物與地面改成單一白色，方便看量體與光影', 'clay'), toggle('trees', '樹木', '行道樹與公園樹', 'trees'), toggle('props', '街道道具', '頂樓水塔、加蓋鐵皮屋、路燈', 'props'), toggle('landmarks', '地標模型', '總統府、中正紀念堂等地標換成重建模型；關掉可看 OSM 原始方塊', 'landmarks')],
     actions: [
       { label: '重擲推估高度', title: '沒有 OSM 高度的建物換一組推估樓層', run: () => { state.seed = (state.seed % 9999) + 1; rebuild(true); status(`種子 #${state.seed}：已重擲 ${street.stats.guessed} 棟推估高度`); } },
       { label: '匯出 GLB', title: '下載目前街廓的 3D 模型，可帶進 Blender 搭景', run: exportGLB },

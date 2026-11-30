@@ -30,7 +30,9 @@ export function fromOverpass(json, lat0, lng0) {
   const used = new Set();
   for (const r of json.elements || []) {
     if (r.type !== 'relation' || !r.tags) continue;
-    for (const m of r.members || []) if (m.type === 'way' && m.role !== 'inner' && ways.has(m.ref)) { out.push({ id: m.ref, tags: { ...ways.get(m.ref).tags, ...r.tags }, pts: geom(ways.get(m.ref)) }); used.add(m.ref); }
+    for (const m of r.members || []) if (m.type === 'way' && m.role !== 'inner' && ways.has(m.ref)) { out.push({ id: m.ref, tags: { ...ways.get(m.ref).tags, ...r.tags, _rel: r.id }, pts: geom(ways.get(m.ref)) }); used.add(m.ref); }
+    // 建物的內環（中庭）：另存一筆 { _inner: 關係 id }，建物時挖空
+    if (r.tags.building || r.tags['building:part']) for (const m of r.members || []) if (m.type === 'way' && m.role === 'inner' && ways.has(m.ref)) out.push({ id: m.ref, tags: { _inner: r.id }, pts: geom(ways.get(m.ref)) });
   }
   for (const w of ways.values()) if (w.tags && !used.has(w.id)) out.push({ id: w.id, tags: w.tags, pts: geom(w) });
   for (const n of nodes.values()) if (n.tags?.natural === 'tree') pts.push({ tags: n.tags, p: P(n.lat, n.lon) });
@@ -82,7 +84,7 @@ export async function loadStreet({ id, lat, lng, radius = 380, status = () => { 
 }
 
 // Overpass JSON → 精簡格式（scripts/bake-osm.mjs 烘焙用；與 scripts/fetch-osm.mjs 相同，另加單株樹 nodes）
-const KEEP = ['building', 'building:levels', 'height', 'highway', 'name', 'name:en', 'waterway', 'railway', 'natural', 'leisure', 'amenity', 'lanes', 'width', 'layer', 'bridge', 'tunnel', 'min_height', 'building:min_level', 'building:part', 'building:colour', 'landuse', 'area', 'oneway', 'public_transport', 'water', 'location'];
+const KEEP = ['building', 'building:levels', 'height', 'highway', 'name', 'name:en', 'waterway', 'railway', 'natural', 'leisure', 'amenity', 'lanes', 'width', 'layer', 'bridge', 'tunnel', 'min_height', 'building:min_level', 'building:part', 'building:colour', 'landuse', 'area', 'oneway', 'public_transport', 'water', 'location', 'roof:shape', 'roof:height', 'roof:levels', 'roof:colour', 'roof:material', 'roof:direction', 'roof:orientation', 'building:material', 'historic', 'heritage', 'man_made', 'tourism', 'religion', 'start_date', 'name:zh', 'wikidata'];
 export function toCompact(json, lat, lng, radius) {
   const pick = t => { const o = {}; for (const k of KEEP) if (t?.[k] != null) o[k] = t[k]; return o; };
   const OX = Math.floor(lng * 100) / 100, OY = Math.floor(lat * 100) / 100, xy = n => [Math.round((n.lon - OX) * 1e6), Math.round((n.lat - OY) * 1e6)];
@@ -92,6 +94,7 @@ export function toCompact(json, lat, lng, radius) {
   for (const r of json.elements || []) {
     if (r.type !== 'relation' || !r.tags) continue;
     for (const m of r.members || []) if (m.type === 'way' && m.role !== 'inner' && ways.has(m.ref)) { out.push([m.ref, { ...pick(ways.get(m.ref).tags), ...pick(r.tags), _rel: r.id }, g(ways.get(m.ref))]); used.add(m.ref); }
+    if (r.tags.building || r.tags['building:part']) for (const m of r.members || []) if (m.type === 'way' && m.role === 'inner' && ways.has(m.ref)) out.push([m.ref, { _inner: r.id }, g(ways.get(m.ref))]);
   }
   for (const w of ways.values()) if (w.tags && !used.has(w.id)) out.push([w.id, pick(w.tags), g(w)]);
   for (const n of nodes.values()) if (n.tags?.natural === 'tree') trees.push([n.id, { natural: 'tree' }, xy(n)]);

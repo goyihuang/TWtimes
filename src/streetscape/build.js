@@ -4,6 +4,8 @@ import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { rng, ribbon as kitRibbon, obb, glowTex } from '../tainan/kit.js';
 import { FLOOR, BAY, heightOf, roadWidth, MAJOR, WALKWAY, num } from './rules.js';
+import { roofOf, emitRoof, parseColour } from './roofs.js';
+import { placeLandmarks } from '../landmarks/place.js';
 export { FLOOR, BAY, heightOf, roadWidth };
 
 // 平面幾何一律朝上（逐三角形檢查繞向；down=true 則朝下）
@@ -53,10 +55,10 @@ export function facadeMaterial() {
   m.userData.uniforms = uni;
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, uni);
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 fuv; varying vec2 vF; varying float vUp;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvF = fuv; vUp = normal.y;');
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 fuv; attribute float fst; varying vec2 vF; varying float vUp; varying float vSt;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvF = fuv; vUp = normal.y; vSt = fst;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec2 vF; varying float vUp; uniform float uNight, uClay, uWet;
+      varying vec2 vF; varying float vUp; varying float vSt; uniform float uNight, uClay, uWet;
       float fh(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
       float bx(vec2 c, float x0, float x1, float y0, float y1){ return step(x0, c.x) * step(c.x, x1) * step(y0, c.y) * step(c.y, y1); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
@@ -67,6 +69,18 @@ export function facadeMaterial() {
         float hb = fh(vec2(bld, 7.1)), hw = fh(id + 0.37), hs = fh(vec2(id.x, bld) + 3.3);
         // 屋頂：水泥、防水漆斑
         if (roof > .5) { diffuseColor.rgb *= .74 + .16 * fh(floor(vF * 2.)) ; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.55,.6,.58), step(.82, hb) * .5); }
+        else if (vSt > .5) {
+          // 古蹟／公共建築（OSM historic、heritage、brick、紅褐色 building:colour）：紅磚砌縫或洗石子、白色窗框與樓層飾帶，不畫店招鐵窗
+          float brick = step(vSt, 1.5);
+          vec2 bc = vec2(vF.x * 14. + step(.5, fract(vF.y * 11.)) * .5, vF.y * 22.);
+          float mortar = max(step(.86, fract(bc.y)), step(.92, fract(bc.x)));
+          diffuseColor.rgb *= mix(1., (.86 + .2 * fh(floor(bc))) * (1. - mortar * .28), brick);
+          float win = bx(c, .3, .7, .22, .78), frame = bx(c, .24, .76, .17, .84) - win, band = bx(c, 0., 1., .0, .07) + bx(c, 0., 1., .9, 1.);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.93,.91,.86), clamp(frame + band, 0., 1.) * (brick * .9 + .35));
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.16,.19,.21), win);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.85,.84,.8), win * max(step(.94, 1. - abs(c.x - .5) * 2.), step(.95, 1. - abs(c.y - .55) * 12.)));
+          fGlass = win; fEmit = vec3(1., .82, .55) * win * step(fh(id + bld), .45) * .5;
+        }
         else if (fl < .5) {
           // 一樓：店面玻璃、鐵捲門、招牌帶
           float glass = bx(c, .06, .94, 0., .64), shutter = step(.72, hs) * glass, band = bx(c, 0., 1., .7, .94) * step(.25, hb + .3 * hs);
@@ -93,50 +107,87 @@ export function facadeMaterial() {
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor * (1. - uWet * .5), .12, fGlass);')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += fEmit * uNight;');
   };
-  m.customProgramCacheKey = () => 'twtimes-facade-v1';
+  m.customProgramCacheKey = () => 'twtimes-facade-v2';
   return m;
 }
 
 const WALLS = ['#d9d2c3', '#e7e2d6', '#c9c3b5', '#dacbb3', '#c0c5bf', '#e4d8c9', '#cdd5d1', '#d7c1b0', '#b8bab3', '#ece8de', '#d9b8a6', '#a9bead', '#c7b49b'];
 
+// 立面風格：0 臺灣街屋（店面、鐵窗、冷氣）；1 紅磚古蹟（磚縫＋白窗框飾帶）；2 洗石子／公共建築（白窗框，無店招）
+const HSL = {};
+export function facadeStyle(t, color) {
+  const mat = t['building:material'] || '';
+  if (/brick/.test(mat)) return 1;
+  color.getHSL(HSL);
+  const reddish = HSL.s > 0.25 && (HSL.h < 0.07 || HSL.h > 0.95) && HSL.l < 0.6;
+  const civic = t.historic || t.heritage || ['government', 'public', 'civic', 'museum', 'train_station', 'church', 'cathedral', 'university', 'school', 'courthouse'].includes(t.building || t['building:part']) || /stone|plaster|concrete/.test(mat);
+  if (reddish && (civic || t['building:colour'])) return 1;
+  return civic ? 2 : 0;
+}
+
 // 建物：一個合併幾何（位置、法線、fuv、頂點色）
 function buildings(ways, P, r) {
-  const pos = [], nor = [], fuv = [], col = [], info = [];
-  const color = new T.Color();
+  // 多邊形關係的中庭（內環）：依關係 id 分組
+  const holes = new Map();
+  for (const w of ways) if (w.tags._inner) { const h = closeRing(w.pts); if (h.length > 2) { if (!holes.has(w.tags._inner)) holes.set(w.tags._inner, []); holes.get(w.tags._inner).push(h); } }
+  const pos = [], nor = [], fuv = [], col = [], fst = [], info = [];
+  const rpos = [], rnor = [], rcol = []; // 斜屋頂、圓頂、山牆（另一個網格，不畫窗）
+  const color = new T.Color(), rc = new T.Color(), ridgeC = new T.Color('#e3dccd');
   for (const w of ways) {
     const t = w.tags; if (!(t.building || t['building:part']) || t.location === 'underground' || t.building === 'no') continue;
     if (t.building && w.hasParts) continue;
+    if (w.landmark) continue; // 由地標模型取代
     let ring = closeRing(w.pts); if (ring.length < 3) continue;
     let A = areaOf(ring); if (Math.abs(A) < 6) continue;
     const c = centroid(ring); if (Math.hypot(c[0], c[1]) > P.radius * 1.05) continue;
     if (A < 0) { ring = ring.slice().reverse(); A = -A; }  // 統一逆時針（x 東 z 南的平面上）
+    const myHoles = t._rel && holes.has(t._rel) ? holes.get(t._rel).filter(hh => inside(centroid(hh), ring)).map(hh => areaOf(hh) > 0 ? hh.slice().reverse() : hh) : [];
+    if (myHoles.length) A -= myHoles.reduce((s2, hh) => s2 + Math.abs(areaOf(hh)), 0);
     const { h: h0, y0, guessed } = heightOf(t, A, r); const h = guessed ? h0 * P.heightScale : h0;
     const top = y0 + h, uOff = Math.floor(r() * 400) * 997;
-    color.set(t['building:colour'] && /^#?[0-9a-f]{6}$/i.test(t['building:colour']) ? (t['building:colour'][0] === '#' ? '' : '#') + t['building:colour'] : WALLS[Math.floor(r() * WALLS.length)]);
+    color.set(parseColour(t['building:colour']) || WALLS[Math.floor(r() * WALLS.length)]);
     if (P.clay) color.set('#bab6ad');
-    const push = (x, y, z, nx, ny, nz, u, v) => { pos.push(x, y, z); nor.push(nx, ny, nz); fuv.push(u, v); col.push(color.r, color.g, color.b); };
+    // 屋頂形狀：有 roof:shape（或廟宇）就把屋頂高度從總高扣掉，牆只到簷口
+    const roof = roofOf(t, A, h); let eave = top;
+    if (roof.shape !== 'flat' && !myHoles.length) {
+      eave = top - roof.rh; if (eave - y0 < 2) eave = y0 + Math.min(2, h * 0.5);
+      rc.set(P.clay ? '#c4c0b6' : roof.color);
+      const cx0 = centroid(ring), n = new T.Vector3(), e1 = new T.Vector3(), e2 = new T.Vector3();
+      const ok = emitRoof(ring, eave, { ...roof, rh: top - eave }, (a, b, c, kind) => {
+        e1.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]); e2.set(c[0] - a[0], c[1] - a[1], c[2] - a[2]); n.crossVectors(e1, e2).normalize();
+        if (kind === 'roof') { if (n.y < 0) n.negate(); }
+        else { const mx = (a[0] + b[0] + c[0]) / 3 - cx0[0], mz = (a[2] + b[2] + c[2]) / 3 - cx0[1]; if (n.x * mx + n.z * mz < 0) n.negate(); }
+        const k = kind === 'wall' ? color : kind === 'ridge' ? ridgeC : rc;
+        for (const p of [a, b, c]) { rpos.push(...p); rnor.push(n.x, n.y, n.z); rcol.push(k.r, k.g, k.b); }
+      });
+      if (!ok) eave = top;
+    }
+    const wallTop = eave;
+    const style = facadeStyle(t, color), push = (x, y, z, nx, ny, nz, u, v) => { pos.push(x, y, z); nor.push(nx, ny, nz); fuv.push(u, v); col.push(color.r, color.g, color.b); fst.push(style); };
     // 牆：逆時針環的外法線 = (dz, -dx)
     let run = 0;
-    for (let i = 0; i < ring.length; i++) {
-      const [ax, az] = ring[i], [bx, bz] = ring[(i + 1) % ring.length], L = Math.hypot(bx - ax, bz - az); if (L < 0.05) continue;
+    for (const lp of [ring, ...myHoles]) for (let i = 0; i < lp.length; i++) {
+      const [ax, az] = lp[i], [bx, bz] = lp[(i + 1) % lp.length], L = Math.hypot(bx - ax, bz - az); if (L < 0.05) continue;
       const nx = (bz - az) / L, nz = -(bx - ax) / L, u0 = uOff + Math.round(run / BAY), u1 = u0 + Math.max(1, Math.round(L / BAY)); run += L;
-      const v0 = 0, v1 = h / FLOOR;
-      push(ax, y0, az, nx, 0, nz, u0, v0); push(bx, top, bz, nx, 0, nz, u1, v1); push(bx, y0, bz, nx, 0, nz, u1, v0);
-      push(ax, y0, az, nx, 0, nz, u0, v0); push(ax, top, az, nx, 0, nz, u0, v1); push(bx, top, bz, nx, 0, nz, u1, v1);
+      const v0 = y0 / FLOOR, vt = wallTop / FLOOR; // 樓層由地面起算（分件 min_height 不會在半空畫店面）
+      push(ax, y0, az, nx, 0, nz, u0, v0); push(bx, wallTop, bz, nx, 0, nz, u1, vt); push(bx, y0, bz, nx, 0, nz, u1, v0);
+      push(ax, y0, az, nx, 0, nz, u0, v0); push(ax, wallTop, az, nx, 0, nz, u0, vt); push(bx, wallTop, bz, nx, 0, nz, u1, vt);
     }
-    // 屋頂
-    let tris = []; try { tris = T.ShapeUtils.triangulateShape(ring.map(([x, z]) => new T.Vector2(x, z)), []); } catch { }
+    // 屋頂（平頂；斜屋頂已另外畫，這裡只在簷口補一片底，避免從下方看穿）
+    let tris = []; const all = ring.concat(...myHoles); try { tris = T.ShapeUtils.triangulateShape(ring.map(([x, z]) => new T.Vector2(x, z)), myHoles.map(hh => hh.map(([x, z]) => new T.Vector2(x, z)))); } catch { }
     for (const tri of tris) {
-      const [a, b, c] = tri.map(k => ring[k]); const ny = (b[1] - a[1]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[1] - a[1]);
-      for (const [x, z] of ny >= 0 ? [a, b, c] : [a, c, b]) push(x, top, z, 0, 1, 0, x / 3 + uOff, z / 3);
+      const [a, b, c] = tri.map(k => all[k]); const ny = (b[1] - a[1]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[1] - a[1]);
+      for (const [x, z] of ny >= 0 ? [a, b, c] : [a, c, b]) push(x, wallTop, z, 0, 1, 0, x / 3 + uOff, z / 3);
     }
-    info.push({ ring, top, area: A, floors: Math.round(h / FLOOR), guessed, name: t.name, c });
+    info.push({ ring, top: wallTop, peak: top, roof: wallTop < top ? roof.shape : 'flat', area: A, floors: Math.round(h / FLOOR), guessed, name: t.name, c });
   }
+  let roofGeo = null;
+  if (rpos.length) { roofGeo = new T.BufferGeometry(); roofGeo.setAttribute('position', new T.Float32BufferAttribute(rpos, 3)); roofGeo.setAttribute('normal', new T.Float32BufferAttribute(rnor, 3)); roofGeo.setAttribute('color', new T.Float32BufferAttribute(rcol, 3)); roofGeo.computeBoundingSphere(); }
   const g = new T.BufferGeometry();
   g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3));
-  g.setAttribute('fuv', new T.Float32BufferAttribute(fuv, 2)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3));
+  g.setAttribute('fuv', new T.Float32BufferAttribute(fuv, 2)); g.setAttribute('fst', new T.Float32BufferAttribute(fst, 1)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3));
   g.computeBoundingSphere();
-  return { geometry: g, info };
+  return { geometry: g, info, roofGeo };
 }
 
 const dashTex = (() => { const c = document.createElement('canvas'); c.width = 8; c.height = 64; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 8, 36); const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; return t; })();
@@ -145,7 +196,7 @@ const noiseTex = (() => { const c = document.createElement('canvas'); c.width = 
 // ── 主函式 ──
 // params: { seed, heightScale, roadScale, radius, clay, trees, props }
 export function buildStreet(data, params) {
-  const P = { seed: 1, heightScale: 1, roadScale: 1, radius: 350, clay: false, trees: true, props: true, ...params };
+  const P = { seed: 1, heightScale: 1, roadScale: 1, radius: 350, clay: false, trees: true, props: true, landmarks: true, origin: null, landmarkList: null, ...params };
   const r = rng(P.seed * 7919 + 13), root = new T.Group(); root.name = 'streetscape';
   const mats = [], wetMats = [], nightMats = [];
   const std = (o, wet = false) => { const m = new T.MeshStandardMaterial({ roughness: 0.9, ...o }); mats.push(m); if (wet) wetMats.push({ m, rough: m.roughness, color: m.color.clone() }); return m; };
@@ -155,6 +206,7 @@ export function buildStreet(data, params) {
   // 有 building:part 的建物外框不重複畫
   const parts = data.ways.filter(w => w.tags['building:part']);
   if (parts.length) for (const w of data.ways) if (w.tags.building && parts.some(p => inside(centroid(p.pts), closeRing(w.pts)))) w.hasParts = true;
+  const LM = placeLandmarks(data, { origin: P.origin, radius: R, clay: P.clay, landmarks: P.landmarks, list: P.landmarkList });
 
   // 地面
   const ground = new T.Mesh(new T.CircleGeometry(R * 2.4, 72).rotateX(-Math.PI / 2), std({ color: P.clay ? 0xb9b6ae : 0xb9b3a6, map: P.clay ? null : noiseTex }, true));
@@ -234,6 +286,10 @@ export function buildStreet(data, params) {
   const B = buildings(data.ways, P, r);
   const bm = new T.Mesh(B.geometry, fm); bm.castShadow = bm.receiveShadow = true; bm.name = 'buildings'; root.add(bm);
   nightMats.push(fm); mats.push(fm);
+  if (B.roofGeo) { const rm = new T.Mesh(B.roofGeo, std({ vertexColors: true, roughness: 0.8, side: T.DoubleSide })); rm.castShadow = rm.receiveShadow = true; rm.name = 'roofs'; root.add(rm); }
+  // 地標：程序化重建模型（src/landmarks/）
+  for (const L of LM.placed) { root.add(L.group); mats.push(...L.mats); nightMats.push(...L.night.map(m => ({ win: m }))); }
+  for (const L of LM.placed) B.info.push({ ring: L.ring, top: L.height, area: 0, floors: 0, guessed: false, name: L.name, c: [L.x, L.z], landmark: true });
 
   // 建物網格索引（行道樹避開建物）
   const cell = 20, grid = new Map();
@@ -243,7 +299,7 @@ export function buildStreet(data, params) {
   // 頂樓水塔、加蓋鐵皮屋（臺灣街景的天際線特徵）
   const tanks = [], sheds = [];
   if (P.props && !P.clay) for (const b of B.info) {
-    if (b.floors < 2 || b.floors > 10 || b.area < 35) continue;
+    if (b.floors < 2 || b.floors > 10 || b.area < 35 || (b.roof && b.roof !== 'flat')) continue;
     const o = obb(b.ring);
     if (r() < 0.5) { const s = Math.min(o.len, o.wid); const dx = (r() - 0.5) * o.len * 0.4, dz = (r() - 0.5) * o.wid * 0.4; const c = Math.cos(o.ang), si = Math.sin(o.ang); tanks.push([o.cx + dx * c - dz * si, b.top, o.cz + dx * si + dz * c, s > 8 ? 1 : 0.8]); }
     if (b.floors >= 3 && b.floors <= 7 && r() < 0.24 && o.len > 5 && o.wid > 4) sheds.push([o.cx, b.top, o.cz, o.len * (0.45 + r() * 0.3), o.wid * (0.5 + r() * 0.3), o.ang, r()]);
@@ -304,10 +360,10 @@ export function buildStreet(data, params) {
   let eye = null, best = Infinity;
   for (const { run, major } of streetSpots) for (const [x, z] of run) { const d = Math.hypot(x, z) + (major ? 0 : 25); if (d < best && d > 25) { best = d; eye = [x, z]; } }
 
-  const stats = { buildings: B.info.length, guessed: B.info.filter(b => b.guessed).length, trees: Math.min(trees.length, 5000), roads: roads.length, tanks: tanks.length, lamps: lamps.length, tallest: B.info.reduce((m, b) => Math.max(m, b.top), 0) };
+  const stats = { landmarks: LM.placed.map(l => ({ id: l.id, name: l.name, credit: l.credit, grade: l.grade })), roofs: B.info.filter(b => b.roof && b.roof !== 'flat').length, buildings: B.info.length, guessed: B.info.filter(b => b.guessed).length, trees: Math.min(trees.length, 5000), roads: roads.length, tanks: tanks.length, lamps: lamps.length, tallest: B.info.reduce((m, b) => Math.max(m, b.peak || b.top), 0) };
   return {
     root, stats, eye, wetMats,
-    setNight(n) { fm.userData.uniforms.uNight.value = n; for (const x of nightMats) { if (x.lamp) x.lamp.emissiveIntensity = n * 6; if (x.pool) x.pool.opacity = n * 0.55; } },
+    setNight(n) { fm.userData.uniforms.uNight.value = n; for (const x of nightMats) { if (x.win) x.win.emissiveIntensity = n * 1.6; if (x.lamp) x.lamp.emissiveIntensity = n * 6; if (x.pool) x.pool.opacity = n * 0.55; } },
     setWet(w) { fm.userData.uniforms.uWet.value = w; for (const { m, rough, color } of wetMats) { m.roughness = rough * (1 - w * 0.75); m.color.copy(color).multiplyScalar(1 - w * 0.35); } },
     dispose() { root.traverse(o => { o.geometry?.dispose?.(); }); for (const m of mats) { m.map?.dispose?.(); m.dispose(); } },
   };
