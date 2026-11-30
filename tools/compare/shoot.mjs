@@ -45,4 +45,18 @@ for (const s of scenes) {
   }
 }
 await browser.close();
+// 同一鏡位、不同年代拍出一模一樣的圖：通常是鏡位沒對到該年代的主體，或年代沒切成功（2026-11-30 檢驗發現臺中鳥瞰 1930=1960、臺北鳥瞰三代相同）
+const { createHash } = await import('node:crypto');
+for (const s of scenes) {
+  if (only.length && !only.includes(s.id)) continue;
+  for (const a of s.angles) {
+    if (a.render === false) continue;
+    const seen = new Map();
+    for (const e of s.eras) {
+      const f = 'public/' + imagePath(s, e, a); if (!existsSync(f)) continue;
+      const h = createHash('md5').update(readFileSync(f)).digest('hex');
+      if (seen.has(h)) console.log(`⚠ 年代畫面相同：${f} = ${seen.get(h)}（檢查鏡位是否對準該年代主體）`); else seen.set(h, f);
+    }
+  }
+}
 console.log(`拍了 ${n} 張`); if (errors.length) console.log('頁面錯誤：', [...new Set(errors)].slice(0, 8));
