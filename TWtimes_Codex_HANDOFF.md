@@ -489,3 +489,10 @@ G:\Ai Data\今昔\全台車站 共有 17 張 PNG、22 支 MP4。「10台南.png�
 - 使用者選「全做，含現代指標」。現在四個地方用到 Taiwan.md：年代記延伸閱讀（可展開摘要）；年代記「現代」段的「今天的臺灣」6 項指標；3D 場景與 101 街景的面板；全臺地圖景點卡與文資卡。
 - 原本的 `chronicle-read.json`、`tools/chronicle/taiwanmd-links.mjs` 併入 `public/data/taiwanmd.json`，產生器改為 `tools/taiwanmd/sync.mjs`，新增 `--suggest` 自動列候選文章。說明見 `docs/chronicle.md`。
 
+
+## 35. 2026-11-30 地標建物從方塊到可辨認樣貌（Claude Code，分支 `claude/project-thread-8th8xf`）
+
+- rokehan 實測：地標像，是因為 OSM 的 `building:part`、`roof:shape`、顏色標籤＋依顏色換立面貼圖，不是手工模型。
+- 現代街景：保留 OSM 3D 標籤、12 種屋頂（`src/streetscape/roofs.js`）、中庭挖空、紅磚古蹟／公共建築立面（`facadeStyle`）、分件不在半空畫店面。
+- 地標程序化重建 `src/landmarks/`（kit 零件、models 建造器、registry 登記、place 對位與隱藏重疊方塊）：總統府、中正紀念堂、國家戲劇院、國家音樂廳。片場「地標模型」開關、網址 `lm=0`。
+- 說明與工具評估：`docs/landmarks.md`；測試 `tests/landmarks.test.mjs`。
