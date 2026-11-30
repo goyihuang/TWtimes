@@ -41,6 +41,15 @@
       </div>
       <div class="st-rec" id="recBadge" hidden>● REC <b id="recTime">0.0</b></div>
       <p class="st-toast" id="toast" role="status" aria-live="polite"></p>
+      <form class="st-say" id="say" autocomplete="off" aria-label="用說的搭景">
+        <p class="st-say-out" id="sayOut" role="status" aria-live="polite" hidden></p>
+        <div class="st-say-bar">
+          <button type="button" id="sayMic" class="st-say-mic" title="按住說話（或按住 T 鍵）" aria-label="語音輸入">🎙</button>
+          <input id="sayText" type="text" maxlength="120" placeholder="按住 T 說話 · / 打字：「左邊放一排日治街屋，改成黃昏下雨」" aria-label="搭景指令">
+          <button type="submit" id="sayGo">搭</button>
+          <button type="button" id="sayHelp" class="st-say-help" title="可以說什麼" aria-label="指令說明">?</button>
+        </div>
+      </form>
     </div>
     <div class="st-timeline">
       <button id="play" class="st-play" title="播放鏡頭（空白鍵）">▶</button>

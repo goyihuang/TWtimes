@@ -58,7 +58,7 @@ body{display:flex;flex-direction:column;min-height:100vh}
 .st-tools label{color:#ddd5bf;font-size:12px;padding:0 6px;display:flex;gap:4px;align-items:center}
 .st-stage.shot .st-tools{display:none}
 .st-rec{position:absolute;top:12px;left:50%;transform:translateX(-50%);background:#a3302a;color:#fff;font:700 12px var(--sans);padding:4px 10px;border-radius:3px;letter-spacing:.08em}
-.st-toast{position:absolute;left:50%;bottom:22px;transform:translate(-50%,8px);margin:0;background:var(--deep);color:#f4efe2;padding:7px 14px;border-radius:3px;font-size:13px;opacity:0;transition:.2s;pointer-events:none;white-space:nowrap}
+.st-toast{position:absolute;left:50%;bottom:74px;transform:translate(-50%,8px);margin:0;background:var(--deep);color:#f4efe2;padding:7px 14px;border-radius:3px;font-size:13px;opacity:0;transition:.2s;pointer-events:none;white-space:nowrap}
 .st-toast.on{opacity:1;transform:translate(-50%,0)}
 .st-timeline{flex:none;display:flex;align-items:center;gap:10px;padding:8px 12px;background:#1c2420;color:#e8e1cc;border-top:1px solid #000}
 .st-timeline button{background:#ffffff10;color:#efe9d8;border-color:#ffffff30}
@@ -115,3 +115,20 @@ body{display:flex;flex-direction:column;min-height:100vh}
 .st-top{row-gap:6px}
 .st-top .site-nav a{min-height:34px}
 @media(max-width:1380px){.st-top .site-nav svg{display:none}.st-top .site-nav a{padding:0 8px}}
+
+/* 用說的搭景（director.js） */
+.st-say{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);width:min(620px,calc(100% - 200px));display:flex;flex-direction:column;align-items:stretch;gap:6px;z-index:3}
+.st-stage:not(.shot) .st-say{left:12px;transform:none;width:min(600px,calc(100% - 330px))}
+.st-stage.shot .st-say{bottom:40px}
+.st-say-bar{display:flex;align-items:center;gap:4px;background:#f6f1e4f2;border-radius:999px;padding:4px 5px 4px 4px;box-shadow:0 6px 24px #0007}
+.st-say-bar input{flex:1;min-width:0;border:0;background:transparent;font:14px var(--sans);color:var(--ink);padding:6px 6px;outline:none}
+.st-say-bar button{border-radius:999px;border:0;font-size:13px;padding:6px 12px}
+.st-say-mic{background:#1d2420;color:#fff;width:34px;height:34px;padding:0!important;font-size:15px!important}
+.st-say-mic.on{background:#a3302a;animation:st-pulse 1s infinite}
+@keyframes st-pulse{50%{box-shadow:0 0 0 6px #a3302a44}}
+#sayGo{background:var(--ink);color:var(--white);font-weight:700}
+.st-say-help{background:transparent;color:var(--muted)}
+.st-say-out{margin:0;align-self:center;background:#0b0f0ee6;color:#f3e7c6;font-size:13px;padding:6px 12px;border-radius:6px;max-width:100%}
+.st-say-out b{color:var(--gold)}
+.st-say-out .warn{color:#f0b58a}
+@media (max-width:760px){.st-stage .st-say,.st-stage:not(.shot) .st-say{left:10px;transform:none;width:calc(100% - 20px)}.st-pip{bottom:70px}}
