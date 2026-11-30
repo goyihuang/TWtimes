@@ -502,3 +502,9 @@ G:\Ai Data\今昔\全台車站 共有 17 張 PNG、22 支 MP4。「10台南.png�
 - 新增 `src/shared/weather-fx.js`，場景面板自動掛在 `#viewer` 上；天氣選單在引擎支援雨天時多出「雷雨」「颱風」，引擎收到 `rain`（`FX_BASE` 對照）。
 - 參考 origami_weather（GPL-3.0）的構想，程式自寫未複製。說明見 `docs/weather-fx.md`。
 - 待辦：短片錄影（clip.js）與分享網址還不含特效。
+
+## 37. 2026-11-30 建物檢視器（Claude Code，分支 `claude/project-thread-2ch186`）
+
+- 新頁 `buildings.html`（頁首新增「建物」）：型錄清單（城市／類型／年代／現況篩選、等角縮圖、尺寸）＋單棟檢視（360° 旋轉、年代切換、白模、比例人、夜、考證出處、品質檢核、進街景／帶進片場／今昔對照／年代記）。
+- 建物資料一份：模型只在片場建物庫 `src/studio/catalog.js`（補登 PR #37 四個地標 `lm-*`、基隆驛 1908 `keelung-1908`）；建物身分 `public/data/buildings.json` 串年代版本；縮圖 `tools/buildings/thumbs.mjs`。
+- 片場 `?asset=&params=` 可帶參數；物件面板連到檢視器。說明 `docs/buildings.md`，測試 `tests/buildings.test.mjs`。

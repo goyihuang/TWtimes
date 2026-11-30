@@ -46,4 +46,5 @@ GLB 會自動置中、貼地。`ctx.kit` 是年代場景（era-scene.js）的圖
 
 - 錄影是即時錄，電腦慢會掉格；之後可改 WebCodecs 逐格編碼。
 - 高雄車站、臺南現代站前等需要街區地圖資料的建物還沒放進建物庫。
+- 建物庫的真實建物另有身分表 `public/data/buildings.json`，給建物檢視器用（見 docs/buildings.md）；加模型後記得補一筆並重產縮圖。
 - 景深是 three.js BokehPass，近似效果，非物理鏡頭。

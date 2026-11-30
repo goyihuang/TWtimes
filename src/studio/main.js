@@ -26,6 +26,9 @@ const STORE = 'tw-studio-v1';
 const toast = (msg, ms = 2600) => { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), ms); };
 
 mountSiteNav({ current: 'studio' });
+// 建物身分表（public/data/buildings.json）：圖項 → 建物檢視器的哪一棟、第幾個年代
+const buildingOf = {};
+fetch('./data/buildings.json').then(r => r.json()).then(d => { for (const b of d.buildings) b.versions.forEach((v, i) => { buildingOf[v.asset] ??= { id: b.id, v: i }; }); }).catch(() => { });
 await loadLegacy();
 const kit = window.eraSceneKit(T, { materials: {} });
 const ctx = { kit };
@@ -160,9 +163,9 @@ canvas.addEventListener('pointerup', e => {
 function setNdc(e) { const r = canvas.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); }
 function groundAt(e) { setNdc(e); ray.setFromCamera(ndc, mode === 'edit' ? editorCam : shotCam); const p = new T.Vector3(); return ray.ray.intersectPlane(groundPlane, p) ? p : null; }
 
-function addItem(assetId, at, yaw = 0) {
+function addItem(assetId, at, yaw = 0, raw = {}) {
   const asset = assetById[assetId]; if (!asset) return;
-  const p = Object.fromEntries(Object.entries(asset.params || {}).map(([k, d]) => [k, d.def]));
+  const p = paramsOf(asset, raw);
   const it = { id: newId(), asset: assetId, at: [snap(at[0], 0.5), snap(at[1], 0.5)], y: 0, yaw, scale: 1, params: p };
   doc.items.push(it); commit(); select(it.id); toast('已放入：' + asset.name);
 }
@@ -315,7 +318,8 @@ function renderObjPanel() {
   }
   const p = paramsOf(a, it.params);
   host.innerHTML = `<div class="st-sec"><span class="kicker">${esc(CATS[a.cat])}${a.year ? ' · ' + esc(a.year) : ''}</span><h3>${esc(a.name)}</h3><p class="st-note">${esc(a.note)}</p>
-    ${a.origin ? `<a class="st-origin" href="${a.origin.href}" target="_blank" rel="noopener">在 3D 場景看原址：${esc(a.origin.label)} ↗</a>` : ''}</div>
+    ${a.origin ? `<a class="st-origin" href="${a.origin.href}" target="_blank" rel="noopener">在 3D 場景看原址：${esc(a.origin.label)} ↗</a>` : ''}
+    ${buildingOf[a.id] ? `<a class="st-origin" href="./buildings.html?id=${encodeURIComponent(buildingOf[a.id].id)}&v=${buildingOf[a.id].v}" target="_blank" rel="noopener">建物檢視器：考證、出處、各年代 ↗</a>` : ''}</div>
     <div class="st-sec"><h4>位置</h4><div class="st-xyz">
       <label>東西 X<input type="number" step="0.5" id="o_x" value="${it.at[0]}"></label><label>南北 Z<input type="number" step="0.5" id="o_z" value="${it.at[1]}"></label>
       <label>離地 Y<input type="number" step="0.5" min="0" id="o_y" value="${it.y || 0}"></label><label>朝向°<input type="number" step="15" id="o_yaw" value="${it.yaw || 0}"></label>
@@ -586,7 +590,8 @@ if (tplKey && TEMPLATES[tplKey]) start = TEMPLATES[tplKey].make();
 else { try { start = JSON.parse(localStorage.getItem(STORE) || 'null'); } catch { } }
 if (!start) start = TEMPLATES.showa.make();
 load(start); frameScene(); resize(); renderLibrary();
-const want = params.get('asset'); if (want && assetById[want]) { addItem(want, [editCtl.target.x, editCtl.target.z], 0); showTab('obj'); }
+// ?asset=id&params={…}：從建物檢視器「帶進片場」，連同年代樣式等參數
+const want = params.get('asset'); if (want && assetById[want]) { let raw = {}; try { raw = JSON.parse(params.get('params') || '{}') || {}; } catch { } addItem(want, [editCtl.target.x, editCtl.target.z], 0, raw); showTab('obj'); }
 if (params.get('view') === 'shot') setMode('shot');
 loop();
 window.studio = { get doc() { return doc; }, bounds: id => { const b = built.get(id); if (!b) return null; const x = new T.Box3().setFromObject(b.holder); return { min: x.min.toArray().map(v => +v.toFixed(2)), max: x.max.toArray().map(v => +v.toFixed(2)) }; }, load, setMode, play, previewAt, addItem, select, scene, renderer, assets: ASSETS, get playT() { return playT; }, set playT(v) { playT = v; previewAt(v); } };

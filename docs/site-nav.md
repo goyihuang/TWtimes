@@ -1,8 +1,8 @@
 # 全站頁首與主選單
 
-每一頁（`index.html`、`map.html`、`compare.html`、`chronicle.html`、`studio.html`）頁首都是同一組：
+每一頁（`index.html`、`map.html`、`compare.html`、`chronicle.html`、`buildings.html`、`studio.html`）頁首都是同一組：
 
-品牌「街 今昔街影」＋主選單 **3D 街景・全臺地圖・今昔對照・年代記・片場**＋（各頁自己的工具）
+品牌「街 今昔街影」＋主選單 **3D 街景・全臺地圖・今昔對照・年代記・建物・片場**＋（各頁自己的工具）
 
 | 檔案 | 作用 |
 |---|---|

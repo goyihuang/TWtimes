@@ -2,6 +2,9 @@
 // build(T, p, ctx) 回傳 Object3D（正面朝本地 +Z、底面在 y=0、水平置中）；GLB 這類非同步的圖項先回傳空群組，載完再放進去。
 // 要加新建物：在 ASSETS 加一筆（或從外部呼叫 registerAsset），不用改編輯器。params 會自動長出檢視器的欄位。
 import { OSM_CREDIT } from '../shared/credits.js';
+import { LANDMARKS } from '../landmarks/registry.js';
+import { BUILDERS } from '../landmarks/models.js';
+import { createKit } from '../landmarks/kit.js';
 
 export const CATS = { shop: '街屋', landmark: '站房地標', gate: '城門城牆', block: '量體', ground: '道路地坪', nature: '植栽水景', prop: '街道道具', people: '人物' };
 export const ERAS = { qing: '清代', japan: '日治', postwar: '戰後', now: '現代', any: '通用' };
@@ -84,6 +87,12 @@ export const ASSETS = [
   { id: 'tainan-1936', name: '臺南驛（1936 現存站房）', cat: 'landmark', era: ['japan', 'postwar', 'now'], year: '1936', note: '臺南驛第二代站房 GLB，二樓曾為鐵道飯店。', glb: 'models/tainan-1936.glb', origin: { href: './?place=tainan', label: '臺南驛前' }, params: {} },
   { id: 'tainan-prefecture-1916', name: '臺南州廳（1916）', cat: 'landmark', era: ['japan', 'postwar', 'now'], year: '1916', note: '森山松之助設計的臺南州廳（今國立臺灣文學館）GLB。', glb: 'models/tainan-prefecture-1916.glb', origin: { href: './?place=tainan', label: '臺南' }, params: {} },
   { id: 'tainan-canopy', name: '月臺雨棚（臺南驛）', cat: 'landmark', era: ['japan', 'postwar'], year: '1936', note: '臺南驛月臺的鋼構雨棚 GLB。', glb: 'models/tainan-canopy.glb', origin: { href: './?place=tainan', label: '臺南驛前' }, params: {} },
+
+  { id: 'keelung-1908', name: '基隆驛（1908 第三代站房）', cat: 'landmark', era: ['japan', 'postwar'], year: '1908', note: '依 1/200 正、背立面圖與彩色明信片建模（specs/keelung-station-1908.json）；比例以一樓約 5 m 推估，全寬約 37 m，深度依 168 坪推估。中央曲面屋頂、圓老虎窗、雨庇鐵花還沒做。', glb: 'models/keelung-station-1908.glb', params: {} },
+  // ── 現代街景的程序化地標（src/landmarks，街景與片場同一套建造器）──
+  ...LANDMARKS.map(L => ({ id: 'lm-' + L.id, name: L.name, cat: 'landmark', era: L.year < 1945 ? ['japan', 'postwar', 'now'] : ['postwar', 'now'], year: String(L.year),
+    note: '現代街景裡取代 OSM 方塊的程序化地標。' + (L.sources || []).join('；') + '。', credit: OSM_CREDIT, origin: L.place ? { href: './?place=osm&id=' + L.place, label: '現代街景' } : undefined, params: {},
+    build: T => { const k = createKit(); BUILDERS[L.builder](k, { ...(L.params || {}) }); return centerOnGround(T, k.finish(L.id).group); } })),
 
   // ── 城門城牆（臺北府城 GLB）──
   ...[['beimen', '北門・承恩門', ['qing', 'japan', 'postwar', 'now'], '1884', '唯一保持清代原貌的城門'],
