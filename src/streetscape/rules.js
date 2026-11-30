@@ -1,5 +1,15 @@
 // 現代街景的推估規則（純函式，Node 可測試）：建物高度、道路寬度。
 export const FLOOR = 3.3, BAY = 3.4;
+// ── 地上／地下判斷（全站 OSM 管線共用：現代街景、臺北府城地圖產生器；tests/osm-rules.test.mjs）──
+// 地下車站、地下街常只標 layer=-1（沒有 location=underground），若照樣擠出成量體，會變成蓋住站前廣場的大方塊。
+// layer<0 但有樓層數或高度（例如飯店誤標 layer=-1）仍當地上建物。
+export function aboveGround(tags) {
+  if (!tags || tags.building === 'no') return false;
+  if (tags.location === 'underground' || tags.tunnel === 'yes') return false;
+  const layer = num(tags.layer);
+  if (layer != null && layer < 0 && !(num(tags['building:levels']) > 0) && !(num(tags.height) > 0)) return false;
+  return true;
+}
 // ── 高度推估 ──
 export const num = v => { const n = parseFloat(String(v ?? '').replace(',', '.')); return Number.isFinite(n) ? n : null; };
 const TYPE_FLOORS = {
