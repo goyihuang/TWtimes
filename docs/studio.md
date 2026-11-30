@@ -61,3 +61,11 @@ GLB 會自動置中、貼地。`ctx.kit` 是年代場景（era-scene.js）的圖
 - 語音用瀏覽器內建 Web Speech API（`zh-TW`；Chrome、Edge、Safari 可用，Firefox 不行）。
 - 加新名詞：在 `NOUNS` 加一列 `[正規式, 圖項 id 或依年代挑的函式, 顯示名稱, 預設參數]`，`tests/director.test.mjs` 會檢查每個名詞都對得到建物庫。
 - `window.studio.say('…')` 可從主控台或自動化測試下指令。
+
+### 本機 AI 解讀（`src/studio/director-ai.js`，選用）
+
+規則聽不懂的自由說法，可以交給在使用者自己瀏覽器裡跑的小模型改寫成標準指令，再交回規則解析器執行。
+
+- 免費、免金鑰、不連 AI 伺服器：WebLLM（`@mlc-ai/web-llm`，Apache-2.0）在 WebGPU 上跑 Qwen2.5-1.5B-Instruct（Apache-2.0）。第一次按指令列的「AI」會詢問並下載約 1 GB 模型，之後存在瀏覽器快取；瀏覽器沒有 WebGPU 就不顯示按鈕。
+- 模型只輸出 `{"commands":[…]}` 指令句（`cleanCommands` 清理），不能直接改場景，所以只會放建物庫裡有的東西。
+- 沒採用 Chrome 內建 Prompt API：目前不支援中文；也沒採用雲端 API：要金鑰與付費。

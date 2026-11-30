@@ -5,6 +5,7 @@ import { OSM_CREDIT } from '../shared/credits.js';
 import { LANDMARKS } from '../landmarks/registry.js';
 import { BUILDERS } from '../landmarks/models.js';
 import { createKit } from '../landmarks/kit.js';
+import GEN from './gen-assets.json' with { type: 'json' };
 
 export const CATS = { shop: '街屋', landmark: '站房地標', gate: '城門城牆', block: '量體', ground: '道路地坪', nature: '植栽水景', prop: '街道道具', people: '人物' };
 export const ERAS = { qing: '清代', japan: '日治', postwar: '戰後', now: '現代', any: '通用' };
@@ -215,6 +216,10 @@ function crowd(T, modern, city) {
 
 // 年代場景（era-scene.js）的共用建構器：一個 kit 給整個建物庫用，材質會共用
 function kitItem(T, ctx, it) { const g = new T.Group(); ctx.kit.add(g, it); return g; }
+
+// ── AI 生成模型（tools/gen3d/import.mjs 登記在 gen-assets.json）──
+for (const g of GEN.assets || []) ASSETS.push({ id: g.id, name: g.name, cat: g.cat || 'landmark', era: g.era, year: g.year || '', glb: g.glb, params: {},
+  note: `由照片以 ${g.generator || 'AI'} 生成、再整理比例與面數的模型（品質依原照片而定）。${g.note || ''}出處：${g.source}。授權：${g.license || '限非商業使用'}。`, generated: true, license: g.license || '限非商業使用' });
 
 export const assetById = Object.fromEntries(ASSETS.map(a => [a.id, a]));
 /** 外部擴充：登記新圖項（同 id 會覆蓋） */
