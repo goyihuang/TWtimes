@@ -182,7 +182,7 @@ window.addTaipeiStation=function(T,group,modern,generation=modern?5:3){
   }
   const entry=TAIPEI_GENERATIONS[generation-1];building.name=entry.name;
   if([1,2,4].includes(generation)){
-    building.position.set(entry.x,0,entry.z);building.rotation.y=generation===1?.24:-.12;
+    building.position.set(entry.x,0,entry.z);building.rotation.y=entry.rot??(generation===1?.24:-.12);
     if(generation===1)earlyDepot();
     if(generation===2)renaissanceStation();
     if(generation===4)temporaryStation();
