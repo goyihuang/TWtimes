@@ -1,0 +1,140 @@
+{
+  "version": 1,
+  "updated": "2026-11-30",
+  "note": "建物身分表：一棟真實建物（或一種街屋樣式）一筆，把同一棟不同年代的模型串成 versions。模型本身只登記在片場建物庫 src/studio/catalog.js（asset 欄位填它的 id），建物檢視器、片場、街景都讀同一份。scene 填 scene-registry 的景點 id；street 是進 3D 街景的網址（只填已存在的頁面）。grade：A 有實測或原圖面、B 依照片與公開尺寸重建、C 示意。說明見 docs/buildings.md。",
+  "license": "模型為本專案依圖面、照片與公開尺寸重建（程序化或 Blender），隨網站以 MIT 授權釋出；平面對位使用 © OpenStreetMap contributors（ODbL）。出處欄列的是考證依據，不代表引用其圖像。",
+  "featured": ["presidential-office", "keelung-station", "taichung-station", "tainan-prefecture-hall", "cks-memorial-hall", "taipei-beimen", "tainan-station", "national-theater", "shophouse", "taipei-dongmen", "taipei-station", "taipei-ximen", "national-concert-hall", "taipei-nanmen", "taipei-xiaonanmen"],
+  "types": ["車站", "官署", "城門", "紀念建築", "表演廳", "街屋"],
+  "buildings": [
+    {
+      "id": "taipei-station", "name": "臺北車站", "nameEn": "Taipei Station", "city": "臺北市", "district": "中正區", "lat": 25.047717, "lng": 121.517114,
+      "type": "車站", "status": "已改建", "scene": "taipei-station", "compare": "taipei-station", "grade": "C", "cover": 2,
+      "summary": "從清代劉銘傳的火車碼頭到 1989 年的現站，同一個位置換過五代站房。",
+      "versions": [
+        { "asset": "taipei-station-1", "year": 1891, "label": "第一代火車碼頭", "street": "./?place=taipei&generation=1" },
+        { "asset": "taipei-station-2", "year": 1901, "label": "第二代臺北停車場", "street": "./?place=taipei&generation=2" },
+        { "asset": "taipei-station-3", "year": 1941, "label": "第三代館前路舊站", "street": "./?place=taipei&generation=3" },
+        { "asset": "taipei-station-4", "year": 1986, "label": "第四代臨時站", "street": "./?place=taipei&generation=4" },
+        { "asset": "taipei-station-5", "year": 1989, "label": "第五代現站", "street": "./?place=taipei&generation=5" }
+      ],
+      "sources": [{ "label": "各代站房老照片判讀（立面比例推估）" }, { "label": "OpenStreetMap（平面對位）", "url": "https://www.openstreetmap.org/copyright" }]
+    },
+    {
+      "id": "taichung-station", "name": "臺中車站", "nameEn": "Taichung Station", "city": "臺中市", "district": "中區", "lat": 24.136911, "lng": 120.685256,
+      "type": "車站", "status": "現存", "scene": "taichung-station", "compare": "taichung-station", "grade": "B",
+      "summary": "1917 年落成的紅磚站房保存至今，2016 年高架新站在旁啟用。",
+      "versions": [
+        { "asset": "taichung-1917", "year": 1917, "label": "紅磚站房", "street": "./?place=station&year=1930" },
+        { "asset": "taichung-2016", "year": 2016, "label": "舊站＋高架新站", "street": "./?place=station&year=2025" }
+      ],
+      "sources": [{ "label": "OpenStreetMap（站房平面）", "url": "https://www.openstreetmap.org/copyright" }, { "label": "日治時期臺中驛老照片（立面判讀）" }]
+    },
+    {
+      "id": "tainan-station", "name": "臺南車站", "nameEn": "Tainan Station", "city": "臺南市", "district": "東區", "lat": 22.997143, "lng": 120.212582,
+      "type": "車站", "status": "現存", "scene": "tainan-station", "compare": "tainan-station", "grade": "B",
+      "summary": "1900 年的木造停車場，1936 年改建為今日的二層站房，二樓曾是鐵道飯店。",
+      "versions": [
+        { "asset": "tainan-1900", "year": 1900, "label": "第一代木造站房", "street": "./?place=tainan&era=1920" },
+        { "asset": "tainan-1936", "year": 1936, "label": "第二代站房（現存）", "street": "./?place=tainan&era=1936" }
+      ],
+      "sources": [{ "label": "docs/tainan-evidence.md（考證筆記）" }, { "label": "OpenStreetMap（平面對位）", "url": "https://www.openstreetmap.org/copyright" }]
+    },
+    {
+      "id": "tainan-prefecture-hall", "name": "臺南州廳", "nameEn": "Tainan Prefecture Hall", "city": "臺南市", "district": "中西區", "lat": 22.991667, "lng": 120.204444,
+      "type": "官署", "status": "現存", "scene": "tainan-prefecture-hall", "grade": "B",
+      "summary": "森山松之助設計，1916 年落成，今為國立臺灣文學館。",
+      "versions": [{ "asset": "tainan-prefecture-1916", "year": 1916, "label": "落成", "street": "./?place=tainan" }],
+      "sources": [{ "label": "現況照片與日治明信片（立面比例）" }]
+    },
+    {
+      "id": "keelung-station", "name": "基隆驛（第三代）", "nameEn": "Kīrun Station", "city": "基隆市", "district": "仁愛區", "lat": 25.1316, "lng": 121.7384,
+      "type": "車站", "status": "已拆除", "scene": "keelung-station", "grade": "B",
+      "summary": "1908 年落成的紅磚鐘塔站房，基隆港的門面。1967 年拆除改建。",
+      "versions": [{ "asset": "keelung-1908", "year": 1908, "label": "第三代站房", "street": "./?place=osm&id=keelung-station" }],
+      "sources": [{ "label": "基隆驛 1/200 正、背立面圖（使用者素材資料夾）" }, { "label": "彩色明信片兩張：正面斜角、廣場側" }],
+      "todo": "中央曲面屋頂、圓老虎窗、雨庇鐵花；年代場景（1908 ↔ 今）還沒做，「進街景」先開現代街景。"
+    },
+    {
+      "id": "taipei-beimen", "name": "北門・承恩門", "nameEn": "North Gate", "city": "臺北市", "district": "中正區", "lat": 25.04782, "lng": 121.51116,
+      "type": "城門", "status": "現存", "scene": "taipei-station", "grade": "B",
+      "summary": "臺北府城五座城門中，唯一保持清代原貌的一座。",
+      "versions": [{ "asset": "gate-beimen", "year": 1884, "label": "清代原貌", "street": "./?place=beimen&year=1891" }],
+      "sources": [{ "label": "現存城門實景與文資紀錄" }]
+    },
+    {
+      "id": "taipei-dongmen", "name": "東門・景福門", "nameEn": "East Gate", "city": "臺北市", "district": "中正區", "lat": 25.03961, "lng": 121.52038,
+      "type": "城門", "status": "已改建", "scene": "taipei-basin", "grade": "C",
+      "summary": "1884 年閩南式城樓，1966 年改建為北方宮殿式。",
+      "versions": [
+        { "asset": "gate-dongmen-qing", "year": 1884, "label": "清代城樓", "street": "./?place=dongmen&year=1900" },
+        { "asset": "gate-dongmen-1966", "year": 1966, "label": "1966 改建", "street": "./?place=dongmen&year=1966" }
+      ],
+      "sources": [{ "label": "日治時期城門照片（清代城樓）" }, { "label": "現況實景（1966 改建後）" }]
+    },
+    {
+      "id": "taipei-nanmen", "name": "南門・麗正門", "nameEn": "South Gate", "city": "臺北市", "district": "中正區", "lat": 25.03535, "lng": 121.51465,
+      "type": "城門", "status": "已改建", "scene": "taipei-basin", "grade": "C",
+      "summary": "府城正南門，1966 年改建為宮殿式重簷城樓。",
+      "versions": [
+        { "asset": "gate-nanmen-qing", "year": 1884, "label": "清代城樓", "street": "./?place=nanmen&year=1900" },
+        { "asset": "gate-nanmen-1966", "year": 1966, "label": "1966 改建", "street": "./?place=nanmen&year=1966" }
+      ],
+      "sources": [{ "label": "日治時期城門照片（清代城樓）" }, { "label": "現況實景（1966 改建後）" }]
+    },
+    {
+      "id": "taipei-xiaonanmen", "name": "小南門・重熙門", "nameEn": "Little South Gate", "city": "臺北市", "district": "中正區", "lat": 25.03767, "lng": 121.50938,
+      "type": "城門", "status": "已改建", "scene": "taipei-basin", "grade": "C",
+      "summary": "為板橋林家進城方便而增建的小南門，1966 年改建。",
+      "versions": [
+        { "asset": "gate-xiaonanmen-qing", "year": 1884, "label": "清代城樓", "street": "./?place=xiaonanmen&year=1900" },
+        { "asset": "gate-xiaonanmen-1966", "year": 1966, "label": "1966 改建", "street": "./?place=xiaonanmen&year=1966" }
+      ],
+      "sources": [{ "label": "日治時期城門照片（清代城樓）" }, { "label": "現況實景（1966 改建後）" }]
+    },
+    {
+      "id": "taipei-ximen", "name": "西門・寶成門", "nameEn": "West Gate", "city": "臺北市", "district": "萬華區", "lat": 25.04224, "lng": 121.50775,
+      "type": "城門", "status": "已拆除", "scene": "taipei-basin", "grade": "C",
+      "summary": "府城西門，1905 年市區改正時拆除，是五門中唯一消失的一座。",
+      "versions": [{ "asset": "gate-ximen-qing", "year": 1884, "label": "清代城樓", "street": "./?place=ximen&year=1900" }],
+      "sources": [{ "label": "拆除前老照片（清代城樓）" }]
+    },
+    {
+      "id": "presidential-office", "name": "總統府（舊臺灣總督府）", "nameEn": "Presidential Office Building", "city": "臺北市", "district": "中正區", "lat": 25.04006, "lng": 121.51193,
+      "type": "官署", "status": "現存", "grade": "B",
+      "summary": "1919 年落成的臺灣總督府，戰後成為總統府。紅磚白色飾帶、中央塔樓高約 60 m。",
+      "versions": [{ "asset": "lm-presidential-office", "year": 1919, "label": "落成至今", "street": "./?place=osm&id=taipei-presidential" }],
+      "sources": [{ "label": "日字形平面約 140 × 85 m、塔樓約 60 m（公開資料）" }, { "label": "OpenStreetMap（分件、中庭、顏色）", "url": "https://www.openstreetmap.org/copyright" }]
+    },
+    {
+      "id": "cks-memorial-hall", "name": "中正紀念堂", "nameEn": "Chiang Kai-shek Memorial Hall", "city": "臺北市", "district": "中正區", "lat": 25.03458, "lng": 121.52178,
+      "type": "紀念建築", "status": "現存", "grade": "B",
+      "summary": "1980 年落成，白色堂身與藍色琉璃瓦八角重簷，總高約 70 m。",
+      "versions": [{ "asset": "lm-cks-memorial-hall", "year": 1980, "label": "落成至今", "street": "./?place=osm&id=taipei-cks" }],
+      "sources": [{ "label": "總高約 70 m、正面 89 階（公開資料）" }, { "label": "現況照片（比例）" }]
+    },
+    {
+      "id": "national-theater", "name": "國家戲劇院", "nameEn": "National Theater", "city": "臺北市", "district": "中正區", "lat": 25.0358, "lng": 121.5185,
+      "type": "表演廳", "status": "現存", "grade": "C",
+      "summary": "1987 年啟用，重簷廡殿頂、黃琉璃瓦、紅柱迴廊。",
+      "versions": [{ "asset": "lm-national-theater", "year": 1987, "label": "啟用至今", "street": "./?place=osm&id=taipei-cks" }],
+      "sources": [{ "label": "OpenStreetMap（腳印、高 37 m）", "url": "https://www.openstreetmap.org/copyright" }]
+    },
+    {
+      "id": "national-concert-hall", "name": "國家音樂廳", "nameEn": "National Concert Hall", "city": "臺北市", "district": "中正區", "lat": 25.0358, "lng": 121.5212,
+      "type": "表演廳", "status": "現存", "grade": "C",
+      "summary": "與戲劇院對稱而立，重簷歇山頂。",
+      "versions": [{ "asset": "lm-national-concert-hall", "year": 1987, "label": "啟用至今", "street": "./?place=osm&id=taipei-cks" }],
+      "sources": [{ "label": "OpenStreetMap（腳印、高 37 m）", "url": "https://www.openstreetmap.org/copyright" }]
+    },
+    {
+      "id": "shophouse", "name": "騎樓街屋（樣式）", "nameEn": "Arcade shophouse", "city": "通用", "district": "臺中舊城樣式",
+      "type": "街屋", "status": "樣式", "scene": "taichung-station", "grade": "C",
+      "summary": "臺灣街區最常見的連棟騎樓街屋。日治版有山牆、拱窗；現代版有鐵窗、冷氣、鐵捲門。樓層、騎樓深度可在片場調整。",
+      "versions": [
+        { "asset": "shophouse", "year": 1930, "label": "日治樣式", "params": { "era": "old", "floors": 2 }, "street": "./?place=station&year=1930" },
+        { "asset": "shophouse", "year": 2025, "label": "現代樣式", "params": { "era": "new", "floors": 4, "finish": "tile", "sign": "便利商店" }, "street": "./?place=station&year=2025" }
+      ],
+      "sources": [{ "label": "臺中舊城街屋實景與日治街景照片" }]
+    }
+  ]
+}

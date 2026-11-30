@@ -8,6 +8,7 @@ export const NAV_ITEMS = [
   ['world', '全臺地圖', './?place=tw'],
   ['compare', '今昔對照', './compare.html'],
   ['chronicle', '年代記', './chronicle.html'],
+  ['buildings', '建物', './buildings.html'],
   ['studio', '片場', './studio.html'],
 ];
 const RECENT_KEY = 'twtimes.recent.v1', LAST3D_KEY = 'twtimes.last3d.v1';
@@ -20,6 +21,7 @@ export function navHrefs({ sceneId, last3d } = {}) {
     world: id ? './?place=tw&id=' + id : './?place=tw',
     compare: id ? './compare.html?scene=' + id : './compare.html',
     chronicle: './chronicle.html',
+    buildings: './buildings.html',
     studio: './studio.html',
   };
 }

@@ -10,8 +10,9 @@
     "preview": "vite preview",
     "fetch-osm": "node scripts/fetch-osm.mjs",
     "bake-osm": "node scripts/bake-osm.mjs",
-    "test": "node tests/atlas-search.test.mjs && node tests/switcher-streetscape.test.mjs && node tests/era-grow.test.mjs && node tests/timeline.test.mjs && node tests/epochs.test.mjs && node tests/era-scenes.test.mjs && node tests/world-tiles.test.mjs && node tests/look-tools.test.mjs && node tests/places.test.mjs && node tests/atlas3d.test.mjs && node tests/heritage-tours.test.mjs && node tests/sky-forest.test.mjs && node tests/chronicle.test.mjs && node tests/studio.test.mjs && node tests/compare.test.mjs && node tests/site-nav.test.mjs && node tests/landmarks.test.mjs",
+    "test": "node tests/atlas-search.test.mjs && node tests/switcher-streetscape.test.mjs && node tests/era-grow.test.mjs && node tests/timeline.test.mjs && node tests/epochs.test.mjs && node tests/era-scenes.test.mjs && node tests/world-tiles.test.mjs && node tests/look-tools.test.mjs && node tests/places.test.mjs && node tests/atlas3d.test.mjs && node tests/heritage-tours.test.mjs && node tests/sky-forest.test.mjs && node tests/chronicle.test.mjs && node tests/studio.test.mjs && node tests/compare.test.mjs && node tests/site-nav.test.mjs && node tests/landmarks.test.mjs && node tests/buildings.test.mjs",
     "fetch-heritage": "node scripts/fetch-heritage.mjs",
+    "thumbs-buildings": "node tools/buildings/thumbs.mjs",
     "e2e-world": "node tests/world-e2e.mjs",
     "e2e-atlas3d": "node tests/atlas3d-e2e.mjs"
   },

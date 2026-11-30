@@ -1,0 +1,167 @@
+{
+ "taipei-station": {
+  "size": [
+   235,
+   90.3,
+   19.3
+  ],
+  "tris": 14246,
+  "minY": 0,
+  "bytes": null,
+  "v": "mx2unqsx"
+ },
+ "taichung-station": {
+  "size": [
+   111.5,
+   41.6,
+   19.4
+  ],
+  "tris": 11712,
+  "minY": 0,
+  "bytes": null,
+  "v": "mx2unqsx"
+ },
+ "tainan-station": {
+  "size": [
+   48.5,
+   22.8,
+   10.4
+  ],
+  "tris": 1920,
+  "minY": 0,
+  "bytes": 193940,
+  "v": "mx2unqsx"
+ },
+ "tainan-prefecture-hall": {
+  "size": [
+   72.9,
+   68.2,
+   33.5
+  ],
+  "tris": 29074,
+  "minY": 0,
+  "bytes": 2077296,
+  "v": "mx2unqsx"
+ },
+ "keelung-station": {
+  "size": [
+   47.4,
+   24.8,
+   24.5
+  ],
+  "tris": 17912,
+  "minY": 0,
+  "bytes": 1328652,
+  "v": "mx2unqsx"
+ },
+ "taipei-beimen": {
+  "size": [
+   15.6,
+   12.2,
+   16.2
+  ],
+  "tris": 878,
+  "minY": 0,
+  "bytes": 114368,
+  "v": "mx2unqsx"
+ },
+ "taipei-dongmen": {
+  "size": [
+   18.2,
+   14.3,
+   18.9
+  ],
+  "tris": 1036,
+  "minY": 0,
+  "bytes": 125408,
+  "v": "mx2unqsx"
+ },
+ "taipei-nanmen": {
+  "size": [
+   21.6,
+   15.8,
+   19.9
+  ],
+  "tris": 1036,
+  "minY": 0,
+  "bytes": 125448,
+  "v": "mx2unqsx"
+ },
+ "taipei-xiaonanmen": {
+  "size": [
+   14.1,
+   12.6,
+   14.1
+  ],
+  "tris": 1182,
+  "minY": 0,
+  "bytes": 132284,
+  "v": "mx2unqsx"
+ },
+ "taipei-ximen": {
+  "size": [
+   17.6,
+   13.8,
+   18.9
+  ],
+  "tris": 1036,
+  "minY": 0,
+  "bytes": 125412,
+  "v": "mx2unqsx"
+ },
+ "presidential-office": {
+  "size": [
+   141.4,
+   104.3,
+   63.2
+  ],
+  "tris": 10636,
+  "minY": 0,
+  "bytes": null,
+  "v": "mx2unqsx"
+ },
+ "cks-memorial-hall": {
+  "size": [
+   82,
+   111.6,
+   70.4
+  ],
+  "tris": 12434,
+  "minY": 0,
+  "bytes": null,
+  "v": "mx2unqsx"
+ },
+ "national-theater": {
+  "size": [
+   104,
+   85.8,
+   38.7
+  ],
+  "tris": 13236,
+  "minY": 0,
+  "bytes": null,
+  "v": "mx2unqsx"
+ },
+ "national-concert-hall": {
+  "size": [
+   104,
+   85.8,
+   38.7
+  ],
+  "tris": 13040,
+  "minY": 0,
+  "bytes": null,
+  "v": "mx2unqsx"
+ },
+ "shophouse": {
+  "size": [
+   5.4,
+   13.1,
+   8.7
+  ],
+  "tris": 648,
+  "minY": 0.1,
+  "bytes": null,
+  "v": "mx2unqsx"
+ }
+}
