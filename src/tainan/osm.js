@@ -1,6 +1,7 @@
 // 臺南站區 OSM 解析：只作現代街廓與路網依據，不當成歷史證據。
 // 本地座標：x 沿站房長軸（面向站房正面往右為 +x）、z 朝站前（北門路／成功路方向）；單位公尺。
 // 原點為 OSM relation 6477070（臺南火車站）外框中心，站房後牆 way 436251041 定方位。
+import { aboveGround } from '../streetscape/rules.js';
 export const ORIGIN = { lon: 120.2125815, lat: 22.9971425 };
 const ANGLE = Math.atan2(84 * 111320 * Math.cos(ORIGIN.lat * Math.PI / 180), 452 * 110540);
 const KX = 111320 * Math.cos(ORIGIN.lat * Math.PI / 180), KY = 110540;
@@ -36,7 +37,7 @@ export async function loadOSM(url = 'data/tainan-station.osm.json') {
       roads.push({ id, pts: p, width, kind: t.highway, name: t.name || '', main: MAIN_ROADS.some(n => (t.name || '').startsWith(n)) });
     } else if ((t.railway === 'platform' || t.public_transport === 'platform') && p.length > 3) {
       platforms.push({ id, pts: p, name: t.name || '' });
-    } else if (t.building && p.length >= 4) {
+    } else if (t.building && p.length >= 4 && aboveGround(t)) {
       const levels = parseFloat(t['building:levels']) || 0, h = parseFloat(t.height) || 0;
       buildings.push({ id, pts: p, levels, height: h, name: t.name || '', type: t.building });
     }

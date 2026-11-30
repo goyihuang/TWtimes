@@ -3,7 +3,7 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { rng, ribbon as kitRibbon, obb, glowTex } from '../tainan/kit.js';
-import { FLOOR, BAY, heightOf, roadWidth, MAJOR, WALKWAY, num } from './rules.js';
+import { FLOOR, BAY, heightOf, roadWidth, MAJOR, WALKWAY, num, aboveGround } from './rules.js';
 import { roofOf, emitRoof, parseColour } from './roofs.js';
 import { placeLandmarks } from '../landmarks/place.js';
 export { FLOOR, BAY, heightOf, roadWidth };
@@ -134,7 +134,7 @@ function buildings(ways, P, r) {
   const rpos = [], rnor = [], rcol = []; // 斜屋頂、圓頂、山牆（另一個網格，不畫窗）
   const color = new T.Color(), rc = new T.Color(), ridgeC = new T.Color('#e3dccd');
   for (const w of ways) {
-    const t = w.tags; if (!(t.building || t['building:part']) || t.location === 'underground' || t.building === 'no') continue;
+    const t = w.tags; if (!(t.building || t['building:part']) || !aboveGround(t)) continue;
     if (t.building && w.hasParts) continue;
     if (w.landmark) continue; // 由地標模型取代
     let ring = closeRing(w.pts); if (ring.length < 3) continue;

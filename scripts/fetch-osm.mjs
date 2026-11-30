@@ -13,7 +13,7 @@ if (!res.ok) throw new Error('OSM API ' + res.status);
 const j = await res.json();
 const nodes = new Map(), ways = new Map();
 for (const el of j.elements) { if (el.type === 'node') nodes.set(el.id, el); else if (el.type === 'way') ways.set(el.id, el); }
-const keep = ['building', 'building:levels', 'height', 'highway', 'name', 'name:en', 'name:zh', 'waterway', 'railway', 'natural', 'leisure', 'amenity', 'shop', 'lanes', 'width', 'layer', 'bridge', 'tunnel', 'min_height', 'building:min_level', 'building:part', 'historic', 'tourism', 'roof:shape', 'oneway', 'landuse', 'area', 'man_made', 'start_date', 'heritage', 'public_transport'];
+const keep = ['building', 'building:levels', 'height', 'highway', 'name', 'name:en', 'name:zh', 'waterway', 'railway', 'natural', 'leisure', 'amenity', 'shop', 'lanes', 'width', 'layer', 'bridge', 'tunnel', 'min_height', 'building:min_level', 'building:part', 'historic', 'tourism', 'roof:shape', 'oneway', 'landuse', 'area', 'man_made', 'start_date', 'heritage', 'public_transport', 'location'];
 const pick = t => { const o = {}; for (const k of keep) if (t?.[k] != null) o[k] = t[k]; return o; };
 const wanted = t => t && (t.building || t['building:part'] || t.highway || t.waterway || t.railway || t.natural || t.leisure || t.landuse || t.amenity === 'parking' || t.man_made === 'bridge');
 const geom = w => w.nodes.map(id => nodes.get(id)).filter(Boolean).map(nd => [Math.round((nd.lon - ORIGIN[0]) * 1e6), Math.round((nd.lat - ORIGIN[1]) * 1e6)]);
