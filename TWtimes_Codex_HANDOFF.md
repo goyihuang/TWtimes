@@ -496,3 +496,9 @@ G:\Ai Data\今昔\全台車站 共有 17 張 PNG、22 支 MP4。「10台南.png�
 - 現代街景：保留 OSM 3D 標籤、12 種屋頂（`src/streetscape/roofs.js`）、中庭挖空、紅磚古蹟／公共建築立面（`facadeStyle`）、分件不在半空畫店面。
 - 地標程序化重建 `src/landmarks/`（kit 零件、models 建造器、registry 登記、place 對位與隱藏重疊方塊）：總統府、中正紀念堂、國家戲劇院、國家音樂廳。片場「地標模型」開關、網址 `lm=0`。
 - 說明與工具評估：`docs/landmarks.md`；測試 `tests/landmarks.test.mjs`。
+
+## 36. 2026-11-30 畫面天氣特效：雷雨、颱風、晴夜流星（Claude Code，分支 `claude/project-thread-thxhfo`）
+
+- 新增 `src/shared/weather-fx.js`，場景面板自動掛在 `#viewer` 上；天氣選單在引擎支援雨天時多出「雷雨」「颱風」，引擎收到 `rain`（`FX_BASE` 對照）。
+- 參考 origami_weather（GPL-3.0）的構想，程式自寫未複製。說明見 `docs/weather-fx.md`。
+- 待辦：短片錄影（clip.js）與分享網址還不含特效。
