@@ -9,7 +9,7 @@
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { weld, dedup, prune, simplify, getBounds, normals, quantize } from '@gltf-transform/functions';
-import { MeshoptSimplifier } from 'meshoptimizer';
+import { MeshoptSimplifier, MeshoptDecoder } from 'meshoptimizer';
 import { readFileSync, writeFileSync, mkdirSync, statSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
@@ -52,8 +52,11 @@ async function main() {
   const errs = input ? checkArgs(a) : ['用法：node tools/gen3d/import.mjs <輸入.glb> --id gen-… --name … --height 18 --era japan --source …'];
   if (errs.length) { console.error(errs.join('\n')); process.exit(1); }
   await MeshoptSimplifier.ready;
-  const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
+  await MeshoptDecoder.ready;
+  const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
   const doc = await io.read(input);
+  // Tripo 等輸出的 GLB 用 EXT_meshopt_compression：讀進來已解壓，寫出時改回一般格式（再由 quantize 壓縮）
+  for (const ext of doc.getRoot().listExtensionsUsed()) if (ext.extensionName === 'EXT_meshopt_compression') ext.dispose();
   const scene = doc.getRoot().getDefaultScene() || doc.getRoot().listScenes()[0];
   const tris = () => doc.getRoot().listMeshes().reduce((n, m) => n + m.listPrimitives().reduce((k, p) => k + (p.getIndices()?.getCount() ?? p.getAttribute('POSITION').getCount()) / 3, 0), 0);
   const before = tris();
