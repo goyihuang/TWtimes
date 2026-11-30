@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "about": "場景裡的小互動（src/shared/wonders.js，說明 docs/wonders.md）。座標是各場景的世界公尺：[x, z] 自動貼地（屋頂、地面取最高處），[x, y, z] 用絕對高度。years 是西元年範圍（含），hours 是時刻範圍（可跨午夜）。",
+  "places": {
+    "station": {
+      "name": "臺中驛",
+      "autoPigeons": false,
+      "festival": { "at": [108, 232], "height": 34, "spread": 35 },
+      "stamps": [
+        { "id": "tc-clock", "name": "驛舍的鐘樓", "seal": "鐘", "hint": "紅磚站房正中央，最高的那座小塔" },
+        { "id": "tc-rickshaw", "name": "門廊前的人力車", "seal": "車", "hint": "1950 年代以前，有人力車在站前來回" },
+        { "id": "tc-cat", "name": "門廊屋頂的貓", "seal": "貓", "hint": "門廊屋頂上，有隻貓在打盹" },
+        { "id": "tc-lantern", "name": "驛前提燈", "seal": "燈", "hint": "日治時期門廊掛著一串提燈，全部點亮看看" }
+      ],
+      "items": [
+        { "type": "pigeons", "at": [50, 166], "count": 12, "spread": 4.5 },
+        { "type": "pigeons", "at": [36, 0.05, 186], "count": 7, "spread": 2.5, "years": [1990, 2026] },
+        { "type": "rickshaw", "path": [[84, 182], [38, 205], [24, 192], [32, 176], [58, 170]], "loop": true, "years": [1900, 1955], "hours": [5.5, 21], "stamp": "tc-rickshaw" },
+        { "type": "cat", "spots": [[51.7, 4.55, 206.4], [79.5, 4.35, 191.6], [44.5, 4.6, 210]], "stamp": "tc-cat" },
+        { "type": "lanterns", "from": [79, 3.95, 188.3], "to": [41.5, 3.95, 208.2], "count": 10, "sag": 0.25, "colors": ["#efe4c8", "#c23a2b"], "years": [1917, 1945], "stamp": "tc-lantern" },
+        { "type": "spot", "at": [66, 16, 208.2], "r": 4.5, "stamp": "tc-clock", "sound": "chime", "say": "鐘樓：1917 年落成的紅磚站房，正中央的小塔是全站最高點" }
+      ]
+    },
+    "tainan": {
+      "name": "臺南驛前",
+      "autoPigeons": false,
+      "festival": { "at": [-4, 60], "height": 55, "spread": 40 },
+      "stamps": [
+        { "id": "tn-medallion", "name": "正面的圓形徽飾", "seal": "徽", "hint": "站房正面最高處的圓形裝飾" },
+        { "id": "tn-cat", "name": "雨庇上的貓", "seal": "貓", "hint": "入口雨庇上面，好像有什麼在動" },
+        { "id": "tn-rickshaw", "name": "驛前的人力車", "seal": "車", "hint": "1920、1936 年的站前廣場，等一下就會經過" },
+        { "id": "tn-lantern", "name": "站前紅燈籠", "seal": "燈", "hint": "站前兩盞路燈之間掛著一串燈籠" }
+      ],
+      "items": [
+        { "type": "pigeons", "at": [-12, 31], "count": 12, "spread": 4.5 },
+        { "type": "pigeons", "at": [18, 36], "count": 6, "spread": 2.5, "years": [1960, 2026] },
+        { "type": "rickshaw", "path": [[-46, 47], [32, 47]], "years": [1900, 1955], "hours": [5.5, 21], "stamp": "tn-rickshaw" },
+        { "type": "cat", "spots": [[-6.5, 5.42, 21.6], [-13, 5.32, 21.6], [4.2, 5.12, 21.6]], "years": [1936, 2026], "stamp": "tn-cat" },
+        { "type": "lanterns", "from": [-17.4, 4.35, 40.7], "to": [-4.9, 4.35, 40.6], "count": 6, "sag": 0.55, "years": [1936, 2026], "stamp": "tn-lantern" },
+        { "type": "spot", "at": [-1.8, 13.1, 14.4], "r": 3.5, "years": [1936, 2026], "stamp": "tn-medallion", "sound": "chime", "say": "1936 年站房正面的圓形徽飾，下面是七扇高拱窗" }
+      ]
+    },
+    "anping": {
+      "name": "安平・大員",
+      "autoPigeons": false,
+      "festival": { "at": [40, 20], "height": 70, "spread": 60, "size": 1.2 },
+      "stamps": [
+        { "id": "ap-fort", "name": "熱蘭遮城", "seal": "城", "hint": "城堡正中央，每個年代都在同一個地方" },
+        { "id": "ap-cat", "name": "古堡的貓", "seal": "貓", "hint": "1871 年以後，古堡附近的屋頂上有貓" },
+        { "id": "ap-lantern", "name": "天后宮前燈籠", "seal": "燈", "hint": "今天的開臺天后宮前" }
+      ],
+      "items": [
+        { "type": "pigeons", "at": [72, 11], "count": 12, "spread": 5 },
+        { "type": "pigeons", "at": [268, 50], "count": 8, "spread": 3.5 },
+        { "type": "cat", "spots": [[96, 11], [124, 26], [78, -2]], "years": [1871, 2026], "stamp": "ap-cat" },
+        { "type": "lanterns", "from": [53, 4.4, 37], "to": [71, 4.4, 37], "count": 8, "sag": 0.6, "years": [1990, 2026], "stamp": "ap-lantern" },
+        { "type": "spot", "at": [10, 12, -8], "r": 14, "stamp": "ap-fort", "sound": "chime", "say": "熱蘭遮城：1624 年起建，城堡中心在每個年代都在這裡" }
+      ]
+    }
+  }
+}

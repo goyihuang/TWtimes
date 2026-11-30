@@ -74,6 +74,8 @@ panel.bind(api);
 
 `shot` 從 0 起算（圓山沿用舊的 1 起算）。`cam` 存在時優先於 `shot`。
 
+所有場景另外共用（場景面板加上，見 [wonders.md](wonders.md)）：`luck=`（場景小互動的種子）、`fx=storm|typhoon`（畫面特效天氣）、`fest=1`（祭典之夜）。場景 API 只要有 `scene`、`THREE`、`camera`（可為 getter）就會自動掛上場景小互動與印章帖。
+
 ## 年代轉場「建物長出來」（`src/shared/era-grow.js`）
 
 所有場景共用。只做動畫、不改模型：轉場期間把網格材質換成加了轉場著色器的複本，結束後換回原材質，所以結束畫面與直接切換完全相同。

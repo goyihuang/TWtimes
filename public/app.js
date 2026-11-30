@@ -330,7 +330,7 @@ function restoreShared(q){
 }
 window.streetAtlas={
  get ready(){return ready},
- get scene(){return scene},get renderer(){return renderer},get currentWorld(){return worlds[Number(modern)]},
+ get scene(){return scene},get renderer(){return renderer},get camera(){return camera},get currentWorld(){return worlds[Number(modern)]},
  get spin(){return spin},setSpin(v){spin=!!v;dirty=true},redraw(){dirty=true},
  get place(){return places[index]},
  get city(){return cityOf(index)},
