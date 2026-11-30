@@ -15,6 +15,7 @@ import { autoStreet } from './adjacency.js';
 import { ASPECTS, aspectOf, LENSES, MOVES, focalToVFov, sampleShot, shotLength, pathPoints, makeMove, sortKeys, shotSize } from './shot.js';
 import { TEMPLATES } from './templates.js';
 import { parseCommand, applyOps, speechSupported } from './director.js';
+import { aiSupported, aiReady, loadAI, aiRewrite, AI_SIZE } from './director-ai.js';
 import { createEnv, createPost } from './env.js';
 import { LUTS } from '../shared/look.js';
 import { pickMime } from '../shared/clip.js';
@@ -666,9 +667,17 @@ function sayFrame() {
   return { center: [t.x, t.z], dir: [d.x, d.z] };
 }
 function sayShow(html, ms = 7000) { const o = $('sayOut'); o.innerHTML = html; o.hidden = false; clearTimeout(sayShow.h); sayShow.h = setTimeout(() => { o.hidden = true; }, ms); }
-function runCommand(text) {
+async function runCommand(text, { viaAI = false } = {}) {
   text = String(text || '').trim(); if (!text) return;
-  const r = parseCommand(text, { era: ERA_BY_LUT[doc.env.lut] || null });
+  let r = parseCommand(text, { era: ERA_BY_LUT[doc.env.lut] || null });
+  // 規則聽不懂的部分：開了本機 AI 就請它改寫成標準指令再解析一次
+  if (!viaAI && aiReady() && (r.unknown.length || r.notes.some(n => /找不到|聽不太懂/.test(n)))) {
+    sayShow('本機 AI 解讀中…', 30000);
+    try {
+      const cmds = await aiRewrite(text);
+      if (cmds.length) { const r2 = await runCommand(cmds.join('，'), { viaAI: true }); sayShow('<small>本機 AI 改寫成：「' + esc(cmds.join('，')) + '」</small><br>' + $('sayOut').innerHTML); return r2; }
+    } catch (err) { console.warn(err); }
+  }
   const out = applyOps(doc, r.ops, { frame: sayFrame(), assetById, paramsOf, selected });
   const said = [...out.said];
   if (out.said.length) { stopPlay(); doc = out.doc; commit(); renderEnvPanel(); if (out.added.length) select(out.added[out.added.length - 1]); else renderObjPanel(); }
@@ -688,6 +697,19 @@ function runCommand(text) {
   sayShow(msg.replace(/^<br>/, '') || '<span class="warn">沒有聽懂，按 ? 看看可以怎麼說。</span>');
   return { ...r, said };
 }
+// 本機 AI（WebLLM，免費、在自己的顯示卡上跑）：瀏覽器沒有 WebGPU 就不顯示按鈕
+const AI_KEY = 'twtimes.studio.ai';
+function setAiState(t, on) { const b = $('sayAI'); b.textContent = t; b.classList.toggle('on', !!on); }
+async function enableAI(fromClick) {
+  if (aiReady()) { localStorage.removeItem(AI_KEY); location.reload(); return; }
+  if (fromClick && !confirm(`啟用本機 AI 解讀：第一次要下載模型（${AI_SIZE}），之後存在這個瀏覽器裡。模型在你的顯示卡上跑，不連任何 AI 伺服器、不用付費、不需要金鑰。要下載嗎？`)) return;
+  setAiState('AI …');
+  try {
+    await loadAI(p => { setAiState('AI ' + Math.round(p.progress * 100) + '%'); sayShow('下載／載入本機 AI：' + esc(p.text.slice(0, 80)), 20000); });
+    localStorage.setItem(AI_KEY, '1'); setAiState('AI ✓', true); sayShow('<b>✓</b> 本機 AI 就緒：規則聽不懂的說法會先請它改寫。再按一次「AI」可關閉。');
+  } catch (err) { console.warn(err); setAiState('AI'); sayShow('<span class="warn">本機 AI 載入失敗（' + esc(err.message || err) + '），還是可以用一般指令。</span>'); }
+}
+if (aiSupported()) { $('sayAI').hidden = false; $('sayAI').onclick = () => enableAI(true); if (localStorage.getItem(AI_KEY)) enableAI(false); }
 $('say').onsubmit = e => { e.preventDefault(); const v = $('sayText').value; $('sayText').value = ''; runCommand(v); };
 $('sayHelp').onclick = () => openDialog('用說的搭景', `<p>在畫面下方打字，或按住 <kbd>T</kbd>／麥克風說話。東西會放在目前畫面中央附近，方向跟著你看的方向。說錯了說「復原」。</p>
   <h3>放東西</h3><p>「左邊放一排日治街屋」「兩側種很多行道樹」「在車站旁邊停兩台公車」「放一座現代的臺北車站」「遠處放北門」「來三台人力車」</p>
@@ -695,7 +717,8 @@ $('sayHelp').onclick = () => openDialog('用說的搭景', `<p>在畫面下方�
   <h3>鏡頭</h3><p>「鏡頭推軌 10 秒」「環繞」「空拍升起」「85mm 長鏡頭」</p>
   <h3>修改</h3><p>「刪掉所有人力車」「改成五層樓」（先點選街屋）「清空」「換成府城北門範本」</p>
   <h3>建物庫沒有的</h3><p>燈塔、廟、學校、倉庫、船等會先放「量體替身」，名字照叫；之後有正式模型再換。</p>
-  <p class="st-hint">這個功能在你的瀏覽器裡用規則解析，不連網、不需要 API 金鑰；語音辨識用瀏覽器內建的（Chrome、Edge、Safari）。</p>`);
+  <h3>本機 AI（選用）</h3><p>說法比較自由時（「想要一個下雨的日本時代車站前，天快黑了」），可按指令列的「AI」啟用本機 AI：第一次下載約 1 GB 的小模型（Qwen2.5-1.5B），之後在你自己的顯示卡上跑，免費、不連 AI 伺服器。它只負責把話改寫成上面的標準指令，放的東西仍然只來自建物庫。需要支援 WebGPU 的瀏覽器（Chrome、Edge）。</p>
+  <p class="st-hint">一般指令在你的瀏覽器裡用規則解析，不連網、不需要 API 金鑰；語音辨識用瀏覽器內建的（Chrome、Edge、Safari）。</p>`);
 let rec = null;
 function listen(on) {
   if (!speechSupported()) { if (on) sayShow('<span class="warn">這個瀏覽器不支援語音輸入（Firefox 沒有），請用打字。</span>'); return; }

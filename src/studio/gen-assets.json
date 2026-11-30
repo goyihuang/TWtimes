@@ -1,0 +1,4 @@
+{
+ "note": "AI 生成（TRELLIS、Hunyuan3D 等）後經 tools/gen3d/import.mjs 整理的模型。片場建物庫自動讀取；每筆都要有出處（source）與真實高度。說明見 docs/gen3d.md。",
+ "assets": []
+}

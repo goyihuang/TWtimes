@@ -58,4 +58,13 @@ const li = applyOps(emptyDoc(), ops('放一座燈塔'), { frame, assetById, para
 assert.equal(li.items[0].name, '燈塔');
 // 介面動作交回去
 assert.deepEqual(applyOps(emptyDoc(), ops('鏡頭環繞'), { frame, assetById, paramsOf }).ui.map(u => u.op), ['camera']);
-console.log('director ok');
+// 本機 AI：只接受乾淨的指令句，而且範例句都要能被規則解析
+import('../src/studio/director-ai.js').then(({ cleanCommands, systemPrompt, AI_SCHEMA }) => {
+  assert.deepEqual(cleanCommands('{"commands":["放日治的車站","下雨"]}'), ['放日治的車站', '下雨']);
+  assert.deepEqual(cleanCommands('好的：{"commands":["<script>改成黃昏"]} 完成'), ['script改成黃昏']);
+  assert.deepEqual(cleanCommands('壞掉的回覆'), []); assert.deepEqual(cleanCommands({ commands: [1, null, '放樹'] }), ['放樹']);
+  assert.equal(cleanCommands({ commands: Array(20).fill('放樹') }).length, 8);
+  const sp = systemPrompt(); assert.match(sp, /椰子樹/); assert.match(sp, /燈塔/); assert.equal(AI_SCHEMA.required[0], 'commands');
+  for (const ex of sp.matchAll(/"commands":\[("[^\]]+)\]/g)) for (const c of JSON.parse('[' + ex[1] + ']')) { const r = parseCommand(c); assert(r.ops.length && !r.unknown.length, '範例指令要能解析：' + c + ' ' + JSON.stringify(r)); }
+  console.log('director ok');
+});

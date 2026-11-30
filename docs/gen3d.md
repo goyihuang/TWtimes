@@ -1,0 +1,31 @@
+# AI 生成建物模型（離線素材管線）
+
+建物庫缺的建物（燈塔、廟、學校、日式宿舍…），用照片在自己的電腦上生成 3D 模型，整理後放進片場建物庫與建物檢視器。全部免費：模型與程式都是開源授權，在本機顯示卡上跑，不用雲端。
+
+```
+老照片／明信片 ─(素材管線修復、去背)→ 照片.png
+  ─ tools/gen3d/trellis_run.py（TRELLIS，MIT）→ 原始.glb
+  ─ tools/gen3d/import.mjs（減面、依真實高度縮放、貼地置中、朝 +Z）→ public/models/gen/<id>.glb ＋ src/studio/gen-assets.json
+  ─ 片場建物庫自動出現（note 會標「AI 生成」與出處）
+  ─（要進建物檢視器）public/data/buildings.json 加一筆 → npm run thumbs-buildings → npm test 品質關卡
+```
+
+## 工具
+
+| 檔案 | 作用 |
+| --- | --- |
+| `tools/gen3d/trellis_run.py` | 照片 → GLB。`--low-vram` 給 10 GB 顯示卡用（半精度、貼圖 1024）。要在裝好 TRELLIS 的 Python 環境裡跑。 |
+| `tools/gen3d/import.mjs` | 整理 GLB 並登記：`--id gen-…`、`--name`、`--height`（真實高度，公尺）、`--era`、`--source`（出處，必填）、`--yaw`（轉正面）、`--tris`（面數上限，預設 6 萬）。 |
+| `src/studio/gen-assets.json` | AI 生成模型的登記表，`catalog.js` 會讀進片場建物庫（`generated: true`）。 |
+| `tests/gen3d.test.mjs` | 參數檢查、縮放矩陣、實際匯入一個合成方塊；登記表每筆都要有出處與模型檔。 |
+
+## 原則
+
+- **出處必填**：每個模型記下用了哪張照片或圖面；建物檢視器的可信度標 C（示意）。
+- **真實高度必填**：AI 生成的模型沒有比例，要依文獻或照片推估高度。
+- **授權**：TRELLIS 是 MIT；照片本身的授權另外確認（文資局圖片不在開放授權內，只能當參考不能直接用來生成再釋出時要小心）。
+- **品質**：AI 從單張照片猜背面與屋頂，正面像、背面常常是猜的；拍片取景用正面最可靠。
+
+## 安裝（Windows，RTX 3080 10 GB）
+
+官方 TRELLIS 建議 16 GB 以上顯存、以 Linux 為主。10 GB 顯示卡要用省顯存設定，實際能不能跑要裝起來試一張才知道；裝在 C 槽（環境＋模型約 20–30 GB），Hugging Face 快取也設在 C 槽。安裝步驟依使用者選的方式另行記錄於本節。

@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "fetch-osm": "node scripts/fetch-osm.mjs",
     "bake-osm": "node scripts/bake-osm.mjs",
-    "test": "node tests/atlas-search.test.mjs && node tests/switcher-streetscape.test.mjs && node tests/era-grow.test.mjs && node tests/timeline.test.mjs && node tests/epochs.test.mjs && node tests/era-scenes.test.mjs && node tests/world-tiles.test.mjs && node tests/look-tools.test.mjs && node tests/places.test.mjs && node tests/atlas3d.test.mjs && node tests/heritage-tours.test.mjs && node tests/sky-forest.test.mjs && node tests/chronicle.test.mjs && node tests/studio.test.mjs && node tests/compare.test.mjs && node tests/site-nav.test.mjs && node tests/landmarks.test.mjs && node tests/buildings.test.mjs && node tests/site-icons.test.mjs && node tests/wonders.test.mjs && node tests/frame-render.test.mjs && node tests/director.test.mjs",
+    "test": "node tests/atlas-search.test.mjs && node tests/switcher-streetscape.test.mjs && node tests/era-grow.test.mjs && node tests/timeline.test.mjs && node tests/epochs.test.mjs && node tests/era-scenes.test.mjs && node tests/world-tiles.test.mjs && node tests/look-tools.test.mjs && node tests/places.test.mjs && node tests/atlas3d.test.mjs && node tests/heritage-tours.test.mjs && node tests/sky-forest.test.mjs && node tests/chronicle.test.mjs && node tests/studio.test.mjs && node tests/compare.test.mjs && node tests/site-nav.test.mjs && node tests/landmarks.test.mjs && node tests/buildings.test.mjs && node tests/site-icons.test.mjs && node tests/wonders.test.mjs && node tests/frame-render.test.mjs && node tests/director.test.mjs && node tests/gen3d.test.mjs",
     "fetch-heritage": "node scripts/fetch-heritage.mjs",
     "thumbs-buildings": "node tools/buildings/thumbs.mjs",
     "e2e-world": "node tests/world-e2e.mjs",
@@ -18,6 +18,7 @@
   },
   "dependencies": {
     "@mapbox/vector-tile": "^2.0.5",
+    "@mlc-ai/web-llm": "^0.2.89",
     "earcut": "^3.2.4",
     "gsap": "^3.15.1",
     "leaflet": "^1.9.4",
@@ -27,7 +28,11 @@
     "three": "^0.187.0"
   },
   "devDependencies": {
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
     "geojson-vt": "^5.0.4",
+    "meshoptimizer": "^1.3.0",
     "vite": "^8.3.8",
     "vt-pbf": "^3.1.3"
   }
