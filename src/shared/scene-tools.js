@@ -6,12 +6,14 @@
 //   白模檢視          api.scene＋api.THREE，場景自己有白模開關時不重複
 //   匯出 GLB          api.exportRoot()，場景自己有匯出動作時不重複
 //   畫面風格        api.post（src/yuanshan/post.js）：畫法（彩色／線稿／網點）、年代調色表、移軸、柔和陰影（look.js）
-//   短片            api.post＋MediaRecorder：9:16／4:5／1:1／16:9，運鏡、紙雕彈起開場（api.replayPop）、縮時（clip.js）
+//   短片            api.post：9:16／4:5／1:1／16:9，運鏡、紙雕彈起開場（api.replayPop）、縮時、年代轉場（clip.js）；
+//                   支援 WebCodecs 時逐格算圖成 MP4（frame-render.js），否則 MediaRecorder 即時錄影
 //   どこでもロケハン  api.focusLatLng()：在新分頁開同一地點（只連結，不嵌入）
 // 這些工具只改「怎麼看」，不改模型本身。
 import { TRANSITION, TRANSITION_MODES, setTransition, canPatch } from './era-grow.js';
 import { installLook, lookFromQuery, lookToQuery, DRAW_MODES, LUTS, LOOK_DEFAULT } from './look.js';
 import { recordClip, canRecord, CLIP_SIZES, CLIP_MOVES } from './clip.js';
+import { canFrameRender } from './frame-render.js';
 import { stampGLB, creditsOf, creditLine, rokehanURL } from './credits.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, k => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[k]));
@@ -89,7 +91,7 @@ async function exportGLB(api, status, name) {
 }
 
 /** 在 host 裡畫出片場工具；每次 bind 都可重畫。ui：面板回呼；status：狀態列 */
-export function mountStudio(host, api, { ui = {}, status = () => { }, title = '' } = {}) {
+export function mountStudio(host, api, { ui = {}, status = () => { }, title = '', timeline = null } = {}) {
   stopLapse();
   const tg = api.toggles || [], acts = api.actions || [];
   const modes = (api.transitions || []).filter(k => TRANSITION_MODES[k]);
@@ -117,6 +119,8 @@ ${canClip ? `<p class="sp-studio-h">短片</p>
 <label class="sp-row">比例<select id="clAspect">${Object.keys(CLIP_SIZES).map(k => `<option value="${k}">${k}${k === '9:16' ? ' 短影音' : ''}</option>`).join('')}</select></label>
 <label class="sp-row">運鏡<select id="clMove">${Object.entries(CLIP_MOVES).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select></label>
 <label class="sp-row">長度 <output id="clSecOut"></output><input id="clSec" type="range" min="4" max="30" step="1" value="10"></label>
+${timeline && (api.eras?.length || 0) > 1 ? `<label class="sp-row" title="一鏡到底：開頭停在目前年代，中段建物依序長成選定的年代，結尾停在那個年代">年代轉場<select id="clEra"><option value="">不轉場</option>${api.eras.map((e, i) => `<option value="${i}">→ ${esc(e.year)} ${esc(e.name)}</option>`).join('')}</select></label>` : ''}
+${canFrameRender() ? `<label class="sp-row" title="一格一格算好再編成 MP4：電腦慢也不掉格，但要等算完（約影片長度的 1–4 倍時間）">畫質<select id="clExact"><option value="30">逐格算圖 30 fps</option><option value="60">逐格算圖 60 fps</option><option value="rt">即時錄影（較快、可能掉格）</option></select></label>` : ''}
 <div class="sp-toggles">${api.replayPop ? '<button id="clPop" aria-pressed="true" title="開場時建物從焦點往外依序彈起">彈起開場</button>' : ''}${api.setHour ? '<button id="clLapse" aria-pressed="false" title="錄影期間時刻前進 3 小時">縮時</button>' : ''}<button id="clRec" class="sp-action sp-rec" title="錄下畫面並自動蓋上資料出處">● 錄製短片</button></div>` : ''}
 ${api.focusLatLng ? `<div class="sp-links"><a id="rokehan" href="#" target="_blank" rel="noopener noreferrer" title="在どこでもロケハン（MIYADAIKU／おやすみゲーム開発部）開同一地點：漫畫線稿背景、遠景與角色">在どこでもロケハン開啟此處　↗</a></div>` : ''}
 <div class="sp-toggles">${api.setHour ? '<button id="lapse" aria-pressed="false" title="時刻自動前進，每 2 秒 1 小時">縮時</button>' : ''}${canSpin ? '<button id="spin" aria-pressed="false" title="鏡頭繞注視點緩緩旋轉">緩緩環繞</button>' : ''}${canClay ? '<button id="clay" aria-pressed="false" title="所有建物與地面改成單一白色，方便看量體與光影">白模檢視</button>' : ''}${canExport ? '<button id="glb" class="sp-action" title="下載目前年代的 3D 模型，可帶進 Blender 搭景">匯出 GLB</button>' : ''}</div>`;
@@ -170,13 +174,18 @@ ${api.focusLatLng ? `<div class="sp-links"><a id="rokehan" href="#" target="_bla
       if (clip) { clip.stop(); return; }
       api.grow?.finish(); window.eraGrow?.finish(); stopLapse(); press($('lapse'), false);
       const fname = (title || 'twtimes').replace(/[\\/:*?"<>|\s]+/g, '-');
-      clip = recordClip(api, { aspect: $('clAspect').value, seconds: +$('clSec').value, move: $('clMove').value, pop: $('clPop')?.getAttribute('aria-pressed') === 'true', lapse: $('clLapse')?.getAttribute('aria-pressed') === 'true', name: fname }, status);
+      const q = $('clExact')?.value || 'rt', eraSel = $('clEra')?.value;
+      clip = recordClip(api, { aspect: $('clAspect').value, seconds: +$('clSec').value, move: $('clMove').value, pop: $('clPop')?.getAttribute('aria-pressed') === 'true', lapse: $('clLapse')?.getAttribute('aria-pressed') === 'true', name: fname, exact: q !== 'rt', fps: q === '60' ? 60 : 30, eraTo: eraSel === '' || eraSel == null ? null : +eraSel, timeline }, status);
       $('clRec').textContent = '■ 停止錄製'; press($('clRec'), true);
-      const { blob, name, mime } = await clip.done; clip = null;
+      let res = null;
+      try { res = await clip.done; } catch (err) { console.error(err); status('短片輸出失敗：' + err.message); }
+      clip = null;
       $('clRec').textContent = '● 錄製短片'; press($('clRec'), false);
-      window.lastClip = { size: blob.size, mime, name };
+      if (!res) return;
+      const { blob, name, mime, exact } = res;
+      window.lastClip = { size: blob.size, mime, name, exact, frames: res.frames, fps: res.fps };
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-      status(`已下載短片 ${name}（${(blob.size / 1048576).toFixed(1)} MB，${mime.includes('mp4') ? 'MP4' : 'WebM'}），畫面右下已蓋上資料出處`);
+      status(`已下載短片 ${name}（${(blob.size / 1048576).toFixed(1)} MB，${mime.includes('mp4') ? 'MP4' : 'WebM'}${exact ? `，逐格算圖 ${res.fps} fps` : ''}），畫面右下已蓋上資料出處`);
     };
   }
   // ── どこでもロケハン ──
