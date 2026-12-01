@@ -21,6 +21,7 @@ import { stampCredits, showCredits, creditsOf } from './credits.js';
 import { fromThree } from '../compare/links.js';
 import { mountWeatherFx, FX_WEATHERS, FX_BASE } from './weather-fx.js';
 import { mountWonders } from './wonders.js';
+import { mountThemes } from './themes.js';
 import { shortcutsTable, mountShortcuts } from './shortcuts.js';
 import { rememberSections } from './panel-sections.js';
 
@@ -44,7 +45,7 @@ export function mountScenePanel({ title, en, story = '', host = el('scenePanel')
 <div class="sp-params" id="spParams" hidden></div>
 <div class="sp-toggles" id="spToggles" hidden></div>
 <div class="sp-studio" id="spStudio"></div></details>
-<details class="sp-sec" data-sec="wonders"><summary>印章與小互動<small>蓋章、祭典之夜</small></summary><div class="sp-wonders" id="spWonders"></div></details>
+<details class="sp-sec" data-sec="wonders"><summary>節日與小互動<small>節日換裝、蓋章、祭典之夜</small></summary><div class="sp-theme" id="spTheme" hidden></div><div class="sp-wonders" id="spWonders"></div></details>
 <details id="evidence" class="sp-sec sp-evidence" data-sec="evidence"><summary>重建依據與可信度</summary><table id="evTable"></table><p class="sp-note">A：${CONFIDENCE.A}　B：${CONFIDENCE.B}　C：${CONFIDENCE.C}</p></details>
 <details class="sp-sec" data-sec="keys"><summary>快捷鍵<small>按 ? 隨時開啟</small></summary>${shortcutsTable('scene', ...(document.body.classList.contains('world-platform') ? ['world'] : []))}</details>
 <p id="status" class="sp-status" role="status">載入中…</p>`;
@@ -72,7 +73,7 @@ export function mountScenePanel({ title, en, story = '', host = el('scenePanel')
   const stage = el('stage');
   if (stage && !el('walkHint')) stage.insertAdjacentHTML('beforeend', '<div id="walkHint" hidden></div>');
 
-  let api = null, studio = null, wonders = null, wonderSeq = 0;
+  let api = null, studio = null, wonders = null, wonderSeq = 0, themes = null;
   const fxHost = el('viewer') || el('stage')?.parentElement;
   const fx = fxHost ? mountWeatherFx(fxHost, { hour: () => api?.state?.hour ?? 12 }) : null;
   // 今昔對照頁（compare.html）：依目前地點、年代、鏡位帶過去；畫面左上也放一顆
@@ -152,6 +153,7 @@ export function mountScenePanel({ title, en, story = '', host = el('scenePanel')
       const url = new URL(u, location.href), w = el('weather')?.value;
       if (FX_BASE[w]) url.searchParams.set('fx', w); else url.searchParams.delete('fx');
       u = wonders ? wonders.decorateURL(url.href) : url.href;
+      if (themes) u = themes.decorateURL(u);
       history.replaceState(null, '', u);
       try { await navigator.clipboard.writeText(u); status('已複製場景網址：年代、鏡位、天氣時刻與場景裡的小變化都會一樣'); } catch { status(u); }
     };
@@ -192,6 +194,11 @@ export function mountScenePanel({ title, en, story = '', host = el('scenePanel')
     mountWonders(a, { viewer: el('viewer'), bookHost: el('spWonders'), status, onHour: h => ui.onHour(h) })
       .then(w => { if (seq !== wonderSeq || api !== a) { w?.dispose(); return; } wonders = w; window.twWonders = w; })
       .catch(err => console.warn('wonders', err));
+    // 節日換裝主題層（src/shared/themes.js）：春節、中秋、跨年；日期內自動套用
+    themes?.dispose(); themes = null;
+    mountThemes(a, { host: el('spTheme'), status, onHour: h => ui.onHour(h) })
+      .then(t => { if (seq !== wonderSeq || api !== a) { t?.dispose(); return; } themes = t; window.twThemes = t; })
+      .catch(err => console.warn('themes', err));
     const loading = el('loading'); if (loading) loading.hidden = true;
     if (el('status').textContent === '載入中…') status('');
   }

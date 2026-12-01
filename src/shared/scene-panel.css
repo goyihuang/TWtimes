@@ -149,3 +149,5 @@ details.sp-sec .kbd-table{font-size:.76rem}
 /* 引擎還沒接上前，面板先半透明、不能按（以前會看到一排空白下拉選單） */
 .scene-panel-ready .sp:not(.sp-bound){opacity:.35;pointer-events:none;filter:grayscale(1)}
 details[data-sec=studio] .sp-studio>.sp-studio-h:first-child{display:none}
+.sp-theme{display:flex;flex-direction:column;gap:3px}.sp-theme[hidden]{display:none}
+.sp-theme-note{font-size:.74rem;color:var(--muted);line-height:1.45;margin:0}

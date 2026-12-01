@@ -4,6 +4,7 @@
   "places": {
     "station": {
       "name": "臺中驛",
+      "anchors": { "plaza": [100, 0, 182] },
       "autoPigeons": false,
       "festival": { "at": [108, 232], "height": 34, "spread": 35 },
       "stamps": [
@@ -23,6 +24,7 @@
     },
     "tainan": {
       "name": "臺南驛前",
+      "anchors": { "plaza": [-21, 0, 56], "sky": [-4, -60] },
       "autoPigeons": false,
       "festival": { "at": [-4, 60], "height": 55, "spread": 40 },
       "stamps": [

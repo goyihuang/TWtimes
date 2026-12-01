@@ -1,0 +1,13 @@
+{
+  "id": "midautumn",
+  "name": "中秋",
+  "en": "MID-AUTUMN",
+  "about": "農曆八月十五前後：夜空掛著滿月，廣場掛起橙黃燈籠。",
+  "dates": { "calendar": "chinese", "from": [8, 13], "to": [8, 17] },
+  "mood": { "hour": 20 },
+  "props": [
+    { "type": "moon", "anchor": "sky", "offset": 18, "elevation": 11, "distance": 700, "size": 55 },
+    { "type": "garland", "anchor": "eaves", "every": 2.2, "colors": ["#e8952a", "#f3d27a"], "sag": 0.4 },
+    { "type": "canopy", "anchor": "plaza", "radius": 8, "height": 7, "arms": 6, "every": 2.2, "colors": ["#e8952a", "#f3d27a", "#f6efe0"] }
+  ]
+}

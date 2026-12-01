@@ -1,0 +1,4 @@
+{
+  "about": "節日換裝主題層（src/shared/themes.js，說明 docs/themes.md）。一個節日一份 <id>.json；這裡只列順序。換裝只疊一層，關掉即回到原場景。",
+  "themes": ["spring", "midautumn", "newyear"]
+}
