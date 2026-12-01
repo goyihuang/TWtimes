@@ -3,6 +3,7 @@
 import { mountScenePanel, showLoadError } from '../shared/scene-panel.js';
 import { setupModuleFrame } from '../shared/platform-frame.js';
 import { SOURCES } from './sources.js';
+import './data-lens.css';   // 資料上色圖例、景點標記遠近分級徽章（atlas-overlay.js）
 import { findPlaceById } from '../shared/places.js';
 import { loadEpochs } from './epochs.js';
 const el = id => document.getElementById(id);

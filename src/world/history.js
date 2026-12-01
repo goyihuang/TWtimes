@@ -3,6 +3,7 @@
 // 2026-11-29 在使用者瀏覽器從 github.io 實測：中研院圖磚允許跨網域讀取，可當 WebGL 貼圖。
 import * as T from 'three';
 import { HISTORY_LAYERS } from '../atlas/layers.js';
+import { dataLenses } from './data-lens.js';
 
 export { HISTORY_LAYERS };
 const BLANK = (() => { const t = new T.DataTexture(new Uint8Array(4), 1, 1); t.needsUpdate = true; return t; })();
@@ -20,8 +21,10 @@ export function histPlan(z, x, y, maxNative, size) {
   return [{ z: hz, x: ax, y: ay, dx: 0, dy: 0, size, sx: (x - ax * n) * sw, sy: (y - ay * n) * sw, sw }];
 }
 
-export function createHistory({ onChange } = {}) {
+export function createHistory({ onChange, base } = {}) {
   const uOp = { value: 0 };
+  // 古地圖＋資料上色（data-lens.js，kind: 'lens'，自己在 canvas 上畫，不抓圖磚）共用同一個貼圖槽
+  const LAYERS = [...HISTORY_LAYERS, ...dataLenses(base)];
   let layer = null, busy = 0; const MAX = 4;
   const imgCache = new Map(); // url → Promise<ImageBitmap|null>
   const img = url => {
@@ -33,6 +36,16 @@ export function createHistory({ onChange } = {}) {
   };
   async function load(t) {
     const L = layer, size = t.z >= 14 ? 1024 : t.z >= 11 ? 512 : 256;
+    if (L.draw) {
+      const c = document.createElement('canvas'); c.width = c.height = size;
+      const any = await L.draw(c.getContext('2d'), t.z, t.x, t.y, size);
+      if (layer !== L || !t.tm) return;
+      const U = t.tm.userData.histU; if (!U) return;
+      U.tHist.value?.dispose?.();
+      if (!any) { U.tHist.value = BLANK; onChange?.(); return; }   // 也要通知：沒有內容的圖磚載完後，下一批才會排進來
+      const tex = new T.CanvasTexture(c); tex.flipY = false; tex.colorSpace = T.SRGBColorSpace; tex.wrapS = tex.wrapT = T.ClampToEdgeWrapping;
+      U.tHist.value = tex; onChange?.(); return;
+    }
     const plan = histPlan(t.z, t.x, t.y, L.maxNativeZoom || 16, size);
     const bmps = await Promise.all(plan.map(p => img(L.url.replace('{z}', p.z).replace('{x}', p.x).replace('{y}', p.y))));
     if (layer !== L || !t.tm) return;
@@ -41,12 +54,13 @@ export function createHistory({ onChange } = {}) {
     plan.forEach((p, i) => { const b = bmps[i]; if (!b) return; any = true; g.drawImage(b, p.sx, p.sy, p.sw, p.sw, p.dx, p.dy, p.size, p.size); });
     const U = t.tm.userData.histU; if (!U) return;
     U.tHist.value?.dispose?.();
-    if (!any) { U.tHist.value = BLANK; return; }
-    const tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 16; tex.wrapS = tex.wrapT = T.ClampToEdgeWrapping;
+    if (!any) { U.tHist.value = BLANK; onChange?.(); return; }   // 也要通知：沒有內容的圖磚載完後，下一批才會排進來
+    // 地形網格的 uv 是 v=0 在北邊（tile-worker.js），和底圖 ImageBitmap 一樣不翻轉；CanvasTexture 預設 flipY 會上下顛倒
+    const tex = new T.CanvasTexture(c); tex.flipY = false; tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 16; tex.wrapS = tex.wrapT = T.ClampToEdgeWrapping;
     U.tHist.value = tex; onChange?.();
   }
   return {
-    uOp, layers: HISTORY_LAYERS,
+    uOp, layers: LAYERS,
     get id() { return layer?.id || null; },
     /** 地形材質加上古地圖層 */
     patch(m) {
@@ -63,7 +77,7 @@ export function createHistory({ onChange } = {}) {
     },
     /** 換圖層（null 關閉）；opacity 0–1 */
     set(id, opacity) {
-      const L = HISTORY_LAYERS.find(l => l.id === id) || null;
+      const L = LAYERS.find(l => l.id === id) || null;
       if (opacity != null) uOp.value = L ? opacity : 0;
       if (L === layer) { if (!L) uOp.value = 0; return; }
       layer = L; if (!L) uOp.value = 0;

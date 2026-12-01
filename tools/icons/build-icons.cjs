@@ -6,7 +6,7 @@ const fs = require('fs');
 const path = require('path');
 const ROOT = path.resolve(__dirname, '../..');
 const DESIGN = process.argv[2] || 'station';
-const PAGES = ['index.html', 'map.html', 'chronicle.html', 'compare.html', 'studio.html', 'buildings.html', 'taichung-1935.html', 'yuanshan.html', 'tainan.html', 'public/taipei.html'];
+const PAGES = ['index.html', 'map.html', 'chronicle.html', 'compare.html', 'studio.html', 'buildings.html', 'taichung-1935.html', 'yuanshan.html', 'tainan.html', 'about.html', 'public/taipei.html'];
 const ICON_HTML = '<link rel="icon" href="./favicon.ico" sizes="48x48"><link rel="icon" href="./favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="./apple-touch-icon.png"><link rel="manifest" href="./site.webmanifest">';
 module.exports = { PAGES, ICON_HTML };
 

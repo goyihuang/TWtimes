@@ -1,0 +1,164 @@
+{
+ "note": "資料年鑑（about.html）與景點數字卡用的出處清單。新增資料來源時加一筆；景點數字卡用 id 對應。",
+ "updated": "2026-12-01",
+ "how": [
+  "每個 3D 景點以舊照、明信片、立面圖與官方文字為依據，在 Blender 或程式裡手工重建；街道與今日建物外框來自 OpenStreetMap。",
+  "每一項重建都標可信度：A 有照片或官方文字直接佐證、B 依照片比例推估、C 示意。在場景面板「重建依據與可信度」可逐項查看。",
+  "全臺地圖用開放的向量圖磚與地形圖磚即時串流，看到哪裡載到哪裡；古地圖是中研院百年歷史地圖貼在山形上。",
+  "數字卡與資料上色裡的每個數字都對應下方一筆出處；查不到可靠出處的數字就不放。"
+ ],
+ "sources": [
+  {
+   "id": "osm",
+   "group": "地圖與地形",
+   "title": "OpenStreetMap",
+   "publisher": "OpenStreetMap contributors",
+   "url": "https://www.openstreetmap.org/copyright",
+   "license": "ODbL 1.0",
+   "usedFor": [
+    "各景點現代街道、建物外框與樓高",
+    "101 處現代街景",
+    "全臺地圖立體建物"
+   ]
+  },
+  {
+   "id": "openfreemap",
+   "group": "地圖與地形",
+   "title": "OpenFreeMap 向量圖磚（OpenMapTiles 架構）",
+   "publisher": "OpenFreeMap／OpenMapTiles",
+   "url": "https://openfreemap.org/",
+   "license": "ODbL（資料）＋ CC BY 4.0（OpenMapTiles 架構）",
+   "usedFor": [
+    "全臺地圖的道路、水域、土地覆蓋、地名"
+   ]
+  },
+  {
+   "id": "terrain",
+   "group": "地圖與地形",
+   "title": "Terrain Tiles 地形圖磚",
+   "publisher": "Mapzen、AWS Open Data（含 SRTM／NASA、GMTED2010／USGS、ETOPO1／NOAA）",
+   "url": "https://registry.opendata.aws/terrain-tiles/",
+   "license": "依各來源（多為公有領域或開放授權）",
+   "usedFor": [
+    "全臺地圖山形與海岸",
+    "臺北盆地鳥瞰"
+   ]
+  },
+  {
+   "id": "nlsc",
+   "group": "地圖與地形",
+   "title": "臺灣通用電子地圖",
+   "publisher": "內政部國土測繪中心",
+   "url": "https://maps.nlsc.gov.tw/",
+   "license": "政府資料開放授權條款第 1 版",
+   "usedFor": [
+    "平面地圖底圖"
+   ]
+  },
+  {
+   "id": "sinica",
+   "group": "歷史地圖",
+   "title": "臺灣百年歷史地圖（圖磚）",
+   "publisher": "中央研究院人社中心 GIS 專題中心",
+   "url": "https://gissrv4.sinica.edu.tw/gis/twhgis/",
+   "license": "CC BY-NC（非商業）",
+   "usedFor": [
+    "全臺地圖「古地圖」貼地形（1897–1989 共 13 層）",
+    "平面地圖古今滑桿"
+   ],
+   "note": "商業使用須另向中研院洽談授權。"
+  },
+  {
+   "id": "boch",
+   "group": "文化資產",
+   "title": "國家文化資產網 開放資料",
+   "publisher": "文化部文化資產局",
+   "url": "https://data.boch.gov.tw/",
+   "license": "政府資料開放授權條款第 1 版",
+   "usedFor": [
+    "全臺地圖文化資產圖層",
+    "景點數字卡「附近文化資產」",
+    "全臺地圖「資料上色」"
+   ],
+   "note": "照片與簡介不在開放授權內，本站只收名稱、類別、等級、位置與沿革裡最早的年份（約略）。"
+  },
+  {
+   "id": "tra-2025",
+   "group": "鐵道統計",
+   "title": "臺鐵各站客貨運起訖量（2025 年統計）",
+   "publisher": "國營臺灣鐵路公司；數字取自維基百科「TR ridership」模板整理",
+   "url": "https://zh.wikipedia.org/wiki/Template:TR_ridership",
+   "license": "統計數字為事實資料；維基百科文字 CC BY-SA 4.0",
+   "usedFor": [
+    "景點數字卡：今日每日進出旅客與全臺鐵排名"
+   ]
+  },
+  {
+   "id": "rail-1946",
+   "group": "鐵道統計",
+   "title": "臺灣鐵路業務統計要覽 民國 35 年度",
+   "publisher": "臺灣省行政長官公署交通處鐵路管理委員會（1947）；數字取自維基百科各車站條目",
+   "url": "https://tm.ncl.edu.tw/article?u=007_001_0000408093",
+   "license": "政府出版品，統計數字為事實資料",
+   "usedFor": [
+    "景點數字卡：1946 年每日進出旅客（臺北、彰化、臺南）"
+   ]
+  },
+  {
+   "id": "gov-rail-1936",
+   "group": "鐵道統計",
+   "title": "日治時期臺灣總督府鐵道部運輸統計",
+   "publisher": "臺灣總督府鐵道部；數字取自維基百科「臺中車站」條目的歷年運量表（表內逐年附原始出處）",
+   "url": "https://zh.wikipedia.org/wiki/臺中車站",
+   "license": "日治時期官方統計數字，屬事實資料",
+   "usedFor": [
+    "景點數字卡：臺中驛 1936 年每日進出旅客"
+   ]
+  },
+  {
+   "id": "rail-stat-wiki",
+   "group": "鐵道統計",
+   "title": "臺灣鐵路管理局 歷年統計",
+   "publisher": "臺灣鐵路管理局；數字取自維基百科各車站條目",
+   "url": "https://zh.wikipedia.org/wiki/臺中車站",
+   "license": "統計數字為事實資料",
+   "usedFor": [
+    "景點數字卡：1960 年代每日進出旅客"
+   ]
+  },
+  {
+   "id": "taiwanmd",
+   "group": "文字與延伸閱讀",
+   "title": "Taiwan.md",
+   "publisher": "Taiwan.md",
+   "url": "https://taiwan.md",
+   "license": "CC BY-SA 4.0",
+   "usedFor": [
+    "年代記、預覽卡的延伸閱讀標題與一句摘要",
+    "今天的臺灣指標"
+   ]
+  },
+  {
+   "id": "stars",
+   "group": "天空",
+   "title": "d3-celestial 星表（HYG／Hipparcos）",
+   "publisher": "Olaf Frohn",
+   "url": "https://github.com/ofrohn/d3-celestial",
+   "license": "BSD-3-Clause",
+   "usedFor": [
+    "真實星空"
+   ]
+  },
+  {
+   "id": "photos",
+   "group": "重建依據",
+   "title": "各景點的舊照、明信片、立面圖與官方文字",
+   "publisher": "國立臺灣歷史博物館、國家文化記憶庫、交通部鐵道局、成大博物館等（各場景面板「重建依據與可信度」逐項列出）",
+   "url": "",
+   "license": "本站只依照片重建 3D 模型，不轉載館藏影像",
+   "usedFor": [
+    "每個 3D 景點的建物與街區重建"
+   ]
+  }
+ ]
+}

@@ -8,6 +8,7 @@ import { loadPlaces, placeHref } from '../shared/places.js';
 import { mountHeritageUI } from './heritage-ui.js';
 import { loadTaiwanMd, articlesFor, readingHTML } from '../shared/taiwanmd.js';
 import { loadTourIndex, mountTour } from './tour.js';
+import { showCredits, creditsOf } from '../shared/credits.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -57,10 +58,14 @@ export async function mountAtlasOverlay(api, { base = document.baseURI, currentI
       </div>
       <div id="waLayer" class="wa-layer wa-pop" hidden>
         <section class="wa-sec"><b>古地圖</b>
-        <label>中研院百年歷史地圖<select id="waHist"><option value="">（不疊古地圖）</option>${api.historyLayers.map(l => `<option value="${l.id}">${esc(l.label)}</option>`).join('')}</select></label>
+        <label>中研院百年歷史地圖<select id="waHist"><option value="">（不疊古地圖）</option>${api.historyLayers.filter(l => l.kind !== 'lens').map(l => `<option value="${l.id}">${esc(l.label)}</option>`).join('')}</select></label>
         <label>透明度<input id="waOp" type="range" min="0.1" max="1" step="0.05"></label>
         <p class="fine" id="waNote"></p>
         <p class="fine">中央研究院「臺灣百年歷史地圖」，CC BY-NC 非商業授權。</p></section>
+        <section class="wa-sec wa-lens"><b>資料上色</b>
+        <label>用開放資料替山形上色<select id="waLens"><option value="">（不上色）</option>${api.historyLayers.filter(l => l.kind === 'lens').map(l => `<option value="${l.id}">${esc(l.label)}</option>`).join('')}</select></label>
+        <ul class="wa-legend" id="waLegend" hidden></ul><p class="fine" id="waLensNote"></p>
+        <p class="fine">和古地圖同時只能疊一層；透明度共用上面的滑桿。<a href="./about.html#src-boch">出處 ↗</a></p></section>
         ${overlays.map(o => `<section class="wa-sec" data-overlay="${esc(o.id)}"></section>`).join('')}
         <section class="wa-sec"><label class="row"><input id="waModern" type="checkbox"> 顯示現代建物與道路</label></section>
         <p class="fine" id="waCredits"></p>
@@ -99,9 +104,21 @@ export async function mountAtlasOverlay(api, { base = document.baseURI, currentI
   // 三個彈出面板（導覽、鏡頭、圖層）同時只開一個
   const pops = [[$('waTourBtn'), $('waTours')], [$('waCamBtn'), $('waCam')], [lb, lp]];
   for (const [b, p] of pops) b.onclick = () => { const open = p.hidden; for (const [b2, p2] of pops) { p2.hidden = true; b2.setAttribute('aria-expanded', 'false'); } p.hidden = !open; b.setAttribute('aria-expanded', String(open)); if (open) gsap.fromTo(p, { opacity: 0, y: -6 }, { opacity: 1, y: 0, duration: 0.25, ease: 'power2.out' }); };
-  hs.value = api.state.hist || ''; op.value = api.state.histOp; mo.checked = api.state.modern;
-  const note = () => { const L = api.historyLayers.find(l => l.id === hs.value); $('waNote').textContent = L?.note || ''; lb.classList.toggle('on', !!L || !!heritage?.on); lb.textContent = L ? `圖層・${L.year}` : '圖層'; syncSoon(); };
-  hs.onchange = () => { api.setHistory(hs.value || null, +op.value); if (hs.value && api.state.modern) { mo.checked = false; api.setModern(false); } if (!hs.value && !api.state.modern) { mo.checked = true; api.setModern(true); } note(); };
+  // 資料上色（data-lens.js）和古地圖共用一個貼圖槽：兩個選單互斥
+  const ls = $('waLens'), isLens = id => api.historyLayers.find(l => l.id === id)?.kind === 'lens';
+  const syncSel = () => { const id = api.state.hist || ''; hs.value = isLens(id) ? '' : id; ls.value = isLens(id) ? id : ''; };
+  syncSel(); op.value = api.state.histOp; mo.checked = api.state.modern;
+  const note = () => {
+    const L = api.historyLayers.find(l => l.id === (api.state.hist || ''));
+    const lens = L?.kind === 'lens';
+    $('waNote').textContent = !lens && L?.note || '';
+    $('waLensNote').textContent = lens ? L.note : '';
+    const lg = $('waLegend'); lg.hidden = !lens; lg.innerHTML = lens ? L.legend.map(x => `<li><i style="background:${x.color}"></i>${esc(x.label)}</li>`).join('') : '';
+    lb.classList.toggle('on', !!L || !!heritage?.on); lb.textContent = L ? (lens ? '圖層・資料' : `圖層・${L.year}`) : '圖層';
+    credits(); syncSoon();
+  };
+  ls.onchange = () => { api.setHistory(ls.value || null, ls.value ? Math.max(+op.value, 0.85) : +op.value); if (ls.value) op.value = api.state.histOp; hs.value = ''; note(); };
+  hs.onchange = () => { ls.value = ''; api.setHistory(hs.value || null, +op.value); if (hs.value && api.state.modern) { mo.checked = false; api.setModern(false); } if (!hs.value && !api.state.modern) { mo.checked = true; api.setModern(true); } note(); };
   op.oninput = () => { api.setHistoryOpacity(+op.value); syncSoon(); };
   mo.onchange = () => { api.setModern(mo.checked); syncSoon(); };
 
@@ -111,7 +128,7 @@ export async function mountAtlasOverlay(api, { base = document.baseURI, currentI
     const box2 = root.querySelector(`[data-overlay="${o.id}"]`);
     if (o.kind === 'heritage-points') heritage = mountHeritageUI(api, { box: box2, card: $('waCard'), meta: o, scenes: registry.scenes, base, onChange: () => { lb.classList.toggle('on', !!api.state.hist || !!heritage?.on); credits(); syncSoon(); } });
   }
-  const credits = () => { $('waCredits').textContent = [heritage?.credit()].filter(Boolean).join('；'); };
+  function credits() { $('waCredits').textContent = [heritage?.credit()].filter(Boolean).join('；'); showCredits(creditsOf(api)); }
 
   // ── 鏡頭：預設鏡位（views.json）、自動環繞 ──
   $('waCam').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; const v = views.find(x => x.id === b.dataset.v); api.setOrbit(false); orb.checked = false; api.flyView(v).then(syncSoon); });
@@ -119,7 +136,7 @@ export async function mountAtlasOverlay(api, { base = document.baseURI, currentI
   addEventListener('pointerdown', () => { setTimeout(() => { orb.checked = !!api.state.orbit; }, 0); }, true);
 
   // ── 故事導覽 ──
-  const tour = mountTour(api, viewer, tours, { setHeritage: v => heritage?.setOn(v), onChange: () => { hs.value = api.state.hist || ''; op.value = api.state.histOp; mo.checked = api.state.modern; note(); } });
+  const tour = mountTour(api, viewer, tours, { setHeritage: v => heritage?.setOn(v), onChange: () => { syncSel(); op.value = api.state.histOp; mo.checked = api.state.modern; note(); } });
   $('waTours').onclick = e => { const b = e.target.closest('[data-id]'); if (!b) return; $('waTours').hidden = true; $('waTourBtn').setAttribute('aria-expanded', 'false'); card.hidden = true; tour.start(b.dataset.id); };
 
   // ── 網址記住畫面：位置、鏡頭、古地圖、圖層篩選、導覽站；分享出去打開就是同一個畫面 ──
@@ -138,8 +155,13 @@ export async function mountAtlasOverlay(api, { base = document.baseURI, currentI
   ].map(p => {
     const b = document.createElement('button'); b.type = 'button';
     b.className = 'wa-pin' + (p.live ? ' live' : '') + (p.minor ? ' minor' : '') + (p.s.id === currentId ? ' cur' : '');
-    b.innerHTML = `<i></i><span>${esc(p.s.name)}</span>`; b.title = p.s.name;
-    b.onclick = e => { e.stopPropagation(); openCard(p.s); };
+    b.innerHTML = `<i></i><span>${esc(p.s.name)}<em class="wa-more" hidden></em></span>`; b.title = p.s.name;
+    b.onclick = e => {
+      e.stopPropagation();
+      // 遠近分級：被收起來的鄰近景點掛在這個標記上（「＋2」），點徽章就飛近一點展開
+      if (e.target.closest('.wa-more') && p.group?.length) { const g = [p, ...p.group], lat = g.reduce((a, q) => a + q.s.lat, 0) / g.length, lng = g.reduce((a, q) => a + q.s.lng, 0) / g.length; const d = api.camera.position.distanceTo(api.controls.target); api.flyTo(lat, lng, Math.max(900, d / 4)); return; }
+      openCard(p.s);
+    };
     pinsBox.appendChild(b);
     const [x, z] = api.frame.toWorld(p.s.lng, p.s.lat);
     return { ...p, b, x, z };
@@ -159,8 +181,26 @@ export async function mountAtlasOverlay(api, { base = document.baseURI, currentI
       V.set(p.x, api.heightAt(p.x, p.z) + 10, p.z).project(cam);
       const off = V.z > 1 || Math.abs(V.x) > 1.05 || Math.abs(V.y) > 1.05 || (-V.y * 0.5 + 0.5) * r.height < 70;
       p.b.hidden = off; if (off) continue;
-      p.b.style.transform = `translate(${(V.x * 0.5 + 0.5) * r.width}px, ${(-V.y * 0.5 + 0.5) * r.height}px)`;
+      p.sx = (V.x * 0.5 + 0.5) * r.width; p.sy = (-V.y * 0.5 + 0.5) * r.height;
+      p.b.style.transform = `translate(${p.sx}px, ${p.sy}px)`;
       p.b.classList.toggle('far', d > 60000 && !p.live);
+    }
+    declutter();
+  }
+  // ── 遠近分級（借鏡 usaciv 的 LOD）：拉遠時標籤互相重疊的景點收成一個，標上「＋N」；拉近自然分開 ──
+  const prio = p => (p.s.id === currentId ? 4 : 0) + (p.live ? 2 : 0) + (p.minor ? 0 : 1);
+  function declutter() {
+    const shown = pins.filter(p => !p.b.hidden && !p.b.classList.contains('far')).sort((a, b) => prio(b) - prio(a) || a.s.lat - b.s.lat);
+    const kept = [];
+    for (const p of shown) {
+      p.group = [];
+      p.w ||= p.b.querySelector('span').offsetWidth || 80;
+      const host = kept.find(k => Math.abs(k.sx - p.sx) < (k.w + p.w) / 2 + 6 && Math.abs(k.sy - p.sy) < 26);
+      if (host) { host.group.push(p); p.b.hidden = true; } else kept.push(p);
+    }
+    for (const k of kept) {
+      const m = k.b.querySelector('.wa-more'), n = k.group.length;
+      m.hidden = !n; if (n) { m.textContent = '＋' + n; m.title = '附近還有：' + k.group.map(q => q.s.name).join('、') + '（點一下飛近展開）'; }
     }
   }
   (function loop() { place(); requestAnimationFrame(loop); })();
@@ -185,7 +225,7 @@ export async function mountAtlasOverlay(api, { base = document.baseURI, currentI
 
   // ── 平面地圖連結：帶目前位置與古地圖 ──
   const a2d = $('wa2d');
-  const refresh2d = () => { a2d.href = mapHref(api.view(), api.state.hist) + (heritage?.on ? '&her=1' : ''); };
+  const refresh2d = () => { a2d.href = mapHref(api.view(), isLens(api.state.hist) ? null : api.state.hist) + (heritage?.on ? '&her=1' : ''); };
   a2d.addEventListener('pointerenter', refresh2d); a2d.addEventListener('focus', refresh2d); a2d.addEventListener('click', refresh2d);
   return { openCard, heritage, tour, views, search: t => { q.value = t; search(); return hits.map(h => h.s.id); } };
 }

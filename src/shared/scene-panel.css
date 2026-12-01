@@ -151,3 +151,27 @@ details.sp-sec .kbd-table{font-size:.76rem}
 details[data-sec=studio] .sp-studio>.sp-studio-h:first-child{display:none}
 .sp-theme{display:flex;flex-direction:column;gap:3px}.sp-theme[hidden]{display:none}
 .sp-theme-note{font-size:.74rem;color:var(--muted);line-height:1.45;margin:0}
+/* ── 今昔數字卡（src/shared/scene-stats.js）── */
+#spStats[hidden]{display:none}
+#spStats{display:grid;gap:9px;font-size:.78rem;color:#33443a}
+.ss-block h4{margin:0 0 4px;font:700 .76rem var(--sans);color:#2f4236;letter-spacing:.02em}
+.ss-block h4 small{font-weight:400;color:var(--muted);margin-left:4px}
+.ss-block p{margin:3px 0;line-height:1.55}
+.ss-bar{display:grid;grid-template-columns:2.6em 1fr auto;align-items:center;gap:6px;margin:3px 0}
+.ss-bar .y{font:600 .74rem var(--serif);color:var(--muted);font-variant-numeric:tabular-nums}
+.ss-bar i{display:block;height:9px;border-radius:2px;background:linear-gradient(90deg,#d1ab68,#a34730);width:var(--w);min-width:3px;transform-origin:left;animation:ss-grow .7s ease-out both}
+.ss-bar b{font:700 .8rem var(--sans);font-variant-numeric:tabular-nums;color:var(--ink)}
+.ss-bar em{grid-column:2/4;justify-self:end;font-style:normal;font-size:.68rem;color:#fff;background:var(--ink);border-radius:9px;padding:0 7px;margin-top:-1px}
+.ss-stand{background:#f3ecd9;border-left:3px solid var(--gold);padding:4px 7px;border-radius:0 3px 3px 0}
+.ss-stand b,.ss-span b{color:var(--rust)}
+.ss-stack{display:flex;height:11px;border-radius:2px;overflow:hidden;gap:1px;background:#e5e1d2}
+.ss-stack i{display:block;min-width:3px;transform-origin:left;animation:ss-grow .7s ease-out both}
+.ss-legend{list-style:none;padding:0;margin:5px 0 0;display:flex;flex-wrap:wrap;gap:3px 10px;font-size:.72rem;color:var(--muted)}
+.ss-legend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px;vertical-align:0}
+.ss-legend b{color:var(--ink)}
+.ss-near b{color:var(--ink)}
+.ss-fine,.ss-wait{font-size:.68rem;color:var(--muted)}
+.ss-src{font-size:.68rem;color:var(--muted);line-height:1.55;border-top:1px dashed var(--rule);padding-top:5px;margin:0}
+.ss-src a{color:var(--rust)}
+@keyframes ss-grow{from{transform:scaleX(0)}}
+@media(prefers-reduced-motion:reduce){.ss-bar i,.ss-stack i{animation:none}}
