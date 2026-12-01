@@ -8,6 +8,8 @@ import { roofOf, emitRoof, parseColour } from './roofs.js';
 import { placeLandmarks } from '../landmarks/place.js';
 import { impostorTrees } from '../shared/impostor-trees.js';
 import { createTraffic } from './traffic.js';
+import { resolveOverlaps } from './overlaps.js';
+export { resolveOverlaps };
 export { FLOOR, BAY, heightOf, roadWidth };
 
 // 平面幾何一律朝上（逐三角形檢查繞向；down=true 則朝下）
@@ -76,7 +78,14 @@ export function facadeMaterial() {
         float hb = fh(vec2(bld, 7.1)), hw = fh(id + 0.37), hs = fh(vec2(id.x, bld) + 3.3);
         float work = step(.8, fh(vec2(bld, 3.7))), pUp = mix(pHome, .78 - .3 * smoothstep(22., 26., hh), work);
         // 屋頂：水泥、防水漆斑
-        if (roof > .5) { diffuseColor.rgb *= .74 + .16 * fh(floor(vF * 2.)) ; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.55,.6,.58), step(.82, hb) * .5); }
+        if (roof > .5) { diffuseColor.rgb = mix(diffuseColor.rgb * .6, vec3(.37,.37,.355), .75) * (.86 + .2 * fh(floor(vF * 2.))); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.42,.52,.5), step(.82, hb) * .45); }
+        else if (vSt > 2.5) {
+          // 玻璃帷幕：藍灰玻璃、細豎框、每層一道窗下牆；白天反光，夜裡辦公樓層亮燈
+          float mull = max(step(.93, fract(vF.x * 2.)), step(.9, c.y)), spand = bx(c, 0., 1., 0., .16);
+          vec3 gl = mix(vec3(.3,.39,.45), vec3(.48,.58,.64), fh(vec2(id.x * .25, fl) + bld) * .5 + c.y * .35);
+          diffuseColor.rgb = mix(gl, diffuseColor.rgb * .85, clamp(mull + spand, 0., 1.));
+          fGlass = (1. - mull) * (1. - spand); fEmit = vec3(.95, .9, .78) * fGlass * step(fh(id + bld), mix(pHome, .7, work)) * .35;
+        }
         else if (vSt > .5) {
           // 古蹟／公共建築（OSM historic、heritage、brick、紅褐色 building:colour）：紅磚砌縫或洗石子、白色窗框與樓層飾帶，不畫店招鐵窗
           float brick = step(vSt, 1.5);
@@ -103,6 +112,7 @@ export function facadeMaterial() {
           float win = bx(c, .17, .83, .3, .82), bars = step(.5, hw) * win * max(step(.88, fract(c.x * 6.)), step(.86, fract(c.y * 5.)));
           float ac = step(.84, hw) * bx(c, .62, .8, .14, .28);
           diffuseColor.rgb *= 1. - .1 * bx(c, .14, .86, .26, .3);
+          diffuseColor.rgb *= 1. - .06 * max(step(.9, fract(vF.x * 18.)), step(.84, fract(vF.y * 9.)));   // 二丁掛磁磚縫
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.17,.2,.22), win);
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.33,.34,.33), bars);
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.86,.86,.84), ac);
@@ -115,17 +125,23 @@ export function facadeMaterial() {
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor * (1. - uWet * .5), .12, fGlass);')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += fEmit * uNight;');
   };
-  m.customProgramCacheKey = () => 'twtimes-facade-v3';
+  m.customProgramCacheKey = () => 'twtimes-facade-v4';
   return m;
 }
 
-const WALLS = ['#d9d2c3', '#e7e2d6', '#c9c3b5', '#dacbb3', '#c0c5bf', '#e4d8c9', '#cdd5d1', '#d7c1b0', '#b8bab3', '#ece8de', '#d9b8a6', '#a9bead', '#c7b49b'];
+// 沒有 building:colour 時的外牆色：臺灣常見的二丁掛磁磚（米、褐、赭、灰、粉）與洗石子、水泥；高樓多灰米色
+const WALLS = ['#d8c6a5', '#cdb48f', '#b9906d', '#a8765a', '#c79a82', '#d9cfbd', '#b4aea2', '#9d9a92', '#e2dacb', '#c4b8a3', '#a58e78', '#d3c0a8', '#bfa58f', '#8f9a9c'];
+const TALL_WALLS = ['#d9d2c3', '#c9c3b5', '#b8b5ad', '#a9a69e', '#d6cab4', '#c2b59e', '#9ea6a8', '#e4dfd4'];
+export const wallFor = (t, h, r) => { const L = h > 30 ? TALL_WALLS : WALLS; return parseColour(t['building:colour']) || L[Math.floor(r() * L.length)]; };
 
 // 立面風格：0 臺灣街屋（店面、鐵窗、冷氣）；1 紅磚古蹟（磚縫＋白窗框飾帶）；2 洗石子／公共建築（白窗框，無店招）
 const HSL = {};
-export function facadeStyle(t, color) {
+// 3 玻璃帷幕（building:material=glass，或 40 公尺以上的辦公／商業／旅館、60 公尺以上的高樓）
+export function facadeStyle(t, color, h = 0) {
   const mat = t['building:material'] || '';
   if (/brick/.test(mat)) return 1;
+  if (/glass/.test(mat)) return 3;
+  if (!t.historic && !t.heritage && ((h >= 40 && ['office', 'commercial', 'hotel', 'retail'].includes(t.building || t['building:part'])) || h >= 60)) return 3;
   color.getHSL(HSL);
   const reddish = HSL.s > 0.25 && (HSL.h < 0.07 || HSL.h > 0.95) && HSL.l < 0.6;
   const civic = t.historic || t.heritage || ['government', 'public', 'civic', 'museum', 'train_station', 'church', 'cathedral', 'university', 'school', 'courthouse'].includes(t.building || t['building:part']) || /stone|plaster|concrete/.test(mat);
@@ -144,6 +160,7 @@ function buildings(ways, P, r) {
   for (const w of ways) {
     const t = w.tags; if (!(t.building || t['building:part']) || !aboveGround(t)) continue;
     if (t.building && w.hasParts) continue;
+    if (w.dupe) continue;
     if (w.landmark) continue; // 由地標模型取代
     let ring = closeRing(w.pts); if (ring.length < 3) continue;
     let A = areaOf(ring); if (Math.abs(A) < 6) continue;
@@ -151,9 +168,9 @@ function buildings(ways, P, r) {
     if (A < 0) { ring = ring.slice().reverse(); A = -A; }  // 統一逆時針（x 東 z 南的平面上）
     const myHoles = t._rel && holes.has(t._rel) ? holes.get(t._rel).filter(hh => inside(centroid(hh), ring)).map(hh => areaOf(hh) > 0 ? hh.slice().reverse() : hh) : [];
     if (myHoles.length) A -= myHoles.reduce((s2, hh) => s2 + Math.abs(areaOf(hh)), 0);
-    const { h: h0, y0, guessed } = heightOf(t, A, r); const h = guessed ? h0 * P.heightScale : h0;
+    const { h: h1, y0, guessed } = heightOf(t, A, r); const h0 = guessed && w.podium ? Math.min(h1, FLOOR + 0.6) : h1; const h = guessed ? h0 * P.heightScale : h0;
     const top = y0 + h, uOff = Math.floor(r() * 400) * 997;
-    color.set(parseColour(t['building:colour']) || WALLS[Math.floor(r() * WALLS.length)]);
+    color.set(wallFor(t, h, r));
     if (P.clay) color.set('#bab6ad');
     // 屋頂形狀：有 roof:shape（或廟宇）就把屋頂高度從總高扣掉，牆只到簷口
     const roof = roofOf(t, A, h); let eave = top;
@@ -171,7 +188,7 @@ function buildings(ways, P, r) {
       if (!ok) eave = top;
     }
     const wallTop = eave;
-    const style = facadeStyle(t, color), push = (x, y, z, nx, ny, nz, u, v) => { pos.push(x, y, z); nor.push(nx, ny, nz); fuv.push(u, v); col.push(color.r, color.g, color.b); fst.push(style); };
+    const style = facadeStyle(t, color, h), push = (x, y, z, nx, ny, nz, u, v) => { pos.push(x, y, z); nor.push(nx, ny, nz); fuv.push(u, v); col.push(color.r, color.g, color.b); fst.push(style); };
     // 牆：逆時針環的外法線 = (dz, -dx)
     let run = 0;
     for (const lp of [ring, ...myHoles]) for (let i = 0; i < lp.length; i++) {
@@ -211,9 +228,8 @@ export function buildStreet(data, params) {
   const add = (geo, mat, { shadow = true, cast = false, order = 0 } = {}) => { if (!geo) return null; const me = new T.Mesh(geo, mat); me.receiveShadow = shadow; me.castShadow = cast; me.renderOrder = order; root.add(me); return me; };
   const R = P.radius;
 
-  // 有 building:part 的建物外框不重複畫
-  const parts = data.ways.filter(w => w.tags['building:part']);
-  if (parts.length) for (const w of data.ways) if (w.tags.building && parts.some(p => inside(centroid(p.pts), closeRing(w.pts)))) w.hasParts = true;
+  // 建物重疊整理：分件、重複外框、整片基地外框（見 resolveOverlaps）
+  resolveOverlaps(data.ways);
   const LM = placeLandmarks(data, { origin: P.origin, radius: R, clay: P.clay, landmarks: P.landmarks, list: P.landmarkList });
 
   // 地面

@@ -34,7 +34,7 @@ export async function createStreetscape(canvas, ui = {}, place) {
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(mmToFov(28), 1, 0.5, 8000);
   const controls = new OrbitControls(camera, canvas); controls.enableDamping = true; controls.maxPolarAngle = Math.PI * 0.495; controls.minDistance = 3; controls.maxDistance = 1600;
   const post = new Post(renderer, scene, camera, lowEnd ? 'low' : 'high');
-  post.setGrade({ sat: 1.02, con: 1.05, warm: 0.12, sepia: 0, lift: 0.03, vig: 0.24, grain: 0.022, paper: 0, teal: 0.18 });
+  post.setGrade({ sat: 1.14, con: 1.1, warm: 0.1, sepia: 0, lift: 0.015, vig: 0.22, grain: 0.02, paper: 0, teal: 0.06 });   // 飽和、對比提高、青色減少：外牆與屋頂顏色才出得來，不會整片泛白
 
   // ── 天空、光源 ──
   const sky = new Sky(); sky.scale.setScalar(6000); scene.add(sky);
@@ -105,7 +105,7 @@ export async function createStreetscape(canvas, ui = {}, place) {
     if (day < 0.5) fogCol.lerp(new T.Color(0x0d1524), 1 - day * 2);
     if (w === 'fog') fogCol.lerp(new T.Color(0xc9ced0), day * 0.6);
     sky.visible = w !== 'fog' && w !== 'rain'; scene.background = sky.visible ? null : fogCol;
-    const base = 0.24 / state.radius;
+    const base = 0.13 / state.radius;   // 晴天霾減半：俯瞰 500–800 公尺外的建物不再整片泛白
     scene.fog = new T.FogExp2(fogCol, w === 'fog' ? 0.006 : w === 'rain' ? 0.0042 : w === 'cloudy' ? base * 1.6 : base);
     clouds.material.opacity = (0.25 + overcast * 0.6) * (0.25 + day * 0.75); clouds.material.color.setHSL(0.6, 0.05, 0.25 + day * 0.7 - overcast * 0.25);
     street?.setNight(state.night); street?.setClock(state.hour); street?.setWet(w === 'rain' ? 1 : w === 'fog' ? 0.3 : 0);
@@ -113,7 +113,7 @@ export async function createStreetscape(canvas, ui = {}, place) {
     post.bloom.strength = 0.08 + state.night * 0.32; post.bloom.threshold = 3.0 - state.night * 1.8; post.bloom.radius = 0.45;
     updateEnv();
   }
-  let envTimer = 0; function updateEnv() { clearTimeout(envTimer); envTimer = setTimeout(() => { envRT?.dispose(); envRT = pmrem.fromScene(envScene, 0.02); scene.environment = envRT.texture; scene.environmentIntensity = 0.06 + (1 - state.night) * 0.24; }, 60); }
+  let envTimer = 0; function updateEnv() { clearTimeout(envTimer); envTimer = setTimeout(() => { envRT?.dispose(); envRT = pmrem.fromScene(envScene, 0.02); scene.environment = envRT.texture; scene.environmentIntensity = 0.05 + (1 - state.night) * 0.13; }, 60); }
 
   // ── 鏡位 ──
   const shots = [{ name: '鳥瞰街區' }, { name: '斜俯近景' }, { name: '街口人眼' }, { name: '高空全景' }, { name: '頂樓視角' }];

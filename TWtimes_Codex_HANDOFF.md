@@ -538,3 +538,11 @@ G:\Ai Data\今昔\全台車站 共有 17 張 PNG、22 支 MP4。「10台南.png�
 - 車流 `src/streetscape/traffic.js`（構想 Codevember 04 Tangle，MIT）：OSM 道路車道網、IDM 跟車、紅綠燈、機車為主；車量與窗戶熄燈跟著片場時刻（立面著色器 `uHour`）。`traffic=0` 或面板「車流」關。
 - 像素轉場 `src/shared/pixel-transition.js`（只借構想）：網點溶解、像素化、光圈、菱形、百葉窗，加進全站轉場選單。
 - 說明 docs/fifth-batch.md；測試 tests/fifth-batch.test.mjs。
+
+## 42. 2026-12-01 修跑版、建物重疊、海面閃爍、街景配色（Claude Code，分支 `claude/project-thread-lcalf3`，PR #55）
+
+- 跑版原因：今昔數字卡（scene-stats.js）的 `.ss-bar` 跟景點切換列同名；數字卡樣式改 `sst-` 開頭，`tests/ui-regress.test.mjs` 擋撞名。寬螢幕 101 處抽屜改成推開整頁。
+- 建物重疊 `src/streetscape/overlaps.js`（`tests/overlaps.test.mjs`）：貼地分件蓋滿外框一半以上才不畫外框（以前只要有一個分件在裡面就整棟藏起來，只剩懸空屋頂）；重複外框留一筆；沒高度又包住兩棟以上的大基地外框壓成一層。
+- 全臺地圖海面閃爍：高空時 near 上限 400 → 25000（深度精度），海面隨高度微降。
+- 現代街景配色：二丁掛磁磚色票（高樓另一組灰米色）、深灰水泥屋頂、磁磚縫、玻璃帷幕（fst=3：glass 材質、40 m 以上辦公商業、60 m 以上高樓）；晴天霾減半、環境光減半、調色飽和提高。
+- 預先下載街區加格式版本 `OSM_FORMAT`（osm.js），bake-osm 會重抓舊版檔（舊檔缺 building:colour、roof:shape 等）；合併後背景下載會自動跑。
