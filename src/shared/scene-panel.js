@@ -24,6 +24,8 @@ import { mountWonders } from './wonders.js';
 import { mountThemes } from './themes.js';
 import { shortcutsTable, mountShortcuts } from './shortcuts.js';
 import { rememberSections } from './panel-sections.js';
+import { makeShareCard, deliverCard } from './share-card.js';
+import { mountSceneStats, sceneOfPage } from './scene-stats.js';
 
 const el = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, k => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[k]));
@@ -39,14 +41,15 @@ export function mountScenePanel({ title, en, story = '', host = el('scenePanel')
 <label class="sp-row" data-need="setFocal">焦距 <output id="mmOut">35 mm</output><input id="mm" type="range" min="16" max="105" step="1" value="35"></label>
 <label class="sp-row" data-need="setWeather">天氣<select id="weather"></select></label>
 <label class="sp-row" data-need="setHour">時刻 <output id="clock"></output><input id="hour" type="range" min="0" max="23.75" step=".25" value="15.5"></label>
-<div class="sp-actions"><button id="tnWalk" data-need="toggleWalk" aria-pressed="false">漫步</button><button id="compare" data-need="compare">今昔並排</button><a id="spCompare" class="sp-compare" hidden title="同一個鏡位，滑動或並排比較這裡的各個年代">今昔滑動對照 ↗</a><button id="share" data-need="shareURL">複製場景網址</button><button id="cleanView" aria-pressed="false" title="隱藏畫面上的按鈕與標題（H）">純畫面</button></div>
+<div class="sp-actions"><button id="tnWalk" data-need="toggleWalk" aria-pressed="false">漫步</button><button id="compare" data-need="compare">今昔並排</button><a id="spCompare" class="sp-compare" hidden title="同一個鏡位，滑動或並排比較這裡的各個年代">今昔滑動對照 ↗</a><button id="share" data-need="shareURL">複製場景網址</button><button id="shareCard" data-need="snapshot" title="1600×900 圖片，下方附景點、年代、出處與網址（手機可直接分享）">分享圖</button><button id="cleanView" aria-pressed="false" title="隱藏畫面上的按鈕與標題（H）">純畫面</button></div>
 <div class="sp-links" id="spLinks" hidden></div></section>
+<details class="sp-sec sp-stats" data-sec="stats" open><summary>今昔數字<small>旅客、文化資產、年代</small></summary><div id="spStats" hidden></div></details>
 <details class="sp-sec" data-sec="studio"><summary>片場工具<small>轉場、縮時、運鏡、參數</small></summary>
 <div class="sp-params" id="spParams" hidden></div>
 <div class="sp-toggles" id="spToggles" hidden></div>
 <div class="sp-studio" id="spStudio"></div></details>
 <details class="sp-sec" data-sec="wonders"><summary>節日與小互動<small>節日換裝、蓋章、祭典之夜</small></summary><div class="sp-theme" id="spTheme" hidden></div><div class="sp-wonders" id="spWonders"></div></details>
-<details id="evidence" class="sp-sec sp-evidence" data-sec="evidence"><summary>重建依據與可信度</summary><table id="evTable"></table><p class="sp-note">A：${CONFIDENCE.A}　B：${CONFIDENCE.B}　C：${CONFIDENCE.C}</p></details>
+<details id="evidence" class="sp-sec sp-evidence" data-sec="evidence"><summary>重建依據與可信度</summary><table id="evTable"></table><p class="sp-note">A：${CONFIDENCE.A}　B：${CONFIDENCE.B}　C：${CONFIDENCE.C}　<a href="./about.html">全站資料年鑑 ↗</a></p></details>
 <details class="sp-sec" data-sec="keys"><summary>快捷鍵<small>按 ? 隨時開啟</small></summary>${shortcutsTable('scene', ...(document.body.classList.contains('world-platform') ? ['world'] : []))}</details>
 <p id="status" class="sp-status" role="status">載入中…</p>`;
 
@@ -147,15 +150,28 @@ export function mountScenePanel({ title, en, story = '', host = el('scenePanel')
     if (modes) modes.hidden = !a.toggleWalk;
     if (a.toggleWalk) { el('orbitBtn').onclick = () => { if (a.state.walk) a.toggleWalk(); }; el('walkBtn').onclick = () => { if (!a.state.walk) a.toggleWalk(); }; }
     el('compare').onclick = () => { const { canvas, title: t } = a.compare(); window.saveScenePhoto(stampCredits(canvas, creditsOf(a)), t); status('今昔並排已存入「我的攝影」'); };
-    el('share').onclick = async () => {
+    // 種子網址：加上畫面特效天氣（雷雨、颱風）、場景小互動的種子與祭典之夜，打開就是同一刻
+    const fullURL = () => {
       let u = studio?.decorateURL ? studio.decorateURL(a.shareURL()) : a.shareURL();
-      // 種子網址：加上畫面特效天氣（雷雨、颱風）、場景小互動的種子與祭典之夜，打開就是同一刻
       const url = new URL(u, location.href), w = el('weather')?.value;
       if (FX_BASE[w]) url.searchParams.set('fx', w); else url.searchParams.delete('fx');
       u = wonders ? wonders.decorateURL(url.href) : url.href;
       if (themes) u = themes.decorateURL(u);
-      history.replaceState(null, '', u);
+      return u;
+    };
+    el('share').onclick = async () => {
+      const u = fullURL(); history.replaceState(null, '', u);
       try { await navigator.clipboard.writeText(u); status('已複製場景網址：年代、鏡位、天氣時刻與場景裡的小變化都會一樣'); } catch { status(u); }
+    };
+    // 分享圖（src/shared/share-card.js）：1600×900，下方說明條寫景點、年代、出處與網址
+    el('shareCard').onclick = async () => {
+      const u = a.shareURL ? fullURL() : location.href; if (a.shareURL) history.replaceState(null, '', u);
+      const e = a.eras?.[a.state.era] || {}, sc = await sceneOfPage().catch(() => null);
+      const place = sc?.name || title || el('viewName')?.textContent || '';
+      const credits = creditsOf(a).length ? creditsOf(a) : sc?.license ? [sc.license] : [];
+      const card = makeShareCard(fx ? fx.composite(a.snapshot()) : a.snapshot(), { place, year: e.year || '', era: e.name && e.name !== place ? e.name : (e.story || '').slice(0, 40), credits, url: u });
+      const r = await deliverCard(card, { filename: `${place}${e.year ? '-' + e.year : ''}.jpg`, title: `${place} ${e.year || ''}`.trim(), url: u });
+      status(r === 'shared' ? '已叫出分享選單' : r === 'download' ? '分享圖已下載（1600×900，附景點、年代、出處與網址）' : r === 'cancel' ? '' : '分享圖產生失敗，請改用快門');
     };
     el('cleanView').onclick = toggleClean;
     const tg = el('spToggles'); tg.hidden = !a.toggles?.length;
@@ -179,6 +195,8 @@ export function mountScenePanel({ title, en, story = '', host = el('scenePanel')
     }
     studio = mountStudio(el('spStudio'), a, { ui, status, title: title || el('viewName')?.textContent || '', timeline });
     showCredits(creditsOf(a)); refreshCompare();
+    // 今昔數字卡（src/shared/scene-stats.js）：車站旅客、附近文化資產、年代跨度，每個數字標出處
+    mountSceneStats(el('spStats')).catch(err => console.warn('scene-stats', err));
     const links = el('spLinks'); links.hidden = !a.extraLinks?.length;
     links.innerHTML = (a.extraLinks || []).map(l => `<a href="${esc(l.href)}">${esc(l.label)}　↗</a>`).join('');
     // 共用框架按鈕（首頁原有場景保留自己的快門與縮放）

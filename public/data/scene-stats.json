@@ -1,0 +1,81 @@
+{
+ "note": "景點今昔數字卡（src/shared/scene-stats.js）。只放查得到出處的數字；每個數字標 source（對應 public/data/sources.json 的 id）。附近文化資產由網頁即時從 tw-heritage.json 計算，不寫在這裡。",
+ "updated": "2026-12-01",
+ "scenes": {
+  "taichung-station": {
+   "riders": {
+    "then": {
+     "year": 1936,
+     "perDay": 3624,
+     "source": "gov-rail-1936"
+    },
+    "mid": {
+     "year": 1960,
+     "perDay": 20763,
+     "source": "rail-stat-wiki"
+    },
+    "now": {
+     "year": 2025,
+     "perDay": 49540,
+     "rank": 5,
+     "source": "tra-2025"
+    }
+   }
+  },
+  "changhua-station": {
+   "riders": {
+    "then": {
+     "year": 1946,
+     "perDay": 7263,
+     "source": "rail-1946"
+    },
+    "now": {
+     "year": 2025,
+     "perDay": 27068,
+     "rank": 12,
+     "source": "tra-2025"
+    }
+   }
+  },
+  "taipei-station": {
+   "riders": {
+    "then": {
+     "year": 1946,
+     "perDay": 18285,
+     "source": "rail-1946"
+    },
+    "now": {
+     "year": 2025,
+     "perDay": 121905,
+     "rank": 1,
+     "source": "tra-2025"
+    }
+   }
+  },
+  "tainan-station": {
+   "riders": {
+    "then": {
+     "year": 1946,
+     "perDay": 10150,
+     "source": "rail-1946"
+    },
+    "now": {
+     "year": 2025,
+     "perDay": 50173,
+     "rank": 3,
+     "source": "tra-2025"
+    }
+   }
+  },
+  "kaohsiung-station": {
+   "riders": {
+    "now": {
+     "year": 2025,
+     "perDay": 30484,
+     "rank": 10,
+     "source": "tra-2025"
+    }
+   }
+  }
+ }
+}
