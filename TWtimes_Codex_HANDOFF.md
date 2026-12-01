@@ -523,3 +523,11 @@ G:\Ai Data\今昔\全台車站 共有 17 張 PNG、22 支 MP4。「10台南.png�
 
 - 借鏡 CineMap（無授權檔，只借構想）：短片與片場錄影改成虛擬時鐘逐格算圖、WebCodecs＋mediabunny 編 MP4，不掉格；短片可一鏡到底從目前年代長成選定年代；推近／拉遠等比內插。
 - 程式：`src/shared/frame-render.js`、`src/shared/clip.js`、`src/shared/scene-tools.js`（年代轉場、畫質選單）、`src/studio/main.js`（錄影方式）。測試 `tests/frame-render.test.mjs`。說明 `docs/frame-render.md`。
+
+## 40. 2026-12-01 片場「場景底景」與空拍運鏡（Claude Code，分支 `claude/project-thread-4kfxuw`）
+
+- 片場可以把任一 3D 景點（臺中驛、綠川、第一市場、彰化、臺北車站、臺南驛前、安平、高雄，以及 101 處現代街景）的某個年代、含節日換裝，整個搬進來當拍攝場地：上方「場景底景」、「環境」分頁換年代，或在 3D 場景的片場工具按「帶進片場拍攝」（連鏡位、時刻、天氣）。
+- 做法：隱藏同源 iframe 開景點頁 → `window.twBakeSet()`（`src/shared/set-bake.js`，scene-panel.js 掛上）用 GLTFExporter 烘 GLB → IndexedDB 快取（`src/studio/set-scene.js`）。舊引擎 app.js 物件補 `pivot = null`、略過 userData（否則臺中驛多 60 MB）。場景檔只存 `doc.set`。
+- 一鍵運鏡：空拍 8 種（`makeDrone`）＋地面 7 種，主體／距離／高度自動估；空拍航線（`flightPath`）在俯視圖點航點、等速飛行。用說的也能叫空拍。
+- 說明 docs/studio.md「場景底景」「一鍵運鏡與空拍航線」；測試 tests/studio-set.test.mjs。
+- 限制：全臺立體地景與圓山不能當底景；底景沒有自己的燈，夜裡靠片場補光與發光材質；底景裡的行人、車是靜止的。

@@ -2,7 +2,7 @@
 
 獨立的搭景工具＋虛擬攝影棚。從臺灣各年代建物庫挑建物擺出場景，設定攝影機、運鏡、天氣日夜，錄成影片或帶去 Blender／Unreal。
 
-入口：`studio.html`（首頁上方「片場」）。網址參數：`?template=showa|qing|now|blank` 開範本、`?asset=<圖項 id>` 開啟時放入一個建物（給其他 3D 場景做「帶進片場」連結用）、`?view=shot` 直接透過鏡頭看、`#s=…` 開啟別人分享的搭景（上方「分享網址」產生）。
+入口：`studio.html`（首頁上方「片場」）。網址參數：`?set=place%3Dtainan&era=1936&theme=&cam=px,py,pz,tx,ty,tz&mm=&t=&w=` 把 3D 景點整個搬進來當底景（3D 場景「片場工具」的「帶進片場拍攝」產生）、`?template=showa|qing|now|blank` 開範本、`?asset=<圖項 id>` 開啟時放入一個建物（給其他 3D 場景做「帶進片場」連結用）、`?view=shot` 直接透過鏡頭看、`#s=…` 開啟別人分享的搭景（上方「分享網址」產生）。
 
 「環境」分頁的「自動街景（依鄰接）」：相鄰街屋騎樓自動接齊、門前長出緣石與路燈，站房前面空著就自動鋪廣場（`src/studio/adjacency.js`，詳見 [wonders.md](wonders.md)）。
 
@@ -69,3 +69,24 @@ GLB 會自動置中、貼地。`ctx.kit` 是年代場景（era-scene.js）的圖
 - 免費、免金鑰、不連 AI 伺服器：WebLLM（`@mlc-ai/web-llm`，Apache-2.0）在 WebGPU 上跑 Qwen2.5-1.5B-Instruct（Apache-2.0）。第一次按指令列的「AI」會詢問並下載約 1 GB 模型，之後存在瀏覽器快取；瀏覽器沒有 WebGPU 就不顯示按鈕。
 - 模型只輸出 `{"commands":[…]}` 指令句（`cleanCommands` 清理），不能直接改場景，所以只會放建物庫裡有的東西。
 - 沒採用 Chrome 內建 Prompt API：目前不支援中文；也沒採用雲端 API：要金鑰與付費。
+
+## 場景底景：把 3D 景點整個搬進片場（`src/studio/set-scene.js`、`src/shared/set-bake.js`）
+
+上方「場景底景」或「環境」分頁：選一個 3D 今昔景點（臺中驛、綠川、第一市場、彰化、臺北車站、臺南驛前、安平、高雄）或 101 處現代街景，再挑年代與節日換裝，整個場景（建物、街道、行人、節日燈籠）就變成片場的地面與背景，可以在上面繼續擺建物、設計鏡頭。3D 場景右側「片場工具」的「帶進片場拍攝」會連同目前的年代、鏡位、時刻、天氣一起帶過來。
+
+- 做法：片場開一個隱藏的同源 iframe 載入景點頁（`?place=…&embed=set&theme=`），等共用面板掛上 `window.twBakeSet`（`scene-panel.js`），切到年代、套上節日換裝後，用 GLTFExporter 把看得到的模型烘成 GLB。全在瀏覽器裡、不需要伺服器或付費服務。
+- 根節點：`api.exportRoot()`（臺南、安平、現代街景）；首頁舊引擎（`app.js`，舊版 three）用 `streetAtlas.currentWorld`。舊版 three 物件沒有 `pivot` 欄位，匯出期間補 `null`；`userData`（舊引擎在這裡掛整張街區地圖，臺中驛會多 60 MB）整個略過。光源、文字標籤、煙火點雲不帶。
+- 快取：GLB 存在瀏覽器 IndexedDB（`twtimes-sets`，最多 8 份），key＝景點＋年代＋節日＋烘焙版本（`BAKE_VERSION`，烘法改了就加一）。場景檔只記 `set: { src, name, era, year, eraName, theme, eras, credits }`，分享網址打開時對方的瀏覽器自己再烘一次。
+- 進片場後：光源拿掉、改由片場的太陽與天氣照明；會發光的材質（窗、招牌、燈籠）跟著片場的日夜與「夜間點亮路燈」開關；片場的地面與格線隱藏。出處（OSM 等）自動加進照片、影片與 GLB。
+- 大小與時間：臺中驛當代約 20 MB、臺南驛前約 5 MB、安平約 2 MB；第一次烘約 5–20 秒。
+- 不能當底景：全臺立體地景（圖磚串流、範圍太大）、圓山（引擎沒有可匯出的根節點）。年代帶 `goto`（在別的引擎）的不列出。
+
+## 一鍵運鏡與空拍航線（`src/studio/shot.js`）
+
+「鏡頭」分頁的「一鍵運鏡」：選主體（鏡頭注視點、選取的物件、編輯視角中心），點一下就算出整段鏡頭並播放。距離、高度依主體大小自動估，可再拉滑桿。
+
+- 空拍 `makeDrone(kind, { center, from }, { seconds, radius, height })`：環繞拉升、揭幕上升、飛越、俯衝推進、螺旋下降、正上方俯視、拉高遠離、低空弧線（`DRONES`）。從目前攝影機那一側開始，等速播放（`ease: 'linear'`）。
+- 地面：原本的推軌、拉遠、橫移、升降、環繞、搖攝、定鏡（`makeMove`），移動距離是「距離」滑桿的四分之一。
+- 空拍航線 `flightPath(points, { height, speed, look, target, rise })`：按「✈ 規劃空拍航線」切到俯視圖，在畫面上點出航點（點在屋頂、廣場都可以；右鍵或 Backspace 刪最後一點、Enter 完成、Esc 取消），設定高度、速度、鏡頭朝向（看前進方向／一直看著目標／垂直俯拍）、是否從地面起飛，時間依距離自動分配成等速飛行。
+- 用說的：「空拍環繞 15 秒」「鏡頭飛越車站」「無人機俯衝」「正上方俯視」「拉高遠離」都會用空拍版（`director.js` 的 `DRONE_MOVES`）。
+- 測試：`tests/studio-set.test.mjs`。

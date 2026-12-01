@@ -8,6 +8,7 @@
 //   畫面風格        api.post（src/yuanshan/post.js）：畫法（彩色／線稿／網點）、年代調色表、移軸、柔和陰影（look.js）
 //   短片            api.post：9:16／4:5／1:1／16:9，運鏡、紙雕彈起開場（api.replayPop）、縮時、年代轉場（clip.js）；
 //                   支援 WebCodecs 時逐格算圖成 MP4（frame-render.js），否則 MediaRecorder 即時錄影
+//   帶進片場        景點整個（年代、節日換裝、鏡位）搬進 studio.html 當底景（set-bake.js、src/studio/set-scene.js）
 //   どこでもロケハン  api.focusLatLng()：在新分頁開同一地點（只連結，不嵌入）
 // 這些工具只改「怎麼看」，不改模型本身。
 import { TRANSITION, TRANSITION_MODES, setTransition, canPatch } from './era-grow.js';
@@ -15,6 +16,7 @@ import { installLook, lookFromQuery, lookToQuery, DRAW_MODES, LUTS, LOOK_DEFAULT
 import { recordClip, canRecord, CLIP_SIZES, CLIP_MOVES } from './clip.js';
 import { canFrameRender } from './frame-render.js';
 import { stampGLB, creditsOf, creditLine, rokehanURL } from './credits.js';
+import { CATALOG } from './platform-frame.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, k => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[k]));
 const GUIDES = { none: '無', thirds: '三分線', '16:9': '16:9 橫幅', '2.39:1': '2.39:1 電影寬銀幕', '4:5': '4:5 直式貼文', '9:16': '9:16 短影音', '1:1': '1:1 方形' };
@@ -90,6 +92,30 @@ async function exportGLB(api, status, name) {
   } catch (e) { console.error(e); status('匯出 GLB 失敗：' + (e?.message || e)); }
 }
 
+// ── 帶進片場：開 studio.html?set=…，片場用隱藏 iframe 把同一個年代烘成底景（src/studio/set-scene.js） ──
+function setSrc() {
+  const q = new URLSearchParams(location.search), place = q.get('place') || 'station';
+  if (place === 'tw' || place === 'yuanshan') return null;   // 全臺地景太大、圓山引擎沒有可匯出的根節點
+  return 'place=' + place + (place === 'osm' && q.get('id') ? '&id=' + q.get('id') : '');
+}
+export function studioSetURL(api, title = '') {
+  const src = setSrc(); if (!src) return null;
+  const s = api.state || {}, e = api.eras?.[s.era], u = new URLSearchParams({ set: src });
+  if (e && !e.goto) { u.set('era', String(e.id ?? s.era)); if (e.year) u.set('year', String(e.year)); }
+  const key = new URLSearchParams(src).get('place');
+  const name = (CATALOG.find(c => c.key === key)?.name || api.focusLatLng?.()?.name || title || '').trim(); if (name) u.set('name', name.slice(0, 30));
+  const th = window.twThemes?.current; if (th) u.set('theme', th);
+  const cam = api.camera;
+  if (cam) {
+    const d = cam.getWorldDirection(cam.position.clone()), tg = api.controls?.target || cam.position.clone().addScaledVector(d, 40);
+    u.set('cam', [...cam.position.toArray(), ...tg.toArray()].map(v => +v.toFixed(2)).join(','));
+  }
+  if (s.mm) u.set('mm', String(s.mm));
+  if (Number.isFinite(+s.hour)) u.set('t', (+s.hour).toFixed(2));
+  if (s.weather) u.set('w', s.weather);
+  return './studio.html?' + u.toString();
+}
+
 /** 在 host 裡畫出片場工具；每次 bind 都可重畫。ui：面板回呼；status：狀態列 */
 export function mountStudio(host, api, { ui = {}, status = () => { }, title = '', timeline = null } = {}) {
   stopLapse();
@@ -98,6 +124,7 @@ export function mountStudio(host, api, { ui = {}, status = () => { }, title = ''
   const canSpin = !!(api.setSpin || api.controls) && !tg.some(t => t.id === 'tour');
   const canClay = !!(api.scene && api.THREE) && !tg.some(t => t.id === 'clay') && api.clay !== false;
   const canExport = !!api.exportRoot && !acts.some(a => /GLB/.test(a.label));
+  const canSet = !!(api.exportRoot || window.streetAtlas) && !!setSrc();
   const look = api.post?.composer ? installLook(api.post, api) : null, canClip = canRecord(api);
   const L = look ? lookFromQuery(new URLSearchParams(location.search)) : null;
   const eraNow = () => api.eras?.[api.state?.era];
@@ -123,7 +150,7 @@ ${timeline && (api.eras?.length || 0) > 1 ? `<label class="sp-row" title="一鏡
 ${canFrameRender() ? `<label class="sp-row" title="一格一格算好再編成 MP4：電腦慢也不掉格，但要等算完（約影片長度的 1–4 倍時間）">畫質<select id="clExact"><option value="30">逐格算圖 30 fps</option><option value="60">逐格算圖 60 fps</option><option value="rt">即時錄影（較快、可能掉格）</option></select></label>` : ''}
 <div class="sp-toggles">${api.replayPop ? '<button id="clPop" aria-pressed="true" title="開場時建物從焦點往外依序彈起">彈起開場</button>' : ''}${api.setHour ? '<button id="clLapse" aria-pressed="false" title="錄影期間時刻前進 3 小時">縮時</button>' : ''}<button id="clRec" class="sp-action sp-rec" title="錄下畫面並自動蓋上資料出處">● 錄製短片</button></div>` : ''}
 ${api.focusLatLng ? `<div class="sp-links"><a id="rokehan" href="#" target="_blank" rel="noopener noreferrer" title="在どこでもロケハン（MIYADAIKU／おやすみゲーム開発部）開同一地點：漫畫線稿背景、遠景與角色">在どこでもロケハン開啟此處　↗</a></div>` : ''}
-<div class="sp-toggles">${api.setHour ? '<button id="lapse" aria-pressed="false" title="時刻自動前進，每 2 秒 1 小時">縮時</button>' : ''}${canSpin ? '<button id="spin" aria-pressed="false" title="鏡頭繞注視點緩緩旋轉">緩緩環繞</button>' : ''}${canClay ? '<button id="clay" aria-pressed="false" title="所有建物與地面改成單一白色，方便看量體與光影">白模檢視</button>' : ''}${canExport ? '<button id="glb" class="sp-action" title="下載目前年代的 3D 模型，可帶進 Blender 搭景">匯出 GLB</button>' : ''}</div>`;
+<div class="sp-toggles">${api.setHour ? '<button id="lapse" aria-pressed="false" title="時刻自動前進，每 2 秒 1 小時">縮時</button>' : ''}${canSpin ? '<button id="spin" aria-pressed="false" title="鏡頭繞注視點緩緩旋轉">緩緩環繞</button>' : ''}${canClay ? '<button id="clay" aria-pressed="false" title="所有建物與地面改成單一白色，方便看量體與光影">白模檢視</button>' : ''}${canExport ? '<button id="glb" class="sp-action" title="下載目前年代的 3D 模型，可帶進 Blender 搭景">匯出 GLB</button>' : ''}${canSet ? '<button id="toStudio" class="sp-action" title="把這個景點、這個年代（含節日換裝）整個搬進片場當拍攝場地，鏡位、時刻、天氣都一起帶過去">帶進片場拍攝 ↗</button>' : ''}</div>`;
   const $ = id => host.querySelector('#' + id);
   if ($('trMode')) {
     const cur = modes.includes(TRANSITION.mode) ? TRANSITION.mode : modes[0];
@@ -147,6 +174,7 @@ ${api.focusLatLng ? `<div class="sp-links"><a id="rokehan" href="#" target="_bla
     press($('spin'), get()); $('spin').onclick = () => { set(!get()); press($('spin'), get()); };
   }
   if ($('clay')) { press($('clay'), clayOn(api)); $('clay').onclick = () => { clay(api, !clayOn(api)); press($('clay'), clayOn(api)); }; }
+  if ($('toStudio')) $('toStudio').onclick = () => { const u = studioSetURL(api, title); if (u) window.open(u, '_blank', 'noopener'); };
   if ($('glb')) $('glb').onclick = () => exportGLB(api, status, (title || 'scene') + '-' + (api.eras?.[api.state.era]?.id || 'era'));
   // ── 畫面風格 ──
   const syncLook = () => {

@@ -12,7 +12,8 @@ import { loadLegacy } from './legacy.js';
 import { ASSETS, CATS, ERAS, assetById, paramsOf, filterAssets, centerOnGround } from './catalog.js';
 import { emptyDoc, normalize, serialize, history, snap, newId, WEATHERS, encodeShare, decodeShare } from './doc.js';
 import { autoStreet } from './adjacency.js';
-import { ASPECTS, aspectOf, LENSES, MOVES, focalToVFov, sampleShot, shotLength, pathPoints, makeMove, sortKeys, shotSize } from './shot.js';
+import { ASPECTS, aspectOf, LENSES, MOVES, DRONES, focalToVFov, sampleShot, shotLength, pathPoints, makeMove, makeDrone, flightPath, sortKeys, shotSize } from './shot.js';
+import { listPlaces, openSceneFrame, bakeIn, erasOf, cacheGet, cachePut, setKey } from './set-scene.js';
 import { TEMPLATES } from './templates.js';
 import { parseCommand, applyOps, speechSupported, registerNoun } from './director.js';
 import { aiSupported, aiReady, loadAI, aiRewrite, AI_SIZE } from './director-ai.js';
@@ -45,6 +46,9 @@ renderer.toneMapping = T.ACESFilmicToneMapping; renderer.outputColorSpace = T.SR
 const scene = new T.Scene();
 const env = createEnv(scene, renderer);
 const itemsRoot = new T.Group(); itemsRoot.name = '片場物件'; scene.add(itemsRoot);
+const setRoot = new T.Group(); setRoot.name = '場景底景'; scene.add(setRoot);
+// 底景沒有自己的燈：夜裡補一盞月光＋街燈散射的環境光，免得整片黑掉（片場物件的路燈照樣會亮）
+const setFill = new T.HemisphereLight('#8ea2c8', '#4a3f33', 0); scene.add(setFill);
 const editorGroup = new T.Group(); editorGroup.name = '編輯輔助'; scene.add(editorGroup);
 const grid = new T.GridHelper(400, 80, '#5d6a60', '#5d6a60'); grid.material.transparent = true; grid.material.opacity = 0.16; grid.position.y = 0.04; editorGroup.add(grid);
 
@@ -145,6 +149,95 @@ function syncAuto() {
   env.apply(doc.env);
 }
 
+// ── 場景底景：整個 3D 景點（某年代、節日換裝）當拍攝場地（set-scene.js） ──
+let setLoaded = '', setBusy = null, setMats = [], setNightAt = -1, setGot = null;
+function clearSet() {
+  setRoot.traverse(o => { if (o.isMesh) o.geometry?.dispose(); });
+  setRoot.clear(); setLoaded = ''; setMats = []; setNightAt = -1; setGot = null;
+  env.ground.visible = true; grid.visible = true;
+}
+function setBusyNote(t) { const n = $('setBusy'); if (!n) return; n.hidden = !t; n.textContent = t || ''; }
+async function fetchSet(s, onStatus) {
+  const key = setKey(s), hit = await cacheGet(key);
+  if (hit?.glb) return hit;
+  const fr = openSceneFrame(s.src, { theme: s.theme, onStatus });
+  try {
+    const ctx = await fr.ready;
+    const { glb, meta } = await bakeIn(ctx, { era: s.era, theme: s.theme }, onStatus);
+    const got = { glb, meta, eras: erasOf(ctx.api) };
+    await cachePut(key, got); return got;
+  } finally { fr.close(); }
+}
+// 搬進來的模型：拿掉光源、開陰影；會發光的材質（窗、招牌）改成跟著片場的日夜
+function prepareSet(root) {
+  const lights = [];
+  root.traverse(o => {
+    if (o.isLight) { lights.push(o); return; }
+    if (!o.isMesh) return;
+    if (o.isSkinnedMesh) o.frustumCulled = false;
+    o.receiveShadow = true;
+    const g = o.geometry; g.computeBoundingBox?.(); const b = g.boundingBox;
+    o.castShadow = !(b && b.max.y - b.min.y < 0.3 && Math.max(b.max.x - b.min.x, b.max.z - b.min.z) > 60);   // 大片地面不投影
+    for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+      if (!m || !m.emissive) continue;
+      if (m.emissive.r + m.emissive.g + m.emissive.b > 0.02 || m.emissiveMap) { setMats.push({ m, base: m.emissiveIntensity || 1 }); m.emissiveIntensity = 0; }
+    }
+  });
+  lights.forEach(l => l.removeFromParent());
+}
+function syncSetNight() {
+  syncSetFill();
+  if (!setMats.length) return;
+  const on = doc.env.lights !== false ? env.night : 0; if (Math.abs(on - setNightAt) < 0.01) return;
+  setNightAt = on; for (const x of setMats) x.m.emissiveIntensity = x.base * on;
+}
+function syncSetFill() { const v = setLoaded ? 1.6 * env.night : 0; if (Math.abs(setFill.intensity - v) > 0.005) setFill.intensity = v; }
+// 沿用景點當時的鏡位、時刻、天氣
+const mmOfFov = fov => Math.round(Math.min(200, Math.max(14, 12 / Math.tan(rad(fov || 40) / 2))));
+function adoptSetView(meta) {
+  const c = meta?.cam;
+  if (c?.pos && c?.target) {
+    live.pos.fromArray(c.pos); live.target.fromArray(c.target); live.focal = mmOfFov(c.fov); live.roll = 0; shotCtl.target.copy(live.target); liveToDoc();
+    const back = live.pos.clone().sub(live.target).setY(0); if (back.lengthSq() < 1) back.set(0, 0, 1);
+    editCtl.target.copy(live.target); editorCam.position.copy(live.pos).addScaledVector(back.normalize(), 30).add(new T.Vector3(0, 22, 0));
+  }
+  if (Number.isFinite(meta?.hour)) doc.env.hour = meta.hour;
+  if (meta?.weather && WEATHERS[meta.weather]) doc.env.weather = meta.weather;
+}
+async function applySet({ adopt = false } = {}) {
+  const s = doc.set;
+  if (!s) { if (setLoaded) { clearSet(); renderEnvPanel(); } return; }
+  const key = setKey(s); if (key === setLoaded) return;
+  const my = {}; setBusy = my;
+  setBusyNote(`正在把「${s.name}${s.year ? ' ' + s.year : ''}」搬進片場…`);
+  try {
+    const got = await fetchSet(s, t => { if (setBusy === my) setBusyNote(t); });
+    if (setBusy !== my) return;
+    setBusyNote('組裝模型…');
+    const gltf = await loader.parseAsync(got.glb, './');
+    if (setBusy !== my) return;
+    clearSet(); prepareSet(gltf.scene); setRoot.add(gltf.scene); setLoaded = key; setGot = got;
+    env.ground.visible = false; grid.visible = false;
+    // 記下年代清單與出處（下次不用開景點頁就能列出年代）
+    const m = got.meta || {};
+    s.eras = (got.eras || []).filter(e => !e.goto).map(e => ({ id: e.id, year: e.year, name: e.name }));
+    if (m.era) { s.era = String(m.era.id); s.year = String(m.era.year || ''); s.eraName = m.era.name || ''; }
+    s.credits = (m.credits || []).slice(0, 6);
+    if (adopt) { adoptSetView(m); applyShotCam(); }
+    if (doc.title === s.name && s.year) { doc.title = `${s.name} ${s.year}`; $('title').value = doc.title; }
+    env.apply(doc.env); setNightAt = -1; syncSetNight();
+    commit({ rebuild: false }); renderAllPanels();
+    toast(`底景：${s.name}${s.year ? ' · ' + s.year : ''}（可在上面繼續擺建物、拍攝）`, 4200);
+  } catch (err) { console.error(err); if (setBusy === my) toast('底景載入失敗：' + (err?.message || err), 5000); }
+  finally { if (setBusy === my) { setBusy = null; setBusyNote(''); } }
+}
+function useSet(set, { fresh = false, adopt = true } = {}) {
+  if (fresh) { const d = emptyDoc(`${set.name}${set.year ? ' ' + set.year : ''}`); d.items = []; d.shot.keys = []; d.env = { ...d.env, ground: 'studio' }; d.set = set; doc = d; $('title').value = doc.title; select(null); sync(); setShotFromDoc(); playT = 0; renderAllPanels(); drawPath(); drawKeyMarks(); }
+  else doc.set = set;
+  commit({ rebuild: false });
+  return applySet({ adopt });
+}
+
 // ── 存檔、復原 ──
 let saveTimer = 0;
 function commit({ rebuild = true } = {}) {
@@ -156,7 +249,7 @@ function commit({ rebuild = true } = {}) {
 function load(raw, msg) {
   const { doc: d, dropped } = normalize(raw, id => !!assetById[id]);
   doc = d; select(null); $('title').value = doc.title; sync(); commit({ rebuild: false });
-  setShotFromDoc(); playT = 0; previewing = false; renderAllPanels();
+  setShotFromDoc(); playT = 0; previewing = false; renderAllPanels(); applySet();
   if (dropped.length) toast(`有 ${dropped.length} 個物件不在建物庫裡，已略過`); else if (msg) toast(msg);
 }
 
@@ -189,7 +282,13 @@ $('snap').onchange = () => { tc.setTranslationSnap($('snap').checked ? 0.5 : nul
 const ray = new T.Raycaster(), ndc = new T.Vector2(), groundPlane = new T.Plane(new T.Vector3(0, 1, 0), 0);
 let down = null;
 canvas.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
+canvas.addEventListener('contextmenu', e => { if (plan) { e.preventDefault(); plan.pts.pop(); renderPlan(); } });
 canvas.addEventListener('pointerup', e => {
+  if (plan && down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) <= 4 && e.button === 0) {
+    const p = planPick(e); if (!p) return;
+    if (plan.pickTarget) { plan.target = [p.x, p.y + 2, p.z]; plan.pickTarget = false; } else plan.pts.push([+p.x.toFixed(2), +p.z.toFixed(2)]);
+    renderPlan(); return;
+  }
   if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4 || mode !== 'edit' || tc.dragging || e.button !== 0) return;
   setNdc(e); ray.setFromCamera(ndc, editorCam);
   const hit = ray.intersectObjects(itemsRoot.children, true).find(h => h.object.visible && !h.object.isSprite);
@@ -377,6 +476,103 @@ function updateObjFields() { const it = itemOf(selected); if (!it || !$('o_x')) 
 function focusSelected() { const b = selected && built.get(selected); if (!b) return; const bb = new T.Box3().setFromObject(b.holder), c = bb.getCenter(new T.Vector3()), r = Math.max(4, bb.getSize(new T.Vector3()).length()); const off = editorCam.position.clone().sub(editCtl.target).setLength(r * 1.2); editCtl.target.copy(c); editorCam.position.copy(c).add(off); }
 function aimAtSelected() { const b = selected && built.get(selected); if (!b) return; const bb = new T.Box3().setFromObject(b.holder), c = bb.getCenter(new T.Vector3()); c.y = Math.min(c.y, bb.min.y + 1.6 + (bb.max.y - bb.min.y) * 0.3); stopPlay(); previewing = false; live.target.copy(c); shotCtl.target.copy(c); if (doc.shot.focus > 0) doc.shot.focus = +live.pos.distanceTo(c).toFixed(1); liveToDoc(); commit({ rebuild: false }); renderCamPanel(); toast('鏡頭已對準 ' + (assetById[itemOf(selected).asset]?.name || '')); }
 
+// ── 一鍵運鏡（空拍＋地面）：主體、距離、高度自動估 ──
+const moveOpt = { subj: 'target', dist: null, h: null, sec: 12 };
+function subjectCenter() {
+  if (moveOpt.subj === 'sel') { const b = selected && built.get(selected); if (b) { const bb = new T.Box3().setFromObject(b.holder); const c = bb.getCenter(new T.Vector3()); c.y = bb.min.y + (bb.max.y - bb.min.y) * 0.4; return { c, size: bb.getSize(new T.Vector3()) }; } }
+  if (moveOpt.subj === 'view') return { c: editCtl.target.clone() };
+  return { c: live.target.clone() };
+}
+function autoMoveSize() {
+  const { c, size } = subjectCenter();
+  const flat = Math.hypot(live.pos.x - c.x, live.pos.z - c.z);
+  let dist = size ? Math.max(size.x, size.z) * 1.6 + 10 : flat;
+  dist = Math.round(Math.min(400, Math.max(15, dist || 60)));
+  return { dist, h: Math.round(Math.min(300, Math.max(10, dist * 0.6))), sec: 12 };
+}
+function applyMove({ drone, move }) {
+  stopPlay(); previewing = false;
+  const auto = autoMoveSize(), dist = moveOpt.dist ?? auto.dist, h = moveOpt.h ?? auto.h, sec = moveOpt.sec ?? 12;
+  if (drone) {
+    const { c } = subjectCenter();
+    doc.shot.keys = makeDrone(drone, { center: c.toArray(), from: live.pos.toArray(), focal: Math.min(live.focal, 35), roll: 0 }, { seconds: sec, radius: dist, height: h });
+    doc.shot.ease = 'linear';
+  } else {
+    doc.shot.keys = makeMove(move, { pos: live.pos.toArray(), target: live.target.toArray(), focal: live.focal, roll: live.roll }, { seconds: sec, dist: Math.max(4, Math.round(dist / 4)) });
+    doc.shot.ease = 'smooth';
+  }
+  commit({ rebuild: false }); renderCamPanel(); playT = 0; previewAt(0); play();
+  toast(`運鏡：${drone ? DRONES[drone][0] : MOVES[move]}・${sec} 秒（拖下方時間軸可預覽，按 K 可再補影格）`);
+}
+
+// ── 空拍航線規劃：俯視圖上點航點 → flightPath() 等速飛行 ──
+let plan = null;
+const planGroup = new T.Group(); planGroup.name = '航線'; editorGroup.add(planGroup);
+const planMat = new T.MeshBasicMaterial({ color: '#e4572e', depthTest: false, transparent: true }), planLine = new T.LineBasicMaterial({ color: '#e4572e', depthTest: false, transparent: true });
+function startPlan() {
+  stopPlay(); setMode('edit'); select(null);
+  const { c } = subjectCenter(), auto = autoMoveSize();
+  plan = { pts: [], target: null, pickTarget: false, height: moveOpt.h ?? auto.h, speed: 10, look: 'ahead', rise: false, saved: { pos: editorCam.position.clone(), target: editCtl.target.clone() } };
+  const H = Math.max(120, auto.dist * 3);
+  editCtl.target.set(c.x, 0, c.z); editorCam.position.set(c.x, H, c.z + 0.01); editCtl.update();
+  renderPlan(); toast('在畫面上點出航點（至少 2 點）');
+}
+function endPlan(apply) {
+  if (!plan) return;
+  const p = plan; plan = null; planGroup.clear(); $('planBar')?.remove();
+  if (!apply) { editorCam.position.copy(p.saved.pos); editCtl.target.copy(p.saved.target); return; }
+  const keys = flightPath(p.pts, { height: p.height, speed: p.speed, look: p.look, target: p.target, rise: p.rise, focal: Math.min(live.focal, 28) });
+  if (keys.length < 2) { toast('航點不夠，至少要 2 點'); return; }
+  doc.shot.keys = keys; doc.shot.ease = 'linear';
+  live.pos.fromArray(keys[0].pos); live.target.fromArray(keys[0].target); live.focal = keys[0].focal; shotCtl.target.copy(live.target); liveToDoc();
+  commit({ rebuild: false }); renderCamPanel(); playT = 0; setMode('shot'); play();
+  toast(`空拍航線：${p.pts.length} 個航點、${shotLength(keys).toFixed(1)} 秒`);
+}
+function renderPlan() {
+  if (!plan) return;
+  planGroup.clear();
+  const y = plan.height, P = plan.pts;
+  P.forEach(([x, z], i) => {
+    const d = new T.Mesh(new T.SphereGeometry(Math.max(0.8, y / 40), 12, 8), planMat); d.position.set(x, y, z); d.renderOrder = 6; planGroup.add(d);
+    const g = new T.BufferGeometry().setFromPoints([new T.Vector3(x, 0, z), new T.Vector3(x, y, z)]); const l = new T.Line(g, planLine); l.renderOrder = 6; planGroup.add(l);
+    const lab = labelSprite(String(i + 1)); lab.position.set(x, y + Math.max(2, y / 15), z); lab.scale.setScalar(Math.max(3, y / 8)); planGroup.add(lab);
+  });
+  if (plan.target) { const t = new T.Mesh(new T.OctahedronGeometry(Math.max(1, y / 30)), new T.MeshBasicMaterial({ color: '#2e86e4', depthTest: false })); t.position.fromArray(plan.target); t.renderOrder = 6; planGroup.add(t); }
+  if (P.length > 1) {
+    const keys = flightPath(P, { height: plan.height, speed: plan.speed, look: plan.look, target: plan.target, rise: plan.rise });
+    const pts = pathPoints(keys, 160).map(p => new T.Vector3(...p)); const l = new T.Line(new T.BufferGeometry().setFromPoints(pts), planLine); l.renderOrder = 6; planGroup.add(l);
+    plan.secs = shotLength(keys);
+  } else plan.secs = 0;
+  let bar = $('planBar');
+  if (!bar) { bar = document.createElement('div'); bar.id = 'planBar'; bar.className = 'st-plan'; stage.append(bar); }
+  bar.innerHTML = `<b>✈ 空拍航線</b><span>${plan.pickTarget ? '在畫面上點一下「一直看著的目標」' : P.length < 2 ? `點畫面放航點（已 ${P.length} 點，至少 2 點）` : `${P.length} 個航點・約 ${plan.secs.toFixed(1)} 秒`}</span>
+    <label>高度<input type="range" id="pl_h" min="5" max="300" step="1" value="${plan.height}"><output>${plan.height} m</output></label>
+    <label>速度<input type="range" id="pl_v" min="2" max="40" step="1" value="${plan.speed}"><output>${plan.speed} m/s</output></label>
+    <label>鏡頭<select id="pl_look"><option value="ahead">看前進方向</option><option value="target">一直看著目標</option><option value="down">垂直俯拍</option></select></label>
+    <label class="chk"><input type="checkbox" id="pl_rise" ${plan.rise ? 'checked' : ''}>從地面起飛</label>
+    <button id="pl_undo" ${P.length ? '' : 'disabled'} title="Backspace 或右鍵">刪最後一點</button><button id="pl_cancel">取消</button><button id="pl_ok" class="primary" ${P.length < 2 ? 'disabled' : ''}>完成並播放</button>`;
+  bar.querySelector('#pl_look').value = plan.look;
+  bar.querySelector('#pl_h').oninput = e => { plan.height = +e.target.value; renderPlan(); };
+  bar.querySelector('#pl_v').oninput = e => { plan.speed = +e.target.value; renderPlan(); };
+  bar.querySelector('#pl_look').onchange = e => { plan.look = e.target.value; if (plan.look === 'target') { if (!plan.target) plan.target = subjectCenter().c.toArray(); plan.pickTarget = true; } renderPlan(); };
+  bar.querySelector('#pl_rise').onchange = e => { plan.rise = e.target.checked; renderPlan(); };
+  bar.querySelector('#pl_undo').onclick = () => { plan.pts.pop(); renderPlan(); };
+  bar.querySelector('#pl_cancel').onclick = () => endPlan(false);
+  bar.querySelector('#pl_ok').onclick = () => endPlan(true);
+}
+function labelSprite(text) {
+  const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+  g.fillStyle = '#e4572e'; g.beginPath(); g.arc(32, 32, 28, 0, Math.PI * 2); g.fill(); g.fillStyle = '#fff'; g.font = '700 34px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 32, 34);
+  const s = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(c), depthTest: false, transparent: true })); s.renderOrder = 7; return s;
+}
+// 航點落在哪：先打底景與物件（屋頂、廣場），打不到就用地面
+function planPick(e) {
+  setNdc(e); ray.setFromCamera(ndc, editorCam);
+  const hit = ray.intersectObjects([setRoot, itemsRoot], true).find(h => h.object.visible && !h.object.isSprite);
+  if (hit) return hit.point;
+  const p = new T.Vector3(); return ray.ray.intersectPlane(groundPlane, p) ? p : null;
+}
+
 function renderCamPanel() {
   const s = doc.shot, host = $('tab-cam'), K = sortKeys(s.keys);
   host.innerHTML = `<div class="st-sec"><span class="kicker">VIRTUAL CAMERA</span><h3>CAM A</h3>
@@ -388,11 +584,14 @@ function renderCamPanel() {
     <label class="st-f range"><span>對焦距離</span><output id="c_focus_o">${s.focus ? s.focus + ' m' : '自動（注視點）'}</output><input id="c_focus" type="range" min="0" max="150" step="0.5" value="${s.focus}"></label>
     <div class="st-row"><button id="c_fromEdit" title="把攝影機放到編輯視角目前的位置">攝影機移到編輯視角</button><button id="c_look">透過鏡頭看</button></div>
     <p class="st-note" id="c_read"></p></div>
-    <div class="st-sec"><h4>運鏡範本</h4><p class="st-note">從目前鏡位產生關鍵影格（會取代現有的）。</p>
-    <label class="st-f"><span>運鏡</span><select id="m_move">${Object.entries(MOVES).map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select></label>
-    <label class="st-f range"><span>移動距離</span><output id="m_dist_o">12 m</output><input id="m_dist" type="range" min="2" max="80" step="1" value="12"></label>
-    <label class="st-f range"><span>長度</span><output id="m_sec_o">8 秒</output><input id="m_sec" type="range" min="2" max="30" step="1" value="8"></label>
-    <button id="m_make" class="primary">套用運鏡</button></div>
+    <div class="st-sec"><h4>一鍵運鏡</h4><p class="st-note">點一下就繞著「主體」算出整段鏡頭並播放（會取代現有影格）。</p>
+    <label class="st-f"><span>主體</span><select id="m_subj">${[['target', '鏡頭注視點'], ['sel', '選取的物件'], ['view', '編輯視角中心']].map(([k, n]) => `<option value="${k}" ${k === moveOpt.subj ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+    <p class="st-group">空拍</p><div class="st-movegrid">${Object.entries(DRONES).map(([k, [n, d]]) => `<button data-drone="${k}" title="${esc(d)}"><i class="mv-${k}" aria-hidden="true"></i>${esc(n)}</button>`).join('')}</div>
+    <p class="st-group">地面</p><div class="st-movegrid ground">${Object.entries(MOVES).map(([k, n]) => `<button data-move="${k}" title="${esc(n)}"><i class="mv-${k}" aria-hidden="true"></i>${esc(n.replace(/（.*）/, ''))}</button>`).join('')}</div>
+    <label class="st-f range"><span>距離</span><output id="m_dist_o"></output><input id="m_dist" type="range" min="5" max="400" step="1" title="空拍：與主體的水平距離；地面：移動的距離是它的四分之一"></label>
+    <label class="st-f range"><span>高度</span><output id="m_h_o"></output><input id="m_h" type="range" min="4" max="300" step="1"></label>
+    <label class="st-f range"><span>長度</span><output id="m_sec_o"></output><input id="m_sec" type="range" min="3" max="40" step="1"></label>
+    <button id="fp_start" class="primary" title="切到俯視圖，在地圖上點出航點，自動算出等速飛行的鏡頭">✈ 規劃空拍航線（在地圖上點）</button></div>
     <div class="st-sec"><h4>關鍵影格 <small>${K.length} 格・${duration().toFixed(1)} 秒</small></h4>
     <label class="st-f"><span>速度曲線</span><select id="c_ease"><option value="smooth" ${s.ease === 'smooth' ? 'selected' : ''}>每格緩進緩出</option><option value="linear" ${s.ease === 'linear' ? 'selected' : ''}>等速</option></select></label>
     <ol class="st-keys">${K.map((k, i) => `<li><button data-go="${i}" title="前往">◆ ${i + 1}</button><input type="number" step="0.1" min="0" data-kt="${i}" value="${k.t}" aria-label="第 ${i + 1} 格秒數"><span>秒・${k.focal}mm</span><button data-del="${i}" class="danger" title="刪除">×</button></li>`).join('') || '<li class="st-note">還沒有影格。調好鏡頭按「＋ 關鍵影格」。</li>'}</ol>
@@ -407,8 +606,15 @@ function renderCamPanel() {
   $('c_focus').oninput = e => { doc.shot.focus = +e.target.value; $('c_focus_o').textContent = doc.shot.focus ? doc.shot.focus + ' m' : '自動（注視點）'; };
   $('c_focus').onchange = () => commit({ rebuild: false });
   $('c_fromEdit').onclick = copyEditorToShot; $('c_look').onclick = () => setMode('shot');
-  for (const [k, u] of [['m_dist', ' m'], ['m_sec', ' 秒']]) $(k).oninput = e => { $(k + '_o').textContent = e.target.value + u; };
-  $('m_make').onclick = () => { stopPlay(); doc.shot.keys = makeMove($('m_move').value, { pos: live.pos.toArray(), target: live.target.toArray(), focal: live.focal, roll: live.roll }, { seconds: +$('m_sec').value, dist: +$('m_dist').value }); commit({ rebuild: false }); renderCamPanel(); playT = 0; play(); };
+  const auto = autoMoveSize();
+  for (const [k, u, key] of [['m_dist', ' m', 'dist'], ['m_h', ' m', 'h'], ['m_sec', ' 秒', 'sec']]) {
+    const v = moveOpt[key] ?? auto[key]; $(k).value = v; $(k + '_o').textContent = v + u + (moveOpt[key] == null && key !== 'sec' ? '（自動）' : '');
+    $(k).oninput = e => { moveOpt[key] = +e.target.value; $(k + '_o').textContent = e.target.value + u; };
+  }
+  $('m_subj').onchange = e => { moveOpt.subj = e.target.value; moveOpt.dist = moveOpt.h = null; renderCamPanel(); };
+  host.querySelectorAll('[data-drone]').forEach(b => b.onclick = () => applyMove({ drone: b.dataset.drone }));
+  host.querySelectorAll('[data-move]').forEach(b => b.onclick = () => applyMove({ move: b.dataset.move }));
+  $('fp_start').onclick = startPlan;
   $('c_ease').onchange = e => { doc.shot.ease = e.target.value; commit({ rebuild: false }); };
   host.querySelectorAll('[data-go]').forEach(b => b.onclick = () => gotoKey(+b.dataset.go));
   host.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { const k = K[+b.dataset.del]; doc.shot.keys = doc.shot.keys.filter(x => x !== k); commit({ rebuild: false }); renderCamPanel(); });
@@ -425,7 +631,13 @@ function updateCamReadouts() {
 function renderEnvPanel() {
   const e = doc.env, s = doc.shot, host = $('tab-env');
   const hh = h => `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.round((h % 1) * 60) % 60).padStart(2, '0')}`;
-  host.innerHTML = `<div class="st-sec"><span class="kicker">LIGHT & WEATHER</span><h3>環境</h3>
+  const S = doc.set;
+  host.innerHTML = `<div class="st-sec st-setsec"><span class="kicker">LOCATION SET</span><h3>場景底景</h3>
+    ${S ? `<p class="st-note"><b>${esc(S.name)}</b>${S.year ? '・' + esc(S.year) + ' ' + esc(S.eraName || '') : ''}${S.theme ? '・節日換裝' : ''}</p>
+      ${S.eras?.length > 1 ? `<div class="st-chips" id="setEras">${S.eras.map(x => `<button data-era="${esc(x.id)}" aria-pressed="${x.id === S.era}" title="${esc(x.name)}">${esc(x.year)}</button>`).join('')}</div>` : ''}
+      <div class="st-row"><button id="setPick2">換景點…</button><button id="setOff" class="danger">移除底景</button></div>`
+    : `<p class="st-note">把網站上的 3D 景點（臺中驛、臺南驛前、安平、臺北車站、101 處現代街景…）整個搬進來當拍攝場地。</p><button id="setPick2" class="primary">選一個 3D 景點…</button>`}</div>
+    <div class="st-sec"><span class="kicker">LIGHT & WEATHER</span><h3>環境</h3>
     <label class="st-f range"><span>時刻</span><output id="e_hour_o">${hh(e.hour)}</output><input id="e_hour" type="range" min="0" max="24" step="0.05" value="${e.hour}"></label>
     <div class="st-lenses">${[[6.3, '清晨'], [9, '上午'], [12, '正午'], [16.3, '斜陽'], [17.9, '黃昏'], [18.6, '藍調'], [21, '夜']].map(([h, n]) => `<button data-hour="${h}">${n}</button>`).join('')}</div>
     <div class="st-chips weather">${Object.entries(WEATHERS).map(([k, n]) => `<button data-w="${k}" aria-pressed="${e.weather === k}">${n}</button>`).join('')}</div>
@@ -451,6 +663,9 @@ function renderEnvPanel() {
   $('e_lights').onchange = ev => { doc.env.lights = ev.target.checked; commit(); };
   $('e_auto').onchange = ev => { doc.env.autoStreet = ev.target.checked; commit(); toast(ev.target.checked ? '自動街景：相鄰街屋接騎樓、站前鋪廣場' : '已關閉自動街景'); };
   $('e_ground').onchange = ev => { doc.env.ground = ev.target.value; commit(); };
+  $('setPick2').onclick = openSetPicker;
+  if ($('setOff')) $('setOff').onclick = () => { doc.set = null; commit({ rebuild: false }); applySet(); toast('已移除底景，回到空地片場（按復原可找回）'); };
+  $('setEras')?.querySelectorAll('button').forEach(b => b.onclick = () => { const x = doc.set.eras.find(e => e.id === b.dataset.era); if (!x || x.id === doc.set.era) return; if (doc.set.year && doc.title === `${doc.set.name} ${doc.set.year}`) { doc.title = `${doc.set.name} ${x.year}`; $('title').value = doc.title; } doc.set = { ...doc.set, era: x.id, year: x.year, eraName: x.name }; commit({ rebuild: false }); renderEnvPanel(); applySet(); });
   $('e_lut').onchange = ev => { doc.env.lut = ev.target.value; commit({ rebuild: false }); };
   $('e_lapse').onchange = ev => { doc.shot.lapseTo = ev.target.checked ? +$('e_to').value : null; commit({ rebuild: false }); renderEnvPanel(); };
 }
@@ -458,7 +673,7 @@ function renderEnvPanel() {
 // ── 輸出：錄影、拍照、GLB、鏡頭軌跡 ──
 const RES = { '720': 1280, '1080': 1920, '1440': 2560, '2160': 3840 };
 function outSize(key) { const L = RES[key] || 1920, A = aspectOf(doc.shot.aspect); const even = v => Math.round(v / 2) * 2; return A >= 1 ? [L, even(L / A)] : [even(L * A), L]; }
-function credits() { const c = new Set(); for (const it of doc.items) { const a = assetById[it.asset]; if (a?.credit) c.add(a.credit); } c.add('今昔時空 TWtimes 片場'); return [...c]; }
+function credits() { const c = new Set(doc.set?.credits || []); for (const it of doc.items) { const a = assetById[it.asset]; if (a?.credit) c.add(a.credit); } c.add('今昔時空 TWtimes 片場'); return [...c]; }
 function renderOutPanel() {
   const exactOk = canFrameRender(), ok = exactOk || !!(globalThis.MediaRecorder && HTMLCanvasElement.prototype.captureStream && pickMime()), host = $('tab-out');
   host.innerHTML = `<div class="st-sec"><span class="kicker">OUTPUT</span><h3>輸出</h3>
@@ -550,7 +765,7 @@ async function exportGLB() {
   const { GLTFExporter } = await import('three/addons/exporters/GLTFExporter.js');
   const root = new T.Group(); root.name = doc.title;
   const hidden = []; itemsRoot.traverse(o => { if (o.isSprite && o.visible) { o.visible = false; hidden.push(o); } });
-  root.add(itemsRoot.clone(true)); root.add(env.ground.clone());
+  root.add(itemsRoot.clone(true)); if (setRoot.children.length) root.add(setRoot.clone(true)); else root.add(env.ground.clone());
   const c = shotCam.clone(); c.name = 'CAM A'; root.add(c);
   hidden.forEach(o => { o.visible = true; });
   try {
@@ -578,6 +793,7 @@ const animated = () => { const out = []; itemsRoot.traverse(o => { if (o.userDat
 let anim = [], animAt = 0;
 function setEditorVisible(v) { editorGroup.visible = v; itemsRoot.traverse(o => { if (o.isSprite && o.userData.editorOnly) o.visible = v; }); }
 function renderFrame(now, forceShot = false) {
+  syncSetNight();
   const focus = mode === 'edit' && !forceShot ? editCtl.target : live.target;
   env.tick(mode === 'edit' && !forceShot ? editorCam : shotCam, focus, now);
   applyShotCam();
@@ -622,7 +838,7 @@ $('template').innerHTML += Object.entries(TEMPLATES).map(([k, t]) => `<option va
 $('template').onchange = e => { const t = TEMPLATES[e.target.value]; e.target.value = ''; if (!t) return; if (doc.items.length > 1 && !confirm(`載入「${t.name}」會取代目前的場景（可按復原找回）。要繼續嗎？`)) return; load(t.make(), '已載入範本：' + t.name); frameScene(); };
 $('undo').onclick = () => { const d = hist.undo(); if (d) { doc = d; afterHistory(); } };
 $('redo').onclick = () => { const d = hist.redo(); if (d) { doc = d; afterHistory(); } };
-function afterHistory() { $('title').value = doc.title; sync(); setShotFromDoc(); renderAllPanels(); drawPath(); drawKeyMarks(); $('undo').disabled = !hist.canUndo; $('redo').disabled = !hist.canRedo; try { localStorage.setItem(STORE, serialize(doc)); } catch { } }
+function afterHistory() { $('title').value = doc.title; sync(); applySet(); setShotFromDoc(); renderAllPanels(); drawPath(); drawKeyMarks(); $('undo').disabled = !hist.canUndo; $('redo').disabled = !hist.canRedo; try { localStorage.setItem(STORE, serialize(doc)); } catch { } }
 $('saveFile').onclick = () => { download(new Blob([serialize(doc)], { type: 'application/json' }), fileBase() + '.studio.json'); toast('場景檔已下載'); };
 $('openFile').onclick = () => $('fileInput').click();
 $('fileInput').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { load(JSON.parse(await f.text()), '已開啟 ' + f.name); frameScene(); } catch (err) { toast('這不是片場場景檔：' + err.message); } };
@@ -635,6 +851,7 @@ $('shareScene').onclick = async () => {
     try { await navigator.clipboard.writeText(u.href); toast(`已複製分享網址（${(u.href.length / 1024).toFixed(1)} KB）：打開就是同一個搭景與鏡頭`); } catch { toast('網址已放在網址列，可直接複製'); }
   } catch (err) { toast('這個瀏覽器不支援壓縮，請改用「存檔」'); console.warn(err); }
 };
+$('setPick').onclick = openSetPicker;
 $('help').onclick = () => openDialog('操作說明', `<div class="st-prose">
   <h3>搭景</h3><p>點左邊建物庫的卡片放到畫面中央，或把卡片拖進畫面放到指定位置。點畫面上的物件選取，用箭頭移動、切到「旋轉」轉方向；右側「物件」可改樓層、面寬、招牌、路寬等參數。</p>
   <h3>攝影機</h3><p>畫面右下是 CAM A 的即時畫面。按「鏡頭視角」（或 V）透過攝影機看，直接拖曳轉鏡、右鍵平移、滾輪推近。也可以在編輯視角找好角度，按「攝影機移到編輯視角」。焦距用全片幅 36 mm 換算。</p>
@@ -650,6 +867,9 @@ addEventListener('keydown', e => {
   if (mod && k === 'z') { e.preventDefault(); (e.shiftKey ? $('redo') : $('undo')).click(); }
   else if (mod && k === 'y') { e.preventDefault(); $('redo').click(); }
   else if (mod && k === 'd') { e.preventDefault(); duplicateSelected(); }
+  else if (plan && (k === 'backspace' || k === 'delete')) { plan.pts.pop(); renderPlan(); }
+  else if (plan && k === 'escape') endPlan(false);
+  else if (plan && k === 'enter') endPlan(true);
   else if (k === 'delete' || k === 'backspace') removeSelected();
   else if (k === 'g') setTool('translate'); else if (k === 'r') setTool('rotate');
   else if (k === 'f') focusSelected(); else if (k === 'v') setMode(mode === 'edit' ? 'shot' : 'edit');
@@ -691,8 +911,9 @@ async function runCommand(text, { viaAI = false } = {}) {
     else if (u.op === 'lens') { live.focal = u.focal; liveToDoc(); commit({ rebuild: false }); renderCamPanel(); said.push(`鏡頭 ${u.focal} mm`); }
     else if (u.op === 'camera') {
       stopPlay();
-      doc.shot.keys = makeMove(u.move, { pos: live.pos.toArray(), target: live.target.toArray(), focal: live.focal, roll: live.roll }, { seconds: u.seconds, dist: 12 });
-      commit({ rebuild: false }); renderCamPanel(); setMode('shot'); playT = 0; play(); said.push(`運鏡「${MOVES[u.move]}」${u.seconds} 秒`);
+      if (u.drone) { moveOpt.sec = u.seconds; applyMove({ drone: u.drone }); setMode('shot'); said.push(`空拍「${DRONES[u.drone][0]}」${u.seconds} 秒`); }
+      else { doc.shot.keys = makeMove(u.move, { pos: live.pos.toArray(), target: live.target.toArray(), focal: live.focal, roll: live.roll }, { seconds: u.seconds, dist: 12 });
+      commit({ rebuild: false }); renderCamPanel(); setMode('shot'); playT = 0; play(); said.push(`運鏡「${MOVES[u.move]}」${u.seconds} 秒`); }
     }
   }
   const msg = (said.length ? '<b>✓</b> ' + esc(said.join('；')) : '') + r.notes.map(n => `<br><span class="warn">${esc(n)}</span>`).join('');
@@ -741,6 +962,57 @@ function frameScene() {
   const c = b.getCenter(new T.Vector3()), r = b.getSize(new T.Vector3()).length() * 0.55;
   editCtl.target.copy(c).setY(2); editorCam.position.copy(c).add(new T.Vector3(0.75, 0.6, 0.9).normalize().multiplyScalar(r * 1.4));
 }
+// ── 選底景：景點清單 → 年代、節日 → 搬進片場 ──
+let placesP = null, themesP = null;
+const themeList = () => themesP ||= fetch('./data/themes/index.json').then(r => r.json()).then(ix => Promise.all((ix.themes || []).map(id => fetch(`./data/themes/${id}.json`).then(r => r.json()).catch(() => null)))).then(a => a.filter(Boolean)).catch(() => []);
+let pickFrame = null;
+function closePickFrame() { pickFrame?.close(); pickFrame = null; }
+$('dialog').addEventListener('close', closePickFrame);
+async function openSetPicker() {
+  placesP ||= listPlaces('./');
+  openDialog('場景底景：把 3D 景點整個搬進片場', '<p class="st-note">讀取景點清單…</p>');
+  const P = await placesP, body = $('dialogBody');
+  const card = p => `<button class="st-place" data-src="${esc(p.src)}" data-name="${esc(p.name)}"><strong>${esc(p.name)}</strong><small>${esc(p.city)}${p.note ? '・' + esc(p.note) : ''}</small></button>`;
+  body.innerHTML = `<p class="st-note">選一個景點，再挑年代與節日換裝。整個場景（建物、街道、行人、節日燈籠）會變成片場的地面與背景，你可以在上面繼續擺建物、設計鏡頭。<br>天氣、時刻、路燈在片場「環境」分頁調；第一次搬某個年代要等 5–20 秒，之後會記在這台電腦裡。</p>
+    <input id="spSearch" type="search" placeholder="搜尋景點：臺南、安平、西門町…" aria-label="搜尋景點">
+    <h4>3D 今昔景點（有多個年代）</h4><div class="st-places" id="spHist">${P.history.map(card).join('')}</div>
+    <details><summary>全臺 ${P.modern.length} 處現代街景（OpenStreetMap 自動生成）</summary><div class="st-places" id="spModern">${P.modern.map(card).join('')}</div></details>`;
+  $('spSearch').oninput = e => { const q = e.target.value.trim(); body.querySelectorAll('.st-place').forEach(b => { b.hidden = !!q && !b.textContent.includes(q); }); if (q) body.querySelector('details').open = true; };
+  body.querySelectorAll('.st-place').forEach(b => b.onclick = () => pickPlace(b.dataset.src, b.dataset.name));
+}
+async function pickPlace(src, name) {
+  closePickFrame();
+  const body = $('dialogBody');
+  body.innerHTML = `<p class="st-note"><b>${esc(name)}</b>　<span id="spStat">開啟景點中…</span></p><div id="spOpts"></div>`;
+  const stat = t => { const n = $('spStat'); if (n) n.textContent = t; };
+  pickFrame = openSceneFrame(src, { onStatus: stat });
+  let ctx;
+  try { ctx = await pickFrame.ready; } catch (err) { stat('打不開這個景點：' + err.message); return; }
+  const eras = erasOf(ctx.api).filter(e => !e.goto), cur = ctx.api.state?.era ?? 0, themes = await themeList();
+  stat(eras.length > 1 ? `有 ${eras.length} 個年代，選一個：` : '準備好了');
+  let era = String((eras.find(e => e.index === cur) || eras[eras.length - 1] || {}).id ?? '');
+  $('spOpts').innerHTML = `${eras.length > 1 ? `<div class="st-chips" id="spEras">${eras.map(e => `<button data-era="${esc(e.id)}" aria-pressed="${e.id === era}">${esc(e.year)} ${esc(e.name)}</button>`).join('')}</div>` : ''}
+    <label class="st-f"><span>節日換裝</span><select id="spTheme"><option value="">不換裝</option>${themes.map(t => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')}</select></label>
+    <label class="st-f check"><span>沿用景點目前的鏡位、時刻與天氣</span><input type="checkbox" id="spAdopt" checked></label>
+    <p class="st-note">會開一個新的片場（目前的搭景可按「復原」找回）。</p>
+    <div class="st-row"><button id="spBack">← 換景點</button><button id="spGo" class="primary">搬進片場</button></div>`;
+  $('spEras')?.querySelectorAll('button').forEach(b => b.onclick = () => { era = b.dataset.era; $('spEras').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+  $('spBack').onclick = () => { closePickFrame(); openSetPicker(); };
+  $('spGo').onclick = async () => {
+    $('spGo').disabled = true; const theme = $('spTheme').value, adopt = $('spAdopt').checked;
+    const set = { src, name, era: era || null, theme, eras: eras.map(e => ({ id: e.id, year: e.year, name: e.name })) };
+    try {
+      const key = setKey(set);
+      if (!(await cacheGet(key))?.glb) {
+        const { glb, meta } = await bakeIn(ctx, { era: set.era, theme }, stat);
+        await cachePut(key, { glb, meta, eras: erasOf(ctx.api) });
+      }
+    } catch (err) { console.error(err); stat('打包失敗：' + (err?.message || err)); $('spGo').disabled = false; return; }
+    closePickFrame(); $('dialog').close();
+    const e = eras.find(x => x.id === era); set.year = e?.year || ''; set.eraName = e?.name || '';
+    await useSet(set, { fresh: true, adopt });
+  };
+}
 function renderAllPanels() { renderObjPanel(); renderCamPanel(); renderEnvPanel(); renderOutPanel(); }
 
 // ── 開場 ──
@@ -750,6 +1022,23 @@ if (tplKey && TEMPLATES[tplKey]) start = TEMPLATES[tplKey].make();
 else { try { start = JSON.parse(localStorage.getItem(STORE) || 'null'); } catch { } }
 if (!start) start = TEMPLATES.showa.make();
 load(start); frameScene(); resize(); renderLibrary();
+// ?set=place%3Dtainan&era=1936&theme=&cam=px,py,pz,tx,ty,tz&mm=35：從 3D 景點的「帶進片場」整個搬進來
+{
+  const src = params.get('set');
+  if (src && /^place=[\w-]+(&id=[\w%.-]+)?$/.test(src)) {
+    const cam = (params.get('cam') || '').split(',').map(Number), mm = +params.get('mm');
+    const set = { src, name: params.get('name') || src.replace(/^place=/, ''), era: params.get('era') || null, year: params.get('year') || '', theme: params.get('theme') || '' };
+    const t = params.get('t'), w = params.get('w');
+    useSet(set, { fresh: true, adopt: true }).then(() => {
+      const view = {};
+      if (cam.length === 6 && cam.every(Number.isFinite)) view.cam = { pos: cam.slice(0, 3), target: cam.slice(3), fov: mm ? 2 * deg(Math.atan(12 / mm)) : 40 };
+      if (t != null && Number.isFinite(+t)) view.hour = +t;
+      if (w) view.weather = w;
+      adoptSetView(view); env.apply(doc.env); commit({ rebuild: false }); renderAllPanels();
+    });
+    window.history.replaceState(null, '', location.pathname);
+  }
+}
 // ?asset=id&params={…}：從建物檢視器「帶進片場」，連同年代樣式等參數
 const want = params.get('asset'); if (want && assetById[want]) { let raw = {}; try { raw = JSON.parse(params.get('params') || '{}') || {}; } catch { } addItem(want, [editCtl.target.x, editCtl.target.z], 0, raw); showTab('obj'); }
 if (params.get('view') === 'shot') setMode('shot');

@@ -199,6 +199,9 @@ export function mountScenePanel({ title, en, story = '', host = el('scenePanel')
     mountThemes(a, { host: el('spTheme'), status, onHour: h => ui.onHour(h) })
       .then(t => { if (seq !== wonderSeq || api !== a) { t?.dispose(); return; } themes = t; window.twThemes = t; })
       .catch(err => console.warn('themes', err));
+    // 片場「場景底景」：片場用隱藏 iframe 開這頁，呼叫 twBakeSet() 把目前年代烘成 GLB（src/shared/set-bake.js）
+    window.twScene = a; window.twBakeSet = opts => import('./set-bake.js').then(m => m.bakeSet(a, opts));
+    dispatchEvent(new CustomEvent('tw-scene-ready'));
     const loading = el('loading'); if (loading) loading.hidden = true;
     if (el('status').textContent === '載入中…') status('');
   }
