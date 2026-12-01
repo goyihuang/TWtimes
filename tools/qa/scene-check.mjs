@@ -19,6 +19,8 @@ const { scenes } = JSON.parse(readFileSync('public/data/compare.json', 'utf8'));
 // 已知、不影響畫面的訊息（外部圖磚偶發失敗等）
 // 軟體繪圖下太重的場景用低畫質檢查（圓山後製很重）
 const LOW = { yuanshan: '&q=low' };
+// 算一張圖的時限：GitHub Actions 的雙核機器上圓山要 2–3 分鐘，預設 5 分鐘（QA_RENDER_MS 可改）
+const RENDER_MS = +process.env.QA_RENDER_MS || 300000;
 const withTimeout = (p, ms, what) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(what + ' 逾時')), ms))]);
 const IGNORE = [/Failed to load resource/, /net::ERR_/, /favicon/, /Multiple instances of Three\.js/, /webgl.*context lost/i];
 
@@ -50,7 +52,7 @@ for (const s of scenes) {
       await page.addStyleTag({ content: CLEAN }); await page.evaluate(() => dispatchEvent(new Event('resize')));
       await page.waitForTimeout(s.settle || 3500);
       // 圓山這類後製很重的場景，軟體繪圖下整頁截圖會逾時：請引擎畫一張再讀畫布（同 tools/compare/shoot.mjs）
-      const data = await withTimeout(page.evaluate(() => { const a = window.__yuanshan; if (!a) return null; a.post.composer.render(); return a.renderer.domElement.toDataURL('image/jpeg', 0.7); }), 120000, '算圖');
+      const data = await withTimeout(page.evaluate(() => { const a = window.__yuanshan; if (!a) return null; a.post.composer.render(); return a.renderer.domElement.toDataURL('image/jpeg', 0.7); }), RENDER_MS, '算圖');
       const jpg = data ? Buffer.from(data.split(',')[1], 'base64') : await page.screenshot({ type: 'jpeg', quality: 70, timeout: 120000 });
       writeFileSync(`${OUT}/${name}.jpg`, jpg);
       // 亮度統計：在瀏覽器裡把截圖縮小再算
