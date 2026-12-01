@@ -1,0 +1,43 @@
+name: 3D 景點品質關卡
+
+# 每個 PR（動到場景程式或資料時）自動開每個 3D 今昔景點的第一與最後一個年代：
+# 畫面不能空白／全黑、不同年代不能完全相同、不能有頁面錯誤。結果與截圖放在這次執行的 Artifacts「qa-report」。
+# 也可以在 Actions 頁手動執行完整版（每個年代都看）。
+on:
+  pull_request:
+    paths: ['src/**', 'public/**', 'index.html', 'tools/qa/**']
+  workflow_dispatch:
+    inputs:
+      full:
+        description: '每個年代都檢查（較久）'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm i --no-save playwright && npx playwright install --with-deps chromium
+      - run: npm run build
+      - name: 品質關卡
+        run: |
+          npx vite preview --port 4173 &
+          sleep 3
+          node tools/qa/scene-check.mjs ${{ inputs.full && '' || '--quick' }}
+      - if: always()
+        run: cat qa-report/report.md >> "$GITHUB_STEP_SUMMARY" || true
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-report
+          path: qa-report

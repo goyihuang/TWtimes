@@ -128,3 +128,26 @@ body.clean-view .view-compare{display:none}
 @media(prefers-reduced-motion:reduce){.wd-seal{animation:wd-seal-r 2.6s linear forwards}@keyframes wd-seal-r{0%,100%{opacity:0}10%,80%{opacity:1}}}
 body.clean-view .wd-seal{display:none}
 @media(max-width:620px){.wd-seal{right:12px;top:52px}.wd-seal b{width:46px;height:46px;font-size:24px}}
+/* 側欄分區（迭代三）：場景一直展開；片場工具、印章、依據、快捷鍵可收合 */
+.sp-sec{display:flex;flex-direction:column;gap:7px}
+details.sp-sec{border-top:1px solid var(--rule);padding-top:6px}
+details.sp-sec[hidden]{display:none}
+details.sp-sec>summary{cursor:pointer;font-weight:700;font-size:.84rem;color:#2f4236;list-style:none;display:flex;align-items:baseline;gap:6px;padding:2px 0}
+details.sp-sec>summary::-webkit-details-marker{display:none}
+details.sp-sec>summary::before{content:'▸';font-size:.7rem;color:var(--muted);transition:transform .15s}
+details.sp-sec[open]>summary::before{transform:rotate(90deg)}
+details.sp-sec>summary small{font-weight:400;font-size:.7rem;color:var(--muted)}
+details.sp-sec>summary:hover{color:var(--rust)}
+details.sp-sec .kbd-table{font-size:.76rem}
+/* 載入畫面（src/shared/loading.js） */
+.ld-box{display:flex;flex-direction:column;align-items:center;gap:8px;width:min(320px,80vw)}
+.ld-thumb{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:4px;filter:sepia(.3) saturate(.8);opacity:.85;box-shadow:0 6px 20px #0002}
+.ld-title{font:700 17px var(--serif);letter-spacing:.12em}
+.ld-msg{font-size:12.5px;color:var(--muted);min-height:1.3em}
+.ld-bar{width:100%;height:5px;border-radius:3px;background:#d4d6c7;overflow:hidden}
+.ld-bar i{display:block;height:100%;background:var(--rust);transition:width .35s ease}
+/* 引擎還沒接上前，面板先半透明、不能按（以前會看到一排空白下拉選單） */
+.scene-panel-ready .sp:not(.sp-bound){opacity:.35;pointer-events:none;filter:grayscale(1)}
+details[data-sec=studio] .sp-studio>.sp-studio-h:first-child{display:none}
+.sp-theme{display:flex;flex-direction:column;gap:3px}.sp-theme[hidden]{display:none}
+.sp-theme-note{font-size:.74rem;color:var(--muted);line-height:1.45;margin:0}

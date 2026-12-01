@@ -1,0 +1,13 @@
+{
+  "id": "spring",
+  "name": "春節",
+  "en": "LUNAR NEW YEAR",
+  "about": "除夕到元宵：簷下掛滿紅燈籠，站前廣場立起燈籠架，入夜放煙火。",
+  "dates": { "calendar": "chinese", "from": [12, 29], "to": [1, 15] },
+  "mood": { "hour": 19.5 },
+  "props": [
+    { "type": "garland", "anchor": "eaves", "every": 1.5, "colors": ["#c8261e", "#c8261e", "#d9a21b"], "sag": 0.5, "drop": 0.15 },
+    { "type": "canopy", "anchor": "plaza", "radius": 10, "height": 8.5, "arms": 8, "every": 1.7, "colors": ["#c8261e", "#d63a24"] },
+    { "type": "fireworks", "anchor": "sky", "hours": [18.5, 23.9], "every": [1.4, 3.2], "palette": ["#ffcf6a", "#ff5a4a", "#ffd9a0", "#ff9a3a"] }
+  ]
+}

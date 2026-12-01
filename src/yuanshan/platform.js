@@ -1,11 +1,12 @@
 // 圓山・劍潭接到首頁共用框架與共用場景面板（與臺南相同）。
 import { mountScenePanel, showLoadError } from '../shared/scene-panel.js';
 import { setupModuleFrame } from '../shared/platform-frame.js';
+import { showProgress } from '../shared/loading.js';
 const el = id => document.getElementById(id);
 
 const canvas = setupModuleFrame({ key: 'yuanshan', heading: '圓山・劍潭', cityEn: 'TAIPEI CITY · TAIWAN', english: 'MARUYAMA · KENTAN', canvasLabel: '圓山劍潭立體場景：拖曳旋轉、右鍵平移、滾輪縮放' });
 const panel = mountScenePanel({ title: '圓山・劍潭', en: 'MARUYAMA · KENTAN' });
-el('loading').hidden = false; el('loading').textContent = '圓山・劍潭　準備中…';
+showProgress('圓山・劍潭', '準備中…', 2, 'thumbs/yuanshan.jpg');
 let api;
 try {
   const { createYuanshan } = await import('./main.js');

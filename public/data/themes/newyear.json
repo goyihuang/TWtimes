@@ -1,0 +1,12 @@
+{
+  "id": "newyear",
+  "name": "跨年",
+  "en": "NEW YEAR'S EVE",
+  "about": "國曆 12 月 31 日夜到元旦：廣場燈串與倒數煙火。年代限定：跨年煙火是 2000 年代以後才有的城市活動，更早的年代只掛燈串。",
+  "dates": { "calendar": "gregory", "from": [12, 31], "to": [1, 1] },
+  "mood": { "hour": 23.5 },
+  "props": [
+    { "type": "garland", "anchor": "eaves", "every": 1.1, "colors": ["#fff4d6"], "sag": 0.25, "scale": 0.45, "years": [1990, 2100] },
+    { "type": "fireworks", "anchor": "sky", "hours": [20, 1], "every": [0.6, 1.6], "palette": ["#ffffff", "#9fe0ff", "#ffd27a", "#ffa8e0", "#c8ff8a"], "years": [2000, 2100] }
+  ]
+}
