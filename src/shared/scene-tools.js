@@ -17,6 +17,7 @@ import { recordClip, canRecord, CLIP_SIZES, CLIP_MOVES } from './clip.js';
 import { canFrameRender } from './frame-render.js';
 import { stampGLB, creditsOf, creditLine, rokehanURL } from './credits.js';
 import { CATALOG } from './platform-frame.js';
+import { swapTreesForExport } from './impostor-trees.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, k => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[k]));
 const GUIDES = { none: '無', thirds: '三分線', '16:9': '16:9 橫幅', '2.39:1': '2.39:1 電影寬銀幕', '4:5': '4:5 直式貼文', '9:16': '9:16 短影音', '1:1': '1:1 方形' };
@@ -84,7 +85,8 @@ async function exportGLB(api, status, name) {
   status('匯出 GLB 中…（模型較大時需要十幾秒）');
   try {
     const { GLTFExporter } = await import('three/addons/exporters/GLTFExporter.js');
-    let buf = await new GLTFExporter().parseAsync(root, { binary: true, onlyVisible: true, maxTextureSize: 2048 });
+    const restoreTrees = swapTreesForExport(root);
+    let buf; try { buf = await new GLTFExporter().parseAsync(root, { binary: true, onlyVisible: true, maxTextureSize: 2048 }); } finally { restoreTrees(); }
     const cr = creditLine(creditsOf(api)); if (cr) buf = stampGLB(buf, cr);
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([buf], { type: 'model/gltf-binary' })); a.download = `${name || 'scene'}.glb`; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);

@@ -1,6 +1,7 @@
 // 安平・大員各年代的地景：沙洲與海、熱蘭遮城（完整／殘牆／平臺）、市鎮街屋、現代街區、船、樹、人。
 // 城堡平面依 plan.js（疊圖描線），現代街區依 public/data/anping.osm.json（OSM）。
 import * as T from 'three';
+import { impostorTrees } from '../shared/impostor-trees.js';
 import { rng, merge, canvasTex, signTexture, glowTex, ribbon, obb, paint } from '../tainan/kit.js';
 import { INNER, TIP_ANGLE, OUTER, OUTER_TOWER, OUTER_BLDG, BLOCKS, CIVIC, UTRECHT, SHORE } from './plan.js';
 
@@ -421,7 +422,10 @@ export function buildEra(era, osm, env) {
   function vegetation() {
     const n = k === 'dutch' ? 25 : k === 'ruin' ? 40 : 70;
     for (let i = 0; i < n; i++) { const x = -150 + r() * 600, z = -120 + r() * 330; if (!inside([x, z], landShape) || nearBuilding(x, z)) continue; treeAt(x, z, 'banyan', 0.8 + r() * 0.7); }
-    if (trees.length) { const im = new T.InstancedMesh(treeGeo(5), std({ vertexColors: true, roughness: 0.9 }), trees.length); trees.forEach((m, i) => im.setMatrixAt(i, m)); shade(im); group.add(im); }
+    // 八面體看板樹（src/shared/impostor-trees.js）：榕樹；不支援時退回原本的低模樹
+    const imp = trees.length && env?.renderer ? impostorTrees(env.renderer, T, 'banyan', trees.length) : null;
+    if (imp) { const sc = new T.Matrix4().makeScale(0.72, 0.72, 0.72), c = new T.Color(); trees.forEach((m, i) => { imp.setMatrixAt(i, m.clone().multiply(sc)); imp.setColorAt(i, c.setHSL(0.22 + r() * 0.08, 0.3 + r() * 0.25, 0.8 + r() * 0.2)); }); group.add(imp); wetMats.push({ m: imp.material, rough: imp.material.roughness, color: imp.material.color.clone() }); }
+    else if (trees.length) { const im = new T.InstancedMesh(treeGeo(5), std({ vertexColors: true, roughness: 0.9 }), trees.length); trees.forEach((m, i) => im.setMatrixAt(i, m)); shade(im); group.add(im); }
   }
   function nearBuilding(x, z) {
     if (Math.hypot(x - CEN[0], z - CEN[1]) < 75) return true;

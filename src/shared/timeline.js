@@ -7,6 +7,7 @@
 //
 // 場景 API（docs/scene-contract.md）：eras、state.era、setEra(i)；選配 scrub(a, b, k)、endScrub(target)
 import { TRANSITION } from './era-grow.js';
+import { isScreenMode, screenSeconds } from './pixel-transition.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, k => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[k]));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -44,8 +45,8 @@ export function mountTimeline(host) {
     };
     glide.raf = requestAnimationFrame(step);
   }
-  const tSec = () => TRANSITION.mode === 'cut' ? 0 : TRANSITION.seconds;
-  const canScrub = () => !!api?.scrub && TRANSITION.mode !== 'cut';
+  const tSec = () => TRANSITION.mode === 'cut' ? 0 : isScreenMode(TRANSITION.mode) ? screenSeconds(TRANSITION.seconds) : TRANSITION.seconds;
+  const canScrub = () => !!api?.scrub && TRANSITION.mode !== 'cut' && !isScreenMode(TRANSITION.mode);   // 像素轉場是整個畫面換，不能拖到一半
 
   function go(i, { fromTour = false } = {}) {
     if (!api) return;

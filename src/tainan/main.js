@@ -5,6 +5,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { Post } from '../yuanshan/post.js';
 import { createEraGrow, eraScrubber, TRANSITION } from '../shared/era-grow.js';
+import { SCREEN_MODES, isScreenMode, screenTransition, screenSeconds } from '../shared/pixel-transition.js';
 import { OSM_CREDIT } from '../shared/credits.js';
 import { ERAS, SHOTS, mmToFov } from './eras.js';
 import { loadOSM } from './osm.js';
@@ -128,7 +129,7 @@ export async function createTainan(canvas, ui = {}) {
 
   // ── 年代群組 ──
   const eras = ERAS.map(era => {
-    const s = buildEra(era, osm, { canopy });
+    const s = buildEra(era, osm, { canopy, renderer });
     const st = stationFor(era); s.group.add(st); s.group.visible = false; scene.add(s.group); return s;
   });
 
@@ -145,6 +146,7 @@ export async function createTainan(canvas, ui = {}) {
     i = Math.max(0, Math.min(ERAS.length - 1, i | 0));
     if (!animate || i === state.era || TRANSITION.mode === 'cut') { grow.finish(); applyEra(i); return; }
     if (TRANSITION.mode === 'fade') { grow.finish(); pendingEra = i; fadeTarget = 1; return; }
+    if (isScreenMode(TRANSITION.mode)) { grow.finish(); screenTransition(renderer.domElement, { mode: TRANSITION.mode, seconds: screenSeconds(TRANSITION.seconds) }); applyEra(i); return; }
     const from = eras[state.era].group; applyEra(i);
     grow.start(from, eras[i].group, state.walk ? camera.position : controls.target);
   }
@@ -285,7 +287,7 @@ export async function createTainan(canvas, ui = {}) {
 
   return {
     renderer, scene, camera, controls, post, eras: ERAS, shots: SHOTS, state, THREE: T, grow, credits: ['街廓 ' + OSM_CREDIT],
-    transitions: ['grow', 'fade', 'cut'], exportRoot: () => eras[state.era].group,
+    transitions: ['grow', 'fade', ...Object.keys(SCREEN_MODES), 'cut'], exportRoot: () => eras[state.era].group,
     walkHint: 'W A S D／方向鍵移動・拖曳轉向・Shift 快走｜手機：左半邊拖曳前進、右半邊轉向',
     weathers: { clear: '晴天', cloudy: '多雲', rain: '雨天', fog: '晨霧' },
     setEra, setShot, setFocal, compare, snapshot, shareURL, scrub: scrubber.scrub, endScrub: scrubber.endScrub,

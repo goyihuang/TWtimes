@@ -5,6 +5,7 @@
 //   ‧ 節日換裝的燈籠串、燈籠架、滿月一起帶走；煙火、鴿群這類會動的小互動不帶。
 //   ‧ userData 不帶（舊引擎在這裡掛整張地圖資料）；光源不帶（片場有自己的太陽與路燈）；只看得見的物件。
 import { creditsOf } from './credits.js';
+import { swapTreesForExport } from './impostor-trees.js';
 
 export const BAKE_VERSION = 1;
 
@@ -47,13 +48,14 @@ export async function bakeSet(api, { maxTex = 1024 } = {}) {
     if (o.visible && (o.isLight || o.isSprite || o.isPoints || o.userData?.noBake)) { o.visible = false; hidden.push(o); }
   });
   const { GLTFExporter } = await import('three/addons/exporters/GLTFExporter.js');
-  let glb;
+  let glb; const restoreTrees = swapTreesForExport(roots);
   try {
     const ex = new GLTFExporter();
     // userData 會寫進 GLB 的 extras：舊引擎把整張街區地圖掛在這裡（臺中驛多 60 MB），片場用不到，整個略過
     ex.register(writer => { writer.serializeUserData = () => { }; return {}; });
     glb = await ex.parseAsync(roots.length === 1 ? roots[0] : roots, { binary: true, onlyVisible: true, maxTextureSize: maxTex });
   } finally {
+    restoreTrees();
     for (const o of patched) delete o.pivot;
     for (const o of hidden) o.visible = true;
   }

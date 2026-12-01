@@ -19,7 +19,9 @@
 // 全站轉場設定（共用面板「轉場」可改，存在 localStorage）：TRANSITION.mode = 'grow' | 'fade' | 'cut'，TRANSITION.seconds
 
 const STORE = 'tw-transition-v1';
-export const TRANSITION_MODES = { grow: '建物長出', fade: '淡出淡入', cut: '直接切換' };
+import { SCREEN_MODES } from './pixel-transition.js';
+// 像素風轉場（網點溶解、像素化、光圈、菱形、百葉窗）見 src/shared/pixel-transition.js，各場景自己決定要不要列出
+export const TRANSITION_MODES = { grow: '建物長出', fade: '淡出淡入', ...SCREEN_MODES, cut: '直接切換' };
 export const TRANSITION = (() => {
   const t = { mode: 'grow', seconds: 3.2 };
   try { Object.assign(t, JSON.parse(localStorage.getItem(STORE) || '{}')); } catch { }

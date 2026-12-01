@@ -2,11 +2,14 @@
 // 引擎仍是 public/app.js；這裡只把它的狀態轉成與臺南相同的場景 API（docs/scene-contract.md）。
 import { mountScenePanel } from './scene-panel.js';
 import { CATALOG, placeButton } from './platform-frame.js';
-import { createEraGrow } from './era-grow.js';
+import { createEraGrow, TRANSITION } from './era-grow.js';
+import { SCREEN_MODES, isScreenMode, screenTransition, screenSeconds } from './pixel-transition.js';
 import { DATA } from './legacy-eras.js';
 
 // 年代轉場「建物長出來」：app.js 用的是舊版 three（public/three.min.js），把同一套轉場用它的命名空間建立
 if (window.THREE) window.eraGrow = createEraGrow(window.THREE);
+// 像素風轉場：app.js 換年代前呼叫；目前設定不是像素轉場時回傳 false，照舊走「建物長出」
+window.twScreenTransition = canvas => { if (!isScreenMode(TRANSITION.mode)) return false; screenTransition(canvas, { mode: TRANSITION.mode, seconds: screenSeconds(TRANSITION.seconds) }); return true; };
 
 const SA = () => window.streetAtlas;
 
@@ -25,7 +28,7 @@ const panel = mountScenePanel({ title: '', en: '' });
 let boundKey = null;
 const api = {
   keepCaption: true, frameButtons: false, get placeKey() { return SA()?.place?.key; },
-  transitions: ['grow', 'cut'], get grow() { return window.eraGrow; }, THREE: window.THREE,
+  transitions: ['grow', ...Object.keys(SCREEN_MODES), 'cut'], get grow() { return window.eraGrow; }, THREE: window.THREE,
   // 不提供匯出 GLB：npm 版 GLTFExporter 讀不了舊版 three 物件（缺 pivot），要等 app.js 改成 ES module
   get scene() { return SA().scene; }, get camera() { return SA().camera; }, get renderer() { return SA().renderer; }, redraw: () => SA().redraw(),
   get spin() { return SA().spin; }, setSpin: v => SA().setSpin(v),
