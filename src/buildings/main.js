@@ -11,6 +11,8 @@ import { ASSETS, assetById, paramsOf, centerOnGround } from '../studio/catalog.j
 import { loadLegacy } from '../studio/legacy.js';
 import { mountSiteNav } from '../shared/site-nav.js';
 import { validate, filterBuildings, sortBuildings, SORTS, facets, linksFor, sizeText, qualityCheck, passed, GRADES } from './library.js';
+import { mountShortcuts } from '../shared/shortcuts.js';
+mountShortcuts('buildings');
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

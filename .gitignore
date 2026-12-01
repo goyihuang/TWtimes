@@ -9,3 +9,4 @@ tests/out/
 tests/out-*/
 tools/photo/models/
 tools/blender/_preview/
+qa-report/

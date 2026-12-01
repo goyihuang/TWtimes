@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { showProgress } from '../shared/loading.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import './tags.css';
 import { G, LAMPS } from './materials.js';
@@ -20,7 +21,7 @@ const mobile = matchMedia('(pointer: coarse)').matches;
 const quality = params.get('q') || (mobile ? 'low' : 'high');
 const tick = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
 let ui = {};
-const status = async (msg, pct) => { ui.status?.(`${msg}（${pct}%）`); const l = $('loading'); if (l && pct < 100) l.textContent = '圓山・劍潭　' + msg; await tick(); };
+const status = async (msg, pct) => { ui.status?.(`${msg}（${pct}%）`); if (pct < 100) showProgress('圓山・劍潭', msg, pct, 'thumbs/yuanshan.jpg'); await tick(); };
 const size = c => [c.parentElement?.clientWidth || innerWidth, c.parentElement?.clientHeight || innerHeight];
 
 // ---------- 光暈：燈籠頭的光點＋地面光池 ----------

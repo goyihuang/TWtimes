@@ -23,4 +23,7 @@ export async function showWelcome() {
   card.querySelector('.hw-go').onclick = close;
   card.querySelector('.hw-dir').onclick = () => { close(); window.__switcher?.open(); };
   document.getElementById('stage')?.addEventListener('pointerdown', close, { once: true });
+  // 拖時間軸、換年代也算開始探索；30 秒沒動作就自己收起
+  document.querySelector('.sp-eras, .time-switch')?.addEventListener('pointerdown', close, { once: true });
+  setTimeout(() => card.isConnected && !card.matches(':hover') && close(), 30000);
 }
