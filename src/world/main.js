@@ -18,6 +18,7 @@ import { createFlyer } from './fly.js';
 import { sky as skyAt, todayTW, doyOf, dateOfDoy, fmtMD } from './astro.js';
 import { createNightSky } from './sky.js';
 import { createForest } from './forest.js';
+import { DEFAULT_HOUR } from './start.js';
 import { patchWater, patchTerrain, createCloudSea, WU } from './water.js';
 
 const mmToFov = mm => 2 * Math.atan(12 / mm) * 180 / Math.PI;
@@ -59,7 +60,7 @@ export async function createWorld(canvas, ui = {}, place, epochs = null) {
   const ll = (q.get('ll') || '').split(',').map(Number);
   const start = ll.length === 2 && ll.every(Number.isFinite) && ll[0] > TAIWAN.s && ll[0] < TAIWAN.n && ll[1] > TAIWAN.w && ll[1] < TAIWAN.e ? { lat: ll[0], lng: ll[1] } : { lat: place.lat, lng: place.lng };
   const state = {
-    era: 0, shot: 0, mm: qn('mm', 14, 135, 28), hour: qn('t', 0, 23.75, 17), weather: ['clear', 'cloudy', 'rain', 'fog'].includes(q.get('w')) ? q.get('w') : 'clear', walk: false, night: 0,
+    era: 0, shot: 0, mm: qn('mm', 14, 135, 28), hour: qn('t', 0, 23.75, DEFAULT_HOUR), weather: ['clear', 'cloudy', 'rain', 'fog'].includes(q.get('w')) ? q.get('w') : 'clear', walk: false, night: 0,
     seed: qn('seed', 1, 9999, 1) | 0, heightScale: qn('hs', 0.5, 2, 1), roadScale: qn('rs', 0.6, 1.6, 1), exaggeration: qn('ex', 1, 3, 1), detail: qn('det', 0.5, 2, lowEnd ? 0.75 : 1), cs: qn('cs', 0, 3500, 0),
     clay: q.get('clay') === '1', trees: q.get('trees') !== '0', forest: q.get('forest') !== '0', labels: q.get('labels') !== '0',
     pop: q.has('pop') ? q.get('pop') !== '0' : !matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -446,7 +447,7 @@ export async function createWorld(canvas, ui = {}, place, epochs = null) {
     u.searchParams.set('place', 'tw'); u.searchParams.set('ll', `${lat.toFixed(5)},${lng.toFixed(5)}`);
     if (epochs) { u.searchParams.set('epochs', epochs.id); u.searchParams.set('era', epochs.eras[state.era].id); }
     u.searchParams.set('d', Math.round(dist)); u.searchParams.set('hd', Math.round(heading())); u.searchParams.set('pt', Math.round(pt));
-    S('t', state.hour, 17); S('w', state.weather, 'clear'); S('mm', state.mm, 28); S('seed', state.seed, 1); S('hs', state.heightScale, 1); S('rs', state.roadScale, 1); S('ex', state.exaggeration, 1);
+    S('t', state.hour, DEFAULT_HOUR); S('w', state.weather, 'clear'); S('mm', state.mm, 28); S('seed', state.seed, 1); S('hs', state.heightScale, 1); S('rs', state.roadScale, 1); S('ex', state.exaggeration, 1);
     S('pop', state.pop ? '1' : '0', '1'); S('clay', state.clay ? '1' : '0', '0'); S('trees', state.trees ? '1' : '0', '1'); S('labels', state.labels ? '1' : '0', '1'); S('walk', state.walk ? '1' : '0', '0');
     S('orbit', state.orbit ? '1' : '0', '0'); S('date', state.date, todayTW()); S('cs', String(state.cs), '0'); S('hist', state.hist || '', ''); S('hop', state.hist ? state.histOp.toFixed(2) : '0.85', '0.85'); S('modern', state.modern ? '1' : '0', '1');
     u.searchParams.delete('shot'); u.searchParams.delete('cam');
@@ -529,13 +530,13 @@ export async function createWorld(canvas, ui = {}, place, epochs = null) {
   climate();
   createNightSky(scene).then(n => { nightSky = n; }).catch(e => console.warn('星表載入失敗', e));
   const [sx, sz] = frame.toWorld(start.lng, start.lat);
-  const V = epochs?.view || {};
+  const V = epochs?.view || place.view || {};
   lookFrom(new T.Vector3(sx, 0, sz), qn('d', 10, 900000, V.d ?? 950), qn('pt', 3, 89, V.pt ?? 48), qn('hd', -360, 360, V.hd ?? -20));
   setFocal(state.mm);
   // 先等焦點附近的地形載入，再交給使用者（最多 12 秒）
   status('載入全臺地形與街道圖磚…');
   updateTiles();
-  await new Promise(res => { const t0 = performance.now(); const tick = () => { updateTiles(); const ready = [...shown].some(t => t.z >= 12); if (ready || performance.now() - t0 > 12000) res(); else setTimeout(tick, 150); }; tick(); });
+  await new Promise(res => { const t0 = performance.now(); const tick = () => { updateTiles(); const far = camera.position.distanceTo(controls.target) > 60000, ready = far ? shown.size > 0 && ![...tiles.values()].some(t => t.state === 'loading' || t.state === 'queued') : [...shown].some(t => t.z >= 12); if (ready || performance.now() - t0 > 12000) res(); else setTimeout(tick, 150); }; tick(); });
   controls.target.y = heightAt(controls.target.x, controls.target.z); lookFrom(controls.target.clone(), qn('d', 10, 900000, V.d ?? 950), qn('pt', 3, 89, V.pt ?? 48), qn('hd', -360, 360, V.hd ?? -20));
   if (epochs) {
     await loadEpochModels(epochs);
@@ -547,7 +548,7 @@ export async function createWorld(canvas, ui = {}, place, epochs = null) {
     let e0 = ei >= 0 ? ei : /^\d+$/.test(eq || '') ? Math.min(epochs.eras.length - 1, +eq) : (epochs.start ?? 0);
     if (epochs.eras[e0]?.goto) e0 = Math.max(0, epochs.eras.findIndex(e => !e.goto));   // 起始年代不換頁
     state.era = e0; setEra(e0, false);
-    if (q.has('t')) state.hour = qn('t', 0, 23.75, 17); if (q.has('w')) state.weather = q.get('w'); climate();
+    if (q.has('t')) state.hour = qn('t', 0, 23.75, DEFAULT_HOUR); if (q.has('w')) state.weather = q.get('w'); climate();
     // 更多地形圖磚載入後重新貼地一次（城牆、房舍的高度）
     setTimeout(() => { if (!grow.active && !scrubbing) ep.rebuild(); dirty = true; }, 7000);
   }

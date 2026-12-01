@@ -1,5 +1,5 @@
 // 全臺立體地景接到首頁共用框架與共用場景面板。
-// 網址：?place=tw（預設臺南車站）、?place=tw&id=<地景資料庫 id>、?place=tw&ll=緯度,經度&d=距離&hd=方位&pt=俯角
+// 網址：?place=tw（全島鳥瞰）、?place=tw&id=<地景資料庫 id>、?place=tw&ll=緯度,經度&d=距離&hd=方位&pt=俯角
 import { mountScenePanel, showLoadError } from '../shared/scene-panel.js';
 import { setupModuleFrame } from '../shared/platform-frame.js';
 import { SOURCES } from './sources.js';
@@ -11,8 +11,13 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const q = new URLSearchParams(location.search);
 // 時代層：?place=tw&epochs=<id>（public/data/epochs/<id>.json），同一片地形疊上不同年代
 const epochs = q.get('epochs') ? await loadEpochs(q.get('epochs')).catch(err => { console.warn(err); return null; }) : null;
-let place = epochs?.place ? { id: null, ...epochs.place } : await findPlaceById(q.get('id') || (q.has('ll') ? '' : 'tainan-station'));
+// 第一印象：沒指定地點（頁首「全臺地圖」、首訪）→ 白天的全島鳥瞰；只帶景點 id（從別頁跳來）→ 先看全島再飛進該處。
+// 帶了 ll／d（分享網址、重新整理）就照網址鏡位，不重播飛入。
+const { ISLAND_VIEW, worldStart } = await import('./start.js');
+const start = worldStart(q, { epochs: !!epochs, reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches });
+let place = epochs?.place ? { id: null, ...epochs.place } : start.island ? { id: null, name: '臺灣', ...ISLAND_VIEW } : await findPlaceById(q.get('id') || '');
 if (!place || !Number.isFinite(place.lat)) place = { id: null, name: q.get('name')?.slice(0, 24) || '', lat: 22.9971, lng: 120.2126 };
+if (start.intro && place.id) place = { ...place, view: ISLAND_VIEW.view };
 document.body.classList.add('osm-platform', 'world-platform');
 
 const canvas = setupModuleFrame({ key: 'tw', heading: epochs?.title || '全臺地圖', cityEn: epochs?.titleEn || 'TAIWAN ATLAS · 3D TERRAIN & CITY', english: epochs?.titleEn || 'TAIWAN ATLAS', canvasLabel: '全臺立體地景：拖曳旋轉、右鍵平移、滾輪縮放，鏡頭移到哪裡就載入哪裡' });
@@ -24,6 +29,7 @@ try {
   api = await createWorld(canvas, panel.ui, place, epochs);
 } catch (err) { showLoadError('全臺立體地景', err); throw err; }
 window.world = api;
+if (start.intro && place.id) setTimeout(() => api.flyTo(place.lat, place.lng, 950), 400);
 // 時代層的街景入口（epochs.entries）：城門、車站近景用點的進去，不在時間軸上跳；年代帶到街景裡最接近的那一代
 const E = epochs?.entries;
 if (E?.places?.length) {

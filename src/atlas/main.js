@@ -6,6 +6,7 @@ mountSiteNav({ current: 'world' });
 import { indexScene, runQuery, FILTER_GROUPS } from './search.js';
 import { BASEMAPS, HISTORY_LAYERS } from './layers.js';
 import { sceneHref } from '../shared/registry.js';
+import { loadSiteCounts } from '../shared/terms.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -306,8 +307,7 @@ async function start() {
   }
   periods = registry.taxonomy.periods;
   entries = registry.scenes.map(scene => ({ scene, fields: indexScene(scene) }));
-  $('liveCount').textContent = registry.scenes.filter(s => s.status === 'live').length;
-  $('allCount').textContent = registry.scenes.length;
+  loadSiteCounts().then(n => { $('liveCount').textContent = n.scene3d; $('allCount').textContent = n.street; });
   const sync = setupLayerControls();
   bind(sync);
   update();
