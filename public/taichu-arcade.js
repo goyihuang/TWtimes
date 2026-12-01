@@ -6,7 +6,7 @@ window.buildTaichuArcade = function (T) {
   const texture = new T.TextureLoader().load('taichu-arcade-study.jpg', () =>
     window.dispatchEvent(new Event('street-texture-ready')));
   texture.colorSpace = T.SRGBColorSpace;
-  texture.anisotropy = 4;
+  texture.anisotropy = 16;
   const photo = new T.MeshStandardMaterial({map:texture,roughness:.91,side:T.DoubleSide});
   const uv = ([x,y]) => [x/1672,1-y/941];
   const vertices = [], coords = [];
@@ -149,7 +149,7 @@ window.buildTaichuArcade = function (T) {
   // Size terrazzo chips in local metres, including the tall single span of the shaft.
   const terrazzo=new T.TextureLoader().load('textures/arcade-terrazzo.jpg',()=>
     window.dispatchEvent(new Event('street-texture-ready')));
-  terrazzo.wrapS=terrazzo.wrapT=T.RepeatWrapping;terrazzo.colorSpace=T.SRGBColorSpace;terrazzo.anisotropy=4;
+  terrazzo.wrapS=terrazzo.wrapT=T.RepeatWrapping;terrazzo.colorSpace=T.SRGBColorSpace;terrazzo.anisotropy=16;
   const stoneMaterial=new T.MeshStandardMaterial({map:terrazzo,bumpMap:terrazzo,bumpScale:.006,roughness:.69});
   const puv=geo.pillar.attributes.uv;
   for(let i=0;i<puv.count;i++)puv.setXY(i,puv.getX(i)*1.7,geo.pillar.attributes.position.getY(i)*1.05);

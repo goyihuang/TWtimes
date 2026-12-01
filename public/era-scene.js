@@ -67,7 +67,7 @@
       if (kind === 'glass') { x.fillStyle = '#3d5257'; x.fillRect(0, 22, 128, 84); x.fillStyle = '#c9cfc9'; for (let i = 0; i < 128; i += 32) x.fillRect(i, 22, 3, 84); x.fillRect(0, 104, 128, 6); }
       else if (kind === 'plain') { /* 素牆 */ }
       else { x.fillStyle = '#e9e2d0'; x.fillRect(26, 26, 76, 66); x.fillStyle = '#3e4647'; x.fillRect(31, 31, 66, 56); x.fillStyle = '#d8d2c2'; x.fillRect(62, 31, 4, 56); x.fillStyle = '#ffffff30'; x.fillRect(31, 31, 30, 10); }
-      const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4;
+      const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 16;
       const m = new T.MeshStandardMaterial({ map: t, roughness: .8 }); facades.set(k, m); return m;
     }
     const leafCache = {};
@@ -210,11 +210,12 @@
         // 牆面法線朝外：輪廓順序不一定，用雙面材質避免背面消失
         const wg = new T.BufferGeometry(); wg.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); wg.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); wg.computeVertexNormals();
         const wm = facade(it.wall || '#d9cfbb', it.kind || 'win').clone(); wm.side = T.DoubleSide;
-        const w = new T.Mesh(wg, wm); w.castShadow = w.receiveShadow = true; g.add(w);
+        const w = new T.Mesh(wg, wm); w.name = 'eraBlocks'; w.castShadow = w.receiveShadow = true; g.add(w);
         const rg = new T.BufferGeometry(); rg.setAttribute('position', new T.Float32BufferAttribute(rpos, 3)); rg.computeVertexNormals();
         const r = new T.Mesh(rg, mat({ color: it.roof || '#8a7f72', double: true })); r.castShadow = r.receiveShadow = true; g.add(r);
       },
-      // 用目前街區地圖（例：TAIPEICITY）的 OSM 輪廓蓋「降層」的舊街屋：center/r 範圍、面積上下限、高度區間 h、skip 矩形 [x0,z0,x1,z1]、part [第幾份, 共幾份] 分色
+      // 用目前街區地圖（例：TAIPEICITY）的 OSM 輪廓蓋「降層」的舊街屋：center/r 範圍、面積上下限、高度區間 h、skip 矩形 [x0,z0,x1,z1]、part [第幾份, 共幾份] 分色；
+      // split [面寬, 進深]：超過 maxArea 的今日大樓輪廓切成小街屋（不給就略過）
       osmtown(g, it) {
         const map = window[it.map || 'TAIPEICITY']; if (!map) return;
         const hs = n => ((Math.sin(n * 12.9898) * 43758.5453) % 1 + 1) % 1, [k, of] = it.part || [0, 1], list = [];
@@ -223,9 +224,27 @@
           const P = b.points, c = P.reduce((a, q) => [a[0] + q[0] / P.length, a[1] + q[1] / P.length], [0, 0]);
           if (Math.hypot(c[0] - it.center[0], c[1] - it.center[1]) > it.r) return;
           const A = Math.abs(P.reduce((a, q, j) => { const r = P[(j + 1) % P.length]; return a + q[0] * r[1] - r[0] * q[1]; }, 0) / 2);
-          if (A > (it.maxArea ?? 1e9) || A < (it.minArea ?? 0)) return;
+          if (A < (it.minArea ?? 0)) return;
           if ((it.skip || []).some(([x0, z0, x1, z1]) => c[0] > x0 && c[0] < x1 && c[1] > z0 && c[1] < z1)) return;
-          list.push({ p: P, h: it.h[0] + hs(+b.id % 9973 || i) * (it.h[1] - it.h[0]) });
+          const hgt = n => it.cap ? Math.min(it.cap, b.height || 10) : it.h[0] + hs(n) * (it.h[1] - it.h[0]);   // cap：用 OSM 實際樓高，但不超過該年代上限
+          if (A > (it.maxArea ?? 1e9)) {
+            // 今日的大樓輪廓：有 split 就切成舊式小街屋（沿最長邊排成 面寬×進深 的格子，只留落在輪廓內的格），沒有就略過
+            if (!it.split) return;
+            let ux = 1, uz = 0, best = 0;
+            for (let j = 0; j < P.length; j++) { const a = P[j], q = P[(j + 1) % P.length], L = Math.hypot(q[0] - a[0], q[1] - a[1]); if (L > best) { best = L; ux = (q[0] - a[0]) / L; uz = (q[1] - a[1]) / L; } }
+            const [fw, fd] = it.split, U = P.map(q => q[0] * ux + q[1] * uz), V = P.map(q => -q[0] * uz + q[1] * ux);
+            const u0 = Math.min(...U), u1 = Math.max(...U), v0 = Math.min(...V), v1 = Math.max(...V);
+            const inside = (x, z) => { let k = false; for (let j = 0, m = P.length - 1; j < P.length; m = j++) { const a = P[j], q = P[m]; if ((a[1] > z) !== (q[1] > z) && x < (q[0] - a[0]) * (z - a[1]) / (q[1] - a[1]) + a[0]) k = !k; } return k; };
+            const toXZ = (u, v) => [u * ux - v * uz, u * uz + v * ux];
+            let n = +b.id % 9973 || i;
+            for (let v = v0 + .6; v + fd * .6 < v1; v += fd + .8) for (let u = u0 + .6; u + fw * .6 < u1; u += fw + .3) {
+              const w = Math.min(fw, u1 - u - .6), d = Math.min(fd, v1 - v - .6), cc = toXZ(u + w / 2, v + d / 2);
+              if (!inside(cc[0], cc[1]) || hs(++n) < .12) continue;
+              list.push({ p: [toXZ(u, v), toXZ(u + w, v), toXZ(u + w, v + d), toXZ(u, v + d)], h: hgt(n) });
+            }
+            return;
+          }
+          list.push({ p: P, h: hgt(+b.id % 9973 || i) });
         });
         B.blocks(g, { list, wall: it.wall, roof: it.roof, kind: it.kind });
       },

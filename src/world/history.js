@@ -42,7 +42,7 @@ export function createHistory({ onChange } = {}) {
     const U = t.tm.userData.histU; if (!U) return;
     U.tHist.value?.dispose?.();
     if (!any) { U.tHist.value = BLANK; return; }
-    const tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 8; tex.wrapS = tex.wrapT = T.ClampToEdgeWrapping;
+    const tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 16; tex.wrapS = tex.wrapT = T.ClampToEdgeWrapping;
     U.tHist.value = tex; onChange?.();
   }
   return {

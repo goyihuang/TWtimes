@@ -8,6 +8,7 @@ import { OSM_CREDIT } from '../shared/credits.js';
 import { cloudTex, rng } from '../tainan/kit.js';
 import { ERAS, SHOTS, mmToFov } from './eras.js';
 import { buildEra, inPoly } from './world.js';
+import { fitNear } from '../shared/depth.js';
 
 const LAT = 23.0015 * Math.PI / 180;
 // 太陽方向：場景座標 x 向東、z 向南
@@ -139,6 +140,7 @@ export async function createAnping(canvas, ui = {}) {
   function frame() {
     const dt = Math.min(0.05, clock.getDelta()); time += dt;
     if (state.walk) walkStep(dt); else controls.update();
+    fitNear(camera, state.walk, 0.3);
     const focus = state.walk ? camera.position : controls.target; if (focus.distanceTo(lastFocus) > 40) { lastFocus.copy(focus); const { v } = sunDir(state.hour); const f = new T.Vector3(focus.x, 0, focus.z); sun.position.copy(v).multiplyScalar(600).add(f); sun.target.position.copy(f); }
     if (fadeTarget !== fade) { fade += Math.sign(fadeTarget - fade) * Math.min(Math.abs(fadeTarget - fade), dt * 2.4 / TRANSITION.seconds * 4); if (fade >= 1 && pendingEra !== null) { applyEra(pendingEra); pendingEra = null; fadeTarget = 0; } }
     grow.update(dt);

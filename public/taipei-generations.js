@@ -1,8 +1,8 @@
 /* Dates identify the five station buildings. The third view depicts the later
    fountain precinct, not the square on the building's opening day. */
 window.TAIPEI_GENERATIONS = [
-  {name:'第一代・臺北火車碼頭',short:'火車碼頭',year:'1891',period:'1890 年代',x:-777,z:-353,height:3.2,offset:[-18,5,46],
-   note:'清代大稻埕的火車碼頭。從棚口可以看見外露木桁架，鐵軌直接伸進大跨距的屋棚。站址依今日中興院區一帶概略定位。',
+  {name:'第一代・臺北火車碼頭',short:'火車碼頭',year:'1891',period:'1890 年代',x:-666.62,z:-427.05,rot:1.17,height:3.2,offset:[-18,5,46],
+   note:'清代大稻埕的火車碼頭。從棚口可以看見外露木桁架，鐵軌直接伸進大跨距的屋棚。站址與鐵道走向依中研院 1895、1897 年臺北古地圖套疊（約今塔城街北段、中興院區東北側），鐵道由此往東南沿北城牆外而行。',
    reference:'收藏｜清劉銘傳鐵路臺北車站',source:'https://tcmb.culture.tw/zh-tw/detail?id=463901&indexCode=Culture_Place'},
   {name:'第二代・臺北停車場',short:'臺北停車場',year:'1901',period:'1900 年代',x:-199,z:11,height:6.3,offset:[-29,7,65],
    note:'鐵路改線後，車站遷到今日館前路北端。紅磚中央樓身配淺色橫帶，拱門兩側的低矮屋翼和雨棚向外延伸。',

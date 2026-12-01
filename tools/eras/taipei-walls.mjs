@@ -82,19 +82,19 @@ const eras = [
     evidence: [['西門 1905 年拆除', 'A', '寶成門是唯一被拆的城門，原址在今衡陽路與中華路口'], ['三線道', 'A', '日治市區改正，於城牆原址闢建林蔭大道；道寬、行道樹間距為示意'], GATE_EV, ['城內街屋', 'C', '示意']],
   },
   {
-    id: '1966', year: '1966', world: 1, groups: ['gates-modern', 'st3'], name: '臺北城門', short: '三門改建北方宮殿式',
+    id: '1966', year: '1966', world: 1, groups: ['gates-modern', 'st3', 'rail-postwar', 'town-1966'], hideOsm: true, name: '臺北城門', short: '三門改建北方宮殿式',
     story: '1966 年臺北市政府以整頓市容、配合觀光為由，把東門、南門、小南門的閩南式城樓拆掉，改建成綠琉璃瓦、紅柱、白色雉堞的北方宮殿式，只留下石砌城台。北門沒有動，成為唯一保留清代原貌的城門。',
-    evidence: [['改建年份與範圍', 'A', '1966 年東、南、小南門改建，北門未改（國定古蹟說明）'], ['改建後外形', 'A', '依現況照片：綠琉璃瓦歇山頂、黃色脊飾、紅柱、白色雉堞'], ['周邊建物', 'C', '用今日 OSM 建物示意，不是 1966 年的實際街景']],
+    evidence: [['改建年份與範圍', 'A', '1966 年東、南、小南門改建，北門未改（國定古蹟說明）'], ['改建後外形', 'A', '依現況照片：綠琉璃瓦歇山頂、黃色脊飾、紅柱、白色雉堞'], ['周邊建物', 'C', '用今日 OSM 輪廓與樓高，但超過 15 m 的壓低（1966 年城內多為 2–4 層）；不是當年實際街景']],
   },
   {
-    id: '1977', year: '1977', world: 1, groups: ['gates-modern', 'ramp', 'st3'], name: '臺北城門', short: '北門被引道包圍',
+    id: '1977', year: '1977', world: 1, groups: ['gates-modern', 'ramp', 'st3', 'rail-postwar', 'town-1977'], hideOsm: true, name: '臺北城門', short: '北門被引道包圍',
     story: '1976 年開工的忠孝橋，臺北端的引道沿著忠孝西路架高，在北門兩側分岔落地。此後近四十年，北門被困在高架橋與車流之間，只能從橋下仰望。',
-    evidence: [['引道包圍北門', 'A', '1976 年開工的忠孝橋臺北端匝道（使用者素材照片）；2016 年拆除'], ['引道線形、高度', 'C', '示意：沿忠孝西路架高約 9 m，於北門北側、南側各一支落地'], ['周邊建物', 'C', '用今日 OSM 建物示意']],
+    evidence: [['引道包圍北門', 'A', '1976 年開工的忠孝橋臺北端匝道（使用者素材照片）；2016 年拆除'], ['引道線形、高度', 'C', '示意：沿忠孝西路架高約 9 m，於北門北側、南側各一支落地'], ['周邊建物', 'C', '用今日 OSM 輪廓與樓高，超過 30 m 的壓低示意']],
   },
   {
-    id: '1986', year: '1986', world: 1, groups: ['gates-modern', 'ramp', 'st4'], name: '臺北車站・北門', short: '鐵路地下化・臨時站',
+    id: '1986', year: '1986', world: 1, groups: ['gates-modern', 'ramp', 'st4', 'rail-postwar', 'town-1986'], hideOsm: true, name: '臺北車站・北門', short: '鐵路地下化・臨時站',
     story: '1986 年館前路的第三代站房拆除，鐵路地下化工程期間改用臨時站。北門仍被忠孝橋引道圍住；1989 年第四代（今日）站房啟用。',
-    evidence: [['臨時站', 'B', '依本專案臺北車站第四代重建（taipei-generations.js）'], ['引道', 'C', '同 1977'], ['周邊建物', 'C', '用今日 OSM 建物示意']],
+    evidence: [['臨時站', 'B', '依本專案臺北車站第四代重建（taipei-generations.js）'], ['引道', 'C', '同 1977'], ['周邊建物', 'C', '用今日 OSM 輪廓與樓高，超過 50 m 的壓低（新光摩天大樓 1993 年才完工）']],
   },
   {
     id: 'today', year: '2017', world: 1, groups: ['gates-modern', 'plaza', 'st5'], name: '臺北城門', short: '引道拆除・北門廣場',
@@ -132,7 +132,7 @@ const groups = {
   plaza: { world: 1, items: [{ type: 'surface', ring: { at: L(G.bei.at), r: [52, 40], n: 48 }, y: .24, mat: '@pavers', period: 3 }] },
 };
 // ── 臺北車站五代的站區地景（2026-11-30 使用者：鐵道與周邊太冷清、部分年代有不該存在的建物）──
-// 只給 taipei-station.json 的年代用；府城時間軸不受影響。可信度：鐵道線形 B（依今中華路、市民大道的舊鐵道走廊）、1891 線形與街屋 C（示意）。
+// 只給 taipei-station.json 的年代用；府城時間軸不受影響。可信度：鐵道線形 B（依今中華路、市民大道的舊鐵道走廊；1891 線形依 1895／1897 年古地圖套疊）、街屋與行人 C（示意）。
 const hsh = n => ((Math.sin(n * 12.9898) * 43758.5453) % 1 + 1) % 1;
 // 沿路兩側（或單側）的連棟街屋：面寬 4.5–6 m、進深 12–16 m，離路中心 off m，依 density 留空
 function rowHouses(path, sides, { density = .8, off = 5, h = [4, 6], seed = 1, skip = () => false } = {}) {
@@ -154,23 +154,52 @@ const near = (c, at, r) => Math.hypot(c[0] - at[0], c[1] - at[1]) < r;
 // 舊鐵道走廊：北門西側往南沿今中華路到萬華，往東沿今市民大道（1989 年地下化前的平面鐵路）
 const CORRIDOR = [[-290, -745], [-150, -772], [0, -776], [224, -772], [362, -790], [591, -812], [792, -779], [900, -770]];
 const SOUTHLINE = [[-290, -745], [-318, -650], [-361, -540], [-450, -110], [-520, 74], [-600, 413], [-640, 520]];
-// 1891 劉銘傳鐵路：大稻埕火車碼頭東西向，往南繞府城西側（示意）
-const LINE1891 = [[-860, -1150], [-353, -1104], [100, -1132], [850, -1182]];
-const SOUTH1891 = [[-420, -1110], [-360, -960], [-310, -820], [-290, -745], ...SOUTHLINE.slice(1)];
-const ST1 = [-353.43, -1082.15], ST2 = [224.57, -718.15], ST4 = [134.57, -724.15], ST5 = [435.07, -725.55];
+// 1891 劉銘傳鐵路（依中研院 1895「臺北及大稻埕‧艋舺略圖」、1897「日據初期臺北市街圖」套疊）：
+// 西端由淡水河岸彎進大稻埕停車場（今塔城街北段），往東南斜行，貼北城牆外到東北角，再往東去錫口。
+// 當時往新竹是過淡水河，城西還沒有沿今中華路的鐵道（那是 1901 年改線）。
+const LINE1891 = [[-640, -1080], [-532, -1132], [-466, -1179], [-399, -1206], [-293, -1172], [-161, -1116], [-55, -1000], [51, -881], [236, -788], [488, -642], [700, -536], [900, -440]];
+// 機器局支線：從機器局東側接上幹線（1897 年圖）
+const SPUR1891 = [[-226, -905], [-95, -901], [38, -881], [150, -836]];
+// 清代機器局（1885）圍牆範圍，依 1897 年圖
+const ARSENAL = [[-366, -1022], [-230, -1010], [-240, -805], [-366, -810]];
+const distToLine = (c, line) => Math.min(...line.slice(1).map((b, i) => { const a = line[i], dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((c[0] - a[0]) * dx + (c[1] - a[1]) * dz) / (dx * dx + dz * dz))); return Math.hypot(c[0] - a[0] - t * dx, c[1] - a[1] - t * dz); }));
+const ST1 = [-243.05, -1156.2], ST2 = [224.57, -718.15], ST4 = [134.57, -724.15], ST5 = [435.07, -725.55];
 const QING = ['#2f3a4a', '#1f2328', '#d8cfb8', '#4a5a6a', '#6b5a48'], TAISHO = ['#2b2f35', '#e6e0d0', '#4d5b66', '#7a6650', '#c9c2b0', '#3a4a3c'];
 const SHOWA = ['#2a2d31', '#ece6d8', '#56606b', '#8c7356', '#b9c4cc', '#40513f', '#a2483e'], MODERN = ['#1f2326', '#f2f2ee', '#3d5a80', '#b23a3a', '#8aa0b0', '#e0b84c', '#4f6b4f', '#7c7c84'];
 // 1941：今日 OSM 建物輪廓在執行時降成 2–4 層街屋（osmtown 圖項，不把輪廓寫進資料檔），代替今天的高樓
-const TOWN41 = { center: ST2, r: 650, maxArea: 2200, minArea: 25, h: [6.5, 13.5], skip: [[-1e4, -800, 1e4, -752], [90, -770, 360, -640]] };
-const ALONG1901 = [[-159, -700], [40, -694], [200, -690], [330, -690]], NORTHGATE_ROAD = [[-159, -727], [-230, -860], [-300, -990], [-353, -1060]];
+// 1945 年航照（臺北市都發局，轟炸前）：站北是一大片調車場（約 z -925～-776），站南、城內整片低矮街屋。
+// 今日大樓輪廓切成 7×13 m 的小街屋補滿街廓（split），避免整區空地。
+const YARD_SKIP = [-1e4, -915, 1e4, -752];
+const TOWN41 = { center: ST2, r: 650, maxArea: 2200, split: [7, 13], minArea: 25, h: [6.5, 13.5], skip: [YARD_SKIP, [90, -770, 360, -640]] };
+// 1966／1977／1986：用 OSM 實際樓高，但不超過該年代上限（cap），之後蓋的超高樓壓低示意
+const CITYTOWN = cap => ({ type: 'osmtown', center: [0, 0], r: 3000, minArea: 25, cap, skip: [YARD_SKIP, [60, -770, 360, -640]] });
+const YARD = [[-250, -852], [150, -850], [420, -836], [710, -812]];
+// 站東（今北平西路一帶）OSM 沒有建物輪廓（府城地圖把站區附屬建物排除），1945 年航照是整片小街屋：
+// 沿與忠孝西路平行（約 15°）的巷道排連棟街屋，避開今日大路與鐵道
+const TPMAP = (() => { const c = { window: {} }; vm.runInNewContext(readFileSync(new URL('../../public/taipeicity-map.js', import.meta.url), 'utf8'), c); return c.window.TAIPEICITY; })();
+const BIGROADS = TPMAP.roads.filter(r => !['footway', 'path', 'steps', 'service', 'cycleway', 'pedestrian'].includes(r.type));
+const nearRoad = c => BIGROADS.some(r => distToLine(c, r.points) < r.width / 2 + 3);
+const EAST41 = [-728, -696, -664, -632, -600].map(z => [[400, z], [700, z + 81]]);
+
+const ALONG1901 = [[-159, -700], [40, -694], [200, -690], [330, -690]], NORTHGATE_ROAD = [[-159, -727], [-130, -850], [-95, -1000], [-80, -1160], [-75, -1300]];
+// 大稻埕往南的河溝頭街（1897 年圖）
+const HEKOUTOU = [[-445, -830], [-440, -960], [-436, -1100]];
 Object.assign(groups, {
-  'rail-1891': { world: 0, items: [{ type: 'rail', points: LINE1891, tracks: 1 }, { type: 'rail', points: SOUTH1891, tracks: 1 }] },
+  'rail-1891': { world: 0, items: [{ type: 'rail', points: LINE1891, tracks: 1 }, { type: 'rail', points: SPUR1891, tracks: 1 }] },
   'rail-1901': { world: 0, items: [{ type: 'rail', points: CORRIDOR, tracks: 2 }, { type: 'rail', points: SOUTHLINE, tracks: 2 }] },
-  'rail-postwar': { world: 1, items: [{ type: 'rail', points: CORRIDOR, tracks: 4 }, { type: 'rail', points: SOUTHLINE, tracks: 2 }] },
+  'rail-postwar': { world: 1, items: [{ type: 'rail', points: CORRIDOR, tracks: 4 }, { type: 'rail', points: SOUTHLINE, tracks: 2 }, { type: 'rail', points: YARD, tracks: 12, spacing: 5 }] },
   'town-1891': { world: 0, items: [
-    { type: 'blocks', wall: '#b9a88c', kind: 'plain', roof: '#7a5a48', list: [...rowHouses([[-860, -1090], [-560, -1080], [-400, -1072]], [-1, 1], { density: .85, seed: 1, h: [4, 5] }), ...rowHouses(NORTHGATE_ROAD, [-1, 1], { density: .35, seed: 2, h: [3.6, 4.5], skip: c => near(c, ST1, 40) })] },
-    { type: 'crowd', rect: { at: [ST1[0] + 4, ST1[1] + 22], size: [34, 14] }, count: 22, colors: QING, seed: 11 },
-    { type: 'crowd', rect: { at: [-640, -1084], size: [200, 6] }, count: 30, colors: QING, seed: 12 },
+    { type: 'blocks', wall: '#b9a88c', kind: 'plain', roof: '#7a5a48', list: [
+      ...rowHouses(HEKOUTOU, [-1, 1], { density: .8, seed: 1, h: [4, 5], skip: c => distToLine(c, LINE1891) < 22 }),
+      ...rowHouses(NORTHGATE_ROAD, [-1, 1], { density: .7, seed: 2, h: [3.6, 4.8], skip: c => distToLine(c, LINE1891) < 24 || distToLine(c, SPUR1891) < 14 }),
+    ] },
+    // 機器局：低圍牆＋四棟長條廠房
+    { type: 'blocks', wall: '#9c8f7c', kind: 'plain', roof: '#5d5249', list: [
+      ...ARSENAL.map((a, i) => { const b = ARSENAL[(i + 1) % 4], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz), nx = -dz / l * .6, nz = dx / l * .6; return { p: [[a[0] - nx, a[1] - nz], [b[0] - nx, b[1] - nz], [b[0] + nx, b[1] + nz], [a[0] + nx, a[1] + nz]].map(q => q.map(r2)), h: 3 }; }),
+      ...[[-990, 7], [-950, 6.5], [-900, 7.5], [-850, 6]].map(([z, h], i) => ({ p: [[-345, z], [-262 + i * 2, z - 4], [-262 + i * 2, z + 18], [-345, z + 22]].map(q => q.map(r2)), h })),
+    ] },
+    { type: 'crowd', rect: { at: [ST1[0] - 6, ST1[1] + 26], size: [40, 12] }, count: 24, colors: QING, seed: 11 },
+    { type: 'crowd', rect: { at: [-92, -980], size: [8, 220] }, count: 30, colors: QING, seed: 12 },
   ] },
   'town-1901': { world: 0, items: [
     { type: 'blocks', wall: '#c7b59a', kind: 'win', roof: '#6f5c4c', list: rowHouses(ALONG1901, [1], { density: .7, seed: 3, h: [4.5, 7], skip: c => near(c, ST2, 45) }) },
@@ -178,6 +207,7 @@ Object.assign(groups, {
     { type: 'tree', points: ALONG1901.slice(1).map(([x, z], i) => [x + 15 + i * 3, z + 12]), scale: .9 },
   ] },
   'town-1941': { world: 1, items: [
+    { type: 'blocks', wall: '#cdbfa6', kind: 'win', roof: '#6a625a', list: EAST41.flatMap((path, i) => rowHouses(path, [1], { density: .92, off: 3.5, h: [6, 9.5], seed: 30 + i, skip: c => nearRoad(c) || distToLine(c, CORRIDOR) < 18 })) },
     { type: 'osmtown', ...TOWN41, part: [0, 3], wall: '#d9cdb5', roof: '#6f6a62' },
     { type: 'osmtown', ...TOWN41, part: [1, 3], wall: '#b98e6c', roof: '#5f5650' },
     { type: 'osmtown', ...TOWN41, part: [2, 3], wall: '#e5e1d6', roof: '#7c766c' },
@@ -185,10 +215,10 @@ Object.assign(groups, {
     { type: 'crowd', rect: { at: [ST2[0], ST2[1] + 40], size: [80, 30] }, count: 70, colors: SHOWA, seed: 14 },
   ] },
   // 1986：收起今日 OSM（新光摩天大樓 1993 年才完工），用同樣輪廓降成 3–10 層
-  'town-1986': { world: 1, items: [
-    { type: 'osmtown', center: ST4, r: 700, maxArea: 4000, minArea: 25, h: [9, 32], skip: [[-1e4, -800, 1e4, -752], [60, -765, 260, -670]], part: [0, 2], wall: '#d8d4ca', roof: '#77746c' },
-    { type: 'osmtown', center: ST4, r: 700, maxArea: 4000, minArea: 25, h: [9, 32], skip: [[-1e4, -800, 1e4, -752], [60, -765, 260, -670]], part: [1, 2], wall: '#c9b9a2', roof: '#6e6a64' },
-  ] },
+  'town-1966': { world: 1, items: [{ ...CITYTOWN(15), part: [0, 2], wall: '#d6cfc0', roof: '#75716a' }, { ...CITYTOWN(15), part: [1, 2], wall: '#c4b49c', roof: '#6c665e' }] },
+  'town-1977': { world: 1, items: [{ ...CITYTOWN(30), part: [0, 2], wall: '#d8d4ca', roof: '#77746c' }, { ...CITYTOWN(30), part: [1, 2], wall: '#c9b9a2', roof: '#6e6a64' }] },
+  // 1986：收起今日 OSM（新光摩天大樓 1993 年才完工），用 OSM 實際樓高但上限 50 m
+  'town-1986': { world: 1, items: [{ ...CITYTOWN(50), part: [0, 2], wall: '#d8d4ca', roof: '#77746c' }, { ...CITYTOWN(50), part: [1, 2], wall: '#c9b9a2', roof: '#6e6a64' }] },
   'crowd-1986': { world: 1, items: [{ type: 'crowd', rect: { at: [ST4[0], ST4[1] + 34], size: [70, 26] }, count: 80, colors: MODERN, seed: 15 }] },
   'crowd-today': { world: 1, items: [
     { type: 'crowd', rect: { at: [ST5[0], ST5[1] + 95], size: [150, 26] }, count: 110, colors: MODERN, seed: 16 },
@@ -226,10 +256,10 @@ const OFFSET_FIX = { 3: [0, 6, 80], 5: [-24, 16, 138] };
 const viewOf = (g, gen) => { const [x, z] = tp(g.x, g.z), [dx, y, dz] = OFFSET_FIX[gen] || g.offset; return { at: [r2(x + dx), y, r2(z + dz)], look: [x, g.height, z] }; };
 const wallsYear = { 1: '1891', 2: '1900', 3: '1966', 4: '1986', 5: 'today' };
 const STATION = [
-  [1, '1891', 0, ['fields', 'streets', 'wall-full', 'moat-full', 'gates-qing', 'ximen', 'st1', 'rail-1891', 'town-1891'], [['城牆、城門', 'B', '同府城 1891 年'], ['鐵道線形、大稻埕街屋、行人', 'C', '示意']]],
+  [1, '1891', 0, ['fields', 'streets', 'wall-full', 'moat-full', 'gates-qing', 'ximen', 'st1', 'rail-1891', 'town-1891'], [['城牆、城門', 'B', '同府城 1891 年'], ['鐵道線形、停車場與機器局位置', 'B', '中研院 1895、1897 年臺北古地圖套疊'], ['大稻埕街屋、行人', 'C', '示意']]],
   [2, '1901', 0, ['fields', 'streets', 'wall-rest', 'moat', 'west-road', 'gates-qing', 'ximen', 'st2', 'rail-1901', 'town-1901'], [['城牆', 'B', '西牆 1900 年起拆除'], ['鐵道走廊', 'B', '今中華路、市民大道的舊平面鐵路'], ['站前街屋、行人', 'C', '示意']]],
-  [3, '1941', 1, ['gates-qing-m', 'st3', 'rail-postwar', 'town-1941'], [['鐵道走廊', 'B', '今中華路、市民大道的舊平面鐵路'], ['周邊街屋', 'C', '依今日 OSM 輪廓降為 2–4 層示意，不顯示今日高樓']], { hideOsm: true }],
-  [4, '1986', 1, ['gates-modern', 'ramp', 'st4', 'rail-postwar', 'town-1986', 'crowd-1986'], [['忠孝橋引道', 'C', '示意'], ['鐵道', 'B', '1989 年地下化前仍為平面鐵路'], ['周邊建物', 'C', '依今日 OSM 輪廓降為 3–10 層示意，不顯示 1990 年代以後的高樓']], { hideOsm: true }],
+  [3, '1941', 1, ['gates-qing-m', 'st3', 'rail-postwar', 'town-1941'], [['鐵道走廊與站北調車場', 'B', '1945 年航照（臺北市都發局，轟炸前）'], ['周邊街屋', 'C', '依今日 OSM 輪廓降為 2–4 層、大樓輪廓切成小街屋示意；1945 年航照可見站南整片低矮街屋']], { hideOsm: true }],
+  [4, '1986', 1, ['gates-modern', 'ramp', 'st4', 'rail-postwar', 'town-1986', 'crowd-1986'], [['忠孝橋引道', 'C', '示意'], ['鐵道', 'B', '1989 年地下化前仍為平面鐵路'], ['周邊建物', 'C', '用今日 OSM 輪廓與樓高，超過 50 m 的壓低（新光摩天大樓 1993 年才完工）'], ['站北調車場', 'B', '1945、1957 年航照（臺北市都發局）']], { hideOsm: true }],
   [5, 'today', 1, ['gates-modern', 'plaza', 'st5', 'crowd-today'], [['道路、建物', 'A', 'OpenStreetMap'], ['行人、行道樹', 'C', '示意']]],
 ];
 const stationEras = STATION.map(([gen, id, world, groups, more, extra = {}]) => {

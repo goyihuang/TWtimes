@@ -21,12 +21,12 @@ const loader = new T.TextureLoader();
 const cache = new Map();
 export function tex(file, repeat = 1, srgb = true) {
   const key = file + repeat + srgb; if (cache.has(key)) return cache.get(key);
-  const t = loader.load('textures/' + file); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(repeat, repeat); t.anisotropy = 8;
+  const t = loader.load('textures/' + file); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(repeat, repeat); t.anisotropy = 16;
   if (srgb) t.colorSpace = T.SRGBColorSpace; cache.set(key, t); return t;
 }
 export function canvasTex(w, h, draw, srgb = true) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
-  const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = T.SRGBColorSpace; return t;
+  const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 16; if (srgb) t.colorSpace = T.SRGBColorSpace; return t;
 }
 
 // ── 立面貼圖（白底以頂點色調色；夜間另有窗光貼圖）──

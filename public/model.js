@@ -16,7 +16,7 @@ function facade(modern,variant){
     if(!modern){c.fillStyle='#4c5145';c.beginPath();c.ellipse(x+w/2,55,w/2,24,0,Math.PI,2*Math.PI);c.fill();c.fillStyle='#b79a78';c.fillRect(x+8,58,5,144)}
     c.fillStyle=modern?'#acbcb0':'#7b8978';c.fillRect(x+5,60,w*.43,68);c.fillStyle='#d6cdb6';c.fillRect(x+w/2-2,57,4,145);c.fillRect(x,127,w,5);c.fillStyle='#8f8771';c.fillRect(x-4,bottom,w+8,5)}
   c.fillStyle=modern?'#adae9b':'#ecd9bc';c.fillRect(0,0,256,9);c.fillStyle='#6c655449';c.fillRect(0,9,256,5);
-  const tx=new T.CanvasTexture(canvas);tx.wrapS=tx.wrapT=T.RepeatWrapping;tx.colorSpace=T.SRGBColorSpace;tx.anisotropy=4;return tx;
+  const tx=new T.CanvasTexture(canvas);tx.wrapS=tx.wrapT=T.RepeatWrapping;tx.colorSpace=T.SRGBColorSpace;tx.anisotropy=16;return tx;
 }
 function signage(title,modern){
  const cv=document.createElement('canvas');cv.width=512;cv.height=128;let c=cv.getContext('2d');c.fillStyle=modern?'#255449':'#e4cd9f';c.fillRect(0,0,512,128);c.strokeStyle=modern?'#bcc298':'#875039';c.lineWidth=6;c.strokeRect(7,7,498,114);c.fillStyle=modern?'#fff2d0':'#724330';c.font='bold 76px serif';c.textAlign='center';c.textBaseline='middle';c.fillText(title,256,70,465);const tx=new T.CanvasTexture(cv);tx.colorSpace=T.SRGBColorSpace;return tx
@@ -42,6 +42,8 @@ window.buildDistrict=function(modern,geo=window.GEODATA){
  function quad(m,a,b,c,d,w=1,h=1){triangle(m,a,b,c,[0,0,w,0,w,h]);triangle(m,a,c,d,[0,0,w,h,0,h])}
  function cap(points,y,m){const ids=T.ShapeUtils.triangulateShape(points.map(p=>new T.Vector2(...p)),[]),p=flat(points,y);ids.forEach(([a,b,c])=>triangle(m,p[c],p[b],p[a]))}
  function strip(points,width,y,m){for(let i=1;i<points.length;i++){let [x,z]=points[i-1],[u,v]=points[i],dx=u-x,dz=v-z,dist=Math.hypot(dx,dz);if(dist<.1)continue;let a=-dz/dist*width/2,b=dx/dist*width/2;quad(m,[x+a,y,z+b],[u+a,y,v+b],[u-a,y,v-b],[x-a,y,z-b],dist/3,width/3)}}
+ // 河道用連續帶狀（轉角斜接），不再一段段四邊形重疊造成接縫與深淺不一
+ function ribbon(points,width,y,m){const P=points.filter((p,i)=>!i||Math.hypot(p[0]-points[i-1][0],p[1]-points[i-1][1])>.1);if(P.length<2)return;const nrm=i=>{const a=P[Math.max(0,i-1)],b=P[Math.min(P.length-1,i+1)];let dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz)||1;return[-dz/l,dx/l]};const side=P.map((p,i)=>{let [nx,nz]=nrm(i),k=1;if(i>0&&i<P.length-1){const a=P[i-1],dx=p[0]-a[0],dz=p[1]-a[1],l=Math.hypot(dx,dz)||1;k=1/Math.max(.4,nx*-dz/l+nz*dx/l)}return[nx*width/2*k,nz*width/2*k]});let run=0;for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],sa=side[i-1],sb=side[i],d=Math.hypot(b[0]-a[0],b[1]-a[1]);quad(m,[a[0]+sa[0],y,a[1]+sa[1]],[b[0]+sb[0],y,b[1]+sb[1]],[b[0]-sb[0],y,b[1]-sb[1]],[a[0]-sa[0],y,a[1]-sa[1]],d/3,width/3);run+=d}}
  const shapes={box:new T.BoxGeometry(),spray:new T.PlaneGeometry(),leaf:new T.IcosahedronGeometry(1,1),trunk:new T.CylinderGeometry(.7,1,1,7)};
  function inst(shape,color,x,y,z,w,h,d,angle=0){const key=shape+color;if(!instances.has(key))instances.set(key,{shape,color,m:[],ranges:[]});const o=new T.Object3D();o.position.set(x,y,z);o.scale.set(w,h,d);o.rotation.y=angle;o.updateMatrix();const data=instances.get(key);markRange(data.ranges,data.m.length,1);data.m.push(o.matrix)}
  function tree(x,z,scale=1){let h=(4+rng()*2.2)*scale;inst('trunk','#796f52',x,h/2,z,.2*scale,h,.22*scale);for(let j=0;j<24;j++){const a=j*2.39996,r=Math.sqrt((j+.4)/24)*2.15*scale,sz=(2.8+rng()*1.1)*scale;
@@ -65,8 +67,9 @@ window.buildDistrict=function(modern,geo=window.GEODATA){
  if(!pedestrian&&road.points.length>1){let p=road.points[0],q=road.points[1],len=Math.hypot(q[0]-p[0],q[1]-p[1]);if(len>20&&rng()>.51){let f=.55,x=p[0]+(q[0]-p[0])*f,z=p[1]+(q[1]-p[1])*f,ux=(q[0]-p[0])/len,uz=(q[1]-p[1])/len;
  if(modern){let angle=Math.atan2(ux,uz);inst('box',['#b28467','#ede0b9','#6e8886','#899789'][Math.floor(rng()*4)],x-uz*2,.64,z+ux*2,1.65,.85,3.9,angle);inst('box','#607574',x-uz*2,1.27,z+ux*2,1.42,.65,2.2,angle)}
  if(rng()>.55){tree(x+uz*(width/2+1),z-ux*(width/2+1),.74)}}}}
- for(const river of geo.water){strip(river.points,river.width+3.5,.082,mat('#a59d83'));strip(river.points,river.width,.09,mat(modern?'#85aba1':'#8eaca2'));
- for(let j=1;j<river.points.length;j++){let a=river.points[j-1],b=river.points[j],dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz);for(let t=1;t<l;t+=2.8){let f=t/l,o=(rng()-.5)*river.width*.83,x=a[0]+dx*f-dz*o/l,z=a[1]+dz*f+dx*o/l;strip([[x-.32,z+.08],[x+.64,z-.12]],.06,.104,mat('#b0c9b6'))}for(let k=5;k<l-3;k+=22){let s=river.width/2+2;tree(a[0]+dx*k/l-dz*s/l,a[1]+dz*k/l+dx*s/l,.82)}}}
+ const water=new T.MeshStandardMaterial({color:modern?'#5f8d86':'#6b8f86',roughness:.22,metalness:.08,side:T.DoubleSide});
+ for(const river of geo.water){ribbon(river.points,river.width+3.5,.082,mat('#a59d83'));ribbon(river.points,river.width,.09,water);
+ for(let j=1;j<river.points.length;j++){let a=river.points[j-1],b=river.points[j],dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz);for(let t=1;t<l;t+=7){let f=t/l,o=(rng()-.5)*river.width*.7,x=a[0]+dx*f-dz*o/l,z=a[1]+dz*f+dx*o/l;strip([[x-.32,z+.08],[x+.64,z-.12]],.06,.104,mat('#b0c9b6'))}for(let k=5;k<l-3;k+=22){let s=river.width/2+2;tree(a[0]+dx*k/l-dz*s/l,a[1]+dz*k/l+dx*s/l,.82)}}}
  // Raise mapped road crossings above the river surface.
  function crosses(a,b,c,d){const side=(p,q,r)=>(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]);return side(a,b,c)*side(a,b,d)<0&&side(c,d,a)*side(c,d,b)<0}
  for(const r of geo.roads.filter(r=>!['footway','path','steps'].includes(r.type))){for(let i=1;i<r.points.length;i++){let a=r.points[i-1],b=r.points[i];for(const w of geo.water){for(let j=1;j<w.points.length;j++){let c=w.points[j-1],d=w.points[j];if(!crosses(a,b,c,d))continue;

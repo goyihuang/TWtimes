@@ -42,7 +42,7 @@
     const tx = new T.CanvasTexture(cv);
     tx.wrapS = tx.wrapT = T.RepeatWrapping;
     tx.colorSpace = T.SRGBColorSpace;
-    tx.anisotropy = 4;
+    tx.anisotropy = 16;
     return tx;
   }
 
@@ -72,7 +72,7 @@
     c.font='bold 108px "Microsoft JhengHei",serif';
     c.fillText(name,384,100,680);
     const tx=new T.CanvasTexture(cv);
-    tx.colorSpace=T.SRGBColorSpace; tx.anisotropy=8;
+    tx.colorSpace=T.SRGBColorSpace; tx.anisotropy=16;
     return tx;
   }
 
