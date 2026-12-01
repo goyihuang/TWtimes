@@ -169,7 +169,8 @@ function buildings(ways, P, r) {
     if (A < 0) { ring = ring.slice().reverse(); A = -A; }  // 統一逆時針（x 東 z 南的平面上）
     const myHoles = t._rel && holes.has(t._rel) ? holes.get(t._rel).filter(hh => inside(centroid(hh), ring)).map(hh => areaOf(hh) > 0 ? hh.slice().reverse() : hh) : [];
     if (myHoles.length) A -= myHoles.reduce((s2, hh) => s2 + Math.abs(areaOf(hh)), 0);
-    const { h: h1, y0, guessed } = heightOf(t, A, r); const h0 = guessed && w.podium ? Math.min(h1, FLOOR + 0.6) : h1; const h = guessed ? h0 * P.heightScale : h0;
+    const { h: h1, y0, guessed } = heightOf(t, A, r); const h0 = guessed && w.podium ? Math.min(h1, FLOOR + 0.6) : h1; let h = guessed ? h0 * P.heightScale : h0;
+    if (w.capTop) h = Math.max(2.5, Math.min(h, w.capTop - y0));
     const top = y0 + h, uOff = Math.floor(r() * 400) * 997;
     color.set(wallFor(t, h, r));
     if (P.clay) color.set('#bab6ad');

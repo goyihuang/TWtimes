@@ -20,3 +20,26 @@ console.log('overlaps ok');
 ws = [{ id: 1, tags: { building: 'office', 'building:colour': '#f5deb3' }, pts: sq(0, 0, 40) }, { id: 2, tags: { 'building:part': 'yes', 'building:levels': '20' }, pts: sq(5, 5, 30) }];
 resolveOverlaps(ws); assert.equal(ws[1].tags['building:colour'], '#f5deb3'); assert.equal(ws[1].tags._parentType, 'office');
 console.log('overlaps inherit ok');
+
+// 6. 台北 101 式：外框 508 m，裡面一節節分件（最低一節貼地但只蓋一部分），外框只畫到最低那節的頂當基座
+{
+  const sq = (s, extra = {}) => ({ pts: [[-s, -s], [s, -s], [s, s], [-s, s]], tags: extra });
+  const ws = [
+    { id: 1, ...sq(50, { building: 'yes', height: '508' }) },
+    { id: 2, ...sq(30, { 'building:part': 'yes', height: '25' }) },
+    { id: 3, ...sq(28, { 'building:part': 'yes', min_height: '25', height: '90' }) },
+    { id: 4, ...sq(26, { 'building:part': 'yes', min_height: '90', height: '390' }) },
+    { id: 5, ...sq(20, { 'building:part': 'yes', min_height: '390', height: '448' }) },
+  ];
+  resolveOverlaps(ws);
+  assert.equal(ws[0].hasParts, false); assert.equal(ws[0].capTop, 25);
+  console.log('overlaps capTop ok');
+}
+
+// 7. 塔尖 man_made=tower（有 min_height）當分件
+{
+  const { spire } = await import('../src/streetscape/osm.js');
+  assert.equal(spire({ man_made: 'tower', min_height: '448', height: '508' })['building:part'], 'tower');
+  assert.equal(spire({ man_made: 'tower', height: '30' })['building:part'], undefined);
+  console.log('spire ok');
+}
