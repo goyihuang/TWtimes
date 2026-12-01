@@ -1,6 +1,7 @@
 // 片場場景檔（純資料，可在 Node 測試）。格式：
 // { format:'twtimes-studio', version:1, title, env:{…}, items:[{ id, asset, at:[x,z], y, yaw(度), scale, params:{} }], shot:{ aspect, focal, fstop, focus, ease, lapseTo（鏡頭結束時的時刻，縮時用）, keys:[…], cam:{pos,target,focal,roll} } }
 // 座標：公尺，+Y 朝上；at 是物件底面中心的 [x, z]。
+// set（選填）：場景底景，整個 3D 景點（某年代）當拍攝場地，見 normalizeSet 與 set-scene.js。
 export const FORMAT = 'twtimes-studio', VERSION = 1;
 export const WEATHERS = { clear: '晴', cloudy: '陰', rain: '雨', fog: '霧', dust: '揚塵' };
 export const ENV_DEFAULT = { hour: 15.5, weather: 'clear', fog: 0, lut: 'none', lutAmt: 1, grain: 0.15, vignette: 0.3, ground: 'dirt', groundSize: 240, lights: true, autoStreet: true };
@@ -12,7 +13,7 @@ let seq = 0;
 export const newId = () => 'i' + Date.now().toString(36) + (seq++).toString(36);
 
 export function emptyDoc(title = '未命名片場') {
-  return { format: FORMAT, version: VERSION, title, env: { ...ENV_DEFAULT }, items: [], shot: structuredClone(SHOT_DEFAULT) };
+  return { format: FORMAT, version: VERSION, title, env: { ...ENV_DEFAULT }, items: [], shot: structuredClone(SHOT_DEFAULT), set: null };
 }
 
 /** 讀入（來自 localStorage、檔案或模板）並補齊欄位；knownAsset(id) 回傳 false 的物件會被丟掉並記在 dropped */
@@ -30,7 +31,20 @@ export function normalize(raw, knownAsset = () => true) {
   d.shot = { ...SHOT_DEFAULT, aspect: typeof s.aspect === 'string' ? s.aspect : SHOT_DEFAULT.aspect, focal: num(s.focal, 35, 8, 600), fstop: num(s.fstop, 0, 0, 32), focus: num(s.focus, 0, 0, 2000), ease: s.ease === 'linear' ? 'linear' : 'smooth', lapseTo: s.lapseTo == null || s.lapseTo === '' ? null : num(s.lapseTo, null, 0, 24),
     keys: (Array.isArray(s.keys) ? s.keys : []).filter(k => k && Array.isArray(k.pos) && Array.isArray(k.target)).map(k => ({ t: num(k.t, 0, 0, 3600), pos: vec(k.pos, [0, 0, 0]), target: vec(k.target, [0, 0, 0]), focal: num(k.focal, 35, 8, 600), roll: num(k.roll, 0, -90, 90) })),
     cam: { pos: vec(s.cam?.pos, SHOT_DEFAULT.cam.pos), target: vec(s.cam?.target, SHOT_DEFAULT.cam.target), focal: num(s.cam?.focal, 35, 8, 600), roll: num(s.cam?.roll, 0, -90, 90) } };
+  d.set = normalizeSet(raw.set);
   return { doc: d, dropped: dropped.filter(Boolean) };
+}
+
+/** 場景底景（整個 3D 景點當拍攝場地）：{ src:'place=tainan', name, era, year, eraName, theme, eras:[{id,year,name}], credits:[] }；無效回傳 null */
+export function normalizeSet(v) {
+  if (!v || typeof v !== 'object' || typeof v.src !== 'string' || !/^place=[\w-]+(&id=[\w%.-]+)?$/.test(v.src)) return null;
+  const str = (x, n = 40) => typeof x === 'string' ? x.slice(0, n) : '';
+  return {
+    src: v.src, name: str(v.name) || v.src.replace('place=', ''), era: v.era == null ? null : str(String(v.era), 24), year: str(v.year, 24), eraName: str(v.eraName),
+    theme: /^[\w-]{0,24}$/.test(v.theme || '') ? (v.theme || '') : '',
+    eras: (Array.isArray(v.eras) ? v.eras : []).slice(0, 16).filter(e => e && e.id != null).map(e => ({ id: str(String(e.id), 24), year: str(String(e.year ?? ''), 24), name: str(e.name) })),
+    credits: (Array.isArray(v.credits) ? v.credits : []).filter(c => typeof c === 'string').slice(0, 6).map(c => c.slice(0, 120)),
+  };
 }
 
 export const serialize = doc => JSON.stringify(doc, null, 1);

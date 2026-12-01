@@ -112,3 +112,81 @@ export function shotSize(distance, focal, aspect = 16 / 9) {
   const h = 2 * distance * Math.tan(rad(focalToVFov(focal, aspect)) / 2);
   return h < 0.6 ? '特寫' : h < 1.4 ? '近景' : h < 2.6 ? '中景' : h < 6 ? '全景' : h < 30 ? '遠景' : '大遠景';
 }
+
+// ── 空拍（無人機）運鏡：繞著一個主體自動算出整段關鍵影格 ──
+//   center：主體中心 [x,y,z]；from：目前攝影機位置（決定從哪一側開始）；radius：與主體的水平距離；height：飛行高度（公尺，離地）
+export const DRONES = {
+  orbitRise: ['環繞拉升', '繞著主體轉半圈，同時慢慢升高'],
+  reveal: ['揭幕上升', '從低處看著地面，升起後才看見主體'],
+  flyover: ['飛越', '從一側飛過主體正上方到另一側'],
+  dive: ['俯衝推進', '從高空斜斜衝向主體'],
+  spiral: ['螺旋下降', '一邊繞一邊降低、靠近'],
+  topdown: ['正上方俯視', '垂直往下拍，畫面慢慢旋轉、升高'],
+  dronie: ['拉高遠離', '從主體旁邊往後上方退開，看見整個街區'],
+  sweep: ['低空弧線', '在屋頂高度沿弧線掃過主體'],
+};
+const ring = (c, a, r, y) => [c[0] + Math.sin(a) * r, y, c[2] + Math.cos(a) * r];
+
+/** 空拍運鏡 → 關鍵影格（等速播放最自然，建議 ease 用 'linear'） */
+export function makeDrone(kind, { center = [0, 0, 0], from = null, focal = 24, roll = 0 } = {}, { seconds = 12, radius = 60, height = 40 } = {}) {
+  const c = center.map(Number), T = Math.max(2, +seconds || 12), r = Math.max(4, +radius || 60), h = Math.max(3, +height || 40), gy = c[1];
+  const f = from || [c[0], gy + h, c[2] + r];
+  const a0 = Math.atan2(f[0] - c[0], f[2] - c[2]) || 0;
+  const k = (t, pos, target, fo = focal) => ({ t: +t.toFixed(3), pos: pos.map(v => +v.toFixed(3)), target: target.map(v => +v.toFixed(3)), focal: fo, roll });
+  const steps = (n, fn) => Array.from({ length: n + 1 }, (_, i) => fn(i / n, T * i / n));
+  switch (kind) {
+    case 'orbitRise': return steps(6, (u, t) => k(t, ring(c, a0 + u * Math.PI, r, gy + h * (0.35 + 0.85 * u)), c));
+    case 'reveal': {
+      // 起點在主體前方低處、鏡頭朝下看地面；上升時鏡頭抬起對準主體
+      const p0 = ring(c, a0, r * 0.75, gy + 2.5), look0 = ring(c, a0, r * 0.55, gy);
+      return [k(0, p0, look0), k(T * 0.45, ring(c, a0, r * 0.78, gy + h * 0.45), [c[0], gy + h * 0.05, c[2]]), k(T, ring(c, a0, r * 0.85, gy + h), c)];
+    }
+    case 'flyover': {
+      const d = [-Math.sin(a0), 0, -Math.cos(a0)];   // 從 from 那一側飛向對面
+      return steps(4, (u, t) => {
+        const s = (u - 0.5) * 2 * r, p = [c[0] - d[0] * -s, gy + h, c[2] - d[2] * -s];
+        const ahead = [p[0] + d[0] * h * 1.1, gy, p[2] + d[2] * h * 1.1];
+        return k(t, p, u < 0.5 ? [c[0] + (ahead[0] - c[0]) * u * 2, gy, c[2] + (ahead[2] - c[2]) * u * 2] : ahead);
+      });
+    }
+    case 'dive': return [k(0, ring(c, a0, r * 1.4, gy + h * 1.6), c), k(T * 0.55, ring(c, a0, r * 0.8, gy + h * 0.7), c), k(T, ring(c, a0, r * 0.32, gy + Math.max(2.5, h * 0.12)), [c[0], gy + Math.max(2, h * 0.1), c[2]])];
+    case 'spiral': return steps(8, (u, t) => k(t, ring(c, a0 + u * Math.PI * 2, r * (1 - 0.45 * u), gy + h * (1.5 - 1.2 * u)), c));
+    case 'topdown': {
+      const H = Math.max(h * 1.5, r * 1.1);
+      // 正下方時 lookAt 會失去方向，所以注視點偏 1 m，偏移的方向轉一圈＝畫面旋轉
+      return steps(4, (u, t) => k(t, [c[0], gy + H * (1 + 0.3 * u), c[2]], ring(c, a0 + Math.PI + u * Math.PI / 2, 1, gy)));
+    }
+    case 'dronie': return [k(0, ring(c, a0, r * 0.22, gy + 3), c), k(T * 0.5, ring(c, a0, r * 0.75, gy + h * 0.6), c), k(T, ring(c, a0, r * 1.45, gy + h * 1.35), c)];
+    case 'sweep': return steps(4, (u, t) => k(t, ring(c, a0 - Math.PI * 0.3 + u * Math.PI * 0.6, r, gy + h * 0.55), c));
+    default: return [k(0, f, c), k(T, f, c)];
+  }
+}
+
+/**
+ * 空拍航線：在地圖上點的幾個點 [[x,z],…] → 等速飛行的關鍵影格。
+ *   height：飛行高度；speed：每秒公尺；look：'ahead'（看前進方向、略往下）、'target'（一直看著 target）、'down'（垂直俯拍）
+ *   rise：開頭從地面升起；ground：地面高度
+ */
+export function flightPath(points, { height = 40, speed = 8, look = 'ahead', target = null, rise = false, focal = 24, roll = 0, ground = 0, tilt = 0.45 } = {}) {
+  const P = (points || []).filter(p => Array.isArray(p) && p.length >= 2 && p.every(Number.isFinite));
+  if (P.length < 2) return [];
+  const pos = P.map(([x, z]) => [x, ground + height, z]);
+  if (rise) pos.unshift([P[0][0], ground + 2.5, P[0][1]]);
+  const dirAt = i => {
+    const a = pos[Math.max(0, i - 1)], b = pos[Math.min(pos.length - 1, i + 1)];
+    let dx = b[0] - a[0], dz = b[2] - a[2]; const L = Math.hypot(dx, dz);
+    if (L < 1e-6) { const n = pos[Math.min(pos.length - 1, i + 2)]; dx = n[0] - a[0]; dz = n[2] - a[2]; }
+    const M = Math.hypot(dx, dz) || 1; return [dx / M, dz / M];
+  };
+  const v = Math.max(0.5, +speed || 8);
+  let t = 0;
+  return pos.map((p, i) => {
+    if (i) t += Math.max(0.4, Math.hypot(p[0] - pos[i - 1][0], p[1] - pos[i - 1][1], p[2] - pos[i - 1][2]) / v);
+    const [dx, dz] = dirAt(i), hh = p[1] - ground;
+    let g;
+    if (look === 'target' && Array.isArray(target)) g = [...target];
+    else if (look === 'down') g = [p[0] + dx, ground, p[2] + dz];
+    else { const ahead = Math.max(12, hh / Math.max(0.1, tilt)); g = [p[0] + dx * ahead, ground + Math.max(0, hh - ahead * tilt), p[2] + dz * ahead]; }
+    return { t: +t.toFixed(3), pos: p.map(x => +x.toFixed(3)), target: g.map(x => +x.toFixed(3)), focal, roll };
+  });
+}

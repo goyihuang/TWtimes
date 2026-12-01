@@ -107,6 +107,8 @@ const WEATHER = [[/雷雨|颱風|大雨|下雨|雨天|小雨|毛毛雨|雨(?!棚
 const GROUNDS = [[/草地|草皮/, 'grass'], [/柏油/, 'asphalt'], [/石板|磚/, 'pavers'], [/泥土|土路|黃土/, 'dirt'], [/水泥/, 'concrete'], [/攝影棚|灰色/, 'studio']];
 const LOOKS = [[/清末|手彩/, 'qing'], [/銀鹽|褐調|老照片|昭和|日治色/, 'showa'], [/褪色|六〇年代|戰後色/, 'fade60'], [/負片|八〇年代/, 'film85'], [/數位|今日色/, 'now'], [/原色|不要調色|取消調色/, 'none']];
 const MOVES = [[/推軌|推近|往前推|推進/, 'dolly'], [/拉遠|往後拉|後退/, 'pullback'], [/橫移|平移|側移/, 'truck'], [/升降|升起|上升|空拍|升高/, 'crane'], [/環繞|繞一圈|繞著|轉一圈/, 'orbit'], [/搖攝|搖鏡|甩鏡/, 'pan'], [/定鏡|固定鏡頭|不動/, 'still']];
+// 空拍運鏡（shot.js DRONES）：說到空拍、無人機或這些動作就用空拍版
+const DRONE_MOVES = [[/環繞拉升|繞.{0,4}(升|拉高)|空拍.{0,4}環繞|無人機.{0,4}環繞/, 'orbitRise'], [/揭幕|升起.{0,6}看到|揭開/, 'reveal'], [/飛越|飛過/, 'flyover'], [/俯衝/, 'dive'], [/螺旋/, 'spiral'], [/正上方|垂直俯拍|俯視|上帝視角/, 'topdown'], [/拉高遠離|往後上方|飛遠|退開/, 'dronie'], [/低空|掠過|掃過/, 'sweep']];
 const TEMPLATE_WORDS = [[/日治站前|臺中驛站前|昭和街/, 'showa'], [/府城北門|北門外|清末城外/, 'qing'], [/現代站前|臺中車站前/, 'now'], [/空白片場|空白|從頭開始/, 'blank']];
 const pick = (list, s) => { for (const [re, v] of list) if (re.test(s)) return v; return null; };
 
@@ -186,7 +188,12 @@ export function parseCommand(text, { doc = null, era: eraDefault = null } = {}) 
     }
 
     // 鏡頭
-    const mv = pick(MOVES, c);
+    const dr = pick(DRONE_MOVES, c) || (/空拍|無人機|鳥瞰/.test(c) && /鏡頭|運鏡|拍|飛|來/.test(c) && !pick(MOVES, c.replace(/空拍/g, '')) ? 'orbitRise' : null);
+    if (dr && (/空拍|無人機|鏡頭|運鏡|攝影機|拍|飛/.test(c) || !findNoun(c, era0))) {
+      const sec = new RegExp(`(${NUM})\\s*秒`).exec(c);
+      ops.push({ op: 'camera', drone: dr, seconds: sec ? Math.max(3, Math.min(60, cnNum(sec[1]))) : 12 }); hit = true;
+    }
+    const mv = dr ? null : pick(MOVES, c);
     if (mv && /鏡頭|運鏡|攝影機|鏡|拍/.test(c) || mv && !findNoun(c, era0)) {
       const sec = new RegExp(`(${NUM})\\s*秒`).exec(c);
       ops.push({ op: 'camera', move: mv, seconds: sec ? Math.max(2, Math.min(60, cnNum(sec[1]))) : 8 }); hit = true;
