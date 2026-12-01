@@ -24,14 +24,14 @@ assert.deepEqual(eraSpan([{ year: '1930' }, { year: '1960' }, { year: '今' }], 
 assert.equal(eraSpan([{ year: '戰後' }]), null);
 const tc = reg.scenes.find(s => s.id === 'taichung-station');
 const html = statsHTML({ scene: tc, stats: stats.scenes['taichung-station'], sources });
-assert.match(html, /49,540/); assert.match(html, /全臺鐵第 5/); assert.match(html, /about\.html#src-tra-2025/); assert.match(html, /ss-her/);
+assert.match(html, /49,540/); assert.match(html, /全臺鐵第 5/); assert.match(html, /about\.html#src-tra-2025/); assert.match(html, /sst-her/);
 assert.equal(statsHTML({ scene: { name: 'x' }, stats: null, sources }), '');
 // 附近文資：臺南驛前一定有（臺南車站本身是國定古蹟）
 const her = J('public/data/heritage/tw-heritage.json').items.map(toObj);
 const tn = reg.scenes.find(s => s.id === 'tainan-station'), h = heritageByPeriod(her, tn);
 assert.ok(h.total > 5, '臺南驛前 1 公里內應有多處文資');
 assert.equal(h.groups.reduce((a, g) => a + g.n, 0), h.total);
-assert.match(heritageHTML(h), /ss-stack/);
+assert.match(heritageHTML(h), /sst-stack/);
 assert.match(heritageHTML({ total: 0, groups: [] }), /沒有/);
 // 分享圖網址縮短
 assert.equal(shortURL('https://goyihuang.github.io/TWtimes/?place=tainan'), 'goyihuang.github.io/TWtimes/?place=tainan');

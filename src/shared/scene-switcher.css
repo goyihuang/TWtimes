@@ -97,6 +97,8 @@
 /* 臺灣 101 處：左側抽屜（scene-switcher.js mountPlacesDrawer） */
 .pl-drawer{position:fixed;left:0;top:0;bottom:0;z-index:60;width:min(300px,86vw);display:flex;flex-direction:column;background:#1d2723f2;color:#e9e6da;font-family:var(--sans);box-shadow:8px 0 30px #0005;transform:translateX(-105%);transition:transform .22s ease;backdrop-filter:blur(3px)}
 .pl-open .pl-drawer{transform:none}
+/* 寬螢幕：抽屜打開時把整頁往右推，不蓋住頁首與 3D 畫面 */
+@media(min-width:1100px){body{transition:padding-left .22s ease}body.pl-open{padding-left:min(300px,86vw)}}
 .pl-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 14px 10px;border-bottom:1px solid #ffffff1c}
 .pl-head small{display:block;font-size:9.5px;letter-spacing:.14em;color:var(--gold,#c9a45c)}.pl-head strong{font:700 19px var(--serif)}
 .pl-close{width:36px;height:36px;border-radius:50%;border:1px solid #ffffff33;background:transparent;color:#e9e6da;font-size:20px;cursor:pointer}

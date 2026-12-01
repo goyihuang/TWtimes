@@ -43,7 +43,7 @@ const srcLink = (id, sources, base) => {
   return `<a href="${esc(new URL('about.html#src-' + id, base).href)}" title="${esc(s.title + '｜' + s.license)}">${esc(s.title)}</a>`;
 };
 
-/** 數字卡 HTML（不含附近文資，那一段晚一點填進 .ss-her） */
+/** 數字卡 HTML（不含附近文資，那一段晚一點填進 .sst-her） */
 export function statsHTML({ scene, stats, sources, base = 'https://x/' }) {
   const out = [], used = new Set();
   const R = stats?.riders;
@@ -51,25 +51,25 @@ export function statsHTML({ scene, stats, sources, base = 'https://x/' }) {
     const rows = [R.then, R.mid, R.now].filter(Boolean), max = Math.max(...rows.map(r => r.perDay));
     rows.forEach(r => used.add(r.source));
     const t = R.then ? timesText(R.then.perDay, R.now.perDay) : '';
-    out.push(`<div class="ss-block"><h4>車站每日進出旅客</h4>
-      ${rows.map(r => `<div class="ss-bar"><span class="y">${r.year}</span><i style="--w:${(r.perDay / max * 100).toFixed(1)}%"></i><b>${fmtInt(r.perDay)}</b>${r.rank ? `<em title="臺鐵各站每日進出旅客排名">全臺鐵第 ${r.rank}</em>` : ''}</div>`).join('')}
-      ${t ? `<p class="ss-stand">今天一天的旅客，是 ${R.then.year} 年的 <b>${t}</b>。</p>` : ''}</div>`);
+    out.push(`<div class="sst-block"><h4>車站每日進出旅客</h4>
+      ${rows.map(r => `<div class="sst-bar"><span class="y">${r.year}</span><i style="--w:${(r.perDay / max * 100).toFixed(1)}%"></i><b>${fmtInt(r.perDay)}</b>${r.rank ? `<em title="臺鐵各站每日進出旅客排名">全臺鐵第 ${r.rank}</em>` : ''}</div>`).join('')}
+      ${t ? `<p class="sst-stand">今天一天的旅客，是 ${R.then.year} 年的 <b>${t}</b>。</p>` : ''}</div>`);
   }
   const span = eraSpan(scene?.eras);
-  if (span && span.years > 0) out.push(`<div class="ss-block ss-span"><h4>收錄年代</h4><p><b>${span.count}</b> 個年代，從 <b>${span.from}</b> 到 <b>${span.toNow ? '今天' : span.to}</b>，跨 <b>${span.years}</b> 年。</p></div>`);
-  if (Number.isFinite(scene?.lat)) { out.push('<div class="ss-block ss-her" aria-live="polite"><h4>方圓 1 公里的文化資產</h4><p class="ss-wait">整理中…</p></div>'); used.add('boch'); }
+  if (span && span.years > 0) out.push(`<div class="sst-block sst-span"><h4>收錄年代</h4><p><b>${span.count}</b> 個年代，從 <b>${span.from}</b> 到 <b>${span.toNow ? '今天' : span.to}</b>，跨 <b>${span.years}</b> 年。</p></div>`);
+  if (Number.isFinite(scene?.lat)) { out.push('<div class="sst-block sst-her" aria-live="polite"><h4>方圓 1 公里的文化資產</h4><p class="sst-wait">整理中…</p></div>'); used.add('boch'); }
   if (!out.length) return '';
-  return out.join('') + `<p class="ss-src">出處：${[...used].map(id => srcLink(id, sources, base)).filter(Boolean).join('、')}。<a href="${esc(new URL('about.html', base).href)}">資料年鑑 ↗</a></p>`;
+  return out.join('') + `<p class="sst-src">出處：${[...used].map(id => srcLink(id, sources, base)).filter(Boolean).join('、')}。<a href="${esc(new URL('about.html', base).href)}">資料年鑑 ↗</a></p>`;
 }
 
 export function heritageHTML(h) {
   if (!h.total) return '<h4>方圓 1 公里的文化資產</h4><p>這一帶沒有登錄有座標的文化資產。</p>';
   const segs = h.groups.filter(g => g.n);
-  const nearest = h.nearest ? `<p class="ss-near">最近的是 <b>${esc(h.nearest.h.name)}</b>（${esc(LEVEL_NAME[h.nearest.h.level] || '')}${esc(catById[h.nearest.h.cat]?.label || '')}，${h.nearest.d < 1000 ? Math.round(h.nearest.d / 10) * 10 + ' 公尺' : (h.nearest.d / 1000).toFixed(1) + ' 公里'}）。</p>` : '';
+  const nearest = h.nearest ? `<p class="sst-near">最近的是 <b>${esc(h.nearest.h.name)}</b>（${esc(LEVEL_NAME[h.nearest.h.level] || '')}${esc(catById[h.nearest.h.cat]?.label || '')}，${h.nearest.d < 1000 ? Math.round(h.nearest.d / 10) * 10 + ' 公尺' : (h.nearest.d / 1000).toFixed(1) + ' 公里'}）。</p>` : '';
   return `<h4>方圓 1 公里的文化資產 <small>${h.total} 處</small></h4>
-    <div class="ss-stack" role="img" aria-label="${segs.map(g => g.label + ' ' + g.n + ' 處').join('，')}">${segs.map(g => `<i style="flex:${g.n};background:${g.color}" title="${esc(g.label)} ${g.n} 處"></i>`).join('')}</div>
-    <ul class="ss-legend">${segs.map(g => `<li><i style="background:${g.color}"></i>${esc(g.label)} <b>${g.n}</b></li>`).join('')}</ul>${nearest}
-    <p class="ss-fine">年代取自文資沿革裡最早的年份，約略。</p>`;
+    <div class="sst-stack" role="img" aria-label="${segs.map(g => g.label + ' ' + g.n + ' 處').join('，')}">${segs.map(g => `<i style="flex:${g.n};background:${g.color}" title="${esc(g.label)} ${g.n} 處"></i>`).join('')}</div>
+    <ul class="sst-legend">${segs.map(g => `<li><i style="background:${g.color}"></i>${esc(g.label)} <b>${g.n}</b></li>`).join('')}</ul>${nearest}
+    <p class="sst-fine">年代取自文資沿革裡最早的年份，約略。</p>`;
 }
 
 let cache = null;
@@ -98,7 +98,7 @@ export async function mountSceneStats(host, { base = document.baseURI, search = 
   const html = statsHTML({ scene, stats: st.scenes?.[scene.id], sources: src.sources, base });
   if (!html) return;
   host.innerHTML = html; host.hidden = false;
-  const her = host.querySelector('.ss-her'); if (!her) return;
+  const her = host.querySelector('.sst-her'); if (!her) return;
   const fill = () => loadHeritage(base).then(items => { if (her.isConnected) her.innerHTML = heritageHTML(heritageByPeriod(items, scene)); });
   // 文資檔約 360 KB：等畫面空閒或使用者打開這一區才載
   const sec = host.closest('details');
