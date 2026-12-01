@@ -392,9 +392,10 @@ export async function createWorld(canvas, ui = {}, place, epochs = null) {
       const cg = heightAt(camera.position.x, camera.position.z) + 3; if (camera.position.y < cg) camera.position.y = cg;
     }
     const alt = Math.max(2, camera.position.y - heightAt(camera.position.x, camera.position.z));
-    camera.near = clamp(alt * 0.04, 0.4, 400); camera.far = clamp(alt * 260 + 60000, 60000, 1500000); camera.updateProjectionMatrix();
+    // 高空俯瞰時近平面跟著拉遠，深度精度才夠，海面與海床不會互相閃爍
+    camera.near = clamp(alt * 0.04, 0.4, 25000); camera.far = clamp(alt * 260 + 60000, 60000, 1500000); camera.updateProjectionMatrix();
     sky.position.copy(camera.position); sky.scale.setScalar(camera.far * 0.8);
-    sea.position.x = camera.position.x; sea.position.z = camera.position.z; sea.scale.setScalar(camera.far * 2);
+    sea.position.x = camera.position.x; sea.position.z = camera.position.z; sea.position.y = -Math.max(0.3, alt * 0.00004); sea.scale.setScalar(camera.far * 2);
     scene.fog.density = 1 / Math.max(2500, alt * 9 + camera.position.distanceTo(controls.target) * 1.5) * state.fogK;
     // 大氣：霾的距離尺度隨鏡頭高度放大（全臺俯瞰時仍看得到島形），低霧以焦點地面為霧底
     { const W = state.W || WEATHER_ATMO.clear, viewD = camera.position.distanceTo(controls.target), gy = heightAt(controls.target.x, controls.target.z);

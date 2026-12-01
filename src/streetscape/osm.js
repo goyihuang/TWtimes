@@ -84,6 +84,8 @@ export async function loadStreet({ id, lat, lng, radius = 380, status = () => { 
 }
 
 // Overpass JSON → 精簡格式（scripts/bake-osm.mjs 烘焙用；與 scripts/fetch-osm.mjs 相同，另加單株樹 nodes）
+// 預先下載檔的格式版本：KEEP 加了標籤就加 1，背景下載（scripts/bake-osm.mjs）會把舊版檔案重抓
+export const OSM_FORMAT = 2;
 const KEEP = ['building', 'building:levels', 'height', 'highway', 'name', 'name:en', 'waterway', 'railway', 'natural', 'leisure', 'amenity', 'lanes', 'width', 'layer', 'bridge', 'tunnel', 'min_height', 'building:min_level', 'building:part', 'building:colour', 'landuse', 'area', 'oneway', 'public_transport', 'water', 'location', 'roof:shape', 'roof:height', 'roof:levels', 'roof:colour', 'roof:material', 'roof:direction', 'roof:orientation', 'building:material', 'historic', 'heritage', 'man_made', 'tourism', 'religion', 'start_date', 'name:zh', 'wikidata'];
 export function toCompact(json, lat, lng, radius) {
   const pick = t => { const o = {}; for (const k of KEEP) if (t?.[k] != null) o[k] = t[k]; return o; };
@@ -98,5 +100,5 @@ export function toCompact(json, lat, lng, radius) {
   }
   for (const w of ways.values()) if (w.tags && !used.has(w.id)) out.push([w.id, pick(w.tags), g(w)]);
   for (const n of nodes.values()) if (n.tags?.natural === 'tree') trees.push([n.id, { natural: 'tree' }, xy(n)]);
-  return { origin: [OX, OY], scale: 1e-6, source: '© OpenStreetMap contributors (ODbL)', fetched: (json.osm3s?.timestamp_osm_base || '').slice(0, 10), center: [lat, lng], radius, ways: out, nodes: trees };
+  return { v: OSM_FORMAT, origin: [OX, OY], scale: 1e-6, source: '© OpenStreetMap contributors (ODbL)', fetched: (json.osm3s?.timestamp_osm_base || '').slice(0, 10), center: [lat, lng], radius, ways: out, nodes: trees };
 }

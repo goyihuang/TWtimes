@@ -6,7 +6,7 @@
 // 輸出 public/data/osm/<id>.json（已列入 .gitignore）。背景工作流程 bake-osm.yml 把這個資料夾存進 Actions 快取，
 // 每次只補缺的、過期的，補到新的就觸發部署；部署本身不等下載。沒下載到的地點網頁會改用瀏覽器即時查詢。
 import { readFile, writeFile, mkdir, stat } from 'node:fs/promises';
-import { overpassQuery, toCompact, OVERPASS } from '../src/streetscape/osm.js';
+import { overpassQuery, toCompact, OVERPASS, OSM_FORMAT } from '../src/streetscape/osm.js';
 
 const RADIUS = 500; // 約 1 公里見方（與 src/streetscape/main.js 的 loadStreet radius 一致）
 const args = process.argv.slice(2);
@@ -25,7 +25,13 @@ const list = [...all.values()].filter(s => Number.isFinite(s.lat) && (!want.leng
 
 const dir = new URL('../public/data/osm/', import.meta.url);
 await mkdir(dir, { recursive: true });
-const fresh = async id => { try { return Date.now() - (await stat(new URL(`${id}.json`, dir))).mtimeMs < maxAge; } catch { return false; } };
+// 不到 max-age 天、且格式版本是最新的才沿用（舊版檔案缺屋頂、顏色等標籤，要重抓）
+const fresh = async id => {
+  try {
+    const f = new URL(`${id}.json`, dir); if (Date.now() - (await stat(f)).mtimeMs >= maxAge) return false;
+    const head = (await readFile(f, 'utf8')).slice(0, 40); return new RegExp(`^\\{"v":${OSM_FORMAT}[,}]`).test(head);
+  } catch { return false; }
+};
 
 let done = 0, skipped = 0, failed = 0, bytes = 0, deferred = 0;
 for (const s of list) {
