@@ -63,7 +63,7 @@ const cityTitle=()=>cities[cityOf(index)].title;
 const pastYear=()=>places[index].era||1930;
 let tpPast=3;
 // 年代轉場（共用 src/shared/era-grow.js，由 legacy-bridge.js 掛在 window.eraGrow）：舊年代沉下、新年代從地面長出；設定為「直接切換」時不播
-function eraGrowStart(from,to){const g=window.eraGrow;if(!g||!from||!to||from===to||window.TW_TRANSITION?.mode==='cut')return;g.start(from,to,walking?{x:eye.x,y:0,z:eye.z}:focus);dirty=true}
+function eraGrowStart(from,to){const g=window.eraGrow;if(!g||!from||!to||from===to||window.TW_TRANSITION?.mode==='cut')return;if(window.twScreenTransition?.(renderer.domElement)){dirty=true;return}g.start(from,to,walking?{x:eye.x,y:0,z:eye.z}:focus);dirty=true}
 function eraGrowFinish(){window.eraGrow?.finish()}
 // ── 年代場景（era-scene.js＋public/data/eras/*.json）：一個地點多個年代，分在昔（world 0）、今（world 1）兩個世界；
 //    同一世界內只長出或沉下「兩個年代不同的群組」，跨世界才整個世界轉場。年代可帶 goto：那個年代在別的引擎（例如地形鳥瞰），選到就換頁。
@@ -90,7 +90,7 @@ function tcGoto(n){const g=TC[n]?.goto;if(!g)return false;location.href=new URL(
 function changeTc(n,animate=true){
  if(!ready||!isTc()||n===tcEra||!TC[n])return;if(tcGoto(n))return;window.atlasWorkshop?.beforeEra();eraGrowFinish();
  const a=tcEra,[from,to]=tcPair(a,n);tcApply(n);tcFrame(n);
- const g=window.eraGrow;if(animate&&g&&window.TW_TRANSITION?.mode!=='cut'&&from!==to&&(from||to)){if(from===worlds[0]||from===worlds[1])tcShow(tcWorld(a),a);g.start(from,to,tcGrowCenter())}
+ const g=window.eraGrow;if(animate&&g&&window.TW_TRANSITION?.mode!=='cut'&&from!==to&&(from||to)&&!window.twScreenTransition?.(renderer.domElement)){if(from===worlds[0]||from===worlds[1])tcShow(tcWorld(a),a);g.start(from,to,tcGrowCenter())}
  syncArcadeLink(new URL(location.href));updateLabels();window.atlasWorkshop?.eraChanged();dirty=true}
 function tcScrub(a,b,k){const g=window.eraGrow;if(!g||!isTc()||TC[a]?.goto||TC[b]?.goto)return;
  if(!tcPairNow||tcPairNow.a!==a||tcPairNow.b!==b||!g.active){window.atlasWorkshop?.beforeEra();g.finish();tcApply(a);const [from,to]=tcPair(a,b);tcPairNow={a,b,from,to}}

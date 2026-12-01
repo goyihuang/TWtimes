@@ -116,7 +116,7 @@ class LineTonePass extends Pass {
   render(renderer, writeBuffer, readBuffer) {
     // 法線圖：天空、精靈（地名）、線段、點、自訂著色器物件不畫，避免假輪廓
     const hidden = [];
-    this.scene.traverseVisible(o => { if (o.isSprite || o.isLine || o.isPoints || (o.isMesh && (o.material?.isShaderMaterial || o.material?.transparent))) hidden.push(o); });
+    this.scene.traverseVisible(o => { if (o.isSprite || o.isLine || o.isPoints || o.userData.impostor || (o.isMesh && (o.material?.isShaderMaterial || o.material?.transparent))) hidden.push(o); });
     hidden.forEach(o => { o.visible = false; });
     const bg = this.scene.background, fog = this.scene.fog, ov = this.scene.overrideMaterial;
     this.scene.background = null; this.scene.fog = null; this.scene.overrideMaterial = this.normalMat;

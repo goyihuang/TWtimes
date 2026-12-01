@@ -4,6 +4,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { Post } from '../yuanshan/post.js';
 import { createEraGrow, eraScrubber, TRANSITION } from '../shared/era-grow.js';
+import { SCREEN_MODES, isScreenMode, screenTransition, screenSeconds } from '../shared/pixel-transition.js';
 import { OSM_CREDIT } from '../shared/credits.js';
 import { cloudTex, rng } from '../tainan/kit.js';
 import { ERAS, SHOTS, mmToFov } from './eras.js';
@@ -53,7 +54,7 @@ export async function createAnping(canvas, ui = {}) {
   status('載入街廓資料…');
   const osmData = await fetch('data/anping.osm.json').then(r => r.json()).catch(() => null);
   const osm = osmData?.ways || null;
-  const eras = ERAS.map(era => { const s = buildEra(era, osm); s.group.visible = false; scene.add(s.group); return s; });
+  const eras = ERAS.map(era => { const s = buildEra(era, osm, { renderer }); s.group.visible = false; scene.add(s.group); return s; });
 
   const state = { era: 0, hour: 15.5, weather: 'clear', mm: 35, walk: false, night: 0, shot: 0 };
   let fade = 0, fadeTarget = 0, pendingEra = null;
@@ -64,6 +65,7 @@ export async function createAnping(canvas, ui = {}) {
     i = Math.max(0, Math.min(ERAS.length - 1, i | 0));
     if (!animate || i === state.era || TRANSITION.mode === 'cut') { grow.finish(); applyEra(i); return; }
     if (TRANSITION.mode === 'fade') { grow.finish(); pendingEra = i; fadeTarget = 1; return; }
+    if (isScreenMode(TRANSITION.mode)) { grow.finish(); screenTransition(renderer.domElement, { mode: TRANSITION.mode, seconds: screenSeconds(TRANSITION.seconds) }); applyEra(i); return; }
     const from = eras[state.era].group; applyEra(i);
     grow.start(from, eras[i].group, state.walk ? camera.position : controls.target);
   }
@@ -184,7 +186,7 @@ export async function createAnping(canvas, ui = {}) {
 
   return {
     renderer, scene, camera, controls, post, eras: ERAS, shots: SHOTS, state, THREE: T, grow, credits: ['街廓 ' + OSM_CREDIT],
-    transitions: ['grow', 'fade', 'cut'], exportRoot: () => eras[state.era].group,
+    transitions: ['grow', 'fade', ...Object.keys(SCREEN_MODES), 'cut'], exportRoot: () => eras[state.era].group,
     walkHint: 'W A S D／方向鍵移動・拖曳轉向・Shift 快走｜可走上城堡平臺｜手機：左半邊拖曳前進、右半邊轉向',
     weathers: { clear: '晴天', cloudy: '多雲', rain: '雨天', fog: '海霧' },
     setEra, setShot, setFocal, compare, snapshot, shareURL, scrub: scrubber.scrub, endScrub: scrubber.endScrub,

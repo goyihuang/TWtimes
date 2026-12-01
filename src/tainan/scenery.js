@@ -1,6 +1,7 @@
 // 臺南驛前各年代街景：地面、道路、街廓、樹木、路燈、鐵道、列車、人車。
 // 歷史街屋只以現代主要道路兩側的建物外框位置「示意密度」，高度與外觀依年代推估，非測繪成果。
 import * as T from 'three';
+import { impostorTrees, impostorSupported } from '../shared/impostor-trees.js';
 import { rng, merge, tex, canvasTex, facadeTextures, groundTexture, signTexture, glowTex, puddleTex, ribbon, obb, extrudeFootprint, roofCap, paint } from './kit.js';
 import { distToRoads } from './osm.js';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -152,6 +153,15 @@ export function buildEra(era, osm, models) {
   // 1936 正面構圖：左側棕櫚、右側大冠幅樹（全台車站〈10台南〉參考）
   if (era.id === '1936') { palms.push([-34, 30, 0.8]); trees.push([30, 30, 1.6], [42, 34, 1.3]); }
   if (era.id === '1920') trees.push([-40, 34, 1.4], [36, 33, 1.2]);
+  // 八面體看板樹（src/shared/impostor-trees.js）：大冠幅的用榕樹；不支援時退回原本的低模樹
+  if (models?.renderer && impostorSupported(models.renderer)) {
+    const yaw = () => new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), r() * 6.28);
+    const imp = (kind, list, f) => { if (!list.length) return true; const im = impostorTrees(models.renderer, T, kind, list.length); if (!im) return false; list.forEach((t, i) => { im.setMatrixAt(i, f(t)); im.setColorAt(i, new T.Color().setHSL(0.22 + r() * 0.1, 0.25 + r() * 0.3, 0.82 + r() * 0.22)); }); g.add(im); return true; };
+    const okB = imp('broad', trees.filter(t => t[2] < 1.25), ([x, z, s]) => new T.Matrix4().compose(new T.Vector3(x, 0, z), yaw(), new T.Vector3(s * 1.15, s * 1.15 * (0.9 + r() * 0.25), s * 1.15)));
+    const okY = imp('banyan', trees.filter(t => t[2] >= 1.25), ([x, z, s]) => new T.Matrix4().compose(new T.Vector3(x, 0, z), yaw(), new T.Vector3(s * 0.8, s * 0.8, s * 0.8)));
+    if (okB && okY) trees.length = 0;
+    if (imp('palm', palms, ([x, z, s]) => new T.Matrix4().compose(new T.Vector3(x, 0.3, z), yaw(), new T.Vector3(s, s, s)))) palms.length = 0;
+  }
   if (trees.length) {
     const trunkM = std({ color: 0x5a4636, roughness: 0.95 }), leafM = std({ vertexColors: true, roughness: 0.9 });
     const tm = [], cm = [[], [], []];

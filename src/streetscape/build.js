@@ -6,6 +6,8 @@ import { rng, ribbon as kitRibbon, obb, glowTex } from '../tainan/kit.js';
 import { FLOOR, BAY, heightOf, roadWidth, MAJOR, WALKWAY, num, aboveGround } from './rules.js';
 import { roofOf, emitRoof, parseColour } from './roofs.js';
 import { placeLandmarks } from '../landmarks/place.js';
+import { impostorTrees } from '../shared/impostor-trees.js';
+import { createTraffic } from './traffic.js';
 export { FLOOR, BAY, heightOf, roadWidth };
 
 // 平面幾何一律朝上（逐三角形檢查繞向；down=true 則朝下）
@@ -51,22 +53,28 @@ const mergeOr = list => { const gs = list.filter(Boolean).map(g => { for (const 
 // ── 立面材質：一張 MeshStandardMaterial，著色器依 fuv（u＝沿牆開間、v＝樓層）畫窗、店面、招牌帶、鐵窗；夜間窗光 ──
 export function facadeMaterial() {
   const m = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0, envMapIntensity: 0.6 });
-  const uni = { uNight: { value: 0 }, uClay: { value: 0 }, uWet: { value: 0 } };
+  const uni = { uNight: { value: 0 }, uClay: { value: 0 }, uWet: { value: 0 }, uHour: { value: 23 } };
   m.userData.uniforms = uni;
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, uni);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 fuv; attribute float fst; varying vec2 vF; varying float vUp; varying float vSt;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvF = fuv; vUp = normal.y; vSt = fst;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec2 vF; varying float vUp; varying float vSt; uniform float uNight, uClay, uWet;
+      varying vec2 vF; varying float vUp; varying float vSt; uniform float uNight, uClay, uWet, uHour;
       float fh(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
       float bx(vec2 c, float x0, float x1, float y0, float y1){ return step(x0, c.x) * step(c.x, x1) * step(y0, c.y) * step(c.y, y1); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
       vec3 fEmit = vec3(0.); float fGlass = 0.;
+      // 夜裡窗戶一盞盞熄：21 點後住家漸暗到 1 點半只剩少數、清晨 5 點起又亮；約五分之一是辦公／工作場所，燈亮得比較久；
+      // 店面 22 點前後打烊，少數 24 小時店整夜亮（構想來自 Codevember 04 Tangle，MIT）
+      float hh = uHour < 12. ? uHour + 24. : uHour;
+      float pHome = hh < 21. ? .55 : hh < 25.5 ? mix(.55, .07, (hh - 21.) / 4.5) : hh < 29. ? .06 : hh < 31. ? mix(.06, .32, (hh - 29.) / 2.) : .32;
+      float shopOpen = 1. - smoothstep(21.6, 23., hh) + smoothstep(30.5, 33., hh);
       if (uClay < .5) {
         float roof = step(.5, vUp);
         vec2 c = fract(vF), id = floor(vF); float fl = id.y, bld = floor(vF.x / 997.);
         float hb = fh(vec2(bld, 7.1)), hw = fh(id + 0.37), hs = fh(vec2(id.x, bld) + 3.3);
+        float work = step(.8, fh(vec2(bld, 3.7))), pUp = mix(pHome, .78 - .3 * smoothstep(22., 26., hh), work);
         // 屋頂：水泥、防水漆斑
         if (roof > .5) { diffuseColor.rgb *= .74 + .16 * fh(floor(vF * 2.)) ; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.55,.6,.58), step(.82, hb) * .5); }
         else if (vSt > .5) {
@@ -79,7 +87,7 @@ export function facadeMaterial() {
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.93,.91,.86), clamp(frame + band, 0., 1.) * (brick * .9 + .35));
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.16,.19,.21), win);
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.85,.84,.8), win * max(step(.94, 1. - abs(c.x - .5) * 2.), step(.95, 1. - abs(c.y - .55) * 12.)));
-          fGlass = win; fEmit = vec3(1., .82, .55) * win * step(fh(id + bld), .45) * .5;
+          fGlass = win; fEmit = vec3(1., .82, .55) * win * step(fh(id + bld), .45 * (1. - smoothstep(21., 22.5, hh) + smoothstep(31., 32., hh)) + .05) * .5;
         }
         else if (fl < .5) {
           // 一樓：店面玻璃、鐵捲門、招牌帶
@@ -89,7 +97,7 @@ export function facadeMaterial() {
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.62,.63,.6) * (.85 + .15 * step(.5, fract(c.y * 14.))), shutter);
           diffuseColor.rgb = mix(diffuseColor.rgb, sc, band);
           fGlass = glass * (1. - shutter);
-          fEmit = vec3(1., .84, .62) * glass * (1. - shutter) * step(.3, hw) * .5 + sc * band * .4;
+          fEmit = (vec3(1., .84, .62) * glass * (1. - shutter) * step(.3, hw) * .5 + sc * band * .4) * max(clamp(shopOpen, 0., 1.), step(.9, hs));
         } else {
           // 樓上：窗、窗台、鐵窗（約半數）、冷氣
           float win = bx(c, .17, .83, .3, .82), bars = step(.5, hw) * win * max(step(.88, fract(c.x * 6.)), step(.86, fract(c.y * 5.)));
@@ -99,7 +107,7 @@ export function facadeMaterial() {
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.33,.34,.33), bars);
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.86,.86,.84), ac);
           fGlass = win * (1. - bars);
-          fEmit = vec3(1., .76, .48) * win * (1. - bars * .6) * step(fh(id + bld) , .3) * .45;
+          fEmit = vec3(1., .76, .48) * win * (1. - bars * .6) * step(fh(id + bld), pUp) * .45;
         }
         diffuseColor.rgb *= 1. - .12 * fh(floor(vF * vec2(1., 3.))) * (1. - roof);
       }
@@ -107,7 +115,7 @@ export function facadeMaterial() {
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor * (1. - uWet * .5), .12, fGlass);')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += fEmit * uNight;');
   };
-  m.customProgramCacheKey = () => 'twtimes-facade-v2';
+  m.customProgramCacheKey = () => 'twtimes-facade-v3';
   return m;
 }
 
@@ -196,7 +204,7 @@ const noiseTex = (() => { const c = document.createElement('canvas'); c.width = 
 // ── 主函式 ──
 // params: { seed, heightScale, roadScale, radius, clay, trees, props }
 export function buildStreet(data, params) {
-  const P = { seed: 1, heightScale: 1, roadScale: 1, radius: 350, clay: false, trees: true, props: true, landmarks: true, origin: null, landmarkList: null, ...params };
+  const P = { traffic: true, lowEnd: false, seed: 1, heightScale: 1, roadScale: 1, radius: 350, clay: false, trees: true, props: true, landmarks: true, origin: null, landmarkList: null, ...params };
   const r = rng(P.seed * 7919 + 13), root = new T.Group(); root.name = 'streetscape';
   const mats = [], wetMats = [], nightMats = [];
   const std = (o, wet = false) => { const m = new T.MeshStandardMaterial({ roughness: 0.9, ...o }); mats.push(m); if (wet) wetMats.push({ m, rough: m.roughness, color: m.color.clone() }); return m; };
@@ -235,12 +243,14 @@ export function buildStreet(data, params) {
   add(mergeOr(area.water.map(p => flatPoly(p, 0.04))), waterMat, { order: 2 });
 
   // 線狀：道路、人行道、標線、鐵道、河道
-  const roads = [], walks = [], sides = [], lines = [], ballast = [], rails = [], rivers = [], bridges = [], streetSpots = [];
+  const roads = [], walks = [], sides = [], lines = [], ballast = [], rails = [], rivers = [], bridges = [], streetSpots = [], drives = [];
   for (const w of data.ways) {
     const t = w.tags;
     if (t.highway && t.area !== 'yes' && t.tunnel !== 'yes' && !(num(t.layer) < 0) && t.highway !== 'construction' && t.highway !== 'proposed') {
       const width = roadWidth(t, P.roadScale), lift = t.bridge && num(t.layer) >= 1 ? num(t.layer) * 6.5 : 0;
       for (const run of clipRuns(w.pts, R * 1.6)) {
+        const drivable = !WALKWAY.has(t.highway) && !['service', 'bus_stop', 'platform', 'corridor', 'elevator', 'bridleway'].includes(t.highway) && t.access !== 'no' && t.motor_vehicle !== 'no';
+        if (drivable) drives.push({ run, width, lift, major: MAJOR.has(t.highway), oneway: t.oneway === 'yes' || t.oneway === '1' || t.junction === 'roundabout' || t.highway === 'motorway' ? 1 : t.oneway === '-1' ? -1 : 0 });
         if (lift) { bridges.push({ run, width, lift }); continue; }
         if (WALKWAY.has(t.highway)) { walks.push(ribbon(run, width, 0.07, 4)); continue; }
         roads.push(ribbon(run, width, 0.09, 10));
@@ -320,24 +330,35 @@ export function buildStreet(data, params) {
   // 行道樹、公園樹、單株樹
   const trees = [];
   if (P.trees) {
-    for (const n of data.nodes) if (Math.hypot(...n.p) < R * 1.4) trees.push([n.p[0], n.p[1], 0.9 + r() * 0.5]);
-    for (const w of data.ways) if (w.tags.natural === 'tree_row') walkLine(w.pts, 7, (x, z) => { if (Math.hypot(x, z) < R * 1.4) trees.push([x, z, 0.8 + r() * 0.4]); });
+    // 第 4 欄是樹種：公園、林地混一些榕樹；主要道路偶有大王椰子（臺灣街道常見）
+    for (const n of data.nodes) if (Math.hypot(...n.p) < R * 1.4) trees.push([n.p[0], n.p[1], 0.9 + r() * 0.5, /palm|Roystonea|Cocos/i.test(n.tags?.genus || n.tags?.species || '') ? 'palm' : /Ficus|榕/.test(n.tags?.genus || n.tags?.species || n.tags?.['species:zh'] || '') ? 'banyan' : 'broad']);
+    for (const w of data.ways) if (w.tags.natural === 'tree_row') walkLine(w.pts, 7, (x, z) => { if (Math.hypot(x, z) < R * 1.4) trees.push([x, z, 0.8 + r() * 0.4, 'broad']); });
     for (const [list, per] of [[area.park, 110], [area.wood, 45]]) for (const p of list) {
       let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity; for (const [x, z] of p) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
       const n = Math.min(260, Math.abs(areaOf(closeRing(p))) / per);
-      for (let k = 0, tries = 0; k < n && tries < n * 4; tries++) { const x = x0 + r() * (x1 - x0), z = z0 + r() * (z1 - z0); if (inside([x, z], p) && Math.hypot(x, z) < R * 1.4 && !blocked(x, z)) { trees.push([x, z, 0.9 + r() * 0.7]); k++; } }
+      for (let k = 0, tries = 0; k < n && tries < n * 4; tries++) { const x = x0 + r() * (x1 - x0), z = z0 + r() * (z1 - z0); if (inside([x, z], p) && Math.hypot(x, z) < R * 1.4 && !blocked(x, z)) { const banyan = r() < 0.28; trees.push([x, z, (0.9 + r() * 0.7) * (banyan ? 0.75 : 1), banyan ? 'banyan' : 'broad']); k++; } }
     }
-    for (const { run, width, major } of streetSpots) if (major || r() < 0.3) walkLine(run, major ? 11 : 15, (x, z, dx, dz) => {
-      for (const s of [1, -1]) { if (r() > 0.62) continue; const d = width / 2 + 1.3; const tx = x - dz * d * s, tz = z + dx * d * s; if (Math.hypot(tx, tz) < R * 1.2 && !blocked(tx, tz)) trees.push([tx, tz, 0.75 + r() * 0.35]); }
-    });
+    for (const { run, width, major } of streetSpots) if (major || r() < 0.3) { const palm = major && r() < 0.16; walkLine(run, palm ? 9 : major ? 11 : 15, (x, z, dx, dz) => {
+      for (const s of [1, -1]) { if (r() > 0.62) continue; const d = width / 2 + 1.3; const tx = x - dz * d * s, tz = z + dx * d * s; if (Math.hypot(tx, tz) < R * 1.2 && !blocked(tx, tz)) trees.push([tx, tz, palm ? 0.8 + r() * 0.25 : 0.75 + r() * 0.35, palm ? 'palm' : 'broad']); }
+    }); }
   }
   if (trees.length) {
-    const list = trees.slice(0, 5000), crown = new T.IcosahedronGeometry(2.6, 1), trunk = new T.CylinderGeometry(0.16, 0.24, 3, 6).translate(0, 1.5, 0);
-    const p = crown.attributes.position; for (let i = 0; i < p.count; i++) { const k = 0.82 + 0.3 * Math.sin(p.getX(i) * 2.1 + p.getZ(i) * 1.7); p.setXYZ(i, p.getX(i) * k, p.getY(i) * k * 0.82, p.getZ(i) * k); } crown.computeVertexNormals(); crown.translate(0, 4.6, 0);
-    const ci = new T.InstancedMesh(crown, std({ color: P.clay ? 0xdfe2da : 0xffffff, roughness: 0.95, flatShading: true }), list.length), ti = new T.InstancedMesh(trunk, std({ color: P.clay ? 0xd4d1c9 : 0x5a4a3a }), list.length);
-    const m4 = new T.Matrix4(), q = new T.Quaternion(), col = new T.Color();
-    list.forEach(([x, z, s], i) => { m4.compose(new T.Vector3(x, 0, z), q.setFromAxisAngle(new T.Vector3(0, 1, 0), r() * 6.28), new T.Vector3(s, s * (0.9 + r() * 0.3), s)); ci.setMatrixAt(i, m4); ti.setMatrixAt(i, m4); if (!P.clay) ci.setColorAt(i, col.setHSL(0.24 + r() * 0.08, 0.32 + r() * 0.2, 0.24 + r() * 0.12)); });
-    ci.castShadow = ti.castShadow = true; ci.receiveShadow = true; root.add(ci, ti);
+    const list = trees.slice(0, 5000), m4 = new T.Matrix4(), q = new T.Quaternion(), col = new T.Color(), up = new T.Vector3(0, 1, 0);
+    // 八面體看板樹（src/shared/impostor-trees.js）；不支援時退回原本的低模樹
+    const kinds = {}; for (const t of list) (kinds[t[3]] ||= []).push(t);
+    const made = P.renderer ? Object.entries(kinds).map(([kind, L]) => {
+      const im = impostorTrees(P.renderer, T, kind, L.length, { clay: P.clay }); if (!im) return null;
+      L.forEach(([x, z, s], i) => { m4.compose(new T.Vector3(x, 0, z), q.setFromAxisAngle(up, r() * 6.28), new T.Vector3(s, s * (0.9 + r() * 0.25), s)); im.setMatrixAt(i, m4); if (!P.clay) im.setColorAt(i, col.setHSL(0.22 + r() * 0.1, 0.25 + r() * 0.3, 0.8 + r() * 0.25)); });
+      mats.push(im.material, im.customDepthMaterial); wetMats.push({ m: im.material, rough: im.material.roughness, color: im.material.color.clone() }); root.add(im); return im;
+    }) : [null];
+    if (made.some(m => !m)) {
+      for (const m of made) if (m) { root.remove(m); }
+      const crown = new T.IcosahedronGeometry(2.6, 1), trunk = new T.CylinderGeometry(0.16, 0.24, 3, 6).translate(0, 1.5, 0);
+      const p = crown.attributes.position; for (let i = 0; i < p.count; i++) { const k = 0.82 + 0.3 * Math.sin(p.getX(i) * 2.1 + p.getZ(i) * 1.7); p.setXYZ(i, p.getX(i) * k, p.getY(i) * k * 0.82, p.getZ(i) * k); } crown.computeVertexNormals(); crown.translate(0, 4.6, 0);
+      const ci = new T.InstancedMesh(crown, std({ color: P.clay ? 0xdfe2da : 0xffffff, roughness: 0.95, flatShading: true }), list.length), ti = new T.InstancedMesh(trunk, std({ color: P.clay ? 0xd4d1c9 : 0x5a4a3a }), list.length);
+      list.forEach(([x, z, s], i) => { m4.compose(new T.Vector3(x, 0, z), q.setFromAxisAngle(up, r() * 6.28), new T.Vector3(s, s * (0.9 + r() * 0.3), s)); ci.setMatrixAt(i, m4); ti.setMatrixAt(i, m4); if (!P.clay) ci.setColorAt(i, col.setHSL(0.24 + r() * 0.08, 0.32 + r() * 0.2, 0.24 + r() * 0.12)); });
+      ci.castShadow = ti.castShadow = true; ci.receiveShadow = true; root.add(ci, ti);
+    }
   }
 
   // 路燈（夜間發光，交給 bloom）
@@ -360,11 +381,18 @@ export function buildStreet(data, params) {
   let eye = null, best = Infinity;
   for (const { run, major } of streetSpots) for (const [x, z] of run) { const d = Math.hypot(x, z) + (major ? 0 : 25); if (d < best && d > 25) { best = d; eye = [x, z]; } }
 
-  const stats = { landmarks: LM.placed.map(l => ({ id: l.id, name: l.name, credit: l.credit, grade: l.grade })), roofs: B.info.filter(b => b.roof && b.roof !== 'flat').length, buildings: B.info.length, guessed: B.info.filter(b => b.guessed).length, trees: Math.min(trees.length, 5000), roads: roads.length, tanks: tanks.length, lamps: lamps.length, tallest: B.info.reduce((m, b) => Math.max(m, b.peak || b.top), 0) };
+  // 車流（src/streetscape/traffic.js）：只在現代街景；traffic=false 時不建
+  const traffic = P.traffic !== false && !P.clay ? createTraffic(drives, { seed: P.seed, radius: R, lowEnd: P.lowEnd }) : null;
+  if (traffic) { root.add(traffic.group); traffic.warm(25); }
+  const stats = { cars: traffic?.cars.length || 0, landmarks: LM.placed.map(l => ({ id: l.id, name: l.name, credit: l.credit, grade: l.grade })), roofs: B.info.filter(b => b.roof && b.roof !== 'flat').length, buildings: B.info.length, guessed: B.info.filter(b => b.guessed).length, trees: Math.min(trees.length, 5000), roads: roads.length, tanks: tanks.length, lamps: lamps.length, tallest: B.info.reduce((m, b) => Math.max(m, b.peak || b.top), 0) };
   return {
     root, stats, eye, wetMats,
-    setNight(n) { fm.userData.uniforms.uNight.value = n; for (const x of nightMats) { if (x.win) x.win.emissiveIntensity = n * 1.6; if (x.lamp) x.lamp.emissiveIntensity = n * 6; if (x.pool) x.pool.opacity = n * 0.55; } },
+    setNight(n) { fm.userData.uniforms.uNight.value = n; for (const x of nightMats) { if (x.win) x.win.emissiveIntensity = n * 1.6; if (x.lamp) x.lamp.emissiveIntensity = n * 6; if (x.pool) x.pool.opacity = n * 0.55; } traffic?.setNight(n); },
+    traffic,
+    /** 片場時刻：窗戶熄燈、車量 */
+    setClock(h) { fm.userData.uniforms.uHour.value = h; traffic?.setHour(h); },
+    update(dt) { traffic?.update(dt); },
     setWet(w) { fm.userData.uniforms.uWet.value = w; for (const { m, rough, color } of wetMats) { m.roughness = rough * (1 - w * 0.75); m.color.copy(color).multiplyScalar(1 - w * 0.35); } },
-    dispose() { root.traverse(o => { o.geometry?.dispose?.(); }); for (const m of mats) { m.map?.dispose?.(); m.dispose(); } },
+    dispose() { traffic?.dispose(); root.traverse(o => { o.geometry?.dispose?.(); }); for (const m of mats) { m.map?.dispose?.(); m.dispose(); } },
   };
 }

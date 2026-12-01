@@ -531,3 +531,10 @@ G:\Ai Data\今昔\全台車站 共有 17 張 PNG、22 支 MP4。「10台南.png�
 - 一鍵運鏡：空拍 8 種（`makeDrone`）＋地面 7 種，主體／距離／高度自動估；空拍航線（`flightPath`）在俯視圖點航點、等速飛行。用說的也能叫空拍。
 - 說明 docs/studio.md「場景底景」「一鍵運鏡與空拍航線」；測試 tests/studio-set.test.mjs。
 - 限制：全臺立體地景與圓山不能當底景；底景沒有自己的燈，夜裡靠片場補光與發光材質；底景裡的行人、車是靜止的。
+
+## 41. 2026-12-01 第五批：八面體看板樹、現代街景車流、像素風轉場（Claude Code，分支 `claude/project-thread-ecgc1w`）
+
+- 看板樹 `src/shared/impostor-trees.js`（構想 Kvyverse 教學 CC BY 4.0，自行改寫）：現代街景、臺南、安平的樹改成 64 方向烘焙的看板樹，三角形少約四分之三；`trees=box` 退回低模；匯出 GLB／片場底景時換低模替身。
+- 車流 `src/streetscape/traffic.js`（構想 Codevember 04 Tangle，MIT）：OSM 道路車道網、IDM 跟車、紅綠燈、機車為主；車量與窗戶熄燈跟著片場時刻（立面著色器 `uHour`）。`traffic=0` 或面板「車流」關。
+- 像素轉場 `src/shared/pixel-transition.js`（只借構想）：網點溶解、像素化、光圈、菱形、百葉窗，加進全站轉場選單。
+- 說明 docs/fifth-batch.md；測試 tests/fifth-batch.test.mjs。
