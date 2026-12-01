@@ -431,7 +431,8 @@ export async function createWorld(canvas, ui = {}, place, epochs = null) {
   function updateEvidence() {
     if (epochs) return;   // 時代層的依據表來自資料檔
     const { b, g } = nearStats();
-    era.story = state.hist ? `古地圖「${hist.layers.find(l => l.id === state.hist)?.label}」貼在地形上（中研院臺灣百年歷史地圖，CC BY-NC）；山形與河道可以和今日對照。` : '搜尋地名或點景點標記就能飛過去；「古地圖」把中研院百年歷史地圖貼到山形上。圖磚看到哪裡載到哪裡，近景約 2–4 公里內長出立體建物，可切換平面地圖。';
+    const HL = state.hist && hist.layers.find(l => l.id === state.hist);
+    era.story = HL?.kind === 'lens' ? HL.story : state.hist ? `古地圖「${hist.layers.find(l => l.id === state.hist)?.label}」貼在地形上（中研院臺灣百年歷史地圖，CC BY-NC）；山形與河道可以和今日對照。` : '搜尋地名或點景點標記就能飛過去；「古地圖」把中研院百年歷史地圖貼到山形上。圖磚看到哪裡載到哪裡，近景約 2–4 公里內長出立體建物，可切換平面地圖。';
     era.evidence = [
       ['道路、建物外框、水域、土地覆蓋、地名', 'A', `OpenStreetMap（經 OpenMapTiles 切片，${SOURCES.vector.name} 提供）`],
       ['地形高低', 'A', `${SOURCES.terrain.name}（約 30 公尺網格；起伏倍率 ${state.exaggeration}×）`],
@@ -566,7 +567,7 @@ export async function createWorld(canvas, ui = {}, place, epochs = null) {
   const toggle = (id, label, title, key, fn) => ({ id, label, title, on: () => state[key], set: v => { state[key] = v; fn(v); } });
   function replayPop() { const now = time; for (const t of shown) if (t.z >= MAX_Z) popTimes(t, now + 0.1, true); }
   return {
-    renderer, scene, camera, controls, post, state, sun, eras: epochEras || [era], shots, frame, tiles, heightAt, flyTo, credits, replayPop,
+    renderer, scene, camera, controls, post, state, sun, eras: epochEras || [era], shots, frame, tiles, heightAt, flyTo, credits: () => { const L = state.hist && hist.layers.find(l => l.id === state.hist); return L?.credit ? [...credits, L.credit] : credits; }, replayPop,
     epochs, get epochGroups() { return ep?.groups; },
     ...(epochs ? { grow, THREE: T, transitions: ['grow', 'cut'], scrub(a, b, k) { if (epochs.eras[a]?.goto || epochs.eras[b]?.goto) return; scrubbing = true; scrubber.scrub(a, b, k); }, endScrub(t) { if (gotoEra(t)) return; scrubbing = false; scrubber.endScrub(t); eraTarget = t; mood(t); glideTo(t, 0.8); } } : {}),
     focusLatLng() { const [lng, lat] = frame.toLngLat(controls.target.x, controls.target.z); return { lat, lng, name: place.name || '', hour: state.hour, size: clamp(camera.position.distanceTo(controls.target) * 0.6, 100, 1000) }; },
