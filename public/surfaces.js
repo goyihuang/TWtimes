@@ -8,7 +8,7 @@
     const tex=loader.load('textures/'+images[name],()=>window.dispatchEvent(new Event('street-texture-ready')));
     tex.colorSpace=THREE.SRGBColorSpace;
     if(name!=='leaves')tex.wrapS=tex.wrapT=THREE.RepeatWrapping;
-    tex.anisotropy=4;
+    tex.anisotropy=16;
     cache.set(name,tex);
     return tex;
   };

@@ -48,7 +48,7 @@ window.addTaipeiStation=function(T,group,modern,generation=modern?5:3){
   // Frontal studies supply the surface detail. Keep eaves, porticos and piers in relief.
   function facadeDetail(file,x,y,z,width,height,repeat=1){
     const map=new T.TextureLoader().load('taipei-views/'+file+'.jpg',()=>window.dispatchEvent(new Event('street-texture-ready')));
-    map.colorSpace=T.SRGBColorSpace;map.wrapS=T.RepeatWrapping;map.repeat.x=repeat;map.anisotropy=4;
+    map.colorSpace=T.SRGBColorSpace;map.wrapS=T.RepeatWrapping;map.repeat.x=repeat;map.anisotropy=16;
     const mesh=new T.Mesh(new T.PlaneGeometry(width,height),new T.MeshStandardMaterial({map,roughness:.9}));
     mesh.position.set(x,y,z);mesh.receiveShadow=true;building.add(mesh);
   }

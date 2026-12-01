@@ -74,7 +74,7 @@ const tcWorld=e=>TC[e]?.world===1?1:0;
 const tcDefault=w=>w===1?TC.map(e=>e.world===1&&!e.goto).lastIndexOf(true):TC.findIndex(e=>!e.goto&&(e.world||0)===0);
 const tcGroups=w=>worlds[w]?.userData.eraGroups||{};
 // 年代帶 hideOsm：收起這個世界的 OSM 現代建物（例：1941 年不該有今天的高樓），改由年代群組的街屋代替
-function tcShow(w,e){const on=new Set(tcWorld(e)===w?TC[e]?.groups||[]:[]);for(const [n,g] of Object.entries(tcGroups(w)))g.visible=on.has(n);const hide=tcWorld(e)===w&&!!TC[e]?.hideOsm;worlds[w]?.traverse(o=>{if(o.userData?.buildingRanges)o.visible=!hide})}
+function tcShow(w,e){const on=new Set(tcWorld(e)===w?TC[e]?.groups||[]:[]);for(const [n,g] of Object.entries(tcGroups(w)))g.visible=on.has(n);const hide=tcWorld(e)===w&&!!TC[e]?.hideOsm;worlds[w]?.traverse(o=>{if(o.userData?.buildingRanges?.length)o.visible=!hide})}
 // 換地點時把這張地圖的年代群組都回到預設（昔＝第一個昔年代、今＝最後一個今年代）；同城其他地點也要，免得留著上一個年代的物件
 function tcReset(){const d=ES()||worlds.find(w=>w?.userData.eraDef)?.userData.eraDef;if(!d)return;TC=d.eras;for(const w of [0,1]){const e=tcDefault(w);if(e>=0)tcShow(w,e)}tcEra=tcDefault(modern?1:0);isTc()}
 function tcPair(a,b){const wa=tcWorld(a),wb=tcWorld(b);
@@ -261,7 +261,7 @@ function sky(){const cv=document.createElement('canvas');cv.width=2048;cv.height
  const tx=new THREE.TextureLoader().load('textures/taichu-sky.jpg',()=>{dirty=true});
  tx.colorSpace=THREE.SRGBColorSpace;tx.wrapS=THREE.RepeatWrapping;tx.repeat.y=.525;tx.offset.set(-.27,.475);const dome=new THREE.SphereGeometry(1450,96,48),uv=dome.attributes.uv;for(let i=0;i<uv.count;i++)uv.setY(i,Math.max(0,(uv.getY(i)-.475)/.525));const s=new THREE.Mesh(dome,new THREE.MeshBasicMaterial({map:tx,side:THREE.BackSide,fog:false}));s.name="skyBackdrop";s.userData.skies={taichung:tx,changhua:chSky};s.position.y=0;scene.add(s);scene.background=new THREE.Color('#becfca')}
 function resize(){if(!renderer)return;let w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();dirty=true}
-function render(refreshMap=true){if(!renderer||!ready)return;const lensFov=lensMM?2*Math.atan(12/lensMM)*180/Math.PI:0;if(walking){camera.position.set(eye.x,1.75,eye.z);camera.lookAt(eye.x+Math.sin(heading)*Math.cos(pitch),1.75+Math.sin(pitch),eye.z+Math.cos(heading)*Math.cos(pitch))}else{const plaza=(index===0&&plazaLens||cityOf(index)!=='taichung')&&!window.atlasWorkshop?.active();camera.fov=plaza?THREE.MathUtils.radToDeg(2*Math.atan(Math.tan(THREE.MathUtils.degToRad(22))*Math.max(1,1.85/camera.aspect))):44;const fit=plaza?distance:distance*Math.max(1,1.32/camera.aspect);camera.position.set(focus.x+fit*Math.cos(elevation)*Math.sin(theta),focus.y+fit*Math.sin(elevation),focus.z+fit*Math.cos(elevation)*Math.cos(theta));camera.lookAt(focus.x,focus.y,focus.z)}if(lensFov)camera.fov=lensFov;camera.updateProjectionMatrix();let fx=walking?eye.x:focus.x,fz=walking?eye.z:focus.z;const light=climate.on?climate.offset:(window.atlasWorkshop?.light()||[-95,160,-70]);if(climate.rain)climate.rain.position.set(fx,0,fz);sun.position.set(fx+light[0],light[1],fz+light[2]);sun.target.position.set(fx,0,fz);renderer.render(scene,camera);if(refreshMap)paintMap();dirty=false}
+function render(refreshMap=true){if(!renderer||!ready)return;const lensFov=lensMM?2*Math.atan(12/lensMM)*180/Math.PI:0;if(walking){camera.position.set(eye.x,1.75,eye.z);camera.lookAt(eye.x+Math.sin(heading)*Math.cos(pitch),1.75+Math.sin(pitch),eye.z+Math.cos(heading)*Math.cos(pitch))}else{const plaza=(index===0&&plazaLens||cityOf(index)!=='taichung')&&!window.atlasWorkshop?.active();camera.fov=plaza?THREE.MathUtils.radToDeg(2*Math.atan(Math.tan(THREE.MathUtils.degToRad(22))*Math.max(1,1.85/camera.aspect))):44;const fit=plaza?distance:distance*Math.max(1,1.32/camera.aspect);camera.position.set(focus.x+fit*Math.cos(elevation)*Math.sin(theta),focus.y+fit*Math.sin(elevation),focus.z+fit*Math.cos(elevation)*Math.cos(theta));camera.lookAt(focus.x,focus.y,focus.z)}if(lensFov)camera.fov=lensFov;camera.near=walking?.3:Math.min(8,Math.max(.3,camera.position.y*.04));camera.updateProjectionMatrix();let fx=walking?eye.x:focus.x,fz=walking?eye.z:focus.z;const light=climate.on?climate.offset:(window.atlasWorkshop?.light()||[-95,160,-70]);if(climate.rain)climate.rain.position.set(fx,0,fz);sun.position.set(fx+light[0],light[1],fz+light[2]);sun.target.position.set(fx,0,fz);renderer.render(scene,camera);if(refreshMap)paintMap();dirty=false}
 let lastT=0,lastDraw=-Infinity,spin=false;
 function frame(t){
   const dt=Math.min(.08,(t-lastT)/1000);lastT=t;
@@ -309,7 +309,7 @@ function applyShot(n){
  else if(kind==='arcade')enterArcade();
  else if(kind==='wide')$('tpWide').click();
  else if(kind==='close')$('tpClose').click();
- else{if(arcadeLens){arcadeLens=false;camera.fov=44}if(index===0){plazaLens=true;entranceLens=false}if(walking)setMode(false);choose(index);
+ else{if(arcadeLens){arcadeLens=false;camera.fov=44}if(index===0){plazaLens=true;entranceLens=false}if(walking)setMode(false);const keepTc=isTc()?tcEra:-1;choose(index);if(keepTc>=0&&keepTc!==tcEra)changeTc(keepTc,false);   // choose() 會把年代重設回預設，換鏡位時保留目前年代
   if(kind==='aerial'){distance=Math.min(425,Math.max(140,distance*2.6));elevation=.8}
   if(kind==='eye')setMode(true)}
  shotNo=list[n]?n:0;dirty=true;updateLabels();

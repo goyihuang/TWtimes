@@ -135,7 +135,7 @@ export function buildEpochs(def, ctx) {
     if (kind === 'shop') { x.fillStyle = 'rgba(30,26,22,.78)'; x.fillRect(6, 18, 52, 30); x.fillStyle = 'rgba(255,255,255,.18)'; x.fillRect(6, 52, 52, 4); }
     else if (kind === 'glass') { x.fillStyle = 'rgba(40,58,70,.85)'; x.fillRect(0, 10, 64, 46); x.fillStyle = 'rgba(255,255,255,.25)'; x.fillRect(30, 10, 2, 46); }
     else if (kind !== 'none') { x.fillStyle = 'rgba(32,34,36,.72)'; x.fillRect(14, 16, 36, 30); x.fillStyle = 'rgba(255,255,255,.22)'; x.fillRect(14, 48, 36, 3); x.fillRect(31, 16, 2, 30); }
-    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4;
+    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 16;
     const m = new T.MeshStandardMaterial({ map: t, roughness: 0.85 }); winTex.set(key, m); return m;
   }
   function boxUV(geo, w, h, d, bay, floor) {

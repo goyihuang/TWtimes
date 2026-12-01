@@ -165,7 +165,7 @@ export async function createWorld(canvas, ui = {}, place, epochs = null) {
     const geo = new T.BufferGeometry();
     geo.setAttribute('position', new T.BufferAttribute(r.terrain.position, 3)); geo.setAttribute('normal', new T.BufferAttribute(r.terrain.normal, 3)); geo.setAttribute('uv', new T.BufferAttribute(r.terrain.uv, 2)); geo.setIndex(new T.BufferAttribute(r.terrain.index, 1));
     geo.computeBoundingSphere();
-    const tex = new T.Texture(r.bitmap); tex.flipY = false; tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 8; tex.needsUpdate = true; tex.wrapS = tex.wrapT = T.ClampToEdgeWrapping;
+    const tex = new T.Texture(r.bitmap); tex.flipY = false; tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 16; tex.needsUpdate = true; tex.wrapS = tex.wrapT = T.ClampToEdgeWrapping;
     const tm = new T.MeshStandardMaterial({ map: state.clay ? null : tex, color: state.clay ? 0xd9d6cf : 0xffffff, roughness: 0.96, side: T.DoubleSide });
     tm.userData.tex = tex; terrainMats.add(tm); if (epochs) patchLand(tm); if (!state.clay) patchTerrain(tm); hist.patch(tm); atmo(tm);
     const ground = new T.Mesh(geo, tm); ground.receiveShadow = true; ground.castShadow = t.z >= 12; tm.shadowSide = T.BackSide; g.add(ground); // 地形不投影（雙面材質會把自己整片遮暗）；山的明暗由貼圖裡的地形陰影負責

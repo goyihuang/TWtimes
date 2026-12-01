@@ -16,6 +16,8 @@ const GATES = new Set([209580573, 238316480, 245993047, 246651384]);   // OSM �
 // 臺北車站（OSM 23641610）與站體周邊附屬棚架：改用歷代站房模型（taipei-station.js）。範圍同舊臺北站前地圖（原點 121.517, 25.04775）的站區矩形
 const TP0 = [121.517, 25.04775], tpLocal = ([lng, lat]) => [(lng - TP0[0]) * MX, -(lat - TP0[1]) * MZ];
 const inStation = (id, pts) => { if (id === 23641610) return true; const c = pts.reduce((a, q) => { const t = tpLocal(q); return [a[0] + t[0] / pts.length, a[1] + t[1] / pts.length]; }, [0, 0]); return c[0] > -332 && c[0] < 103 && c[1] > -83 && c[1] < 72; };
+// 開放廣場（府城地圖本地公尺 [x0, z0, x1, z1]）：臺北車站南廣場
+const PLAZAS = [[330, -647, 560, -556]];
 const area = p => Math.abs(p.reduce((a, q, i) => { const r = p[(i + 1) % p.length]; return a + q[0] * r[1] - r[0] * q[1]; }, 0) / 2);
 const hash = n => ((Math.sin(n * 12.9898) * 43758.5453) % 1 + 1) % 1;
 
@@ -25,7 +27,10 @@ for (const [id, t, pts] of src.ways) {
   if (t.highway && WIDTH[t.highway] && p.length > 1) roads.push({ id: String(id), name: t.name || '', type: t.highway, width: WIDTH[t.highway], points: p });
   else if ((t.building || t['building:part']) && p.length > 3 && aboveGround(t) && t.building !== 'roof' && !GATES.has(id) && !inStation(id, pts.map(ll))) {
     const ring = p.slice(0, -1), a = area(ring), lv = parseFloat(t['building:levels']);
-    const h = parseFloat(t.height) || (lv ? lv * 3.3 : a < 120 ? 7 + hash(id) * 4 : a < 600 ? 11 + hash(id) * 10 : 16 + hash(id) * 18);
+    // 沒標高度：依面積推估。站前廣場上的捷運出入口、棚架（沒有樓層標籤）以前被估成 7–21 m，看起來像樓房擋在車站前，改成 4–5 m
+    const c = ring.reduce((s, q) => [s[0] + q[0] / ring.length, s[1] + q[1] / ring.length], [0, 0]);
+    const onPlaza = PLAZAS.some(([x0, z0, x1, z1]) => c[0] > x0 && c[0] < x1 && c[1] > z0 && c[1] < z1);
+    const h = parseFloat(t.height) || (lv ? lv * 3.3 : onPlaza || a < 40 ? 3.6 + hash(id) * 1.4 : a < 120 ? 7 + hash(id) * 4 : a < 600 ? 11 + hash(id) * 10 : 16 + hash(id) * 18);
     buildings.push({ id: String(id), name: t.name || '', type: t.building || 'yes', height: Math.round(h * 10) / 10, points: ring });
   } else if (t.leisure === 'park' && p.length > 3) grass.push(p.slice(0, -1));
 }

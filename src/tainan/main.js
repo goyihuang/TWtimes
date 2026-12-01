@@ -10,6 +10,7 @@ import { ERAS, SHOTS, mmToFov } from './eras.js';
 import { loadOSM } from './osm.js';
 import { buildEra, PLATFORMS } from './scenery.js';
 import { signTexture, canvasTex, cloudTex, rng } from './kit.js';
+import { fitNear } from '../shared/depth.js';
 
 const LAT = 22.997 * Math.PI / 180, ANG = Math.atan2(84 * 111320 * Math.cos(LAT), 452 * 110540);
 // 太陽方向（本地座標）：hour 為當地時刻，decl 太陽赤緯（度）
@@ -238,6 +239,7 @@ export async function createTainan(canvas, ui = {}) {
   function frame() {
     const dt = Math.min(0.05, clock.getDelta()); time += dt;
     if (state.walk) walkStep(dt); else controls.update();
+    fitNear(camera, state.walk, 0.3);
     // 年代轉場：淡出 → 切換 → 淡入（鏡頭不動）
     if (fadeTarget !== fade) { fade += Math.sign(fadeTarget - fade) * Math.min(Math.abs(fadeTarget - fade), dt * 2.4 / TRANSITION.seconds * 4.5); if (fade >= 1 && pendingEra !== null) { applyEra(pendingEra); pendingEra = null; fadeTarget = 0; } }
     grow.update(dt);

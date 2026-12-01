@@ -9,6 +9,7 @@ import { cloudTex, rng, signTexture } from '../tainan/kit.js';
 import { loadStreet } from './osm.js';
 import { buildStreet } from './build.js';
 import { OSM_CREDIT, stampGLB } from '../shared/credits.js';
+import { fitNear } from '../shared/depth.js';
 
 const mmToFov = mm => 2 * Math.atan(12 / mm) * 180 / Math.PI;
 function sunDir(hour, lat, decl = 8) {
@@ -162,6 +163,7 @@ export async function createStreetscape(canvas, ui = {}, place) {
   function frame() {
     const dt = Math.min(0.05, clock.getDelta()); time += dt;
     if (state.walk) walkStep(dt); else controls.update();
+    fitNear(camera, state.walk, 0.5);
     if (pin.userData.sp) { const h = clamp(camera.position.distanceTo(controls.target) * 0.12, 12, 70); pin.userData.sp.position.y = h + 3; pin.userData.stem.scale.y = h; pin.userData.stem.position.y = h / 2; pin.visible = !state.walk && !document.body.classList.contains('clean-view'); }
     if (rain.visible) { const p = rainGeo.attributes.position.array; for (let i = 0; i < p.length; i += 6) { p[i + 1] -= dt * 26; p[i + 4] -= dt * 26; if (p[i + 1] < 0) { p[i + 1] += 60; p[i + 4] += 60; } } rainGeo.attributes.position.needsUpdate = true; rain.position.set(camera.position.x, 0, camera.position.z); }
     grow.update(dt);
