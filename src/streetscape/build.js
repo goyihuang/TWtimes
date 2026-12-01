@@ -78,11 +78,12 @@ export function facadeMaterial() {
         float hb = fh(vec2(bld, 7.1)), hw = fh(id + 0.37), hs = fh(vec2(id.x, bld) + 3.3);
         float work = step(.8, fh(vec2(bld, 3.7))), pUp = mix(pHome, .78 - .3 * smoothstep(22., 26., hh), work);
         // 屋頂：水泥、防水漆斑
-        if (roof > .5) { diffuseColor.rgb = mix(diffuseColor.rgb * .6, vec3(.37,.37,.355), .75) * (.86 + .2 * fh(floor(vF * 2.))); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.42,.52,.5), step(.82, hb) * .45); }
+        if (roof > .5 && vSt > 8.5) { diffuseColor.rgb *= .9 + .14 * fh(floor(vF * 2.)); }
+        else if (roof > .5) { diffuseColor.rgb = mix(diffuseColor.rgb * .6, vec3(.37,.37,.355), .75) * (.86 + .2 * fh(floor(vF * 2.))); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.42,.52,.5), step(.82, hb) * .45); }
         else if (vSt > 2.5) {
           // 玻璃帷幕：藍灰玻璃、細豎框、每層一道窗下牆；白天反光，夜裡辦公樓層亮燈
           float mull = max(step(.93, fract(vF.x * 2.)), step(.9, c.y)), spand = bx(c, 0., 1., 0., .16);
-          vec3 gl = mix(vec3(.3,.39,.45), vec3(.48,.58,.64), fh(vec2(id.x * .25, fl) + bld) * .5 + c.y * .35);
+          vec3 gl = mix(vec3(.2,.36,.4), vec3(.38,.54,.58), fh(vec2(id.x * .25, fl) + bld) * .5 + c.y * .35);
           diffuseColor.rgb = mix(gl, diffuseColor.rgb * .85, clamp(mull + spand, 0., 1.));
           fGlass = (1. - mull) * (1. - spand); fEmit = vec3(.95, .9, .78) * fGlass * step(fh(id + bld), mix(pHome, .7, work)) * .35;
         }
@@ -125,7 +126,7 @@ export function facadeMaterial() {
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor * (1. - uWet * .5), .12, fGlass);')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += fEmit * uNight;');
   };
-  m.customProgramCacheKey = () => 'twtimes-facade-v4';
+  m.customProgramCacheKey = () => 'twtimes-facade-v5';
   return m;
 }
 
@@ -141,7 +142,7 @@ export function facadeStyle(t, color, h = 0) {
   const mat = t['building:material'] || '';
   if (/brick/.test(mat)) return 1;
   if (/glass/.test(mat)) return 3;
-  if (!t.historic && !t.heritage && ((h >= 40 && ['office', 'commercial', 'hotel', 'retail'].includes(t.building || t['building:part'])) || h >= 60)) return 3;
+  if (!t.historic && !t.heritage && ((h >= 40 && ['office', 'commercial', 'hotel', 'retail'].includes(t.building || t._parentType || t['building:part'])) || h >= 60)) return 3;
   color.getHSL(HSL);
   const reddish = HSL.s > 0.25 && (HSL.h < 0.07 || HSL.h > 0.95) && HSL.l < 0.6;
   const civic = t.historic || t.heritage || ['government', 'public', 'civic', 'museum', 'train_station', 'church', 'cathedral', 'university', 'school', 'courthouse'].includes(t.building || t['building:part']) || /stone|plaster|concrete/.test(mat);
@@ -200,9 +201,12 @@ function buildings(ways, P, r) {
     }
     // 屋頂（平頂；斜屋頂已另外畫，這裡只在簷口補一片底，避免從下方看穿）
     let tris = []; const all = ring.concat(...myHoles); try { tris = T.ShapeUtils.triangulateShape(ring.map(([x, z]) => new T.Vector2(x, z)), myHoles.map(hh => hh.map(([x, z]) => new T.Vector2(x, z)))); } catch { }
+    // 平頂：OSM 有 roof:colour（屋頂花園、彩色鐵皮、琉璃瓦）就照標的顏色畫（fst=9 告訴著色器別再混成水泥灰）
+    const flatRoof = !P.clay && wallTop >= top - 0.01 && parseColour(t['roof:colour']);
+    if (flatRoof) rc.set(flatRoof);
     for (const tri of tris) {
       const [a, b, c] = tri.map(k => all[k]); const ny = (b[1] - a[1]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[1] - a[1]);
-      for (const [x, z] of ny >= 0 ? [a, b, c] : [a, c, b]) push(x, wallTop, z, 0, 1, 0, x / 3 + uOff, z / 3);
+      for (const [x, z] of ny >= 0 ? [a, b, c] : [a, c, b]) { if (flatRoof) { pos.push(x, wallTop, z); nor.push(0, 1, 0); fuv.push(x / 3 + uOff, z / 3); col.push(rc.r, rc.g, rc.b); fst.push(9); } else push(x, wallTop, z, 0, 1, 0, x / 3 + uOff, z / 3); }
     }
     info.push({ ring, top: wallTop, peak: top, roof: wallTop < top ? roof.shape : 'flat', area: A, floors: Math.round(h / FLOOR), guessed, name: t.name, c });
   }
@@ -233,7 +237,7 @@ export function buildStreet(data, params) {
   const LM = placeLandmarks(data, { origin: P.origin, radius: R, clay: P.clay, landmarks: P.landmarks, list: P.landmarkList });
 
   // 地面
-  const ground = new T.Mesh(new T.CircleGeometry(R * 2.4, 72).rotateX(-Math.PI / 2), std({ color: P.clay ? 0xb9b6ae : 0xb9b3a6, map: P.clay ? null : noiseTex }, true));
+  const ground = new T.Mesh(new T.CircleGeometry(R * 2.4, 72).rotateX(-Math.PI / 2), std({ color: P.clay ? 0xb9b6ae : 0xc9bea6, map: P.clay ? null : noiseTex }, true));
   if (ground.material.map) { ground.material.map = noiseTex.clone(); ground.material.map.repeat.set(R / 6, R / 6); }
   ground.receiveShadow = true; ground.position.y = -0.02; root.add(ground);
 
@@ -251,8 +255,8 @@ export function buildStreet(data, params) {
     else if (t.railway === 'platform' || t.public_transport === 'platform') area.platform.push(w.pts);
   }
   const waterMat = std({ color: 0x33555c, roughness: 0.06, metalness: 0.1, envMapIntensity: 1.2 });
-  add(mergeOr(area.park.map(p => flatPoly(p, 0.02))), std({ color: P.clay ? 0xd2d6cc : 0x7f9a63 }), { order: 1 });
-  add(mergeOr(area.grass.map(p => flatPoly(p, 0.025))), std({ color: P.clay ? 0xd2d6cc : 0x8aa76b }), { order: 1 });
+  add(mergeOr(area.park.map(p => flatPoly(p, 0.02))), std({ color: P.clay ? 0xd2d6cc : 0x76a650 }), { order: 1 });
+  add(mergeOr(area.grass.map(p => flatPoly(p, 0.025))), std({ color: P.clay ? 0xd2d6cc : 0x84b55c }), { order: 1 });
   add(mergeOr(area.wood.map(p => flatPoly(p, 0.02))), std({ color: P.clay ? 0xc9cec3 : 0x55704a }), { order: 1 });
   add(mergeOr(area.parking.map(p => flatPoly(p, 0.03))), std({ color: 0x8d8a83 }, true), { order: 1 });
   add(mergeOr(area.platform.map(p => { const g = flatPoly(p, 1.05); return g; })), std({ color: 0xbcb6a8 }, true), { cast: true });

@@ -95,12 +95,13 @@ export async function createStreetscape(canvas, ui = {}, place) {
       u.rayleigh.value = 1.2 + golden * 1.4 - overcast * 0.9; u.mieCoefficient.value = 0.004 + overcast * 0.004; u.mieDirectionalG.value = 0.78;
     }
     sun.color.setHSL(0.09 - golden * 0.04, 0.6 + golden * 0.3, 0.9 - golden * 0.18);
-    sun.intensity = Math.max(0, day * (2.6 - golden * 0.7) * (1 - overcast * 0.82));
+    // 天光只帶一點藍、太陽別太亮，牆面才不會被色調映射洗成藍白
+    sun.intensity = Math.max(0, day * (2.0 - golden * 0.5) * (1 - overcast * 0.82));
     const R = state.radius; sun.position.copy(v).multiplyScalar(R * 2); sun.target.position.set(0, 0, 0);
-    hemi.intensity = 0.32 + day * (0.44 + overcast * 0.4); hemi.color.setHSL(0.58, 0.45 * day + 0.2, 0.55 + day * 0.25); hemi.groundColor.setHSL(0.09, 0.25, 0.18 + day * 0.28);
+    hemi.intensity = 0.36 + day * (0.62 + overcast * 0.4); hemi.color.setHSL(0.57, 0.16 * day + 0.12, 0.55 + day * 0.25); hemi.groundColor.setHSL(0.09, 0.25, 0.18 + day * 0.28);
     if (!day) hemi.color.set(0x324a78);
-    renderer.toneMappingExposure = 0.52 + day * 0.16 + (1 - day) * 0.36;
-    const fogCol = new T.Color().setHSL(0.58 - golden * 0.5 * day, 0.15 + 0.1 * day, 0.08 + day * (0.62 - overcast * 0.12));
+    renderer.toneMappingExposure = 0.52 + day * 0.2 + (1 - day) * 0.36;
+    const fogCol = new T.Color().setHSL(0.58 - golden * 0.5 * day, 0.15 - 0.07 * day, 0.08 + day * (0.62 - overcast * 0.12));
     if (golden > 0.5 && day > 0.2) fogCol.lerp(new T.Color(0xd9b48c), (golden - 0.5) * 0.6);
     if (day < 0.5) fogCol.lerp(new T.Color(0x0d1524), 1 - day * 2);
     if (w === 'fog') fogCol.lerp(new T.Color(0xc9ced0), day * 0.6);
@@ -113,7 +114,8 @@ export async function createStreetscape(canvas, ui = {}, place) {
     post.bloom.strength = 0.08 + state.night * 0.32; post.bloom.threshold = 3.0 - state.night * 1.8; post.bloom.radius = 0.45;
     updateEnv();
   }
-  let envTimer = 0; function updateEnv() { clearTimeout(envTimer); envTimer = setTimeout(() => { envRT?.dispose(); envRT = pmrem.fromScene(envScene, 0.02); scene.environment = envRT.texture; scene.environmentIntensity = 0.05 + (1 - state.night) * 0.13; }, 60); }
+  // 天空反射很亮又偏藍，壓低才看得出牆色
+  let envTimer = 0; function updateEnv() { clearTimeout(envTimer); envTimer = setTimeout(() => { envRT?.dispose(); envRT = pmrem.fromScene(envScene, 0.02); scene.environment = envRT.texture; scene.environmentIntensity = 0.02 + (1 - state.night) * 0.035; }, 60); }
 
   // ── 鏡位 ──
   const shots = [{ name: '鳥瞰街區' }, { name: '斜俯近景' }, { name: '街口人眼' }, { name: '高空全景' }, { name: '頂樓視角' }];

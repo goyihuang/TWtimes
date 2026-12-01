@@ -30,7 +30,14 @@ export function resolveOverlaps(ways) {
     let partArea = 0, kids = 0;
     for (const o of near(b)) {
       if (o === b || !inBox(o.c, b.box) || !inside(o.c, b.ring)) continue;
-      if (o.part) { if (o.ground) partArea += o.A; continue; }
+      if (o.part) {
+        if (o.ground) partArea += o.A;
+        // 分件沒標的顏色、材質、用途沿用外框（台北 101 各節分件只標樓層，用途與顏色標在外框上）
+        const pt = o.w.tags, bt = b.w.tags;
+        for (const k of ['building:colour', 'roof:colour', 'building:material', 'roof:material']) if (pt[k] == null && bt[k] != null) pt[k] = bt[k];
+        if (!pt._parentType && bt.building && bt.building !== 'yes') pt._parentType = bt.building;
+        continue;
+      }
       if (o.A > b.A * 0.9 && o.A < b.A * 1.1 && Math.hypot(o.c[0] - b.c[0], o.c[1] - b.c[1]) < 2) { if (!o.w.dupe && (o.nt > b.nt || (o.nt === b.nt && o.w.id < b.w.id))) b.w.dupe = true; continue; }
       if (o.A < b.A * 0.8) kids++;
     }

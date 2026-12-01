@@ -16,3 +16,7 @@ ws = [{ id: 1, tags: { building: 'yes' }, pts: sq(0, 0, 100) }, { id: 2, tags: {
 resolveOverlaps(ws); assert.equal(ws[0].podium, true);
 ws[0].tags.height = '20'; delete ws[0].podium; resolveOverlaps(ws); assert.equal(ws[0].podium, false);
 console.log('overlaps ok');
+// 5. 分件沿用外框的顏色與用途
+ws = [{ id: 1, tags: { building: 'office', 'building:colour': '#f5deb3' }, pts: sq(0, 0, 40) }, { id: 2, tags: { 'building:part': 'yes', 'building:levels': '20' }, pts: sq(5, 5, 30) }];
+resolveOverlaps(ws); assert.equal(ws[1].tags['building:colour'], '#f5deb3'); assert.equal(ws[1].tags._parentType, 'office');
+console.log('overlaps inherit ok');
