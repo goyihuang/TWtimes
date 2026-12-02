@@ -1,0 +1,47 @@
+name: 同步 YouTube 影片清單
+
+# 每天從果一ai想的 YouTube 頻道公開 RSS（不用金鑰）抓最新影片，併進 public/data/videos.json，
+# 並依標題比對 3D 景點（tools/youtube/sync.mjs）。清單有變才提交；提交到 main 後觸發部署
+# （GitHub Pages 由這裡觸發；Cloudflare Pages 收到推送會自己重新部署）。
+on:
+  schedule:
+    - cron: '17 21 * * *' # 每天臺灣時間清晨 5:17
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - tools/youtube/sync.mjs
+      - src/shared/videos.js
+      - .github/workflows/youtube-sync.yml
+
+permissions:
+  contents: write # 提交更新後的影片清單
+  actions: write # 觸發部署
+
+concurrency:
+  group: youtube-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tools/youtube/sync.mjs
+      - id: commit
+        run: |
+          if [ -z "$(git status --porcelain -- public/data/videos.json)" ]; then echo "changed=0" >> "$GITHUB_OUTPUT"; echo "影片清單沒有變動"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/data/videos.json
+          git commit -m "同步 YouTube 影片清單（果一ai想）"
+          git push
+          echo "changed=1" >> "$GITHUB_OUTPUT"
+      - if: steps.commit.outputs.changed == '1' && github.ref == 'refs/heads/main'
+        run: gh workflow run deploy.yml --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}
