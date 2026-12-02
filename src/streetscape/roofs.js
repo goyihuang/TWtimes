@@ -1,6 +1,7 @@
 // OSM 屋頂形狀（Simple 3D Buildings：roof:shape、roof:height、roof:levels、roof:colour、roof:orientation）。
 // 現代街景原本每棟都是平頂方塊；這裡依標籤加上斜屋頂、圓頂、攢尖頂，臺灣廟宇（building=temple）預設燕尾脊紅瓦。
 // 純幾何（不碰 DOM），Node 可測試。輸入：逆時針環 ring、牆頂 eave、屋頂高 rh。輸出：三角形頂點（push 回呼）。
+import { ShapeUtils, Vector2 } from 'three';
 import { num, FLOOR } from './rules.js';
 
 export const ROOF_SHAPES = ['flat', 'gabled', 'hipped', 'half-hipped', 'pyramidal', 'skillion', 'dome', 'onion', 'round', 'gambrel', 'mansard', 'saltbox', 'temple'];
@@ -13,7 +14,10 @@ export function parseColour(v) {
   return CSS[s.replace(/[\s_-]/g, '')] || null;
 }
 
-const isTemple = t => t.building === 'temple' || t.building === 'shrine' || (t.amenity === 'place_of_worship' && /taoist|buddhist|chinese_folk|confucian/.test(t.religion || ''));
+// 廟宇：標了 temple/shrine、或宗教設施；OSM 上很多廟只標 building=yes＋名字，名字以寺／宮／廟／祠結尾且不高的也算
+const TEMPLE_NAME = /(寺|宮|廟|祠|宮殿|大殿|正殿|前殿|後殿|三川殿|拜殿|鐘樓|鼓樓)$/;
+const isTemple = t => t.building === 'temple' || t.building === 'shrine' || (t.amenity === 'place_of_worship' && /taoist|buddhist|chinese_folk|confucian/.test(t.religion || ''))
+  || (TEMPLE_NAME.test(t.name || '') && !/博物|大樓|飯店|車站|醫院|學校|故宮/.test(t.name) && !(num(t.height) > 25) && !(num(t['building:levels']) > 5));
 
 // 決定屋頂：{ shape, rh, color, across }；flat 表示維持平頂
 export function roofOf(t, area, wallH) {
@@ -26,7 +30,7 @@ export function roofOf(t, area, wallH) {
   if (rh == null) rh = shape === 'dome' || shape === 'onion' ? span * 0.45 : shape === 'skillion' ? Math.min(3, span * 0.15) : shape === 'temple' ? Math.min(6, span * 0.32) : Math.min(9, span * 0.3);
   rh = Math.min(rh, Math.max(1.5, wallH * (shape === 'temple' ? 0.75 : 0.6)));
   const mat = String(t['roof:material'] || '');
-  const color = parseColour(t['roof:colour']) || (shape === 'temple' ? '#b4532f' : /metal|copper/.test(mat) ? '#6f8a86' : /tile/.test(mat) ? '#9c4d33' : shape === 'dome' || shape === 'onion' ? '#8b989a' : '#86584a');
+  const color = parseColour(t['roof:colour']) || (shape === 'temple' ? '#cf5f2c' : /metal|copper/.test(mat) ? '#6f8a86' : /tile/.test(mat) ? '#9c4d33' : shape === 'dome' || shape === 'onion' ? '#8b989a' : '#86584a');
   return { shape, rh, color, across: t['roof:orientation'] === 'across' };
 }
 
@@ -51,7 +55,7 @@ export function emitRoof(ring, eave, roof, tri) {
   const { shape, rh } = roof;
   const o = obbOf(ring), fill = Math.abs(polyArea(ring)) / Math.max(o.area, 1e-6);
   const round = shape === 'dome' || shape === 'onion';
-  if (!round && fill < 0.78) return false;
+  if (!round && fill < 0.78) return emitInsetRoof(ring, eave, roof, tri);
   const c = Math.cos(o.ang), s = Math.sin(o.ang);
   const W = (u, y, v) => [o.cx + u * c - v * s, y, o.cz + u * s + v * c];
   let a = o.len / 2, b = o.wid / 2; // a：長邊半長（u）、b：短邊半寬（v）
@@ -143,6 +147,45 @@ function emitBox(W, a, b, eave, top, shape, quad, tri) {
       return true;
     }
   }
+}
+
+// 不規則腳印（L 形、廟宇群、多邊形古蹟）：把外框往內縮一圈當屋脊線，外圈到內圈是斜坡，內圈補平頂。
+// 不是正確的直骨架，但任何凸／凹多邊形都能蓋出「有坡度的屋頂」，不再整片平頂方塊。內縮後若邊翻轉或自交就縮小再試，都不行才回平頂
+export function insetRing(ring, d) {
+  const n = ring.length, out = [];
+  for (let i = 0; i < n; i++) {
+    const p = ring[(i + n - 1) % n], c = ring[i], q = ring[(i + 1) % n];
+    const l1 = Math.hypot(c[0] - p[0], c[1] - p[1]) || 1, l2 = Math.hypot(q[0] - c[0], q[1] - c[1]) || 1;
+    const n1 = [-(c[1] - p[1]) / l1, (c[0] - p[0]) / l1], n2 = [-(q[1] - c[1]) / l2, (q[0] - c[0]) / l2]; // 逆時針環的內法線
+    const k = 1 + n1[0] * n2[0] + n1[1] * n2[1]; if (k < 0.15) return null; // 太尖的角
+    out.push([c[0] + d * (n1[0] + n2[0]) / k, c[1] + d * (n1[1] + n2[1]) / k]);
+  }
+  for (let i = 0; i < n; i++) { // 邊方向不能翻轉
+    const a = ring[i], b = ring[(i + 1) % n], A = out[i], B = out[(i + 1) % n];
+    if ((b[0] - a[0]) * (B[0] - A[0]) + (b[1] - a[1]) * (B[1] - A[1]) <= 0) return null;
+  }
+  if (polyArea(out) <= 0) return null;
+  const X = (a, b, c, e) => { const o = (p, q, r) => Math.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])); return o(a, b, c) * o(a, b, e) < 0 && o(c, e, a) * o(c, e, b) < 0; };
+  for (let i = 0; i < n; i++) for (let j = i + 2; j < n; j++) { if (i === 0 && j === n - 1) continue; if (X(out[i], out[(i + 1) % n], out[j], out[(j + 1) % n])) return null; }
+  return out;
+}
+function emitInsetRoof(ring, eave, roof, tri) {
+  if (ring.length > 80) return false;
+  const span = Math.sqrt(Math.abs(polyArea(ring)));
+  const want = Math.min(roof.rh / 0.6, span * 0.45);
+  let d = want, inner = null;
+  for (let k = 0; k < 7 && !inner; k++, d *= 0.72) inner = insetRing(ring, d);
+  if (!inner || d < 0.8) return false;
+  d /= 0.72;
+  const y1 = eave + roof.rh * Math.min(1, d / want), n = ring.length;
+  for (let i = 0; i < n; i++) {
+    const a = ring[i], b = ring[(i + 1) % n], A = inner[i], B = inner[(i + 1) % n];
+    const P = [a[0], eave, a[1]], Q = [b[0], eave, b[1]], R = [B[0], y1, B[1]], S = [A[0], y1, A[1]];
+    tri(P, Q, R, 'roof'); tri(P, R, S, 'roof');
+  }
+  let tris = []; try { tris = ShapeUtils.triangulateShape(inner.map(([x, z]) => new Vector2(x, z)), []); } catch { }
+  for (const [i, j, k] of tris) tri([inner[i][0], y1, inner[i][1]], [inner[j][0], y1, inner[j][1]], [inner[k][0], y1, inner[k][1]], 'roof');
+  return true;
 }
 
 function polyArea(pts) { let s = 0; for (let i = 0; i < pts.length; i++) { const [ax, az] = pts[i], [bx, bz] = pts[(i + 1) % pts.length]; s += ax * bz - bx * az; } return s / 2; }

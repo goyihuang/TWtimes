@@ -134,4 +134,41 @@ export function presidentialOffice(k) {
   return { footprint: [[-L / 2 - 1, D / 2 + 19], [L / 2 + 1, D / 2 + 19], [L / 2 + 1, -D / 2 - 1], [-L / 2 - 1, -D / 2 - 1]], height: 60.8 };
 }
 
-export const BUILDERS = { cksHall, palaceHall, presidentialOffice };
+// ── 台北 101：斜收的基座＋8 節「花開」倒梯形塔節（每節 8 層）＋觀景台＋頂部＋塔尖 508 m；四面如意（古錢）裝飾 ──
+// OSM 的 101 塔身只有一塊 0→386 m 的柱體（沒有分節），所以和總統府一樣用程序化模型取代
+export function taipei101(k) {
+  k.mat('glass', { color: '#3f8a83', roughness: 0.28, metalness: 0.35, envMapIntensity: 0.9 })
+    .mat('frame', { color: '#cfd9d4', roughness: 0.5, metalness: 0.2 })
+    .mat('gold', { color: '#d9ad48', roughness: 0.3, metalness: 0.8 })
+    .mat('steel', { color: '#c9cdd0', roughness: 0.35, metalness: 0.7 });
+  // 方形斷面（四角切角），rb：底邊半寬、rt：頂邊半寬
+  const frustum = (key, rb, rt, h, y) => {
+    const ring = (r) => chamferRing(r * 2, r * 2, r * 0.22);
+    const A = ring(rb), B = ring(rt), pos = [];
+    for (let i = 0; i < A.length; i++) {
+      const a = A[i], b = A[(i + 1) % A.length], c = B[(i + 1) % B.length], d = B[i];
+      pos.push(a[0], 0, a[1], b[0], 0, b[1], c[0], h, c[1], a[0], 0, a[1], c[0], h, c[1], d[0], h, d[1]);
+    }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
+    k.put(key, g, 0, y, 0);
+    k.prism('frame', ring(Math.max(rb, rt) + 0.25), 0.8, 0, y + (rb > rt ? 0 : h - 0.8), 0); // 節與節之間的白色框
+  };
+  // 基座：0 → 100 m，底寬 62 m 收到 46 m（25 層）
+  frustum('glass', 31, 23, 100, 0);
+  // 如意古錢：四面、約 100 m 高、直徑 9 m、中間方孔
+  for (let i = 0; i < 4; i++) {
+    const a = i * Math.PI / 2, x = Math.sin(a) * 24.2, z = Math.cos(a) * 24.2;
+    const g = new T.RingGeometry(1.6, 4.6, 24, 1); g.rotateY(a); k.put('gold', g, x, 93, z);
+    const sq = new T.RingGeometry(1.1, 1.6, 4, 1, Math.PI / 4); sq.rotateY(a); k.put('gold', sq, x, 93, z);
+  }
+  // 8 節塔節：每節 35.2 m，底窄頂寬（往外斜出）
+  for (let i = 0; i < 8; i++) frustum('glass', 20.5, 25, 35.2, 100 + i * 35.2);
+  const y8 = 100 + 8 * 35.2; // 381.6
+  frustum('glass', 22, 20, 9, y8);            // 觀景台（89–91 層）
+  frustum('glass', 13, 11, 48, y8 + 9);       // 頂部（92–101 層）
+  frustum('steel', 8, 6.5, 9, y8 + 57);       // 塔尖底座
+  k.cyl('steel', 0.35, 1.8, 60, 12, 0, y8 + 66, 0); // 塔尖至 508 m
+  return { footprint: chamferRing(64, 64, 14), height: 508 };
+}
+
+export const BUILDERS = { cksHall, palaceHall, presidentialOffice, taipei101 };

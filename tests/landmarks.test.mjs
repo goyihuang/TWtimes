@@ -21,7 +21,7 @@ assert(!emitRoof([[0, 0], [20, 0], [20, 2], [2, 2], [2, 20], [0, 20]], 5, { shap
 for (const L of LANDMARKS) {
   const k = createKit(); const r = BUILDERS[L.builder](k, { L: 80, W: 50, ...(L.params || {}) }); const { group } = k.finish(L.id);
   let tris = 0; group.traverse(o => { if (o.geometry) tris += o.geometry.attributes.position.count / 3; });
-  assert(r.footprint.length >= 4 && r.height > 20 && r.height < 80 && tris > 500, `${L.name}：${Math.round(tris)} 個三角形、高 ${r.height} m`);
+  assert(r.footprint.length >= 4 && r.height > 20 && r.height < (L.maxH || 80) && tris > 500, `${L.name}：${Math.round(tris)} 個三角形、高 ${r.height} m`);
   assert(L.sources?.length && ['B', 'C'].includes(L.grade), `${L.name} 有依據與可信度`);
 }
 // 對位：OSM 同名優先、方位取最接近 heading 的軸；腳印內 OSM 方塊被隱藏
@@ -37,3 +37,13 @@ assert(placed.some(p => p.id === 'national-theater') && placed.some(p => p.id ==
 assert(ways[0].landmark && ways[1].landmark && !ways[2].landmark, '腳印內的 OSM 方塊隱藏、範圍外保留');
 assert(!placeLandmarks({ ways: [] }, { origin: [22.99, 120.21], radius: 400 }).placed.length, '其他城市不放臺北地標');
 console.log(`landmarks：${ROOF_SHAPES.length - 1} 種屋頂、${LANDMARKS.length} 處地標檢查通過`);
+
+// 不規則（L 形）腳印的斜屋頂：內縮一圈蓋出坡面，不回平頂
+{
+  const { insetRing } = await import('../src/streetscape/roofs.js');
+  const L = [[0, 0], [30, 0], [30, 10], [10, 10], [10, 30], [0, 30]]; // 逆時針（x 東 z 南的平面）
+  const inner = insetRing(L, 2); assert(inner && inner.length === 6, 'L 形能內縮');
+  let n = 0; const ok = emitRoof(L, 10, { shape: 'hipped', rh: 4 }, () => n++);
+  assert(ok && n > 12, 'L 形斜屋頂有畫出來');
+  console.log('inset roof ok');
+}
