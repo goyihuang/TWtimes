@@ -1,0 +1,13 @@
+{
+  "note": "故事頁（story.html?id=…）清單。影片與封面由 tools/story/render-flight.mjs 依 tools/story/flights.json 從 3D 場景算出，放在 public/story/<id>/。年代內容讀 public/data/eras/<eraFile>.json，景點資料讀 scene-registry.json。",
+  "stories": [
+    {
+      "id": "taichung-station",
+      "title": "臺中驛・百年",
+      "kicker": "一座車站的六個年代",
+      "lede": "1917 年的紅磚站房還在原地，站前廣場卻換了六次樣子：泥土地、柏油、圓環噴水池、紅磚拱門，到高架新站。往下捲，鏡頭從高空降到站前，一路穿越百年。",
+      "compare": "compare.html?scene=taichung-station",
+      "stills": "compare/taichung-station/{era}-bird.jpg"
+    }
+  ]
+}

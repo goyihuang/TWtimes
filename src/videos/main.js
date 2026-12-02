@@ -66,3 +66,18 @@ dlg.addEventListener('click', e => { if (e.target === dlg) close(); });
 
 render();
 if (q.get('v')) open(q.get('v'));
+
+// 頂部背景影片：臺中驛 3D 飛越的中段來回播。減少動態效果、省流量時只顯示封面圖；捲出畫面或切到別的分頁就暫停。
+{
+  const film = $('heroFilm'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData === true;
+  if (film && !calm) {
+    let on = false;
+    const sync = () => { if (on && !document.hidden) film.play().catch(() => {}); else film.pause(); };
+    new IntersectionObserver(([e]) => {
+      on = e.isIntersecting;
+      if (on && !film.src) { film.src = 'story/taichung-station/hero.mp4'; }
+      sync();
+    }).observe(film);
+    document.addEventListener('visibilitychange', sync);
+  }
+}

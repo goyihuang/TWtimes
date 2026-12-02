@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { NAV_ITEMS, navHrefs } from '../src/shared/site-nav.js';
 import { navHTML, brandHTML } from '../tools/site/nav-html.mjs';
 
-const pages = { 'index.html': {}, 'map.html': { world: 'to3d' }, 'chronicle.html': {}, 'compare.html': {}, 'studio.html': {}, 'buildings.html': {}, 'about.html': {}, 'videos.html': {} };
+const pages = { 'index.html': {}, 'map.html': { world: 'to3d' }, 'chronicle.html': {}, 'compare.html': {}, 'studio.html': {}, 'buildings.html': {}, 'about.html': {}, 'videos.html': {}, 'story.html': {} };
 for (const [file, ids] of Object.entries(pages)) {
   const html = readFileSync(file, 'utf8');
   assert.ok(html.includes(`<!-- site-nav -->${brandHTML}${navHTML(ids)}<!-- /site-nav -->`), `${file} 的頁首選單和產生器不一致：請執行 node tools/site/nav-html.mjs`);
