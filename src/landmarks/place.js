@@ -23,8 +23,22 @@ export function matchWay(ways, names) {
 }
 
 // 決定位置與旋轉：回傳 { x, z, rotY, fit:{len,wid}|null, how }
+// 找座標附近最高、腳印不大的建物或分件（台北 101 的塔身分件沒有名字）
+export function tallestNear(ways, x0, z0, { maxArea = 6000, within = 150 } = {}) {
+  let best = null;
+  for (const w of ways) {
+    const t = w.tags; if (!(t.building || t['building:part'])) continue;
+    if (Number(t.min_height) > 0 || Number(t['building:min_level']) > 0) continue;
+    const h = Number(t.height) || 0; if (!h) continue;
+    const r = ringOf(w.pts), c = centroid(r); if (Math.hypot(c[0] - x0, c[1] - z0) > within || area(r) > maxArea) continue;
+    if (!best || h > best.h) best = { w, h };
+  }
+  return best?.w || null;
+}
+
 export function locate(L, ways, P) {
-  const w = matchWay(ways, L.names || [L.name]);
+  let w = L.names?.length === 0 ? null : matchWay(ways, L.names || [L.name]);
+  if (!w && L.tallest && P && Number.isFinite(L.lat)) { const [x, z] = P(L.lat, L.lng); w = tallestNear(ways, x, z, L.tallest); }
   const want = headingDir(L.heading ?? 180);
   if (w) {
     const o = obbOf(ringOf(w.pts));

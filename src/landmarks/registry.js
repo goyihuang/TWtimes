@@ -22,4 +22,9 @@ export const LANDMARKS = [
     id: 'national-concert-hall', name: '國家音樂廳', builder: 'palaceHall', names: ['國家音樂廳'], fit: true, heading: 180, grade: 'C', year: 1987, place: 'taipei-cks',
     params: { H: 37, roof: 'xieshan', tile: '#d6a128' }, sources: ['重簷歇山頂、黃琉璃瓦、紅柱迴廊；長寬依 OSM 腳印，高 37 m 依 OSM height'],
   },
+  {
+    id: 'taipei-101', name: '台北 101', builder: 'taipei101', names: [], tallest: { maxArea: 6000, within: 150 }, maxH: 520,
+    lat: 25.03358, lng: 121.56478, heading: 0, grade: 'B', year: 2004, place: 'taipei-101',
+    sources: ['總高 508 m、101 層：基座 25 層斜收＋8 節各 8 層的倒梯形塔節（花開節節高升）、四面如意古錢裝飾、塔尖 60 m', '位置與方位對齊 OSM 塔身分件（最高、面積最小的那塊）'],
+  },
 ];

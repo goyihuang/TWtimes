@@ -221,7 +221,8 @@ function buildings(ways, P, r) {
 }
 
 const dashTex = (() => { const c = document.createElement('canvas'); c.width = 8; c.height = 64; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 8, 36); const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; return t; })();
-const noiseTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'), r = rng(9); g.fillStyle = '#808080'; g.fillRect(0, 0, 256, 256); for (let i = 0; i < 2600; i++) { const v = 100 + r() * 70; g.fillStyle = `rgba(${v},${v},${v},${0.25 + r() * 0.3})`; g.fillRect(r() * 256, r() * 256, 1 + r() * 3, 1 + r() * 3); } for (let i = 0; i < 18; i++) { g.strokeStyle = `rgba(60,60,60,${0.08 + r() * 0.1})`; g.lineWidth = 3 + r() * 12; g.beginPath(); g.moveTo(r() * 256, 0); g.lineTo(r() * 256, 256); g.stroke(); } const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.colorSpace = T.SRGBColorSpace; return t; })();
+// 地面／路面的細微雜訊：底色接近白（貼圖會乘上材質顏色，原本 #808080 讓沙色地面整片變深褐，與 rokehan 明亮的沙米地面差最多）
+const noiseTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'), r = rng(9); g.fillStyle = '#f2f2f2'; g.fillRect(0, 0, 256, 256); for (let i = 0; i < 2600; i++) { const v = 205 + r() * 50; g.fillStyle = `rgba(${v},${v},${v},${0.25 + r() * 0.3})`; g.fillRect(r() * 256, r() * 256, 1 + r() * 3, 1 + r() * 3); } for (let i = 0; i < 18; i++) { g.strokeStyle = `rgba(150,150,150,${0.06 + r() * 0.08})`; g.lineWidth = 3 + r() * 12; g.beginPath(); g.moveTo(r() * 256, 0); g.lineTo(r() * 256, 256); g.stroke(); } const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.colorSpace = T.SRGBColorSpace; return t; })();
 
 // ── 主函式 ──
 // params: { seed, heightScale, roadScale, radius, clay, trees, props }
@@ -288,7 +289,7 @@ export function buildStreet(data, params) {
       for (const run of clipRuns(w.pts, R * 1.8)) rivers.push(ribbon(run, width, 0.045, 10));
     }
   }
-  const asphalt = std({ color: P.clay ? 0xb5b3ad : 0x50524f, roughness: 0.92, map: P.clay ? null : noiseTex.clone() }, true);
+  const asphalt = std({ color: P.clay ? 0xb5b3ad : 0x6c6f71, roughness: 0.92, map: P.clay ? null : noiseTex.clone() }, true);
   if (asphalt.map) asphalt.map.repeat.set(1, 1);
   asphalt.polygonOffset = true; asphalt.polygonOffsetFactor = -2; asphalt.polygonOffsetUnits = -2;
   const side = std({ color: P.clay ? 0xd0cec6 : 0xa9a397, roughness: 0.9 }, true); side.polygonOffset = true; side.polygonOffsetFactor = -1; side.polygonOffsetUnits = -1;

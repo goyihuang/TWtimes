@@ -4,7 +4,7 @@
   "note": "建物身分表：一棟真實建物（或一種街屋樣式）一筆，把同一棟不同年代的模型串成 versions。模型本身只登記在片場建物庫 src/studio/catalog.js（asset 欄位填它的 id），建物檢視器、片場、街景都讀同一份。scene 填 scene-registry 的景點 id；street 是進 3D 街景的網址（只填已存在的頁面）。grade：A 有實測或原圖面、B 依照片與公開尺寸重建、C 示意。說明見 docs/buildings.md。",
   "license": "模型為本專案依圖面、照片與公開尺寸重建（程序化或 Blender），隨網站以 MIT 授權釋出；平面對位使用 © OpenStreetMap contributors（ODbL）。出處欄列的是考證依據，不代表引用其圖像。",
   "featured": ["presidential-office", "keelung-station", "taichung-station", "tainan-prefecture-hall", "cks-memorial-hall", "taipei-beimen", "tainan-station", "national-theater", "shophouse", "taipei-dongmen", "taipei-station", "taipei-ximen", "national-concert-hall", "taipei-nanmen", "taipei-xiaonanmen"],
-  "types": ["車站", "官署", "城門", "紀念建築", "表演廳", "街屋"],
+  "types": ["車站", "官署", "城門", "紀念建築", "表演廳", "街屋", "摩天大樓"],
   "buildings": [
     {
       "id": "taipei-station", "name": "臺北車站", "nameEn": "Taipei Station", "city": "臺北市", "district": "中正區", "lat": 25.047717, "lng": 121.517114,
@@ -104,6 +104,13 @@
       "summary": "1919 年落成的臺灣總督府，戰後成為總統府。紅磚白色飾帶、中央塔樓高約 60 m。",
       "versions": [{ "asset": "lm-presidential-office", "year": 1919, "label": "落成至今", "street": "./?place=osm&id=taipei-presidential" }],
       "sources": [{ "label": "日字形平面約 140 × 85 m、塔樓約 60 m（公開資料）" }, { "label": "OpenStreetMap（分件、中庭、顏色）", "url": "https://www.openstreetmap.org/copyright" }]
+    },
+    {
+      "id": "taipei-101", "name": "台北 101", "nameEn": "Taipei 101", "city": "臺北市", "district": "信義區", "lat": 25.03358, "lng": 121.56478,
+      "type": "摩天大樓", "status": "現存", "grade": "B",
+      "summary": "2004 年落成，總高 508 m。斜收基座上疊 8 節倒梯形塔節（每節 8 層），四面有如意古錢裝飾。",
+      "versions": [{ "asset": "lm-taipei-101", "year": 2004, "label": "落成至今", "street": "./?place=osm&id=taipei-101" }],
+      "sources": [{ "label": "總高 508 m、101 層、8 節塔節（公開資料）" }, { "label": "OpenStreetMap（塔身分件位置與方位）", "url": "https://www.openstreetmap.org/copyright" }]
     },
     {
       "id": "cks-memorial-hall", "name": "中正紀念堂", "nameEn": "Chiang Kai-shek Memorial Hall", "city": "臺北市", "district": "中正區", "lat": 25.03458, "lng": 121.52178,
