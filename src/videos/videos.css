@@ -1,16 +1,26 @@
 @import '../shared/tokens.css';
+@import '../shared/glass.css';
 *{box-sizing:border-box}
 body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 var(--sans)}
 .vd-head,main{max-width:1340px;margin:auto;padding-inline:clamp(14px,4vw,64px)}
-.vd-head{min-height:60px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--rule);flex-wrap:wrap}
-.vd-mast{display:flex;justify-content:space-between;align-items:flex-end;gap:18px;flex-wrap:wrap;padding:22px 0 14px}
+.vd-head{min-height:60px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+/* 深色頁首接電影感頂部：頁首底色撐滿整個寬 */
+.vd-head.site-dark{max-width:none;background:#14201b;color:#f5f2e9;padding-inline:max(clamp(14px,4vw,64px),calc((100vw - 1340px) / 2 + clamp(14px,4vw,64px)))}
 .eyebrow{color:var(--rust);letter-spacing:.18em;font-size:.69rem;font-weight:750;margin:0}
-h1{font-family:var(--serif);font-size:clamp(26px,4vw,46px);line-height:1.2;margin:3px 0 6px}h1 i{color:var(--rust);font-style:normal}
-.lede{max-width:46em;margin:0;color:var(--muted);font-size:.92rem}
-.follow{display:flex;gap:6px;flex-wrap:wrap}
-.follow a{text-decoration:none;font-size:.82rem;font-weight:650;border:1px solid var(--rule);background:var(--white);padding:.35em .8em;border-radius:4px}
-.follow a:hover{border-color:var(--ink)}
-.follow .yt{background:#c4302b;border-color:#c4302b;color:#fff}
+.vd-hero{position:relative;min-height:min(560px,68vh);display:flex;align-items:flex-end;overflow:hidden;background:#0f1814;color:#f5f2e9}
+.vd-hero video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.vd-hero-shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(15,24,20,.25),rgba(15,24,20,.15) 35%,rgba(15,24,20,.85)),linear-gradient(90deg,rgba(15,24,20,.55),transparent 65%)}
+.vd-hero-in{position:relative;width:100%;max-width:1340px;margin:auto;padding:40px clamp(14px,4vw,64px) 38px}
+.vd-hero .eyebrow{color:#e7c98f}
+.vd-hero h1{font-family:var(--serif);font-weight:400;font-size:clamp(40px,6.4vw,86px);line-height:1;letter-spacing:-.01em;margin:.12em 0 .25em;text-shadow:0 4px 28px rgba(0,0,0,.4);animation:rise .8s cubic-bezier(.16,1,.3,1) both}
+.vd-hero h1 i{color:#d1ab68;font-style:normal}
+.vd-hero .lede{max-width:40em;margin:0;color:rgba(245,242,233,.9);font-size:clamp(.9rem,1.3vw,1.02rem);text-shadow:0 1px 10px rgba(0,0,0,.5);animation:rise .8s .15s cubic-bezier(.16,1,.3,1) both}
+.follow{display:flex;gap:8px;flex-wrap:wrap;margin-top:20px;animation:rise .8s .3s cubic-bezier(.16,1,.3,1) both}
+.vd-feature{position:absolute;right:clamp(14px,4vw,64px);top:28px;display:block;width:min(300px,40vw);padding:14px 16px;text-decoration:none;transition:transform .2s}
+.vd-feature:hover{transform:translateY(-2px)}
+.vd-feature small{color:#e7c98f;font-weight:700;letter-spacing:.14em;font-size:.68rem}.vd-feature b{display:block;font-family:var(--serif);font-weight:400;font-size:1.5rem;margin:2px 0}.vd-feature span{font-size:.82rem;color:rgba(245,242,233,.85)}
+@keyframes rise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+main{padding-top:6px}
 .vd-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);margin-bottom:14px}
 .chips{display:flex}.chips button{font:inherit;font-size:.85rem;cursor:pointer;border:1px solid var(--rule);background:var(--white);padding:.35em .8em;color:var(--ink)}
 .chips button+button{border-left:0}.chips [aria-pressed=true]{background:var(--ink);color:#fff}
@@ -40,4 +50,5 @@ select{font:inherit;font-size:.85rem;border:1px solid var(--rule);background:var
 .vp-frame{aspect-ratio:16/9;background:#000}.vp-frame iframe{width:100%;height:100%;border:0;display:block}
 .vp-links{display:flex;flex-wrap:wrap;gap:8px 16px;padding:10px 14px 12px;font-size:.84rem}
 .vp-links a{color:#f3d9a0}.vp-links .go{background:var(--gold);color:#1b241f;text-decoration:none;font-weight:700;padding:.25em .8em;border-radius:3px}
-@media(max-width:620px){.count{margin-left:0;width:100%}}
+@media(max-width:620px){.count{margin-left:0;width:100%}.vd-feature{position:relative;top:auto;right:auto;width:auto;margin:0 14px 18px}.vd-hero{flex-direction:column;justify-content:flex-end;align-items:stretch}}
+@media (prefers-reduced-motion:reduce){.vd-hero h1,.vd-hero .lede,.follow{animation:none}.vd-feature{transition:none}}

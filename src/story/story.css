@@ -1,0 +1,71 @@
+@import '../shared/tokens.css';
+@import '../shared/glass.css';
+/* 故事頁：上半是深色電影感（捲動穿越年代），下半回到網站的象牙白考證頁。 */
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 var(--sans)}
+.st-head{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;min-height:58px;
+  padding-inline:clamp(14px,4vw,48px);background:#14201b;color:#f5f2e9;border-bottom:1px solid rgba(255,253,245,.1)}
+/* 捲動段：高度＝年代數 × 一個畫面高，裡面的舞台黏在畫面上 */
+.st-flight{position:relative;height:calc(var(--eras,6) * 85vh + 100vh);background:#0f1814}
+.st-stage{position:sticky;top:58px;height:calc(100vh - 58px);height:calc(100svh - 58px);overflow:hidden}
+.st-stage video,.st-still{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.st-shade{position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(180deg,rgba(15,24,20,.55),rgba(15,24,20,0) 30%,rgba(15,24,20,0) 55%,rgba(15,24,20,.7)),radial-gradient(120% 80% at 50% 50%,transparent 60%,rgba(0,0,0,.35))}
+/* 開場標題：一開始捲動就往後倒進地面、淡出（Norva 的做法） */
+.st-title{position:absolute;left:0;right:0;top:9%;text-align:center;color:#f5f2e9;padding:0 6vw;transform-origin:50% 100%;
+  transform:perspective(900px) rotateX(calc(var(--t,0) * 62deg)) translateY(calc(var(--t,0) * 8vh));opacity:calc(1 - var(--t,0) * 1.4);will-change:transform,opacity}
+.st-kicker{margin:0;color:#e7c98f;letter-spacing:.32em;font-size:.78rem;font-weight:700}
+.st-title h1{font-family:var(--serif);font-weight:400;font-size:clamp(46px,9vw,128px);line-height:.98;letter-spacing:-.01em;margin:.15em 0 .2em;text-shadow:0 4px 30px rgba(0,0,0,.35)}
+.st-lede{max-width:40em;margin:0 auto;font-size:clamp(.92rem,1.4vw,1.08rem);color:rgba(245,242,233,.9);text-shadow:0 1px 10px rgba(0,0,0,.5)}
+.st-hint{margin-top:2.2em;font-size:.8rem;letter-spacing:.2em;color:rgba(245,242,233,.75)}
+.st-hint span{display:block;width:1px;height:36px;margin:0 auto 8px;background:linear-gradient(#e7c98f,transparent);animation:drip 1.8s infinite}
+@keyframes drip{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+/* 年代卡：左下，捲過開場才出現 */
+.st-card{position:absolute;left:clamp(12px,3.4vw,48px);bottom:clamp(40px,7vh,80px);width:min(430px,calc(100% - 24px));padding:18px 20px 16px;
+  opacity:var(--c,0);transform:translateY(calc((1 - var(--c,0)) * 16px));transition:opacity .25s}
+.st-year{margin:0;font-family:var(--serif);font-size:clamp(40px,5vw,64px);line-height:1;color:#e7c98f}
+.st-card h2{margin:.2em 0 .25em;font-size:1.12rem;letter-spacing:.04em}
+.st-story{margin:0;font-size:.9rem;line-height:1.65;color:rgba(245,242,233,.92)}
+.st-acts{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
+.st-card.swap{animation:swap .45s cubic-bezier(.16,1,.3,1)}
+@keyframes swap{from{opacity:.2;transform:translateY(10px)}to{opacity:1;transform:none}}
+/* 右側年代刻度：可點，跳到那個年代 */
+.st-rail{position:absolute;right:clamp(12px,3vw,40px);top:50%;transform:translateY(-50%);list-style:none;margin:0;padding:10px 8px;display:flex;flex-direction:column;gap:2px;opacity:var(--c,0)}
+.st-rail button{all:unset;cursor:pointer;display:flex;align-items:center;gap:8px;padding:5px 10px;border-radius:999px;font-size:.82rem;font-weight:700;color:rgba(245,242,233,.62)}
+.st-rail button i{width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.6}
+.st-rail button:hover{color:#f5f2e9}
+.st-rail button:focus-visible{outline:2px solid #d1ab68}
+.st-rail [aria-current]{color:#1b241f;background:#d1ab68}.st-rail [aria-current] i{opacity:1}
+.st-bar{position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(255,253,245,.12)}.st-bar i{display:block;height:100%;width:100%;transform-origin:left;transform:scaleX(var(--p,0));background:#d1ab68}
+/* 下半：考證與影片，網站原本的象牙白 */
+.st-after{background:var(--paper);padding:56px 0 40px}
+.st-wrap{max-width:1180px;margin:auto;padding-inline:clamp(14px,4vw,48px)}
+.eyebrow{color:var(--rust);letter-spacing:.18em;font-size:.7rem;font-weight:750;margin:0}
+.st-h2{font-family:var(--serif);font-weight:400;font-size:clamp(24px,3.2vw,38px);margin:.1em 0 .7em}
+.st-eras{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;margin-bottom:48px}
+.st-era{background:var(--white);border:1px solid var(--rule);border-radius:8px;overflow:hidden;display:flex;flex-direction:column}
+.st-era img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:#dcd8c8}
+.st-era div{padding:12px 14px 14px}
+.st-era h3{margin:0;font-size:1rem}.st-era h3 b{font-family:var(--serif);color:var(--rust);font-size:1.3rem;margin-right:.35em}
+.st-era p{margin:.4em 0;font-size:.86rem;color:var(--muted)}
+.st-era ul{margin:.3em 0 .5em;padding:0;list-style:none;font-size:.76rem;color:var(--muted)}
+.st-era li{display:flex;gap:6px;align-items:baseline}.st-era li b{flex:none;width:1.4em;text-align:center;border-radius:2px;color:#fff;font-size:.68rem}
+.c-A{background:var(--conf-a)}.c-B{background:var(--conf-b)}.c-C{background:var(--conf-c)}
+.st-era a{font-size:.82rem;color:var(--rust);font-weight:700}
+.st-vids{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.st-vids a{color:inherit;text-decoration:none}.st-vids img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:6px;display:block}
+.st-vids b{display:block;font-size:.86rem;line-height:1.4;margin-top:6px}
+.st-note{font-size:.76rem;color:var(--muted);margin:14px 0}.st-note a{color:var(--rust)}
+.st-end{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:44px 0 10px}
+/* 手機：卡片佔滿寬，刻度改成上方橫排 */
+@media (max-width:720px){
+  .st-flight{height:calc(var(--eras,6) * 75vh + 100vh)}
+  .st-title{top:7%}
+  .st-card{left:10px;right:10px;width:auto;bottom:26px;padding:14px 16px 12px}
+  .st-story{font-size:.84rem}
+  .st-rail{top:12px;right:10px;left:10px;transform:none;flex-direction:row;justify-content:space-between;padding:4px;border-radius:999px}
+  .st-rail button{padding:4px 7px;font-size:.72rem}.st-rail button i{display:none}
+}
+/* 不播影片時（減少動態、省流量、影片載不到）：靜態圖隨年代換，標題不倒下 */
+.still-mode .st-title{transform:none}
+@media (prefers-reduced-motion:reduce){.st-hint span{animation:none}.st-card.swap{animation:none}}
