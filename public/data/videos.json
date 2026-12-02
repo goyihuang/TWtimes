@@ -1,0 +1,441 @@
+{
+ "note": "果一ai想 YouTube 頻道的影片，網站影片頁與 3D 景點面板使用。tools/youtube/sync.mjs 每天從頻道 RSS 更新；places 依標題與說明自動比對 scene-registry 的景點名稱與別名，manualPlaces 為人工指定（同步時保留）。",
+ "channel": "UCjpi2in-xi2DNlDk2W2xHrQ",
+ "updated": "2026-12-02",
+ "videos": [
+  {
+   "id": "rG7U4APdo5w",
+   "title": "用AI想像的明治橋／中山橋與台灣神社／圓山大飯店今昔變遷",
+   "date": "2026-10-05",
+   "seconds": 35,
+   "desc": "#明治橋 #圓山大飯店 #臺灣神社",
+   "kind": "video",
+   "places": [
+    "yuanshan"
+   ]
+  },
+  {
+   "id": "2OEy9TSGG1o",
+   "title": "[舊城]音樂故事MV：台北",
+   "date": "2026-10-04",
+   "seconds": 230,
+   "manualPlaces": [
+    "taipei-basin"
+   ],
+   "kind": "mv",
+   "places": [
+    "taipei-basin"
+   ]
+  },
+  {
+   "id": "CZkm5_NzE5A",
+   "title": "AI想像的「平定臺灣戰圖」，以台灣視角詮釋",
+   "date": "2026-09-18",
+   "seconds": 216,
+   "kind": "video",
+   "places": []
+  },
+  {
+   "id": "6zlbajxHvVM",
+   "title": "AI想像的嘉義神社⛩️今昔",
+   "date": "2026-09-18",
+   "seconds": 151,
+   "kind": "video",
+   "places": []
+  },
+  {
+   "id": "7GoPIY5k1NA",
+   "title": "AI想像的台中神社⛩️今昔",
+   "date": "2026-09-18",
+   "seconds": 180,
+   "kind": "video",
+   "places": []
+  },
+  {
+   "id": "6FitkP_7PUI",
+   "title": "AI想像的基隆神社⛩️今昔",
+   "date": "2026-09-18",
+   "seconds": 95,
+   "kind": "video",
+   "places": []
+  },
+  {
+   "id": "ueVK9OjRG9w",
+   "title": "AI想像的板橋林家花園",
+   "date": "2026-09-17",
+   "seconds": 120,
+   "kind": "video",
+   "places": []
+  },
+  {
+   "id": "y7U6fN-q_nM",
+   "title": "AI想像的新竹北郭園",
+   "date": "2026-09-17",
+   "seconds": 120,
+   "kind": "video",
+   "places": []
+  },
+  {
+   "id": "kDqDdlEijHw",
+   "title": "女主角",
+   "date": "2026-09-17",
+   "seconds": 181,
+   "kind": "video",
+   "places": []
+  },
+  {
+   "id": "FJUmOj6UzCM",
+   "title": "AI想像的臺灣神宮",
+   "date": "2026-09-17",
+   "seconds": 82,
+   "kind": "video",
+   "places": [
+    "yuanshan"
+   ]
+  },
+  {
+   "id": "dBWk48jAMcU",
+   "title": "AI想像的全臺老車站",
+   "date": "2026-09-16",
+   "seconds": 60,
+   "manualPlaces": [
+    "taipei-station",
+    "taichung-station",
+    "changhua-station",
+    "tainan-station",
+    "kaohsiung-station"
+   ],
+   "kind": "video",
+   "places": [
+    "taipei-station",
+    "taichung-station",
+    "changhua-station",
+    "tainan-station",
+    "kaohsiung-station"
+   ]
+  },
+  {
+   "id": "uDLbCjQM56M",
+   "title": "AI想像的臺灣武俠",
+   "date": "2026-09-16",
+   "seconds": 180,
+   "kind": "video",
+   "places": []
+  },
+  {
+   "id": "9kxcSU7j2W0",
+   "title": "AI想像的國軍戰機擬人化",
+   "date": "2026-09-16",
+   "seconds": 60,
+   "kind": "video",
+   "places": []
+  },
+  {
+   "id": "FxIc7eCwnF0",
+   "title": "[黑水溝］音樂故事MV：諸羅會戰",
+   "date": "2026-09-16",
+   "seconds": 247,
+   "kind": "mv",
+   "places": []
+  },
+  {
+   "id": "tVV9mwP2pII",
+   "title": "AI想像的臺北車站今昔",
+   "date": "2026-09-16",
+   "seconds": 55,
+   "kind": "video",
+   "places": [
+    "taipei-station"
+   ]
+  },
+  {
+   "id": "J8MQ-uq598w",
+   "title": "AI想像的全臺老戲院",
+   "date": "2026-09-16",
+   "seconds": 285,
+   "kind": "video",
+   "places": []
+  },
+  {
+   "id": "Qy-Mjf9afPk",
+   "title": "Mgaya 馘月",
+   "date": "2026-09-15",
+   "seconds": 295,
+   "kind": "video",
+   "places": []
+  },
+  {
+   "id": "FDZpdiPyeDM",
+   "title": "AI想像的清代台北城",
+   "date": "2026-09-15",
+   "seconds": 180,
+   "kind": "video",
+   "places": [
+    "taipei-basin"
+   ]
+  },
+  {
+   "id": "P8G0ZoCZ5_k",
+   "title": "AI想像的廖添丁",
+   "date": "2026-09-15",
+   "seconds": 140,
+   "kind": "video",
+   "places": []
+  },
+  {
+   "id": "3oW5aw-O-O8",
+   "title": "AI想像的臺北城門今昔變遷",
+   "date": "2026-09-15",
+   "seconds": 151,
+   "kind": "video",
+   "places": [
+    "taipei-basin"
+   ]
+  },
+  {
+   "id": "sWl9xrQp_fI",
+   "title": "臺灣恐怖場景-夜訪鬼島",
+   "date": "2026-09-15",
+   "seconds": 240,
+   "kind": "video",
+   "places": []
+  },
+  {
+   "id": "IszDxfflQYM",
+   "title": "［頻率］音樂故事MV：西門町",
+   "date": "2026-09-15",
+   "seconds": 304,
+   "kind": "mv",
+   "places": [
+    "taipei-basin"
+   ]
+  },
+  {
+   "id": "NfWtMRmXZoM",
+   "title": "臺灣恐怖場景-畢業班2010",
+   "date": "2026-09-15",
+   "seconds": 168,
+   "kind": "video",
+   "places": []
+  },
+  {
+   "id": "aUG87TUHL14",
+   "title": "影像臺灣民主化的重要人物-湯德章",
+   "date": "2026-09-15",
+   "seconds": 78,
+   "kind": "video",
+   "places": []
+  },
+  {
+   "id": "b1P8k6ADBSE",
+   "title": "推動臺灣現代化的重要人物-後藤新平",
+   "date": "2026-09-15",
+   "seconds": 179,
+   "kind": "video",
+   "places": []
+  },
+  {
+   "id": "HASm7Narn84",
+   "title": "[如果明天］音樂故事MV：大稻埕",
+   "date": "2026-07-26",
+   "seconds": 180,
+   "desc": "一首歌配上ai想像的大稻埕舊時光河岸風景。",
+   "kind": "mv",
+   "places": [
+    "taipei-basin"
+   ]
+  },
+  {
+   "id": "tBRF_FQJ018",
+   "title": "用AI想像的1935臺灣博覽會",
+   "date": "2026-07-11",
+   "seconds": 650,
+   "desc": "用AI想像的1935臺灣博覽會，第一和第二會場。",
+   "manualPlaces": [
+    "taipei-basin"
+   ],
+   "kind": "video",
+   "places": [
+    "taipei-basin"
+   ]
+  },
+  {
+   "id": "pteV21jOfPY",
+   "title": "［Locked in］音樂故事MV：南街殷賑",
+   "date": "2026-07-07",
+   "seconds": 139,
+   "desc": "試著將《南街殷賑》這幅台灣膠彩畫大師郭雪湖於1930年創作的經典畫作中大稻埕景象以趣味的方式融入音樂MV的場景中。",
+   "kind": "mv",
+   "places": [
+    "taipei-basin"
+   ]
+  },
+  {
+   "id": "x933bZ38s7s",
+   "title": "［無名塚］音樂故事MV：大稻埕",
+   "date": "2026-07-05",
+   "seconds": 180,
+   "kind": "mv",
+   "places": [
+    "taipei-basin"
+   ]
+  },
+  {
+   "id": "YVE29GtyRgo",
+   "title": "［伊莉絲］音樂故事MV：1930衡陽路",
+   "date": "2026-07-04",
+   "seconds": 151,
+   "manualPlaces": [
+    "taipei-basin"
+   ],
+   "kind": "mv",
+   "places": [
+    "taipei-basin"
+   ]
+  },
+  {
+   "id": "inR-puTWSkU",
+   "title": "［大家都說好了離去］音樂故事MV：基隆港和林開郡洋樓",
+   "date": "2026-07-02",
+   "seconds": 255,
+   "kind": "mv",
+   "places": []
+  },
+  {
+   "id": "O_uSP_k1FzE",
+   "title": "［島都的舞曲］音樂故事MV：菊元百貨",
+   "date": "2026-06-27",
+   "seconds": 150,
+   "manualPlaces": [
+    "taipei-basin"
+   ],
+   "kind": "mv",
+   "places": [
+    "taipei-basin"
+   ]
+  },
+  {
+   "id": "uVrhRDhEuI4",
+   "title": "［双界］AI想像的穿越臺灣歷史場景：基隆仙洞嚴",
+   "date": "2026-06-24",
+   "seconds": 179,
+   "kind": "video",
+   "places": []
+  },
+  {
+   "id": "9sJHI6DMhI8",
+   "title": "［島都物語］AI想像的臺灣場景：大稻埕",
+   "date": "2026-06-24",
+   "seconds": 288,
+   "kind": "video",
+   "places": [
+    "taipei-basin"
+   ]
+  },
+  {
+   "id": "vdVmbYmRW3I",
+   "title": "［迷途客］音樂故事MV：臺灣神宮",
+   "date": "2026-06-24",
+   "seconds": 162,
+   "kind": "mv",
+   "places": [
+    "yuanshan"
+   ]
+  },
+  {
+   "id": "fMF7pOmypIE",
+   "title": "［IN TO THE SKY］音樂故事MV：明治橋",
+   "date": "2026-06-23",
+   "seconds": 162,
+   "kind": "mv",
+   "places": [
+    "yuanshan"
+   ]
+  },
+  {
+   "id": "v4Tzse46J1I",
+   "title": "［心房重拓］音樂故事MV：全台老車站巡禮",
+   "date": "2026-06-18",
+   "seconds": 180,
+   "desc": "用ai想像的16個臺灣各區火車站曾經樣貌：基隆、臺北、萬華、板橋、北投、桃園、新竹、台中、彰化、嘉義、台南、高雄、屏東、台東、花蓮和宜蘭。",
+   "manualPlaces": [
+    "taipei-station",
+    "taichung-station",
+    "changhua-station",
+    "tainan-station",
+    "kaohsiung-station"
+   ],
+   "kind": "mv",
+   "places": [
+    "taipei-station",
+    "taichung-station",
+    "changhua-station",
+    "tainan-station",
+    "kaohsiung-station"
+   ]
+  },
+  {
+   "id": "ZNwmBjLRf2w",
+   "title": "［舊記憶］音樂故事MV：台中舊城區記憶，從現代跨回1930",
+   "date": "2026-06-09",
+   "seconds": 180,
+   "desc": "用AI想像的台中舊城區記憶，從現代跨回1930。",
+   "manualPlaces": [
+    "taichung-station",
+    "taichung-greenriver"
+   ],
+   "kind": "mv",
+   "places": [
+    "taichung-station",
+    "taichung-greenriver"
+   ]
+  },
+  {
+   "id": "7Y2a23uyqsw",
+   "title": "臺北街景變遷～石坊街/榮町通/衡陽路",
+   "date": "2026-05-17",
+   "seconds": 115,
+   "manualPlaces": [
+    "taipei-basin"
+   ],
+   "kind": "video",
+   "places": [
+    "taipei-basin"
+   ]
+  },
+  {
+   "id": "6bVIs1Kh3U8",
+   "title": "［東未寧］MV音樂故事：鄭荷海戰",
+   "date": "2026-05-17",
+   "seconds": 294,
+   "desc": "用AI想像的17世紀國姓爺攻略熱蘭遮城實驗短片。",
+   "kind": "mv",
+   "places": [
+    "anping-zeelandia"
+   ]
+  },
+  {
+   "id": "4SdgjCvpKXQ",
+   "title": "［正緣］MV音樂故事",
+   "date": "2026-05-16",
+   "seconds": 274,
+   "desc": "用AI想像的臺灣50年代中華商場作為MV場景。",
+   "kind": "mv",
+   "places": []
+  },
+  {
+   "id": "TY6nMr9kZvA",
+   "title": "［老人］MV音樂故事",
+   "date": "2026-05-16",
+   "seconds": 205,
+   "desc": "一首MV，獻給偉大的母親，和逐漸變老的我們。以《南街殷賑》畫作轉化的寫實風格場景。",
+   "manualPlaces": [
+    "taipei-basin"
+   ],
+   "kind": "mv",
+   "places": [
+    "taipei-basin"
+   ]
+  }
+ ]
+}

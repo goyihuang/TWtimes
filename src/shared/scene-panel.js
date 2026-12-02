@@ -26,6 +26,7 @@ import { shortcutsTable, mountShortcuts } from './shortcuts.js';
 import { rememberSections } from './panel-sections.js';
 import { makeShareCard, deliverCard } from './share-card.js';
 import { mountSceneStats, sceneOfPage } from './scene-stats.js';
+import { mountSceneVideos } from './scene-videos.js';
 
 const el = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, k => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[k]));
@@ -44,6 +45,7 @@ export function mountScenePanel({ title, en, story = '', host = el('scenePanel')
 <div class="sp-actions"><button id="tnWalk" data-need="toggleWalk" aria-pressed="false">漫步</button><button id="compare" data-need="compare">今昔並排</button><a id="spCompare" class="sp-compare" hidden title="同一個鏡位，滑動或並排比較這裡的各個年代">今昔滑動對照 ↗</a><button id="share" data-need="shareURL">複製場景網址</button><button id="shareCard" data-need="snapshot" title="1600×900 圖片，下方附景點、年代、出處與網址（手機可直接分享）">分享圖</button><button id="cleanView" aria-pressed="false" title="隱藏畫面上的按鈕與標題（H）">純畫面</button></div>
 <div class="sp-links" id="spLinks" hidden></div></section>
 <details class="sp-sec sp-stats" data-sec="stats" open><summary>今昔數字<small>旅客、文化資產、年代</small></summary><div id="spStats" hidden></div></details>
+<details class="sp-sec sp-videos" data-sec="videos" id="spVideos" open><summary>AI 想像影片<small>果一ai想的音樂 MV 與今昔影片</small></summary><div class="spv-body" hidden><div class="spv-list"></div><p class="sp-note">按一下就在畫面上播放，鏡頭會跟著年代自動巡覽。<a class="spv-more" href="./videos.html">全部影片 ↗</a></p></div></details>
 <details class="sp-sec" data-sec="studio"><summary>片場工具<small>轉場、縮時、運鏡、參數</small></summary>
 <div class="sp-params" id="spParams" hidden></div>
 <div class="sp-toggles" id="spToggles" hidden></div>
@@ -197,6 +199,8 @@ export function mountScenePanel({ title, en, story = '', host = el('scenePanel')
     showCredits(creditsOf(a)); refreshCompare();
     // 今昔數字卡（src/shared/scene-stats.js）：車站旅客、附近文化資產、年代跨度，每個數字標出處
     mountSceneStats(el('spStats')).catch(err => console.warn('scene-stats', err));
+    // AI 想像影片（src/shared/scene-videos.js）：這個景點的 MV，可在畫面上邊聽邊巡覽年代
+    mountSceneVideos(el('spVideos'), { timeline }).catch(err => console.warn('scene-videos', err));
     const links = el('spLinks'); links.hidden = !a.extraLinks?.length;
     links.innerHTML = (a.extraLinks || []).map(l => `<a href="${esc(l.href)}">${esc(l.label)}　↗</a>`).join('');
     // 共用框架按鈕（首頁原有場景保留自己的快門與縮放）
