@@ -8,16 +8,17 @@
    "title": "用AI想像的明治橋／中山橋與台灣神社／圓山大飯店今昔變遷",
    "date": "2026-10-05",
    "seconds": 35,
-   "desc": "#明治橋 #圓山大飯店 #臺灣神社",
+   "desc": "用AI想像的明治橋／中山橋與台灣神社／圓山大飯店今昔變遷 #chatgpt #kling #明治橋 #圓山大飯店 #臺灣神社 影像由AI生成，畫面均為模擬而非真實，歷史黑白照在生成後畫面及色彩皆不會與原圖像構圖及現實色彩狀況符合，僅作為想像。 背景音樂是本人（果一）以Suno ai創作配樂。",
    "kind": "video",
    "places": [
     "yuanshan"
-   ]
+   ],
+   "short": false
   },
   {
    "id": "2OEy9TSGG1o",
    "title": "[舊城]音樂故事MV：台北",
-   "date": "2026-10-04",
+   "date": "2026-10-05",
    "seconds": 230,
    "manualPlaces": [
     "taipei-basin"
@@ -25,7 +26,9 @@
    "kind": "mv",
    "places": [
     "taipei-basin"
-   ]
+   ],
+   "desc": "用AI想像的台北舊城記憶，從現代跨回1930。那個年代的記憶仍留到了現代，但是，你妳可有細心觀察到這些美景現在何方？一些美景也已經消失漸漸被遺忘…… #chatgpt #即夢 #seedance2 #suno #台北 影像由AI生成，畫面均為模擬而非真實，歷史黑白照在生成後畫面及色彩皆不會與原圖像構圖及現實色彩狀況符合，僅作為想像。",
+   "short": false
   },
   {
    "id": "CZkm5_NzE5A",
@@ -33,7 +36,9 @@
    "date": "2026-09-18",
    "seconds": 216,
    "kind": "video",
-   "places": []
+   "places": [],
+   "desc": "",
+   "short": false
   },
   {
    "id": "6zlbajxHvVM",
@@ -41,7 +46,9 @@
    "date": "2026-09-18",
    "seconds": 151,
    "kind": "video",
-   "places": []
+   "places": [],
+   "desc": "",
+   "short": false
   },
   {
    "id": "7GoPIY5k1NA",
@@ -49,7 +56,9 @@
    "date": "2026-09-18",
    "seconds": 180,
    "kind": "video",
-   "places": []
+   "places": [],
+   "desc": "",
+   "short": false
   },
   {
    "id": "6FitkP_7PUI",
@@ -57,6 +66,26 @@
    "date": "2026-09-18",
    "seconds": 95,
    "kind": "video",
+   "places": [],
+   "desc": "",
+   "short": false
+  },
+  {
+   "id": "hXs-jDCmqk4",
+   "title": "2026年9月18日",
+   "date": "2026-09-18",
+   "desc": "",
+   "short": true,
+   "kind": "short",
+   "places": []
+  },
+  {
+   "id": "VAIpJVCAH2I",
+   "title": "2026年9月18日",
+   "date": "2026-09-18",
+   "desc": "",
+   "short": true,
+   "kind": "short",
    "places": []
   },
   {
@@ -65,7 +94,9 @@
    "date": "2026-09-17",
    "seconds": 120,
    "kind": "video",
-   "places": []
+   "places": [],
+   "desc": "",
+   "short": false
   },
   {
    "id": "y7U6fN-q_nM",
@@ -73,7 +104,9 @@
    "date": "2026-09-17",
    "seconds": 120,
    "kind": "video",
-   "places": []
+   "places": [],
+   "desc": "",
+   "short": false
   },
   {
    "id": "kDqDdlEijHw",
@@ -81,7 +114,9 @@
    "date": "2026-09-17",
    "seconds": 181,
    "kind": "video",
-   "places": []
+   "places": [],
+   "desc": "",
+   "short": false
   },
   {
    "id": "FJUmOj6UzCM",
@@ -91,12 +126,14 @@
    "kind": "video",
    "places": [
     "yuanshan"
-   ]
+   ],
+   "desc": "",
+   "short": false
   },
   {
    "id": "dBWk48jAMcU",
    "title": "AI想像的全臺老車站",
-   "date": "2026-09-16",
+   "date": "2026-09-17",
    "seconds": 60,
    "manualPlaces": [
     "taipei-station",
@@ -112,7 +149,9 @@
     "changhua-station",
     "tainan-station",
     "kaohsiung-station"
-   ]
+   ],
+   "desc": "",
+   "short": false
   },
   {
    "id": "uDLbCjQM56M",
@@ -120,7 +159,9 @@
    "date": "2026-09-16",
    "seconds": 180,
    "kind": "video",
-   "places": []
+   "places": [],
+   "desc": "",
+   "short": false
   },
   {
    "id": "9kxcSU7j2W0",
@@ -128,7 +169,9 @@
    "date": "2026-09-16",
    "seconds": 60,
    "kind": "video",
-   "places": []
+   "places": [],
+   "desc": "",
+   "short": false
   },
   {
    "id": "FxIc7eCwnF0",
