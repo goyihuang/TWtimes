@@ -24,6 +24,16 @@ export const HISTORY_ATTRIBUTION = '歷史圖層 © <a href="https://gissrv4.sin
 
 // period 對應 scene-registry 的 taxonomy.periods
 // maxNativeZoom：2026-11-28 在使用者瀏覽器實測臺南、臺中、臺北三處圖磚，取仍有實際內容的最高層級，更高層級由 Leaflet 放大。
+// ── 學習區（非商業）──────────────────────────────────────────────
+// 網站有贊助、委託等營利功能，中研院圖層是 CC BY-NC，只在「學習區」顯示：網址帶 learn=1（learn.html 進入）。
+// 學習區不放贊助與委託（src/shared/support.js 會自己隱藏）。說明 docs/licensing.md。
+export const LEARN_PARAM = 'learn';
+export const isLearnMode = (search = globalThis.location?.search || '') => new URLSearchParams(search).get(LEARN_PARAM) === '1';
+/** 這一頁可用的中研院圖層：學習區才有，其他頁面一律空陣列 */
+export const historyLayersFor = (search) => isLearnMode(search) ? HISTORY_LAYERS : [];
+/** 把網址加上 learn=1（進學習區的連結用） */
+export const learnHref = (href) => { const u = new URL(href, 'https://x/'); u.searchParams.set(LEARN_PARAM, '1'); return href.startsWith('http') ? u.href : '.' + u.pathname.replace(/^\/?/, '/') + u.search + u.hash; };
+
 export const HISTORY_LAYERS = [
   { id: 'JM200K_1897', year: 1897, period: 'japanese', label: '1897 臺灣假製二十萬分一圖', maxNativeZoom: 15, url: SINICA('JM200K_1897_new-png') },
   { id: 'JM20K_1904', year: 1904, period: 'japanese', label: '1904 臺灣堡圖（明治版）', maxNativeZoom: 16, url: SINICA('JM20K_1904-jpg') },

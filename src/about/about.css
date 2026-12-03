@@ -41,3 +41,10 @@ a{color:inherit}
 .ab-fine{font-size:12px;color:var(--muted)}
 .ab-foot{margin-top:28px}
 @media(max-width:620px){.c-top{gap:10px}.ab-scenes{grid-template-columns:1fr}}
+/* 使用條款頁（terms.html）共用本檔 */
+.tm-table{width:100%;border-collapse:collapse;font-size:13.5px;background:var(--white)}
+.tm-table th,.tm-table td{border:1px solid var(--rule);padding:8px 10px;text-align:left;vertical-align:top}
+.tm-table th{background:#efe8d4;font-weight:700}
+.tm-list{padding-left:1.2em;max-width:760px}.tm-list li{margin:6px 0}
+.ab-src .lic.ok{background:#dfe9dc;color:#2f5a3c}.ab-src .lic.sa{background:#e6e2f0;color:#4a3f6b}.ab-src .lic.nc{background:#f3dcd4;color:#8a3420}
+@media(max-width:620px){.tm-table{font-size:12.5px}.tm-table th,.tm-table td{padding:6px}}

@@ -1,5 +1,6 @@
 // 全臺地圖整合進全臺立體地景：搜尋、景點標記與預覽卡、中研院古地圖貼地形、切換平面地圖。
 // 平面地圖（map.html）保留為「平面」切換：兩邊用同一組經緯度與縮放換算，切過去位置不跑掉。
+import { learnHref } from '../atlas/layers.js';
 import { Vector3 } from 'three';
 import { gsap } from 'gsap';
 import { indexScene, scoreScene, normalize } from '../atlas/search.js';
@@ -57,11 +58,13 @@ export async function mountAtlasOverlay(api, { base = document.baseURI, currentI
         <label class="row"><input id="waOrbit" type="checkbox"> 自動環繞（一操作就停）</label>
       </div>
       <div id="waLayer" class="wa-layer wa-pop" hidden>
-        <section class="wa-sec"><b>古地圖</b>
+        ${api.historyLayers.some(l => l.kind !== 'lens') ? `        <section class="wa-sec"><b>古地圖</b>
         <label>中研院百年歷史地圖<select id="waHist"><option value="">（不疊古地圖）</option>${api.historyLayers.filter(l => l.kind !== 'lens').map(l => `<option value="${l.id}">${esc(l.label)}</option>`).join('')}</select></label>
         <label>透明度<input id="waOp" type="range" min="0.1" max="1" step="0.05"></label>
         <p class="fine" id="waNote"></p>
-        <p class="fine">中央研究院「臺灣百年歷史地圖」，CC BY-NC 非商業授權。</p></section>
+        <p class="fine">中央研究院「臺灣百年歷史地圖」，CC BY-NC 非商業授權。</p></section>` : `<section class="wa-sec"><b>古地圖</b>
+        <p class="fine">中研院百年歷史地圖是非商業授權（CC BY-NC），放在<b>學習區</b>：那裡不放贊助與委託。</p>
+        <a class="wa-btn wa-learn" href="${esc(learnHref(location.href))}">到學習區疊古地圖 ↗</a><select id="waHist" hidden></select><input id="waOp" type="range" min="0.1" max="1" step="0.05" hidden><p id="waNote" hidden></p></section>`}
         <section class="wa-sec wa-lens"><b>資料上色</b>
         <label>用開放資料替山形上色<select id="waLens"><option value="">（不上色）</option>${api.historyLayers.filter(l => l.kind === 'lens').map(l => `<option value="${l.id}">${esc(l.label)}</option>`).join('')}</select></label>
         <ul class="wa-legend" id="waLegend" hidden></ul><p class="fine" id="waLensNote"></p>

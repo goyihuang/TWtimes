@@ -14,6 +14,7 @@ export const NAV_ITEMS = [
   ['videos', '影片', './videos.html'],
 ];
 import { enhanceSite } from './site-ui.js';
+import { isLearnMode } from '../atlas/layers.js';
 const RECENT_KEY = 'twtimes.recent.v1', LAST3D_KEY = 'twtimes.last3d.v1';
 
 /** 依景點 id 與上次的 3D 網址，算出各連結。sceneId、last3d 都可省略。 */
@@ -45,7 +46,7 @@ export function rememberThreeD(search = location.search) {
  */
 export function mountSiteNav({ current, sceneId, keep = [] } = {}) {
   const nav = document.querySelector('.site-nav'); if (!nav) return null;
-  enhanceSite();
+  enhanceSite(); markLearn(nav);
   const update = (id) => {
     const hrefs = navHrefs({ sceneId: id ?? recentScene(), last3d: read(LAST3D_KEY) });
     for (const a of nav.querySelectorAll('a[data-nav]')) {
@@ -56,4 +57,14 @@ export function mountSiteNav({ current, sceneId, keep = [] } = {}) {
   };
   update(sceneId);
   return { update };
+}
+
+/** 學習區（?learn=1）：頁首下方掛一條說明，提醒這裡是非商業區、可離開回一般頁面 */
+function markLearn(nav) {
+  if (!isLearnMode() || document.querySelector('.learn-bar')) return;
+  document.body.classList.add('learn-mode');
+  const u = new URL(location.href); u.searchParams.delete('learn');
+  const bar = document.createElement('div'); bar.className = 'learn-bar'; bar.setAttribute('role', 'note');
+  bar.innerHTML = `<span>📚 學習區（非商業）：可疊中研院百年歷史地圖（CC BY-NC），本區不放贊助與委託。</span><a href="./learn.html">學習區說明</a><a href="${u.pathname.replace(/^.*\//, './') + u.search + u.hash}">離開學習區</a>`;
+  const head = nav.closest('header') || nav.parentElement; head.after(bar);
 }

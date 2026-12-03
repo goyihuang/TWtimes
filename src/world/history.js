@@ -2,7 +2,7 @@
 // 在地形材質裡依透明度疊在現代地表上。圖磚是同一套 Web Mercator XYZ，所以與地形圖磚一一對位。
 // 2026-11-29 在使用者瀏覽器從 github.io 實測：中研院圖磚允許跨網域讀取，可當 WebGL 貼圖。
 import * as T from 'three';
-import { HISTORY_LAYERS } from '../atlas/layers.js';
+import { HISTORY_LAYERS, historyLayersFor } from '../atlas/layers.js';
 import { dataLenses } from './data-lens.js';
 
 export { HISTORY_LAYERS };
@@ -24,7 +24,8 @@ export function histPlan(z, x, y, maxNative, size) {
 export function createHistory({ onChange, base } = {}) {
   const uOp = { value: 0 };
   // 古地圖＋資料上色（data-lens.js，kind: 'lens'，自己在 canvas 上畫，不抓圖磚）共用同一個貼圖槽
-  const LAYERS = [...HISTORY_LAYERS, ...dataLenses(base)];
+  // 中研院古地圖只在學習區（?learn=1）；資料上色（開放資料）到處都有
+  const LAYERS = [...historyLayersFor(), ...dataLenses(base)];
   let layer = null, busy = 0; const MAX = 4;
   const imgCache = new Map(); // url → Promise<ImageBitmap|null>
   const img = url => {
