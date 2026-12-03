@@ -16,7 +16,9 @@ import { ASPECTS, aspectOf, LENSES, MOVES, MOVE_GROUPS, lapseEnd, DRONES, focalT
 import { listPlaces, openSceneFrame, bakeIn, erasOf, cacheGet, cachePut, setKey } from './set-scene.js';
 import { TEMPLATES } from './templates.js';
 import { TRANSITIONS, SUB_STYLES, timeline, locate, subsAt, clipRange, keySpan, normalizeSub, toSRT, fromSRT, MAX_SUBS, matchKeys } from './edit.js';
-import { createComposer, drawSafeZones } from './compose.js';
+import { createComposer, drawSafeZones, setForcedMark } from './compose.js';
+import { TIERS, resAllowed, clampRes, filmLimit } from './tier.js';
+import { currentTier, onTierChange, revalidate, mountSupporterBox } from '../shared/supporter.js';
 import { shotPrompt, filmPrompts, vocabJSON, CAMERA_MOVES } from './camera-vocab.js';
 import { VARIANTS, REFRAME, SAFE_ZONES, variantShots, normalizeBrand } from './reel.js';
 import { studioParams, fromShotJSON, cameraPath, zipStore, matchEra } from './shot-package.js';
@@ -85,6 +87,11 @@ const film = { on: false, t: 0, fx: null }; // 全片模式：畫面疊上轉場
 // 副版（reel.js）：同一份剪輯換畫幅輸出。套用時 doc.shots 暫時換成重新構圖的複本，saved 是主版；副版期間的修改不存檔
 const variant = { key: 'main', saved: null, safe: true };
 const composer = createComposer();
+// 輸出分級（tier.js）：免費 720p＋浮水印＋60 秒；支持者通行證解鎖（src/shared/supporter.js）
+let tier = currentTier();
+const applyTier = t => { tier = t; setForcedMark(!!TIERS[tier].markLocked); if ($('tab-out')?.childElementCount && !recorder) renderOutPanel(); };
+setForcedMark(!!TIERS[tier].markLocked);
+onTierChange(applyTier); revalidate().then(t => { if (t !== tier) applyTier(t); });
 let doc = emptyDoc(), selected = null, mode = 'edit', tool = 'translate', playing = false, playT = 0, previewing = false, recorder = null;
 const built = new Map(); // id → { holder, sig }
 const hist = history();
@@ -712,12 +719,12 @@ function renderEnvPanel() {
 
 // ── 輸出：錄影、拍照、GLB、鏡頭軌跡 ──
 const RES = { '540': 960, '720': 1280, '1080': 1920, '1440': 2560, '2160': 3840 };
-function outSize(key) { const L = RES[key] || 1920, A = aspectOf(doc.shot.aspect); const even = v => Math.round(v / 2) * 2; return A >= 1 ? [L, even(L / A)] : [even(L * A), L]; }
+function outSize(key) { const L = RES[clampRes(key, tier)] || 1280, A = aspectOf(doc.shot.aspect); const even = v => Math.round(v / 2) * 2; return A >= 1 ? [L, even(L / A)] : [even(L * A), L]; }
 function credits() { const c = new Set(doc.set?.credits || []); for (const it of doc.items) { const a = assetById[it.asset]; if (a?.credit) c.add(a.credit); } c.add('今昔時空 TWtimes 片場'); return [...c]; }
 function renderOutPanel() {
   const exactOk = canFrameRender(), ok = exactOk || !!(globalThis.MediaRecorder && HTMLCanvasElement.prototype.captureStream && pickMime()), host = $('tab-out');
   host.innerHTML = `<div class="st-sec"><span class="kicker">OUTPUT</span><h3>輸出</h3>
-    <label class="st-f"><span>解析度（長邊）</span><select id="r_res">${Object.entries(RES).map(([k, v]) => `<option value="${k}" ${k === '1080' ? 'selected' : ''}>${v} px${k === '540' ? '（草稿：先快速看節奏）' : ''}</option>`).join('')}</select></label>
+    <label class="st-f"><span>解析度（長邊）</span><select id="r_res">${Object.entries(RES).map(([k, v]) => `<option value="${k}" ${k === clampRes('1080', tier) ? 'selected' : ''} ${resAllowed(k, tier) ? '' : 'disabled'}>${v} px${k === '540' ? '（草稿：先快速看節奏）' : ''}${resAllowed(k, tier) ? '' : '　★ 支持者'}</option>`).join('')}</select></label>
     <p class="st-note" id="r_size"></p>
     <label class="st-f check"><span>畫面蓋上出處</span><input type="checkbox" id="r_credit" checked></label>
     <label class="st-f check"><span>錄進聲音（全片）</span><input type="checkbox" id="r_audio" ${doc.audio.on ? 'checked' : ''}></label>
@@ -726,6 +733,7 @@ function renderOutPanel() {
     <div class="st-row"><button id="r_pace" title="開頭、每 3 秒、計數器、結尾數字">拍前節奏檢查</button></div>
     <div class="st-row"><button id="r_shot" class="primary">拍一張（PNG）</button><button id="r_rec" class="primary" ${ok ? '' : 'disabled title="這個瀏覽器不支援錄影"'}>錄製鏡頭（影片）</button></div>
     <p class="st-note">全片會照下方剪輯時間軸：各鏡裁好的片段、轉場、字幕，各鏡用自己的時刻、天氣、年代；沒有兩格以上影格的鏡頭會跳過。錄影會從第 0 秒播到最後一格，錄下 CAM A 的畫面（含調色、景深）。逐格算圖是一格一格算好再編成 MP4，電腦慢也不掉格，只是要等比較久；即時錄影則是電腦越快越順。</p></div>
+    <div class="st-sec st-tier"><h4>${tier === 'supporter' ? '★ 支持者輸出' : '輸出等級：免費'}</h4><div id="r_tier"></div></div>
     <div class="st-sec"><h4>版本：主版＋副版</h4>
     <label class="st-f"><span>輸出哪個版本</span><select id="r_var">${Object.entries(VARIANTS).map(([k, [n]]) => `<option value="${k}" ${k === variant.key ? 'selected' : ''}>${k === 'main' ? `主版 ${esc((variant.saved || doc.shots)[0]?.aspect || '')}（網站、FB 貼文、YouTube）` : n}</option>`).join('')}</select></label>
     <label class="st-f"><span>副版構圖</span><select id="r_ref">${Object.entries(REFRAME).map(([k, [n]]) => `<option value="${k}" ${k === doc.brand.reframe ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
@@ -738,7 +746,7 @@ function renderOutPanel() {
     <label class="st-f"><span>片尾字</span><input id="b_end" maxlength="40" placeholder="例：你家門口一百年前長什麼樣？" value="${esc(doc.brand.end)}"></label>
     <label class="st-f"><span>片尾小字</span><input id="b_endSub" maxlength="60" value="${esc(doc.brand.endSub)}"></label>
     <label class="st-f"><span>像素風</span><select id="b_pixel">${Object.entries(PIXEL_LEVELS).map(([k, n]) => `<option value="${k}" ${+k === doc.brand.pixel ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
-    <label class="st-f check"><span>左上角浮水印（今昔時空網址）</span><input type="checkbox" id="b_mark" ${doc.brand.mark ? 'checked' : ''}></label>
+    <label class="st-f check"><span>左上角浮水印（今昔時空網址）${TIERS[tier].markLocked ? '<small>　免費版固定蓋上，★ 支持者可關</small>' : ''}</span><input type="checkbox" id="b_mark" ${doc.brand.mark || TIERS[tier].markLocked ? 'checked' : ''} ${TIERS[tier].markLocked ? 'disabled' : ''}></label>
     <div class="st-row"><button id="r_cover" title="目前全片時間的畫面＋片頭標題，給 YouTube／FB 封面">封面圖（PNG）</button></div>
     <p class="st-note">片頭標題在開頭 ${doc.brand.titleSec} 秒、片尾卡在最後 ${doc.brand.endSec} 秒，疊在畫面上，不加長影片。沒填字就不出現。封面圖用目前剪輯列上的時間點，主版、副版各拍一張。</p></div>
     <div class="st-sec"><h4>帶去其他軟體</h4>
@@ -762,6 +770,7 @@ function renderOutPanel() {
   $('b_mark').onchange = e => { doc.brand.mark = e.target.checked; saveBrand(); drawNow(); };
   $('r_cover').onclick = exportCover;
   $('r_res').onchange = upd; upd();
+  mountSupporterBox($('r_tier'), { compact: true, onChange: applyTier });
   $('r_shot').onclick = () => snapshot(); $('r_rec').onclick = () => recorder ? recorder.stop() : record();
   $('r_prompt').onclick = () => openPrompt(doc.active);
   $('r_prompts').onclick = async () => { await loadWardrobe(); const order = timeline(doc).segs.map(g => g.k); download(new Blob([filmPrompts(doc, order.length ? order : null, castOf)], { type: 'text/plain;charset=utf-8' }), fileBase() + '-AI提示詞.txt'); toast('全片提示詞已下載'); };
@@ -943,7 +952,9 @@ function recordExact(fps) {
     try { enc = await openEncoder(out, { fps, audio: sound }); } catch (err) { console.warn(err); restore(); toast('這個瀏覽器無法逐格算圖，改用即時錄影'); return recordRealtime(); }
     // 全片：照剪輯時間軸（edit.js timeline／locate）每格算一次全片時間；單鏡：原本的鏡頭從 0 到最後一格
     const filmRec = filmWanted(), back = doc.active, TL = timeline(doc);
-    const N = filmRec ? Math.round(TL.total * fps) + 1 : frameCount(duration(), fps) + 1;
+    const lim = filmLimit(filmRec ? TL.total : duration(), tier);
+    const N = filmRec ? Math.round(lim.sec * fps) + 1 : frameCount(lim.sec, fps) + 1;
+    if (lim.cut) toast(`${TIERS[tier].name}版一支最長 ${lim.max} 秒，這次錄前 ${lim.max} 秒${tier === 'free' ? '（★ 支持者可錄到 10 分鐘）' : ''}`);
     let stopped = false, i = 0, vclock = null;
     // 成品檢查用：第一格、每個接點後 0.15 秒、最後一格各拍一張小圖
     const checkAt = new Map([[0, '開頭'], [N - 1, '結尾']]), shots = [];
@@ -959,7 +970,7 @@ function recordExact(fps) {
       vclock = virtualClock(fps); clock.getDelta();
       for (; i < N && !stopped; i++) {
         if (filmRec) {
-          film.t = Math.min(TL.total, i / fps);
+          film.t = Math.min(lim.sec, i / fps);
           const pos = locate(TL, film.t);
           if (pos.k !== doc.active) { composer.cut(); await switchShot(pos.k, { keepPlay: true }); }
         }
@@ -996,6 +1007,8 @@ function recordRealtime() {
     if (filmRec) { composer.clear(); film.t = 0; seq = true; const sg = timeline(doc).segs[0]; switchShot(sg.k, { keepPlay: true }); playT = sg.in; startFilmAudio(); }
     else playT = 0;
     previewAt(playT); playing = true; $('play').textContent = '❚❚'; rec.start(500);
+    const lim = filmLimit(filmRec ? timeline(doc).total : duration(), tier);
+    if (lim.cut) { toast(`${TIERS[tier].name}版一支最長 ${lim.max} 秒，錄到 ${lim.max} 秒會自動停`); setTimeout(finish, lim.sec * 1000); }
     function finish() {
       if (!recorder || recorder.done) return; recorder.done = true; playing = false; seq = false; $('play').textContent = '▶'; stopFilmAudio(); filmAudio.recording = false;
       rec.onstop = () => { recorder = null; $('recBadge').hidden = true; restore(); renderOutPanel(); env.apply(doc.env); const ext = mime.includes('mp4') ? 'mp4' : 'webm'; download(new Blob(chunks, { type: mime.split(';')[0] }), `${fileBase()}${variantTag()}-${doc.shot.aspect.replace(':', 'x')}.${ext}`); toast(`影片已下載（${W} × ${H}，${ext.toUpperCase()}）`); };
