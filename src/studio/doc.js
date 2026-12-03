@@ -4,7 +4,9 @@
 // v2（多鏡頭分鏡表）：shots:[{ id, name, note, look:{hour,weather,fog,lut,lutAmt,era}, …同 shot 欄位 }]、active（目前在拍第幾鏡）。
 //   記憶體裡 doc.shot 永遠指向 doc.shots[doc.active]（同一個物件），舊程式照用 doc.shot；存檔與分享網址只寫 shots。
 //   v1 檔（只有 shot）讀入時自動變成只有一鏡的 shots。
+// 剪輯（edit.js）：每鏡 in／out（裁頭尾）、trans（進場轉場 { kind, dur }）；全片字幕 subs:[{ id, t0, t1, text, style }]。
 // set（選填）：場景底景，整個 3D 景點（某年代）當拍攝場地，見 normalizeSet 與 set-scene.js。
+import { normalizeTrans, normalizeSubs } from './edit.js';
 export const FORMAT = 'twtimes-studio', VERSION = 2;
 export const WEATHERS = { clear: '晴', cloudy: '陰', rain: '雨', fog: '霧', dust: '揚塵' };
 export const ENV_DEFAULT = { hour: 15.5, weather: 'clear', fog: 0, lut: 'none', lutAmt: 1, grain: 0.15, vignette: 0.3, ground: 'dirt', groundSize: 240, lights: true, autoStreet: true };
@@ -19,11 +21,11 @@ export const MAX_SHOTS = 40;
 /** 每鏡自己的「畫面氣氛」：切換鏡頭時換進 doc.env（era 是場景底景的年代） */
 export const LOOK_KEYS = ['hour', 'weather', 'fog', 'lut', 'lutAmt'];
 export const lookOf = (env, set) => { const l = {}; for (const k of LOOK_KEYS) l[k] = env[k]; if (set?.era != null) l.era = set.era; return l; };
-export const newShot = (base = SHOT_DEFAULT, n = 1) => ({ ...structuredClone(base), id: 's' + newId().slice(1), name: `鏡頭 ${n}`, note: '', look: null });
+export const newShot = (base = SHOT_DEFAULT, n = 1) => ({ in: 0, out: null, trans: null, ...structuredClone(base), id: 's' + newId().slice(1), name: `鏡頭 ${n}`, note: '', look: null });
 
 export function emptyDoc(title = '未命名片場') {
   const shot = newShot(SHOT_DEFAULT, 1);
-  return { format: FORMAT, version: VERSION, title, env: { ...ENV_DEFAULT }, items: [], shots: [shot], active: 0, shot, set: null };
+  return { format: FORMAT, version: VERSION, title, env: { ...ENV_DEFAULT }, items: [], shots: [shot], active: 0, shot, subs: [], set: null };
 }
 
 /** 讓 doc.shot 與 doc.shots[doc.active] 指向同一個物件（復原、指令搭景、範本換掉 shot 之後呼叫） */
@@ -52,6 +54,7 @@ export function normalize(raw, knownAsset = () => true) {
   const ids = new Set();
   d.shots = rawShots.map((s, i) => { const n = normalizeShot(s, i + 1); if (ids.has(n.id)) n.id = 's' + newId().slice(1); ids.add(n.id); return n; });
   d.active = act; d.shot = d.shots[act];
+  d.subs = normalizeSubs(raw.subs);
   d.set = normalizeSet(raw.set);
   return { doc: d, dropped: dropped.filter(Boolean) };
 }
@@ -62,6 +65,7 @@ export function normalizeShot(s, n = 1) {
   const str = (x, m) => typeof x === 'string' ? x.slice(0, m) : '';
   return { ...SHOT_DEFAULT, id: typeof s.id === 'string' && /^[\w-]{1,24}$/.test(s.id) ? s.id : 's' + newId().slice(1), name: str(s.name, 30).trim() || `鏡頭 ${n}`, note: str(s.note, 200),
     look: normalizeLook(s.look),
+    in: num(s.in, 0, 0, 3600), out: s.out == null || s.out === '' ? null : num(s.out, null, 0, 3600), trans: normalizeTrans(s.trans),
     aspect: typeof s.aspect === 'string' ? s.aspect : SHOT_DEFAULT.aspect, focal: num(s.focal, 35, 8, 600), fstop: num(s.fstop, 0, 0, 32), focus: num(s.focus, 0, 0, 2000), ease: s.ease === 'linear' ? 'linear' : 'smooth', lapseTo: s.lapseTo == null || s.lapseTo === '' ? null : num(s.lapseTo, null, 0, 24),
     keys: (Array.isArray(s.keys) ? s.keys : []).filter(k => k && Array.isArray(k.pos) && Array.isArray(k.target)).map(k => ({ t: num(k.t, 0, 0, 3600), pos: vec(k.pos, [0, 0, 0]), target: vec(k.target, [0, 0, 0]), focal: num(k.focal, 35, 8, 600), roll: num(k.roll, 0, -90, 90) })),
     cam: { pos: vec(s.cam?.pos, SHOT_DEFAULT.cam.pos), target: vec(s.cam?.target, SHOT_DEFAULT.cam.target), focal: num(s.cam?.focal, 35, 8, 600), roll: num(s.cam?.roll, 0, -90, 90) } };
