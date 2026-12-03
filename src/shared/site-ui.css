@@ -101,3 +101,12 @@ body.city-loading #stage::after,body.city-loading .stage::after{content:"載入�
 .learn-bar{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;padding:6px 14px;background:#efe8d4;color:#5d4a23;font:600 12.5px/1.5 var(--sans,sans-serif);text-align:center}
 .learn-bar a{color:#a34730}
 .learn-link{font-size:12.5px;margin:6px 0;color:var(--muted,#58695c)}.learn-link a{color:#a34730;font-weight:700}
+/* 支持者通行證（src/shared/supporter.js） */
+.spx{margin-top:10px;padding:10px 12px;border:1px dashed var(--rule,#c8cab9);border-radius:10px;background:rgba(255,253,245,.6);font-size:13px;line-height:1.55;color:var(--ink,#253d35)}
+.spx-on{border-style:solid;border-color:#d1ab68;background:rgba(209,171,104,.12)}
+.spx-lead{margin:0 0 6px}.spx-how{margin:6px 0}.spx-perks{margin:4px 0 6px;padding-left:1.2em}.spx-perks li{margin:2px 0}
+.spx-form{display:flex;gap:6px}.spx-form input{flex:1;min-width:0;padding:.45em .7em;border:1px solid var(--rule,#c8cab9);border-radius:8px;font:inherit}
+.spx-row{display:flex;flex-wrap:wrap;gap:6px}
+.spx-btn{padding:.45em .9em;border-radius:999px;border:1px solid #a34730;background:#a34730;color:#fffdf5;font:650 13px/1.2 var(--sans,sans-serif);cursor:pointer}
+.spx-btn:disabled{opacity:.6}.spx-ghost{background:transparent;color:var(--ink,#253d35);border-color:var(--rule,#c8cab9)}
+.spx-msg{margin:6px 0 0;min-height:1em;color:#a34730}.spx-packs{margin:8px 0 0;padding-left:1.2em}.spx-packs small{display:block;color:var(--muted,#6b7a72)}
