@@ -1,0 +1,58 @@
+# 片場輸出分級與支持者通行證
+
+片場**所有功能免費**；免費與支持者只差在輸出的方便性。
+
+| | 免費 | ★ 支持者 |
+|---|---|---|
+| 解析度（長邊） | 960、1280 px（720p） | 到 3840 px（4K） |
+| 網址浮水印 | 固定蓋上 | 可關 |
+| 一支片長 | 60 秒 | 10 分鐘 |
+| 專題素材包 | — | 有 |
+
+規則在 `src/studio/tier.js`；浮水印強制在 `src/studio/compose.js`（`setForcedMark`）。
+
+> 網站沒有自己的伺服器，前端限制擋得住一般人、擋不住懂程式的人，所以只鎖「方便性」，不鎖內容。
+
+## 怎麼拿到通行證
+
+1. **每月通行碼**：公布在 Ko-fi 會員限定貼文、FB 粉專訂閱者限定貼文。輸入後拿到 35 天通行證。
+2. **Ko-fi 付款信箱**：Ko-fi 付款後 webhook 通知本站，記下「信箱雜湊 → 到期日」。輸入付款信箱就能領。
+   - 會員每月扣款：+35 天；單次贊助、商店：+31 天（可調）。
+
+通行證是 Cloudflare 簽章（HMAC）過的字串，只存在瀏覽器 `localStorage` 的 `twtimes.supporter.v1`，每 3 天跟伺服器確認一次。
+
+## 程式
+
+- `functions/`：Cloudflare Pages Functions（跟網站一起部署，推到 main 自動上線）
+  - `POST /api/kofi`：Ko-fi webhook
+  - `POST /api/supporter/redeem`：`{ code }` 或 `{ email }` → 通行證
+  - `POST /api/supporter/check`：確認通行證
+  - `POST /api/supporter/packs`：素材包連結（連結放在後台變數，不在原始碼）
+- `src/shared/supporter.js`：瀏覽器端（讀通行證、解鎖方塊）；片場輸出分頁、資料年鑑／條款／影片頁的支持區塊都有
+- 測試：`tests/supporter.test.mjs`
+
+## Cloudflare 後台設定（Workers & Pages → twtimes → 設定）
+
+**變數和祕密**（Production，類型選「祕密／加密」）：
+
+| 名稱 | 內容 |
+|---|---|
+| `TOKEN_SECRET` | 40 字以上亂碼（簽章金鑰；換掉＝所有通行證失效） |
+| `SUPPORTER_CODE` | 本月通行碼，例 `TW-1226-XXXX`；換月時可暫放兩組，逗號分隔 |
+| `KOFI_VERIFY_TOKEN` | Ko-fi 後台 Webhooks 頁的 Verification Token |
+| `SUPPORTER_PACKS` | （選填）素材包 JSON：`[{"name":"臺南驛 4K 劇照","note":"五年代","url":"https://drive.google.com/..."}]` |
+| `KOFI_SUB_DAYS`、`KOFI_DONATION_DAYS`、`KOFI_MIN_AMOUNT`、`CODE_DAYS` | （選填）天數與門檻，預設 35、31、0、35 |
+
+**繫結 → KV 命名空間**：先在 Workers & Pages → KV 建一個 `twtimes-supporters`，再到 twtimes 專案「繫結」加 KV，變數名稱 `SUPPORTERS`。
+
+改完要**重新部署**一次（部署 → 最新一筆 → 重試部署）才會生效。
+
+## Ko-fi 設定
+
+1. ko-fi.com → Settings → API → Webhook URL 填 `https://twtimes.pages.dev/api/kofi`，複製 Verification Token 貼到 Cloudflare 的 `KOFI_VERIFY_TOKEN`。可按「Send Test」測試（測試付款不會記錄，正常）。
+2. Memberships 開一個會員等級（例：今昔支持者），等級說明寫上「解鎖片場無浮水印、4K、素材包」。
+3. 每月發一篇**會員限定貼文**，寫本月通行碼；同時更新 Cloudflare 的 `SUPPORTER_CODE`。
+
+## FB 粉專訂閱者
+
+粉專有開「訂閱」的話，每月發一篇**訂閱者限定貼文**放同一組通行碼即可。
