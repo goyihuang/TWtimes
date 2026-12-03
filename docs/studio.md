@@ -12,7 +12,7 @@
 | --- | --- |
 | `src/studio/catalog.js` | 建物庫登記。每筆 `{ id, name, cat, era, year, note, credit, origin, params, build | glb }`。`params` 會自動長出右側欄位。 |
 | `src/studio/legacy.js` | 載入 `public/` 的街景建物腳本（shophouse、landmark、taipei-station、pedestrians、era-scene），把 npm 版 three 傳進去，蓋出的物件可與片場一起渲染、匯出。 |
-| `src/studio/doc.js` | 場景檔格式（`twtimes-studio` v1）、讀檔檢查、復原／重做。 |
+| `src/studio/doc.js` | 場景檔格式（`twtimes-studio` v2，多鏡頭；v1 自動升級）、讀檔檢查、復原／重做。 |
 | `src/studio/shot.js` | 鏡頭數學：焦距↔視角（全片幅 36 mm）、關鍵影格 Catmull-Rom 路徑、運鏡範本、景別。純函式。 |
 | `src/studio/env.js` | 天空、太陽陰影、時刻、天氣（晴陰雨霧揚塵）、夜間路燈、鏡頭後製（景深、年代調色 LUT、暗角、顆粒）。 |
 | `src/studio/templates.js` | 範本場景。 |
@@ -80,6 +80,18 @@ GLB 會自動置中、貼地。`ctx.kit` 是年代場景（era-scene.js）的圖
 - 進片場後：光源拿掉、改由片場的太陽與天氣照明；會發光的材質（窗、招牌、燈籠）跟著片場的日夜與「夜間點亮路燈」開關；片場的地面與格線隱藏。出處（OSM 等）自動加進照片、影片與 GLB。
 - 大小與時間：臺中驛當代約 20 MB、臺南驛前約 5 MB、安平約 2 MB；第一次烘約 5–20 秒。
 - 不能當底景：全臺立體地景（圖磚串流、範圍太大）、圓山（引擎沒有可匯出的根節點）。年代帶 `goto`（在別的引擎）的不列出。
+
+## 分鏡表（多鏡頭，場景檔 v2）
+
+時間軸上方一排鏡頭卡就是這部片的分鏡表。一個場景檔可以有很多鏡（最多 40），每鏡有自己的關鍵影格、焦距、光圈、運鏡，以及「畫面氣氛」：時刻、天氣、霧、調色、底景年代。
+
+- 操作：「＋ 新鏡頭」（N）從目前鏡位開新的一鏡（沿用目前氣氛）、「複製」連運鏡一起複製、拖曳卡片排序、點卡片或按 `,` `.` 切換；「▶▶ 全片」（P）照順序一鏡接一鏡播放（硬切）。鏡頭分頁可改鏡頭名稱與分鏡說明。
+- 畫幅全片一致（改一鏡就全部改），這樣全片才能錄成同一支影片。
+- 輸出：有兩鏡以上時「錄哪些鏡頭」可選全片連播或只錄目前這一鏡。逐格算圖會先把各鏡用到的底景年代都烘好，算圖途中換鏡不必等；即時錄影換年代時會頓一下，建議用逐格算圖。
+- 格式：`shots:[{ id, name, note, look:{hour,weather,fog,lut,lutAmt,era}, aspect, focal, fstop, focus, ease, lapseTo, keys, cam }]`、`active`。記憶體裡 `doc.shot` 永遠指向 `doc.shots[doc.active]`，所以原本只看 `doc.shot` 的程式（用說的搭景、運鏡、錄影）不用改；存檔與分享網址只寫 `shots`（`plain()`）。復原、用說的搭景這類會複製整份場景的地方，換回來後呼叫 `bindDoc()` 重新綁定。
+- 切換鏡頭時，目前的氣氛記回 `look`，下一鏡的 `look` 換進 `doc.env`；`look.era` 跟底景年代不同就換底景（IndexedDB 有快取就很快）。
+- 縮圖：用該鏡第一格在小 render target 拍（沒有後製，只為認得出是哪一鏡），不存檔。
+- 測試：`tests/studio-shots.test.mjs`。
 
 ## 一鍵運鏡與空拍航線（`src/studio/shot.js`）
 
