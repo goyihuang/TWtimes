@@ -26,9 +26,9 @@ export function scrollForEra(i, n, hold = 0.35, tail = 0.12) {
 }
 
 /** 3D 網址加上年代：entry 例 './?place=station' → './?place=station&year=1930' */
-export function eraEntry(entry, yearId) {
+export function eraEntry(entry, yearId, param = 'year') {
   if (!entry) return null;
   const [path, qs = ''] = entry.split('?');
-  const q = new URLSearchParams(qs); q.set('year', yearId);
+  const q = new URLSearchParams(qs); q.set(param, yearId);
   return `${path}?${q}`;
 }

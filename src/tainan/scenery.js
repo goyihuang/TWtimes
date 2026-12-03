@@ -4,6 +4,7 @@ import * as T from 'three';
 import { impostorTrees, impostorSupported } from '../shared/impostor-trees.js';
 import { rng, merge, tex, canvasTex, facadeTextures, groundTexture, signTexture, glowTex, puddleTex, ribbon, obb, extrudeFootprint, roofCap, paint } from './kit.js';
 import { distToRoads } from './osm.js';
+import { wallFor } from '../streetscape/build.js';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const ISLAND = { x: 5, z: 88, rx: 33, rz: 39 };          // 站前圓環（北門路環道內側）
@@ -105,14 +106,14 @@ export function buildEra(era, osm, models) {
   const wet = m => { wetMats.push({ m, rough: m.roughness, color: m.color.clone() }); return m; };
 
   // ── 地面 ──
-  const groundMat = wet(std({ map: tex(era.roads === 'asphalt' ? 'brushed_concrete_03.jpg' : 'gravel_road.jpg', 160), color: era.roads === 'earth' ? 0xc2ab8a : era.roads === 'gravel' ? 0xc8b89c : 0xb9b4a8, roughness: 0.95 }));
+  const groundMat = wet(std({ map: tex(era.roads === 'asphalt' ? 'brushed_concrete_03.jpg' : 'gravel_road.jpg', 160), color: era.roads === 'earth' ? 0xc2ab8a : era.roads === 'gravel' ? 0xc8b89c : 0xd2c7ae, roughness: 0.95 }));   // 現代地面：沙米色（rokehan 借鏡，原灰色讓空拍整片發白）
   const ground = new T.Mesh(new T.PlaneGeometry(1600, 1600), groundMat); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; g.add(ground);
   // 站前廣場鋪面
   const plazaMat = wet(std({ map: tex(era.plaza === 'earth' ? 'gravel_road.jpg' : 'plaza-pavers.jpg', 1), color: era.plaza === 'earth' ? 0xb79e7a : era.plaza === 'gravel' ? 0xcdbd9e : 0xd8d0c0, roughness: 0.8 }));
   const pg = new T.PlaneGeometry(98, 22); pg.rotateX(-Math.PI / 2); pg.translate(-4, 0.04, 31.5); const uvp = pg.attributes.uv; for (let i = 0; i < uvp.count; i++) uvp.setXY(i, uvp.getX(i) * 98 / 6, uvp.getY(i) * 22 / 6);
   g.add(shade(new T.Mesh(pg, plazaMat), false));
   // 道路
-  const roadMat = wet(std({ map: tex(era.roads === 'asphalt' ? 'worn_asphalt.jpg' : 'gravel_road.jpg', 1), color: era.roads === 'earth' ? 0xa88d6c : era.roads === 'gravel' ? 0xb4a587 : 0x8d8d8a, roughness: era.roads === 'asphalt' ? 0.9 : 0.97 }));
+  const roadMat = wet(std({ map: tex(era.roads === 'asphalt' ? 'worn_asphalt.jpg' : 'gravel_road.jpg', 1), color: era.roads === 'earth' ? 0xa88d6c : era.roads === 'gravel' ? 0xb4a587 : 0x75767a, roughness: era.roads === 'asphalt' ? 0.9 : 0.97 }));
   const curbMat = wet(std({ color: era.roads === 'asphalt' ? 0xbdb8ab : 0xb7a990, roughness: 0.9 }));
   const roadList = osm ? osm.roads.filter(rd => era.blocks === 'osm' ? true : era.blocks === 'postwar' ? rd.kind !== 'service' : rd.main && /^(北門路|中山路)/.test(rd.name)) : [];
   const roadG = [], curbG = [], lineG = [];
@@ -225,7 +226,10 @@ function buildBlocks(g, era, osm, r, nightMats) {
   const wallM = new T.MeshStandardMaterial({ map: day, vertexColors: true, roughness: 0.85, side: T.DoubleSide, emissiveMap: night, emissive: 0xffffff, emissiveIntensity: 0 });
   nightMats.push({ m: wallM, k: 1.1, kind: 'window' });
   const groundM = new T.MeshStandardMaterial({ map: gtex, vertexColors: true, roughness: 0.8, side: T.DoubleSide });
-  const roofM = new T.MeshStandardMaterial({ color: kind === 'tile' ? 0x55595a : 0x9a968c, roughness: 0.95, side: T.DoubleSide });
+  const roofM = new T.MeshStandardMaterial({ color: kind === 'tile' ? 0x55595a : kind === 'osm' ? 0xffffff : 0x9a968c, vertexColors: kind === 'osm', roughness: 0.95, side: T.DoubleSide });
+  // 現代屋頂（rokehan 借鏡）：水泥灰深淺不一，三成低樓頂有彩色鐵皮加蓋（臺灣城市俯瞰最明顯的特徵）
+  const ROOF_CONCRETE = [0xa9a69f, 0x9c9990, 0xb5b0a6, 0x8f8d87, 0xa39b8e], ROOF_SHEET = [0x3f6f9a, 0x4f8a8b, 0xb5523f, 0xd9d6cf, 0x6b7f5a, 0x3d5f86];
+  const sheets = [];
   const tileRoofM = new T.MeshStandardMaterial({ map: tex('roof_09.jpg', 1), color: 0x6c6a66, roughness: 0.8, side: T.DoubleSide });
   const walls = [], grounds = [], roofs = [], tileRoofs = [];
   const mainRoads = osm.roads.filter(x => x.main);
@@ -235,7 +239,8 @@ function buildBlocks(g, era, osm, r, nightMats) {
     if (R > 560 || inRailZone(cx, cz) || inIsland(cx, cz, 4)) continue;
     let area = 0; for (let i = 0; i < p.length; i++) { const [ax, az] = p[i], [bx, bz] = p[(i + 1) % p.length]; area += ax * bz - bx * az; } area = Math.abs(area / 2);
     let h, floor0 = 3.6, levels;
-    if (kind === 'osm') { levels = b.levels || (b.height ? b.height / 3.4 : 2 + ((cx * 7 + cz * 13) & 3)); h = b.height || levels * 3.4; }
+    // 缺樓層的現代建物：站前一帶多為 4–7 層透天與公寓（對照 rokehan 與街景照片），大基地再加高
+    if (kind === 'osm') { levels = b.levels || (b.height ? b.height / 3.4 : 3 + ((cx * 7 + cz * 13) & 3) + (area > 700 ? 2 : 0)); h = b.height || levels * 3.4; }
     else {
       if (area > (kind === 'postwar' ? 2600 : 900) || area < 25) continue;
       const d = distToRoads(cx, cz, mainRoads); if (d > (kind === 'postwar' ? 60 : kind === 'shophouse' ? 26 : 20)) continue;
@@ -244,20 +249,26 @@ function buildBlocks(g, era, osm, r, nightMats) {
       h = kind === 'tile' ? 4.2 : levels * 3.5;
     }
     if (b.name === '遠東百貨' && kind === 'osm') { h = 24; }
-    const col = tint[(r() * tint.length) | 0], floor = kind === 'osm' ? 3.4 : 3.5, bay = kind === 'osm' ? 3.2 : 3.8;
+    const col = kind === 'osm' ? new T.Color(wallFor({}, h, r)).getHex() : tint[(r() * tint.length) | 0], floor = kind === 'osm' ? 3.4 : 3.5, bay = kind === 'osm' ? 3.2 : 3.8;
     grounds.push(paint(extrudeFootprint(p, floor0, bay, floor0), col));
     if (h > floor0 + 0.5) walls.push(paint(extrudeFootprint(p, h - floor0, bay, floor, floor0), col));
     if (kind === 'tile') {
       const o = obb(p), rise = Math.min(o.wid, 9) * 0.32, sh = new T.Shape([new T.Vector2(-o.wid / 2 - 0.5, 0), new T.Vector2(o.wid / 2 + 0.5, 0), new T.Vector2(0, rise)]);
       const rg = new T.ExtrudeGeometry(sh, { depth: o.len + 0.8, bevelEnabled: false }); rg.translate(0, 0, -(o.len + 0.8) / 2); rg.rotateY(Math.PI / 2 - o.ang); rg.translate(o.cx, h, o.cz);
       const uv = rg.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 3, uv.getY(i) / 3); tileRoofs.push(rg);
+    } else if (kind === 'osm') {
+      roofs.push(paint(roofCap(p, h), ROOF_CONCRETE[(r() * ROOF_CONCRETE.length) | 0]));
+      if (h < 24 && area > 40 && area < 900 && r() < 0.32) {   // 頂樓加蓋鐵皮屋（示意）
+        const o = obb(p), sw = o.wid * 0.7, sl = o.len * 0.6, sg = new T.BoxGeometry(sl, 2.6, sw); sg.rotateY(-o.ang); sg.translate(o.cx, h + 1.3, o.cz);
+        sheets.push(paint(sg, ROOF_SHEET[(r() * ROOF_SHEET.length) | 0]));
+      }
     } else {
       roofs.push(roofCap(p, h));
       if (kind === 'shophouse') walls.push(paint(extrudeFootprint(p, 0.9, bay, floor, h), col));   // 女兒牆
     }
   }
   if (kind === 'osm') {   // 遠東百貨圓柱雙塔（OSM 僅有裙樓與頂部；外形依照片推估）
-    const glassM = new T.MeshStandardMaterial({ color: 0x5f8f9c, roughness: 0.12, metalness: 0.65, map: canvasTex(64, 256, (c, W, H2) => { c.fillStyle = '#e8eef0'; c.fillRect(0, 0, W, H2); for (let y = 0; y < H2; y += 8) { c.fillStyle = '#9fb3b8'; c.fillRect(0, y, W, 2); } }) });
+    const glassM = new T.MeshStandardMaterial({ color: 0x8a9ea2, roughness: 0.3, metalness: 0.35, map: canvasTex(64, 256, (c, W, H2) => { c.fillStyle = '#e8eef0'; c.fillRect(0, 0, W, H2); for (let y = 0; y < H2; y += 8) { c.fillStyle = '#9fb3b8'; c.fillRect(0, y, W, 2); } }) });
     glassM.map.repeat.set(8, 6);
     for (const [x, z, rad, hh] of [[45, -176, 13, 146], [60, -186, 14.5, 134]]) { const t = new T.Mesh(new T.CylinderGeometry(rad, rad, hh, 40), glassM); t.position.set(x, hh / 2 + 20, z); g.add(shade(t)); }
     nightMats.push({ m: glassM, k: 0, kind: 'none' });
@@ -266,6 +277,7 @@ function buildBlocks(g, era, osm, r, nightMats) {
   if (walls.length) g.add(shade(new T.Mesh(merge(walls), wallM)));
   if (roofs.length) g.add(shade(new T.Mesh(merge(roofs), roofM)));
   if (tileRoofs.length) g.add(shade(new T.Mesh(merge(tileRoofs), tileRoofM)));
+  if (sheets.length) g.add(shade(new T.Mesh(merge(sheets), new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.25 }))));
   // 亭仔腳／騎樓遮陽與店招（只寫行業別，示意）
   if (kind === 'postwar' || kind === 'osm') {
     const words = kind === 'postwar' ? ['旅社', '西藥', '冰果室', '布行', '五金', '照相', '書局', '餅舖', '鐘錶'] : ['便利商店', '咖啡', '藥局', '眼鏡', '手機', '旅店', '牛肉湯', '早餐'];

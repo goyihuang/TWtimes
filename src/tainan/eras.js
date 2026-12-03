@@ -26,7 +26,7 @@ export const ERAS = [
     story: '白色站房頂上立著藍字「台南車站」與電子鐘，站前圓環種滿大王椰子，背後是遠東百貨的圓柱高樓；列車仍在地面月臺進出，後站尚未拆除。',
     station: '1936', skin: 'paint', sign: '2019', statue: 'modern', plaza: 'roundabout', roads: 'asphalt', blocks: 'osm', traffic: 'modern', train: 'emu', rail: true, catenary: true, rearStation: true,
     grade: { sat: 1.0, con: 1.03, warm: 0.12, sepia: 0, lift: 0.02, vig: 0.24, grain: 0.02, paper: 0, teal: 0.25 },
-    evidence: [['站房外觀與招牌', 'A', '2009 年臺南車站照片、館藏 TRA_TaiNan_Station'], ['周邊建物', 'A', 'OSM 外框與樓層（缺樓層者以 2 層計）'], ['後站', 'A', '「因台南鐵路地下化工程而拆除的台南後站」2021 年 4 月拆除'], ['站前銅像', 'B', '2009 照片可見，人物身分未查證故不標名']],
+    evidence: [['站房外觀與招牌', 'A', '2009 年臺南車站照片、館藏 TRA_TaiNan_Station'], ['周邊建物', 'A', 'OSM 外框與樓層（缺樓層者以 3–6 層推估；外牆、屋頂色與頂樓鐵皮加蓋為示意）'], ['後站', 'A', '「因台南鐵路地下化工程而拆除的台南後站」2021 年 4 月拆除'], ['站前銅像', 'B', '2009 照片可見，人物身分未查證故不標名']],
   },
   {
     id: '2026', year: '2026', name: '地下車站啟用', en: 'UNDERGROUND STATION · 2026',
@@ -45,5 +45,6 @@ export const SHOTS = [
   { name: '成功路方向', pos: [1, 5, 205], target: [-4, 8, 20], mm: 50 },
   { name: '第一月臺', pos: [44, 2.55, -30], target: [-30, 3.2, -31], mm: 24 },
   { name: '空拍', pos: [175, 150, 215], target: [-5, 0, 0], mm: 30 },
+  { name: '正上方配置圖', pos: [-5, 1500, 3], target: [-5, 0, 0], mm: 90 },
 ];
 export const mmToFov = mm => 2 * Math.atan(12 / mm) * 180 / Math.PI;   // 35mm 片幅垂直 24 mm
