@@ -17,12 +17,13 @@ import { listPlaces, openSceneFrame, bakeIn, erasOf, cacheGet, cachePut, setKey 
 import { TEMPLATES } from './templates.js';
 import { TRANSITIONS, SUB_STYLES, timeline, locate, subsAt, clipRange, keySpan, normalizeSub, toSRT, fromSRT, MAX_SUBS } from './edit.js';
 import { createComposer } from './compose.js';
+import { soundPlan, renderSoundtrack, BEDS, HITS, MUSIC_DEFAULT, musicPut, musicGet } from './audio.js';
 import { parseCommand, applyOps, speechSupported, registerNoun } from './director.js';
 import { aiSupported, aiReady, loadAI, aiRewrite, AI_SIZE } from './director-ai.js';
 import { createEnv, createPost } from './env.js';
 import { LUTS } from '../shared/look.js';
 import { pickMime } from '../shared/clip.js';
-import { canFrameRender, virtualClock, openEncoder, frameCount } from '../shared/frame-render.js';
+import { canFrameRender, virtualClock, openEncoder, frameCount, probeClip } from '../shared/frame-render.js';
 import { mountSiteNav } from '../shared/site-nav.js';
 import { stampCredits, stampGLB, creditLine } from '../shared/credits.js';
 
@@ -338,7 +339,7 @@ function previewAt(t) {
 const duration = () => Math.max(shotLength(doc.shot.keys), doc.shot.keys.length ? 0.5 : 0);
 function hourAt(t) { const L = doc.shot.lapseTo, D = duration(); return L == null || !D ? doc.env.hour : doc.env.hour + (L - doc.env.hour) * Math.min(1, t / D); }
 function play() { setFilm(false); if (doc.shot.keys.length < 2) { toast('先加兩個以上的關鍵影格，或在「鏡頭」套用運鏡範本'); return; } if (playT >= duration() - 0.01) playT = 0; playing = true; $('play').textContent = '❚❚'; }
-function stopPlay() { if (!playing) return; playing = false; seq = false; $('play').textContent = '▶'; $('playAll').textContent = '▶▶ 全片'; env.apply(doc.env); renderStrip(); renderEditBar(); }
+function stopPlay() { if (!playing) return; stopFilmAudio(); playing = false; seq = false; $('play').textContent = '▶'; $('playAll').textContent = '▶▶ 全片'; env.apply(doc.env); renderStrip(); renderEditBar(); }
 $('play').onclick = () => playing ? stopPlay() : play();
 $('scrub').oninput = e => { stopPlay(); playT = +e.target.value; previewAt(playT); env.apply({ ...doc.env, hour: hourAt(playT) }); updateTime(); };
 function addKeyAt(t) {
@@ -684,15 +685,16 @@ function renderEnvPanel() {
 }
 
 // ── 輸出：錄影、拍照、GLB、鏡頭軌跡 ──
-const RES = { '720': 1280, '1080': 1920, '1440': 2560, '2160': 3840 };
+const RES = { '540': 960, '720': 1280, '1080': 1920, '1440': 2560, '2160': 3840 };
 function outSize(key) { const L = RES[key] || 1920, A = aspectOf(doc.shot.aspect); const even = v => Math.round(v / 2) * 2; return A >= 1 ? [L, even(L / A)] : [even(L * A), L]; }
 function credits() { const c = new Set(doc.set?.credits || []); for (const it of doc.items) { const a = assetById[it.asset]; if (a?.credit) c.add(a.credit); } c.add('今昔時空 TWtimes 片場'); return [...c]; }
 function renderOutPanel() {
   const exactOk = canFrameRender(), ok = exactOk || !!(globalThis.MediaRecorder && HTMLCanvasElement.prototype.captureStream && pickMime()), host = $('tab-out');
   host.innerHTML = `<div class="st-sec"><span class="kicker">OUTPUT</span><h3>輸出</h3>
-    <label class="st-f"><span>解析度（長邊）</span><select id="r_res">${Object.entries(RES).map(([k, v]) => `<option value="${k}" ${k === '1080' ? 'selected' : ''}>${v} px</option>`).join('')}</select></label>
+    <label class="st-f"><span>解析度（長邊）</span><select id="r_res">${Object.entries(RES).map(([k, v]) => `<option value="${k}" ${k === '1080' ? 'selected' : ''}>${v} px${k === '540' ? '（草稿：先快速看節奏）' : ''}</option>`).join('')}</select></label>
     <p class="st-note" id="r_size"></p>
     <label class="st-f check"><span>畫面蓋上出處</span><input type="checkbox" id="r_credit" checked></label>
+    <label class="st-f check"><span>錄進聲音（全片）</span><input type="checkbox" id="r_audio" ${doc.audio.on ? 'checked' : ''}></label>
     <label class="st-f"><span>錄哪些鏡頭</span><select id="r_which"><option value="all">全片（照剪輯：${timeline(doc).segs.length} 鏡、${timeline(doc).total.toFixed(1)} 秒，含轉場與字幕）</option><option value="one">只錄目前這一鏡（第 ${doc.active + 1} 鏡原始鏡頭）</option></select></label>
     ${exactOk ? `<label class="st-f"><span>錄影方式</span><select id="r_mode"><option value="30">逐格算圖 30 fps（不掉格）</option><option value="24">逐格算圖 24 fps（電影）</option><option value="60">逐格算圖 60 fps</option><option value="rt">即時錄影</option></select></label>` : ''}
     <div class="st-row"><button id="r_shot" class="primary">拍一張（PNG）</button><button id="r_rec" class="primary" ${ok ? '' : 'disabled title="這個瀏覽器不支援錄影"'}>錄製鏡頭（影片）</button></div>
@@ -740,12 +742,16 @@ function record() {
 function recordExact(fps) {
   withOutputSize(async (W, H, restore) => {
     const out = document.createElement('canvas'); out.width = W; out.height = H;
-    let enc;
-    try { enc = await openEncoder(out, { fps }); } catch (err) { console.warn(err); restore(); toast('這個瀏覽器無法逐格算圖，改用即時錄影'); return recordRealtime(); }
+    let enc, sound = null;
+    if (filmWanted() && $('r_audio')?.checked !== false && doc.audio.on) { $('recBadge').hidden = false; $('recTime').textContent = '合成聲音…'; try { sound = await getSoundtrack(); } catch (err) { console.warn('聲音合成失敗', err); toast('聲音合成失敗，先錄無聲版'); } }
+    try { enc = await openEncoder(out, { fps, audio: sound }); } catch (err) { console.warn(err); restore(); toast('這個瀏覽器無法逐格算圖，改用即時錄影'); return recordRealtime(); }
     // 全片：照剪輯時間軸（edit.js timeline／locate）每格算一次全片時間；單鏡：原本的鏡頭從 0 到最後一格
     const filmRec = filmWanted(), back = doc.active, TL = timeline(doc);
     const N = filmRec ? Math.round(TL.total * fps) + 1 : frameCount(duration(), fps) + 1;
     let stopped = false, i = 0, vclock = null;
+    // 成品檢查用：第一格、每個接點後 0.15 秒、最後一格各拍一張小圖
+    const checkAt = new Map([[0, '開頭'], [N - 1, '結尾']]), shots = [];
+    if (filmRec) TL.segs.slice(1).forEach((g, j) => checkAt.set(Math.min(N - 1, Math.round((g.start + 0.15) * fps)), `第 ${j + 2} 段開頭`));
     recorder = { out, W, H, exact: true, film: filmRec, stop: () => { stopped = true; } };
     $('recBadge').hidden = false; $('r_rec').textContent = '停止算圖';
     try {
@@ -763,6 +769,7 @@ function recordExact(fps) {
         }
         await vclock.step();
         await enc.add(i);
+        if (checkAt.has(i)) shots.push(grabCheck(out, checkAt.get(i)));
         if (i % 6 === 0) $('recTime').textContent = `${i + 1}/${N}`;
       }
     } catch (err) { console.error(err); toast('算圖失敗：' + err.message); }
@@ -774,23 +781,27 @@ function recordExact(fps) {
     if (!i) { enc.cancel(); return; }
     toast('封裝 MP4…');
     const blob = await enc.finish();
-    window.lastStudioClip = { size: blob.size, frames: i, fps, codec: enc.codec };
-    download(blob, `${fileBase()}-${doc.shot.aspect.replace(':', 'x')}-${fps}fps.mp4`); toast(`影片已下載（${W} × ${H}，${i} 格、${fps} fps，MP4）`);
+    window.lastStudioClip = { size: blob.size, frames: i, fps, codec: enc.codec, audioCodec: enc.audioCodec || null };
+    download(blob, `${fileBase()}-${doc.shot.aspect.replace(':', 'x')}-${fps}fps${W < 1280 && H < 1280 ? '-草稿' : ''}.mp4`); toast(`影片已下載（${W} × ${H}，${i} 格、${fps} fps，MP4${sound ? '＋聲音' : ''}）`);
+    checkClip(blob, { seconds: (i - 1) / fps, frames: i, stopped, sound: !!sound, shots, W, H });
   });
 }
 function recordRealtime() {
   withOutputSize((W, H, restore) => {
     const out = document.createElement('canvas'); out.width = W; out.height = H;
-    const mime = pickMime(), rec = new MediaRecorder(out.captureStream(30), { mimeType: mime, videoBitsPerSecond: Math.round(W * H * 30 * 0.18) }), chunks = [];
+    const mime = pickMime(), stream = out.captureStream(30);
+    // 全片即時錄影：聲音從預覽的音軌接進錄影串流
+    if (filmWanted() && $('r_audio')?.checked !== false && doc.audio.on) { const ac = audioCtx(); filmAudio.dest ??= ac.createMediaStreamDestination(); filmAudio.recording = true; const tr = filmAudio.dest.stream.getAudioTracks()[0]; if (tr) stream.addTrack(tr); }
+    const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: Math.round(W * H * 30 * 0.18) }), chunks = [];
     rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
     const filmRec = filmWanted();
     recorder = { out, W, H, film: filmRec, stop: () => finish() };
     $('recBadge').hidden = false; $('r_rec').textContent = '停止錄影';
-    if (filmRec) { composer.clear(); film.t = 0; seq = true; const sg = timeline(doc).segs[0]; switchShot(sg.k, { keepPlay: true }); playT = sg.in; }
+    if (filmRec) { composer.clear(); film.t = 0; seq = true; const sg = timeline(doc).segs[0]; switchShot(sg.k, { keepPlay: true }); playT = sg.in; startFilmAudio(); }
     else playT = 0;
     previewAt(playT); playing = true; $('play').textContent = '❚❚'; rec.start(500);
     function finish() {
-      if (!recorder || recorder.done) return; recorder.done = true; playing = false; seq = false; $('play').textContent = '▶';
+      if (!recorder || recorder.done) return; recorder.done = true; playing = false; seq = false; $('play').textContent = '▶'; stopFilmAudio(); filmAudio.recording = false;
       rec.onstop = () => { recorder = null; $('recBadge').hidden = true; restore(); renderOutPanel(); env.apply(doc.env); const ext = mime.includes('mp4') ? 'mp4' : 'webm'; download(new Blob(chunks, { type: mime.split(';')[0] }), `${fileBase()}-${doc.shot.aspect.replace(':', 'x')}.${ext}`); toast(`影片已下載（${W} × ${H}，${ext.toUpperCase()}）`); };
       rec.state !== 'inactive' ? rec.stop() : rec.onstop();
     }
@@ -857,7 +868,7 @@ function loop() {
     const TL = timeline(doc);
     if (film.t >= TL.total && !recorder?.exact) {
       if (recorder && !recorder.temp) { film.t = TL.total; recorder.stop(); }
-      else if ($('loop').checked) { film.t = 0; composer.clear(); }
+      else if ($('loop').checked) { film.t = 0; composer.clear(); startFilmAudio(); }
       else { film.t = TL.total; stopPlay(); }
     }
     applyFilm(film.t, TL); updateTime();
@@ -1161,6 +1172,7 @@ async function playAll() {
   if (film.t === 0) composer.clear();
   const pos = locate(TL, film.t); if (pos.k !== doc.active) await switchShot(pos.k, { keepPlay: true });
   seq = true; playing = true; $('play').textContent = '❚❚'; $('playAll').textContent = '❚❚ 全片';
+  startFilmAudio();
 }
 
 // ── 全片模式（剪輯時間軸）──
@@ -1209,7 +1221,7 @@ function renderEditBar() {
   const TL = timeline(doc), D = Math.max(TL.total, 1), pct = t => (t / D * 100).toFixed(3) + '%';
   host.classList.toggle('on', film.on);
   host.innerHTML = `<div class="st-eb-head"><b>剪輯</b><output id="ebTime">${fmt(film.t)} / ${fmt(TL.total)}</output>
-      <button id="ebSub" title="在目前時間加一條字幕">＋ 字幕</button><button id="ebSrt" title="下載字幕檔（YouTube、剪映可匯入）" ${doc.subs.length ? '' : 'disabled'}>SRT</button><button id="ebSrtIn" title="匯入 SRT 字幕檔">匯入</button>${film.on ? '<button id="ebExit" title="回到單鏡編輯">離開全片</button>' : ''}</div>
+      <button id="ebSub" title="在目前時間加一條字幕">＋ 字幕</button><button id="ebSrt" title="下載字幕檔（YouTube、剪映可匯入）" ${doc.subs.length ? '' : 'disabled'}>SRT</button><button id="ebSrtIn" title="匯入 SRT 字幕檔">匯入</button><button id="ebSound" title="環境音、音效、配樂">${doc.audio.on ? '♪ 聲音' : '♪ 靜音'}</button>${film.on ? '<button id="ebExit" title="回到單鏡編輯">離開全片</button>' : ''}</div>
     <div class="st-eb-lanes" id="ebLanes">
       <div class="st-eb-lane vid" data-lane="vid">${TL.segs.map((g, i) => { const sh = doc.shots[g.k];
         return `${g.hold ? `<div class="st-eb-hold" style="left:${pct(g.start - g.hold)};width:${pct(g.hold)}" title="定格 ${g.hold} 秒"></div>` : ''}<div class="st-eb-seg${g.k === doc.active ? ' on' : ''}" data-seg="${i}" style="left:${pct(g.start)};width:${pct(g.len)}" title="${esc(sh.name)}：${g.in.toFixed(1)}–${g.out.toFixed(1)} 秒（拖左右邊緣裁剪）"><i class="h l" data-trim="in"></i><span>${g.k + 1}・${esc(sh.name)}</span><i class="h r" data-trim="out"></i></div>
@@ -1240,6 +1252,7 @@ function renderEditBar() {
   $('ebSub').onclick = () => addSub(film.on ? film.t : 0);
   $('ebSrt').onclick = () => { download(new Blob([toSRT(doc.subs)], { type: 'text/plain' }), fileBase() + '.srt'); toast(`字幕檔已下載（${doc.subs.length} 條）`); };
   $('ebSrtIn').onclick = () => { const i = document.createElement('input'); i.type = 'file'; i.accept = '.srt,text/plain'; i.onchange = async () => { const f = i.files[0]; if (!f) return; const got = fromSRT(await f.text()); if (!got.length) { toast('讀不到字幕'); return; } doc.subs = [...doc.subs, ...got].slice(0, MAX_SUBS).sort((a, b) => a.t0 - b.t0); commit({ rebuild: false }); renderEditBar(); toast(`匯入 ${got.length} 條字幕`); }; i.click(); };
+  $('ebSound').onclick = openSoundPanel;
   if ($('ebExit')) $('ebExit').onclick = () => { stopPlay(); setFilm(false); };
 }
 function movePlayhead() { const TL = timeline(doc), p = $('ebPlayhead'); if (p) p.style.left = (film.t / Math.max(TL.total, 1) * 100).toFixed(3) + '%'; const o = $('ebTime'); if (o) o.textContent = `${fmt(film.t)} / ${fmt(TL.total)}`; }
@@ -1278,6 +1291,94 @@ function editTrans(k) {
 }
 $('playAll').onclick = playAll;
 
+// ── 聲音（audio.js）：環境音＋轉場音效程式合成，配樂只存本機；預覽與錄影用同一條音軌 ──
+const filmAudio = { ctx: null, src: null, key: '', buf: null, busy: null, dest: null, recording: false, music: new Map() };
+const audioCtx = () => (filmAudio.ctx ??= new AudioContext());
+async function musicBuffer() {
+  const m = doc.audio.music; if (!m?.name) return null;
+  if (filmAudio.music.has(m.name)) return filmAudio.music.get(m.name);
+  const rec = await musicGet(m.name); if (!rec) return null;
+  const buf = await audioCtx().decodeAudioData(await rec.blob.arrayBuffer()); filmAudio.music.set(m.name, buf); return buf;
+}
+/** 整部片的音軌（同樣的剪輯與聲音設定只算一次） */
+async function getSoundtrack() {
+  const plan = soundPlan(doc, timeline(doc)), key = JSON.stringify([plan, doc.audio]);
+  if (filmAudio.key === key && filmAudio.buf) return filmAudio.buf;
+  if (filmAudio.busy?.key === key) return filmAudio.busy.p;
+  const p = (async () => { const mbuf = await musicBuffer().catch(() => null); return renderSoundtrack(plan, { amb: doc.audio.amb, sfx: doc.audio.sfx, music: mbuf ? { ...MUSIC_DEFAULT, ...doc.audio.music, buffer: mbuf } : null }); })();
+  filmAudio.busy = { key, p };
+  const buf = await p; if (filmAudio.busy?.key === key) { filmAudio.key = key; filmAudio.buf = buf; filmAudio.busy = null; } return buf;
+}
+async function startFilmAudio() {
+  stopFilmAudio(); if (!doc.audio.on) return;
+  const ac = audioCtx(); if (ac.state === 'suspended') ac.resume().catch(() => { });
+  const my = {}; filmAudio.want = my;
+  let buf; try { buf = await getSoundtrack(); } catch (err) { console.warn('聲音合成失敗', err); return; }
+  if (filmAudio.want !== my || !playing || !seq) return;
+  const src = ac.createBufferSource(); src.buffer = buf; src.connect(ac.destination); if (filmAudio.recording && filmAudio.dest) src.connect(filmAudio.dest);
+  src.start(0, Math.min(film.t, Math.max(0, buf.duration - 0.05))); filmAudio.src = src;
+}
+function stopFilmAudio() { filmAudio.want = null; try { filmAudio.src?.stop(); } catch { } filmAudio.src = null; }
+function openSoundPanel() {
+  const a = doc.audio, m = a.music || { ...MUSIC_DEFAULT }, plan = soundPlan(doc, timeline(doc));
+  const per = timeline(doc).segs.map(g => { const ks = [...new Set(plan.beds.filter(b => b.t1 > g.start && b.t0 < g.start + g.len).map(b => BEDS[b.kind][0]))]; return `<li><b>${g.k + 1}・${esc(doc.shots[g.k].name)}</b>：${ks.join('、') || '—'}</li>`; }).join('');
+  const hitNames = [...new Set(plan.hits.map(h => HITS[h.kind][0]))];
+  openDialog('聲音', `<div class="st-prose st-sound">
+    <label class="st-f check"><span>全片有聲音</span><input type="checkbox" id="au_on" ${a.on ? 'checked' : ''}></label>
+    <label class="st-f range"><span>環境音</span><output id="au_amb_o">${Math.round(a.amb * 100)}%</output><input id="au_amb" type="range" min="0" max="1" step="0.05" value="${a.amb}"></label>
+    <label class="st-f range"><span>音效（轉場、車鈴、汽笛）</span><output id="au_sfx_o">${Math.round(a.sfx * 100)}%</output><input id="au_sfx" type="range" min="0" max="1" step="0.05" value="${a.sfx}"></label>
+    <p class="st-note">環境音依每鏡的年代、天氣、時刻自動配，全部用程式合成（沒有音效檔、沒有授權問題）：</p><ul class="st-note">${per || '<li>還沒有可播放的鏡頭</li>'}</ul>
+    ${hitNames.length ? `<p class="st-note">音效：${hitNames.join('、')}</p>` : ''}
+    <h4>配樂（選用）</h4>
+    <div class="st-row"><button id="au_pick">${m.name ? '換一首' : '選擇音樂檔'}</button><span class="st-note" id="au_name">${m.name ? esc(m.name) : '還沒有配樂'}</span>${m.name ? '<button id="au_clear" class="danger">拿掉配樂</button>' : ''}</div>
+    <p class="st-note">音樂檔只存在你這台電腦的瀏覽器，不會放進分享網址或場景檔（別人打開只聽得到環境音）。請用你有權使用的音樂。</p>
+    ${m.name ? `<label class="st-f range"><span>配樂音量</span><output id="au_mv_o">${Math.round(m.vol * 100)}%</output><input id="au_mv" type="range" min="0" max="1" step="0.05" value="${m.vol}"></label>
+    <div class="st-row"><label class="st-f"><span>淡入（秒）</span><input id="au_fi" type="number" min="0" max="10" step="0.5" value="${m.fadeIn}"></label><label class="st-f"><span>淡出（秒）</span><input id="au_fo" type="number" min="0" max="10" step="0.5" value="${m.fadeOut}"></label><label class="st-f"><span>從第幾秒開始</span><input id="au_off" type="number" min="0" step="0.5" value="${m.offset}"></label></div>
+    <label class="st-f check"><span>底部字幕（旁白）時自動壓低配樂</span><input type="checkbox" id="au_duck" ${m.duck ? 'checked' : ''}></label>
+    <label class="st-f check"><span>音樂比影片短時重複播放</span><input type="checkbox" id="au_loop" ${m.loop ? 'checked' : ''}></label>` : ''}
+    <div class="st-row"><button id="au_play" class="primary">▶ 從頭試聽全片</button></div></div>`);
+  const save = () => { commit({ rebuild: false }); renderEditBar(); };
+  $('au_on').onchange = e => { a.on = e.target.checked; save(); };
+  for (const [id, k] of [['au_amb', 'amb'], ['au_sfx', 'sfx']]) $(id).oninput = e => { a[k] = +e.target.value; $(id + '_o').textContent = Math.round(a[k] * 100) + '%'; }, $(id).onchange = save;
+  $('au_pick').onclick = () => { const i = document.createElement('input'); i.type = 'file'; i.accept = 'audio/*'; i.onchange = async () => {
+    const f = i.files[0]; if (!f) return; if (f.size > 60 * 1024 * 1024) { toast('音樂檔太大（上限 60 MB）'); return; }
+    try { await audioCtx().decodeAudioData(await f.arrayBuffer()); } catch { toast('這個瀏覽器讀不了這個音樂檔，請換 MP3、M4A 或 WAV'); return; }
+    await musicPut(f.name, f); filmAudio.music.delete(f.name); a.music = { ...MUSIC_DEFAULT, ...(a.music || {}), name: f.name }; save(); openSoundPanel(); toast('配樂：' + f.name);
+  }; i.click(); };
+  if ($('au_clear')) $('au_clear').onclick = () => { a.music = null; save(); openSoundPanel(); };
+  if ($('au_mv')) {
+    $('au_mv').oninput = e => { a.music.vol = +e.target.value; $('au_mv_o').textContent = Math.round(a.music.vol * 100) + '%'; }; $('au_mv').onchange = save;
+    for (const [id, k] of [['au_fi', 'fadeIn'], ['au_fo', 'fadeOut'], ['au_off', 'offset']]) $(id).onchange = e => { a.music[k] = Math.max(0, +e.target.value || 0); save(); };
+    $('au_duck').onchange = e => { a.music.duck = e.target.checked; save(); }; $('au_loop').onchange = e => { a.music.loop = e.target.checked; save(); };
+    musicGet(a.music.name).then(r => { if (!r && $('au_name')) $('au_name').textContent = `${a.music.name}（這台電腦沒有這個檔案，請重新選擇）`; });
+  }
+  $('au_play').onclick = () => { $('dialog').close(); stopPlay(); film.t = 0; playAll(); };
+}
+
+// ── 成品檢查（借鏡 make-the-film「輸出後檢查」＋ manifest「節奏檢查」）：長度、聲音、黑畫面、接點縮圖 ──
+function grabCheck(src, label) {
+  const w = 240, h = Math.max(1, Math.round(w * src.height / src.width)), c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d'); g.drawImage(src, 0, 0, w, h); const d = g.getImageData(0, 0, w, h).data; let sum = 0; for (let i = 0; i < d.length; i += 16) sum += d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11;
+  return { label, url: c.toDataURL('image/jpeg', 0.75), lum: sum / (d.length / 16) };
+}
+async function checkClip(blob, { seconds, frames, stopped, sound, shots, W, H }) {
+  const rows = [], ok = (pass, text) => rows.push({ pass, text });
+  let info = null; try { info = await probeClip(blob); } catch (err) { console.warn('讀不回影片', err); }
+  if (info) {
+    ok(Math.abs(info.duration - seconds) < 0.25, `長度 ${info.duration.toFixed(2)} 秒（預期 ${seconds.toFixed(2)} 秒，${frames} 格）`);
+    if (sound) ok(info.hasAudio && Math.abs(info.audioDuration - seconds) < 0.5, info.hasAudio ? `有聲音（${info.audioDuration.toFixed(2)} 秒）` : '沒有錄到聲音');
+    else rows.push({ pass: null, text: '無聲版（輸出分頁可勾「錄進聲音」）' });
+  } else ok(false, '影片讀不回來，可能壞掉了');
+  if (stopped) ok(false, '中途停止，影片不完整');
+  const dark = shots.filter(s => s.lum < 6); ok(!dark.length, dark.length ? `有 ${dark.length} 張接點縮圖幾乎全黑：${dark.map(s => s.label).join('、')}（黑場轉場中間可以忽略）` : '接點畫面都不是全黑');
+  if (W < 1280 && H < 1280) rows.push({ pass: null, text: `這是 ${W} × ${H} 草稿；節奏確定後改 1920 px 輸出正片` });
+  const TL = timeline(doc), long = TL.segs.filter(g => g.len > 8 && !doc.subs.some(s => s.t0 < g.start + g.len && s.t1 > g.start));
+  if (long.length) rows.push({ pass: null, text: `節奏提醒：${long.map(g => '第 ' + (g.k + 1) + ' 鏡').join('、')} 超過 8 秒又沒有字幕，短影音觀眾可能滑走` });
+  window.lastStudioCheck = { rows, info };
+  openDialog('成品檢查', `<div class="st-prose"><ul class="st-check">${rows.map(r => `<li class="${r.pass === true ? 'ok' : r.pass === false ? 'bad' : 'info'}">${r.pass === true ? '✓' : r.pass === false ? '✗' : 'ⓘ'} ${esc(r.text)}</li>`).join('')}</ul>
+    <div class="st-contact">${shots.map(s => `<figure><img src="${s.url}" alt=""><figcaption>${esc(s.label)}</figcaption></figure>`).join('')}</div></div>`);
+}
+
 // ── 開場 ──
 let start = null;
 const tplKey = params.get('template');
@@ -1308,4 +1409,4 @@ if (params.get('view') === 'shot') setMode('shot');
 // #s=…：別人分享的搭景
 if (location.hash.startsWith('#s=')) decodeShare(location.hash.slice(3)).then(d => { load(d, '已開啟分享的片場：' + (d.title || '')); frameScene(); }).catch(err => { console.warn(err); toast('分享網址讀不出來，可能被截斷了'); });
 loop();
-window.studio = { get doc() { return doc; }, bounds: id => { const b = built.get(id); if (!b) return null; const x = new T.Box3().setFromObject(b.holder); return { min: x.min.toArray().map(v => +v.toFixed(2)), max: x.max.toArray().map(v => +v.toFixed(2)) }; }, load, setMode, play, previewAt, addItem, say: runCommand, select, filmSeek, setFilm, get film() { return film; }, timeline: () => timeline(doc), switchShot, addShot, deleteShot, moveShot, playAll, scene, renderer, assets: ASSETS, get playT() { return playT; }, set playT(v) { playT = v; previewAt(v); } };
+window.studio = { get doc() { return doc; }, bounds: id => { const b = built.get(id); if (!b) return null; const x = new T.Box3().setFromObject(b.holder); return { min: x.min.toArray().map(v => +v.toFixed(2)), max: x.max.toArray().map(v => +v.toFixed(2)) }; }, load, setMode, play, previewAt, addItem, say: runCommand, select, getSoundtrack, openSoundPanel, filmSeek, setFilm, get film() { return film; }, timeline: () => timeline(doc), switchShot, addShot, deleteShot, moveShot, playAll, scene, renderer, assets: ASSETS, get playT() { return playT; }, set playT(v) { playT = v; previewAt(v); } };

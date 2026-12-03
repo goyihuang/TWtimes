@@ -7,6 +7,7 @@
 // 剪輯（edit.js）：每鏡 in／out（裁頭尾）、trans（進場轉場 { kind, dur }）；全片字幕 subs:[{ id, t0, t1, text, style }]。
 // set（選填）：場景底景，整個 3D 景點（某年代）當拍攝場地，見 normalizeSet 與 set-scene.js。
 import { normalizeTrans, normalizeSubs } from './edit.js';
+import { normalizeAudio, AUDIO_DEFAULT } from './audio.js';
 export const FORMAT = 'twtimes-studio', VERSION = 2;
 export const WEATHERS = { clear: '晴', cloudy: '陰', rain: '雨', fog: '霧', dust: '揚塵' };
 export const ENV_DEFAULT = { hour: 15.5, weather: 'clear', fog: 0, lut: 'none', lutAmt: 1, grain: 0.15, vignette: 0.3, ground: 'dirt', groundSize: 240, lights: true, autoStreet: true };
@@ -25,7 +26,7 @@ export const newShot = (base = SHOT_DEFAULT, n = 1) => ({ in: 0, out: null, tran
 
 export function emptyDoc(title = '未命名片場') {
   const shot = newShot(SHOT_DEFAULT, 1);
-  return { format: FORMAT, version: VERSION, title, env: { ...ENV_DEFAULT }, items: [], shots: [shot], active: 0, shot, subs: [], set: null };
+  return { format: FORMAT, version: VERSION, title, env: { ...ENV_DEFAULT }, items: [], shots: [shot], active: 0, shot, subs: [], audio: { ...AUDIO_DEFAULT }, set: null };
 }
 
 /** 讓 doc.shot 與 doc.shots[doc.active] 指向同一個物件（復原、指令搭景、範本換掉 shot 之後呼叫） */
@@ -55,6 +56,7 @@ export function normalize(raw, knownAsset = () => true) {
   d.shots = rawShots.map((s, i) => { const n = normalizeShot(s, i + 1); if (ids.has(n.id)) n.id = 's' + newId().slice(1); ids.add(n.id); return n; });
   d.active = act; d.shot = d.shots[act];
   d.subs = normalizeSubs(raw.subs);
+  d.audio = normalizeAudio(raw.audio);
   d.set = normalizeSet(raw.set);
   return { doc: d, dropped: dropped.filter(Boolean) };
 }

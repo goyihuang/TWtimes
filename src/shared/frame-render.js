@@ -47,7 +47,7 @@ export function virtualClock(fps = 30, w = globalThis) {
  * 開一個 MP4 編碼器，畫面來源是 canvas。回傳 { add(i), finish(): Promise<Blob>, cancel(), codec }。
  * 優先 H.264（各平台都能播），不行就 VP9 / AV1（仍包在 MP4 裡）。都不行就丟錯，讓呼叫端退回即時錄影。
  */
-export async function openEncoder(canvas, { fps = 30, bitrate } = {}) {
+export async function openEncoder(canvas, { fps = 30, bitrate, audio = null } = {}) {
   const mb = await import('mediabunny');
   const W = canvas.width, H = canvas.height;
   const codec = await mb.getFirstEncodableVideoCodec(['avc', 'vp9', 'av1'], { width: W, height: H });
@@ -56,13 +56,41 @@ export async function openEncoder(canvas, { fps = 30, bitrate } = {}) {
   const output = new mb.Output({ format: new mb.Mp4OutputFormat({ fastStart: 'in-memory' }), target });
   const source = new mb.CanvasSource(canvas, { codec, bitrate: bitrate || Math.round(W * H * fps * 0.2), keyFrameInterval: 2, latencyMode: 'quality' });
   output.addVideoTrack(source, { frameRate: fps });
+  // 音軌（選用）：整段 AudioBuffer，跟著畫面每格往前餵，影音交錯寫入
+  let asrc = null, fed = 0, acodec = null;
+  if (audio) {
+    acodec = await mb.getFirstEncodableAudioCodec(['aac', 'opus'], { numberOfChannels: audio.numberOfChannels, sampleRate: audio.sampleRate });
+    if (acodec) { asrc = new mb.AudioBufferSource({ codec: acodec, quality: mb.QUALITY_HIGH }); output.addAudioTrack(asrc); }
+  }
+  const feed = async upTo => {
+    if (!asrc) return;
+    while (fed < Math.min(upTo, audio.duration) - 1e-6) { const b = Math.min(fed + 1, audio.duration), chunk = sliceAudio(audio, fed, b); if (chunk) await asrc.add(chunk); fed = b; }
+  };
   await output.start();
   return {
-    codec,
-    add: i => source.add(i / fps, 1 / fps),
-    async finish() { source.close(); await output.finalize(); return new Blob([target.buffer], { type: 'video/mp4' }); },
+    codec, audioCodec: acodec,
+    async add(i) { await source.add(i / fps, 1 / fps); await feed((i + 1) / fps); },
+    async finish() { source.close(); if (asrc) { await feed(Infinity); asrc.close(); } await output.finalize(); return new Blob([target.buffer], { type: 'video/mp4' }); },
     cancel: () => output.cancel().catch(() => { }),
   };
+}
+
+function sliceAudio(buf, t0, t1) {
+  const sr = buf.sampleRate, a = Math.max(0, Math.floor(t0 * sr)), b = Math.min(buf.length, Math.floor(t1 * sr)); if (b <= a) return null;
+  const out = new AudioBuffer({ length: b - a, numberOfChannels: buf.numberOfChannels, sampleRate: sr });
+  for (let c = 0; c < buf.numberOfChannels; c++) out.copyToChannel(buf.getChannelData(c).subarray(a, b), c);
+  return out;
+}
+
+/**
+ * 成品自動檢查：重新讀一次 MP4，回傳 { duration, hasVideo, hasAudio, audioDuration }。
+ * 構想借自 make-the-film（Apache-2.0）「輸出後用 ffprobe 檢查長度與音軌」，改用 mediabunny 在瀏覽器裡讀。
+ */
+export async function probeClip(blob) {
+  const mb = await import('mediabunny');
+  const input = new mb.Input({ source: new mb.BlobSource(blob), formats: mb.ALL_FORMATS });
+  const v = await input.getPrimaryVideoTrack(), a = await input.getPrimaryAudioTrack();
+  return { duration: await input.computeDuration(), hasVideo: !!v, hasAudio: !!a, audioDuration: a ? await a.computeDuration() : 0 };
 }
 
 /** 影片總格數（至少 1 格） */
