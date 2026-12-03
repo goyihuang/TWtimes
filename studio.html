@@ -54,11 +54,13 @@
         </div>
       </form>
     </div>
+    <div class="st-shots" id="shotStrip" aria-label="分鏡表"></div>
     <div class="st-timeline">
-      <button id="play" class="st-play" title="播放鏡頭（空白鍵）">▶</button>
+      <button id="play" class="st-play" title="播放這一鏡（空白鍵）">▶</button>
       <div class="st-track"><input id="scrub" type="range" min="0" max="10" step="0.01" value="0" aria-label="鏡頭時間"><div id="keyMarks" class="st-keymarks"></div></div>
       <output id="timeOut">0.0 / 0.0 秒</output>
       <button id="addKey" title="把目前鏡位記成這個時間的關鍵影格（K）">＋ 關鍵影格</button>
+      <button id="playAll" title="照分鏡表順序播放全部鏡頭（P）">▶▶ 全片</button>
       <label class="st-loop"><input type="checkbox" id="loop"> 循環</label>
     </div>
   </section>

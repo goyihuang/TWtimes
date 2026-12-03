@@ -60,6 +60,20 @@ body{display:flex;flex-direction:column;min-height:100vh}
 .st-rec{position:absolute;top:12px;left:50%;transform:translateX(-50%);background:#a3302a;color:#fff;font:700 12px var(--sans);padding:4px 10px;border-radius:3px;letter-spacing:.08em}
 .st-toast{position:absolute;left:50%;bottom:74px;transform:translate(-50%,8px);margin:0;background:var(--deep);color:#f4efe2;padding:7px 14px;border-radius:3px;font-size:13px;opacity:0;transition:.2s;pointer-events:none;white-space:nowrap}
 .st-toast.on{opacity:1;transform:translate(-50%,0)}
+.st-shots{flex:none;display:flex;gap:6px;align-items:stretch;overflow-x:auto;padding:6px 12px 4px;background:#151b18;border-top:1px solid #000;scrollbar-width:thin}
+.st-shot{flex:none;width:118px;display:flex;flex-direction:column;align-items:stretch;gap:2px;padding:3px;background:#ffffff0d;color:#e8e1cc;border:1px solid #ffffff22;border-radius:4px;text-align:left;cursor:pointer}
+.st-shot.on{border-color:var(--gold);background:#d1ab6822;box-shadow:0 0 0 1px var(--gold) inset}
+.st-shot.drop{border-style:dashed;border-color:#fff}
+.st-shot.empty .th{opacity:.55}
+.st-shot .th{position:relative;display:block;height:56px;border-radius:2px;background:#2a332e center/cover no-repeat}
+.st-shot .th b{position:absolute;left:3px;top:2px;font:700 11px ui-monospace,Menlo,monospace;background:#000a;color:#fff;padding:0 4px;border-radius:2px}
+.st-shot .th i{position:absolute;right:3px;bottom:2px;font:600 10px var(--sans);font-style:normal;background:#000a;color:#f1d9a6;padding:0 4px;border-radius:2px;max-width:92%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.st-shot .nm{font-size:11.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st-shot small{font-size:10.5px;color:#b9b29e}
+.st-shot-tools{flex:none;display:flex;flex-direction:column;gap:3px;justify-content:center;min-width:96px}
+.st-shot-tools button{background:#ffffff10;color:#efe9d8;border-color:#ffffff30;font-size:11.5px;padding:3px 8px}
+.st-shot-tools small{font-size:10.5px;color:#b9b29e;white-space:nowrap}
+@media (max-width:760px){.st-shot{width:92px}.st-shot .th{height:44px}}
 .st-timeline{flex:none;display:flex;align-items:center;gap:10px;padding:8px 12px;background:#1c2420;color:#e8e1cc;border-top:1px solid #000}
 .st-timeline button{background:#ffffff10;color:#efe9d8;border-color:#ffffff30}
 .st-play{width:38px;height:32px;font-size:14px !important}
