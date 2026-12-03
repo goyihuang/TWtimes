@@ -10,11 +10,13 @@ import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { loadLegacy } from './legacy.js';
 import { ASSETS, CATS, ERAS, assetById, paramsOf, filterAssets, centerOnGround } from './catalog.js';
-import { emptyDoc, normalize, serialize, history, snap, newId, WEATHERS, encodeShare, decodeShare, bindDoc, newShot, lookOf, shotSeconds, filmSeconds, MAX_SHOTS } from './doc.js';
+import { emptyDoc, normalize, serialize, history, snap, newId, WEATHERS, encodeShare, decodeShare, bindDoc, newShot, lookOf, MAX_SHOTS } from './doc.js';
 import { autoStreet } from './adjacency.js';
 import { ASPECTS, aspectOf, LENSES, MOVES, DRONES, focalToVFov, sampleShot, shotLength, pathPoints, makeMove, makeDrone, flightPath, sortKeys, shotSize } from './shot.js';
 import { listPlaces, openSceneFrame, bakeIn, erasOf, cacheGet, cachePut, setKey } from './set-scene.js';
 import { TEMPLATES } from './templates.js';
+import { TRANSITIONS, SUB_STYLES, timeline, locate, subsAt, clipRange, keySpan, normalizeSub, toSRT, fromSRT, MAX_SUBS } from './edit.js';
+import { createComposer } from './compose.js';
 import { parseCommand, applyOps, speechSupported, registerNoun } from './director.js';
 import { aiSupported, aiReady, loadAI, aiRewrite, AI_SIZE } from './director-ai.js';
 import { createEnv, createPost } from './env.js';
@@ -70,7 +72,9 @@ const keyDots = new T.Group(); editorGroup.add(keyDots);
 const selBox = new T.Box3Helper(new T.Box3(), '#d1ab68'); selBox.visible = false; editorGroup.add(selBox);
 
 // ── 狀態 ──
-let seq = false; // 全片連播中（一鏡播完接下一鏡）
+let seq = false; // 全片播放中（照剪輯時間軸，一鏡接一鏡）
+const film = { on: false, t: 0, fx: null }; // 全片模式：畫面疊上轉場與字幕，時間是全片時間
+const composer = createComposer();
 let doc = emptyDoc(), selected = null, mode = 'edit', tool = 'translate', playing = false, playT = 0, previewing = false, recorder = null;
 const built = new Map(); // id → { holder, sig }
 const hist = history();
@@ -250,7 +254,7 @@ function commit({ rebuild = true } = {}) {
 function load(raw, msg) {
   const { doc: d, dropped } = normalize(raw, id => !!assetById[id]);
   doc = d; select(null); $('title').value = doc.title; sync(); commit({ rebuild: false });
-  setShotFromDoc(); playT = 0; previewing = false; thumbsOf.clear(); renderAllPanels(); renderStrip(); applySet(); resize();
+  setShotFromDoc(); playT = 0; previewing = false; thumbsOf.clear(); film.t = 0; composer.clear(); renderAllPanels(); renderStrip(); renderEditBar(); applySet(); resize();
   if (dropped.length) toast(`有 ${dropped.length} 個物件不在建物庫裡，已略過`); else if (msg) toast(msg);
 }
 
@@ -333,8 +337,8 @@ function previewAt(t) {
 }
 const duration = () => Math.max(shotLength(doc.shot.keys), doc.shot.keys.length ? 0.5 : 0);
 function hourAt(t) { const L = doc.shot.lapseTo, D = duration(); return L == null || !D ? doc.env.hour : doc.env.hour + (L - doc.env.hour) * Math.min(1, t / D); }
-function play() { if (doc.shot.keys.length < 2) { toast('先加兩個以上的關鍵影格，或在「鏡頭」套用運鏡範本'); return; } if (playT >= duration() - 0.01) playT = 0; playing = true; $('play').textContent = '❚❚'; }
-function stopPlay() { if (!playing) return; playing = false; seq = false; $('play').textContent = '▶'; $('playAll').textContent = '▶▶ 全片'; env.apply(doc.env); renderStrip(); }
+function play() { setFilm(false); if (doc.shot.keys.length < 2) { toast('先加兩個以上的關鍵影格，或在「鏡頭」套用運鏡範本'); return; } if (playT >= duration() - 0.01) playT = 0; playing = true; $('play').textContent = '❚❚'; }
+function stopPlay() { if (!playing) return; playing = false; seq = false; $('play').textContent = '▶'; $('playAll').textContent = '▶▶ 全片'; env.apply(doc.env); renderStrip(); renderEditBar(); }
 $('play').onclick = () => playing ? stopPlay() : play();
 $('scrub').oninput = e => { stopPlay(); playT = +e.target.value; previewAt(playT); env.apply({ ...doc.env, hour: hourAt(playT) }); updateTime(); };
 function addKeyAt(t) {
@@ -363,9 +367,9 @@ function setMode(m) {
   mode = m; $('editView').setAttribute('aria-pressed', m === 'edit'); $('shotView').setAttribute('aria-pressed', m === 'shot');
   editCtl.enabled = m === 'edit'; shotCtl.enabled = m === 'shot'; stage.classList.toggle('shot', m === 'shot');
   if (m === 'shot') { tc.detach(); shotCtl.target.copy(live.target); } else if (selected) select(selected);
-  $('frame').hidden = m !== 'shot'; $('pip').hidden = m === 'shot'; resize();
+  $('frame').hidden = m !== 'shot'; $('pip').hidden = m === 'shot'; $('filmFx').hidden = !(film.on && m === 'shot'); resize();
 }
-$('editView').onclick = () => setMode('edit'); $('shotView').onclick = () => setMode('shot');
+$('editView').onclick = () => { setFilm(false); setMode('edit'); }; $('shotView').onclick = () => setMode('shot');
 let post = null, box = { x: 0, y: 0, w: 1, h: 1 };
 function resize() {
   const W = stage.clientWidth, H = stage.clientHeight; if (!W || !H) return;
@@ -435,7 +439,7 @@ async function shootThumb(a) {
 
 // ── 右側面板 ──
 document.querySelectorAll('.st-tabs [role=tab]').forEach(b => b.onclick = () => showTab(b.dataset.tab));
-function showTab(k) { document.querySelectorAll('.st-tabs [role=tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === k)); for (const n of ['obj', 'cam', 'env', 'out']) $('tab-' + n).hidden = n !== k; }
+function showTab(k) { document.querySelectorAll('.st-tabs [role=tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === k)); for (const n of ['obj', 'cam', 'env', 'out']) $('tab-' + n).hidden = n !== k; if (k === 'out' && !recorder) renderOutPanel(); }
 const field = (d, k, v) => {
   const id = 'p_' + k;
   if (d.type === 'range') return `<label class="st-f range" for="${id}"><span>${esc(d.label)}</span><output id="${id}_o">${v}${d.unit || ''}</output><input id="${id}" data-k="${k}" type="range" min="${d.min}" max="${d.max}" step="${d.step}" value="${v}"></label>`;
@@ -579,6 +583,7 @@ function renderCamPanel() {
   host.innerHTML = `<div class="st-sec"><span class="kicker">VIRTUAL CAMERA・第 ${doc.active + 1} / ${doc.shots.length} 鏡</span><h3>CAM A</h3>
     <label class="st-f"><span>鏡頭名稱</span><input id="c_name" type="text" maxlength="30" value="${esc(s.name)}"></label>
     <label class="st-f"><span>分鏡說明</span><textarea id="c_note" rows="2" maxlength="200" placeholder="這一鏡要拍什麼（給自己看，也會寫進分鏡表）">${esc(s.note || '')}</textarea></label>
+    <div class="st-row st-trim"><label class="st-f"><span>入點（秒）</span><input id="c_in" type="number" step="0.1" min="0" value="${clipRange(s)[0]}"></label><label class="st-f"><span>出點（秒）</span><input id="c_out" type="number" step="0.1" min="0" value="${clipRange(s)[1]}"></label><button id="c_tr" title="從上一鏡切進來的方式">轉場：${s.trans ? esc(TRANSITIONS[s.trans.kind][0]) : '硬切'}</button></div>
     <label class="st-f"><span>畫幅（全片一致）</span><select id="c_aspect">${Object.entries(ASPECTS).map(([k, [n]]) => `<option value="${k}" ${k === s.aspect ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
     <label class="st-f range"><span>焦距</span><output id="c_focal_o">${Math.round(live.focal)} mm</output><input id="c_focal" type="range" min="12" max="200" step="1" value="${Math.round(live.focal)}"></label>
     <div class="st-lenses">${LENSES.map(f => `<button data-lens="${f}">${f}</button>`).join('')}</div>
@@ -600,6 +605,9 @@ function renderCamPanel() {
     <ol class="st-keys">${K.map((k, i) => `<li><button data-go="${i}" title="前往">◆ ${i + 1}</button><input type="number" step="0.1" min="0" data-kt="${i}" value="${k.t}" aria-label="第 ${i + 1} 格秒數"><span>秒・${k.focal}mm</span><button data-del="${i}" class="danger" title="刪除">×</button></li>`).join('') || '<li class="st-note">還沒有影格。調好鏡頭按「＋ 關鍵影格」。</li>'}</ol>
     ${K.length ? '<button id="c_clear" class="danger">清除全部影格</button>' : ''}</div>`;
   $('c_aspect').onchange = e => { for (const sh of doc.shots) sh.aspect = e.target.value; thumbsOf.clear(); resize(); commit({ rebuild: false }); renderStrip(); };
+  $('c_in').onchange = e => { doc.shot.in = Math.max(0, +e.target.value || 0); commit({ rebuild: false }); renderEditBar(); renderStrip(); };
+  $('c_out').onchange = e => { const v = +e.target.value, span = keySpan(doc.shot); doc.shot.out = !v || v >= span ? null : v; commit({ rebuild: false }); renderEditBar(); renderStrip(); };
+  $('c_tr').onclick = () => editTrans(doc.active);
   $('c_name').onchange = e => { doc.shot.name = e.target.value.trim().slice(0, 30) || `鏡頭 ${doc.active + 1}`; commit({ rebuild: false }); renderStrip(); };
   $('c_note').onchange = e => { doc.shot.note = e.target.value.slice(0, 200); commit({ rebuild: false }); };
   $('c_focal').oninput = e => { live.focal = +e.target.value; $('c_focal_o').textContent = live.focal + ' mm'; updateCamReadouts(); };
@@ -685,10 +693,10 @@ function renderOutPanel() {
     <label class="st-f"><span>解析度（長邊）</span><select id="r_res">${Object.entries(RES).map(([k, v]) => `<option value="${k}" ${k === '1080' ? 'selected' : ''}>${v} px</option>`).join('')}</select></label>
     <p class="st-note" id="r_size"></p>
     <label class="st-f check"><span>畫面蓋上出處</span><input type="checkbox" id="r_credit" checked></label>
-    ${doc.shots.length > 1 ? `<label class="st-f"><span>錄哪些鏡頭</span><select id="r_which"><option value="all">全片連播（${doc.shots.filter(x => shotSeconds(x) > 0).length} 鏡、${filmSeconds(doc).toFixed(1)} 秒）</option><option value="one">只錄目前這一鏡（第 ${doc.active + 1} 鏡）</option></select></label>` : ''}
+    <label class="st-f"><span>錄哪些鏡頭</span><select id="r_which"><option value="all">全片（照剪輯：${timeline(doc).segs.length} 鏡、${timeline(doc).total.toFixed(1)} 秒，含轉場與字幕）</option><option value="one">只錄目前這一鏡（第 ${doc.active + 1} 鏡原始鏡頭）</option></select></label>
     ${exactOk ? `<label class="st-f"><span>錄影方式</span><select id="r_mode"><option value="30">逐格算圖 30 fps（不掉格）</option><option value="24">逐格算圖 24 fps（電影）</option><option value="60">逐格算圖 60 fps</option><option value="rt">即時錄影</option></select></label>` : ''}
     <div class="st-row"><button id="r_shot" class="primary">拍一張（PNG）</button><button id="r_rec" class="primary" ${ok ? '' : 'disabled title="這個瀏覽器不支援錄影"'}>錄製鏡頭（影片）</button></div>
-    <p class="st-note">${doc.shots.length > 1 ? '全片連播會照分鏡表順序一鏡接一鏡（硬切），各鏡用自己的時刻、天氣、年代；沒有兩格以上影格的鏡頭會跳過。' : ''}錄影會從第 0 秒播到最後一格，錄下 CAM A 的畫面（含調色、景深）。逐格算圖是一格一格算好再編成 MP4，電腦慢也不掉格，只是要等比較久；即時錄影則是電腦越快越順。</p></div>
+    <p class="st-note">全片會照下方剪輯時間軸：各鏡裁好的片段、轉場、字幕，各鏡用自己的時刻、天氣、年代；沒有兩格以上影格的鏡頭會跳過。錄影會從第 0 秒播到最後一格，錄下 CAM A 的畫面（含調色、景深）。逐格算圖是一格一格算好再編成 MP4，電腦慢也不掉格，只是要等比較久；即時錄影則是電腦越快越順。</p></div>
     <div class="st-sec"><h4>帶去其他軟體</h4>
     <div class="st-row"><button id="r_glb">場景 GLB</button><button id="r_chan">鏡頭軌跡 .chan</button><button id="r_json">鏡頭軌跡 JSON</button></div>
     <p class="st-note">GLB：整個片場的 3D 模型（Blender、Unreal、Unity 可開）。.chan：每格攝影機位置、旋轉與視角（24 fps），Blender（Import Nuke chan）、Nuke、After Effects 可匯入，跟 GLB 座標一致。</p></div>
@@ -708,7 +716,11 @@ function withOutputSize(fn) {
   const restore = () => { if (recorder?.temp) recorder = null; renderer.setPixelRatio(pr); if (prevMode !== mode) setMode(prevMode); else resize(); };
   return fn(W, H, restore);
 }
-function frameToCanvas(out, W, H) { const g = out.getContext('2d'); g.drawImage(canvas, 0, 0, W, H); if ($('r_credit')?.checked !== false) stampCredits(out, credits()); }
+function frameToCanvas(out, W, H) {
+  const g = out.getContext('2d'), cr = $('r_credit')?.checked !== false ? () => stampCredits(out, credits()) : null;
+  if (recorder?.film) composer.frame(g, W, H, canvas, { fx: film.fx, subs: subsAt(doc.subs, film.t), credits: cr });
+  else { g.drawImage(canvas, 0, 0, W, H); cr?.(); }
+}
 function snapshot() {
   withOutputSize((W, H, restore) => {
     renderFrame(performance.now() / 1000, true);
@@ -716,9 +728,9 @@ function snapshot() {
     out.toBlob(b => { download(b, `${fileBase()}-${Math.round(live.focal)}mm.png`); toast(`已存 ${W} × ${H} 照片`); }, 'image/png');
   });
 }
-const filmWanted = () => doc.shots.length > 1 && ($('r_which')?.value || 'all') === 'all';
+const filmWanted = () => ($('r_which')?.value || 'all') === 'all';
 function record() {
-  if (filmWanted()) { if (firstPlayable() < 0) { toast('每一鏡都還沒有兩格以上的關鍵影格'); return; } }
+  if (filmWanted()) { if (!timeline(doc).total) { toast('每一鏡都還沒有兩格以上的關鍵影格'); return; } }
   else if (doc.shot.keys.length < 2) { toast('先加兩個以上的關鍵影格才能錄鏡頭'); return; }
   const m = $('r_mode')?.value;
   if (m && m !== 'rt' && canFrameRender()) return recordExact(+m);
@@ -730,31 +742,34 @@ function recordExact(fps) {
     const out = document.createElement('canvas'); out.width = W; out.height = H;
     let enc;
     try { enc = await openEncoder(out, { fps }); } catch (err) { console.warn(err); restore(); toast('這個瀏覽器無法逐格算圖，改用即時錄影'); return recordRealtime(); }
-    // 要算的鏡頭：全片＝分鏡表裡有兩格以上影格的每一鏡；每鏡 frameCount 格，最後一鏡多一格停在結尾
-    const film = filmWanted(), back = doc.active;
-    const list = film ? doc.shots.map((x, k) => k).filter(k => shotSeconds(doc.shots[k]) > 0) : [doc.active];
-    const per = list.map((k, j) => frameCount(shotSeconds(doc.shots[k]) || duration(), fps) + (j === list.length - 1 ? 1 : 0));
-    const N = per.reduce((a, b) => a + b, 0);
+    // 全片：照剪輯時間軸（edit.js timeline／locate）每格算一次全片時間；單鏡：原本的鏡頭從 0 到最後一格
+    const filmRec = filmWanted(), back = doc.active, TL = timeline(doc);
+    const N = filmRec ? Math.round(TL.total * fps) + 1 : frameCount(duration(), fps) + 1;
     let stopped = false, i = 0, vclock = null;
-    recorder = { out, W, H, exact: true, stop: () => { stopped = true; } };
+    recorder = { out, W, H, exact: true, film: filmRec, stop: () => { stopped = true; } };
     $('recBadge').hidden = false; $('r_rec').textContent = '停止算圖';
     try {
       // 各鏡年代不同時，先把每個年代的底景烘好（存進瀏覽器），算圖途中換鏡就不必等
-      if (film && doc.set) for (const k of list) { const e = doc.shots[k].look?.era; if (e != null && e !== doc.set.era) { $('recTime').textContent = '準備底景…'; await switchShot(k); } }
-      for (let j = 0; j < list.length && !stopped; j++) {
-        if (list[j] !== doc.active || film) await switchShot(list[j], { keepPlay: true });
-        if (!vclock) { vclock = virtualClock(fps); clock.getDelta(); }
-        playT = 0; previewAt(0); playing = true; $('play').textContent = '❚❚';
-        for (let f = 0; f < per[j] && !stopped; f++, i++) {
-          await vclock.step();
-          await enc.add(i);
-          if (i % 6 === 0) $('recTime').textContent = `${film ? `第 ${j + 1} 鏡 ` : ''}${i + 1}/${N}`;
+      if (filmRec && doc.set) for (const sg of TL.segs) { const e = doc.shots[sg.k].look?.era; if (e != null && e !== doc.set.era) { $('recTime').textContent = '準備底景…'; await switchShot(sg.k); } }
+      if (filmRec) { composer.clear(); film.t = 0; seq = true; await switchShot(TL.segs[0].k, { keepPlay: true }); }
+      else { playT = 0; previewAt(0); }
+      playing = true; $('play').textContent = '❚❚';
+      vclock = virtualClock(fps); clock.getDelta();
+      for (; i < N && !stopped; i++) {
+        if (filmRec) {
+          film.t = Math.min(TL.total, i / fps);
+          const pos = locate(TL, film.t);
+          if (pos.k !== doc.active) { composer.cut(); await switchShot(pos.k, { keepPlay: true }); }
         }
+        await vclock.step();
+        await enc.add(i);
+        if (i % 6 === 0) $('recTime').textContent = `${i + 1}/${N}`;
       }
     } catch (err) { console.error(err); toast('算圖失敗：' + err.message); }
+    const film_ = filmRec;
     vclock?.stop(); clock.getDelta();
-    playing = false; $('play').textContent = '▶';
-    if (film && doc.active !== back) await switchShot(back);
+    playing = false; seq = false; $('play').textContent = '▶';
+    if (film_ && doc.active !== back) await switchShot(back);
     recorder = null; $('recBadge').hidden = true; restore(); renderOutPanel(); env.apply(doc.env);
     if (!i) { enc.cancel(); return; }
     toast('封裝 MP4…');
@@ -768,10 +783,12 @@ function recordRealtime() {
     const out = document.createElement('canvas'); out.width = W; out.height = H;
     const mime = pickMime(), rec = new MediaRecorder(out.captureStream(30), { mimeType: mime, videoBitsPerSecond: Math.round(W * H * 30 * 0.18) }), chunks = [];
     rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
-    recorder = { out, W, H, stop: () => finish() };
+    const filmRec = filmWanted();
+    recorder = { out, W, H, film: filmRec, stop: () => finish() };
     $('recBadge').hidden = false; $('r_rec').textContent = '停止錄影';
-    if (filmWanted()) { seq = true; switchShot(firstPlayable(), { keepPlay: true }); }
-    playT = 0; previewAt(0); playing = true; $('play').textContent = '❚❚'; rec.start(500);
+    if (filmRec) { composer.clear(); film.t = 0; seq = true; const sg = timeline(doc).segs[0]; switchShot(sg.k, { keepPlay: true }); playT = sg.in; }
+    else playT = 0;
+    previewAt(playT); playing = true; $('play').textContent = '❚❚'; rec.start(500);
     function finish() {
       if (!recorder || recorder.done) return; recorder.done = true; playing = false; seq = false; $('play').textContent = '▶';
       rec.onstop = () => { recorder = null; $('recBadge').hidden = true; restore(); renderOutPanel(); env.apply(doc.env); const ext = mime.includes('mp4') ? 'mp4' : 'webm'; download(new Blob(chunks, { type: mime.split(';')[0] }), `${fileBase()}-${doc.shot.aspect.replace(':', 'x')}.${ext}`); toast(`影片已下載（${W} × ${H}，${ext.toUpperCase()}）`); };
@@ -821,6 +838,7 @@ function renderFrame(now, forceShot = false) {
     setEditorVisible(false);
     post.set({ fstop: doc.shot.fstop, focal: live.focal, focus: doc.shot.focus || live.pos.distanceTo(live.target), lut: doc.env.lut, lutAmt: doc.env.lutAmt, vignette: doc.env.vignette, grain: doc.env.grain });
     post.render(now);
+    if (film.on && !forceShot && !recorder) drawFilmFx();
   } else {
     setEditorVisible(true); renderer.setScissorTest(false); renderer.setViewport(0, 0, W, H); renderer.render(scene, editorCam);
     const pip = $('pip'); if (!pip.hidden) {
@@ -833,14 +851,22 @@ function renderFrame(now, forceShot = false) {
 function loop() {
   requestAnimationFrame(loop);
   const dt = Math.min(0.1, clock.getDelta()), now = clock.elapsedTime;
-  if (playing) {
+  if (playing && seq) {
+    // 全片：時間軸決定哪一鏡、鏡頭時間與轉場（逐格算圖時 film.t 由 recordExact 設定）；換年代底景載入中就停在定格畫面等
+    if (!recorder?.exact && !setBusy) film.t += dt;
+    const TL = timeline(doc);
+    if (film.t >= TL.total && !recorder?.exact) {
+      if (recorder && !recorder.temp) { film.t = TL.total; recorder.stop(); }
+      else if ($('loop').checked) { film.t = 0; composer.clear(); }
+      else { film.t = TL.total; stopPlay(); }
+    }
+    applyFilm(film.t, TL); updateTime();
+  } else if (playing) {
     playT += dt; const D = duration();
     if (playT >= D) {
-      const next = seq ? nextPlayable(doc.active) : -1;
-      if (recorder?.exact) playT = D; // 逐格算圖自己控制換鏡與結束
-      else if (next >= 0) { switchShot(next, { keepPlay: true }); playT = 0; }
+      if (recorder?.exact) playT = D; // 逐格算圖自己控制結束
       else if (recorder && !recorder.temp) { playT = D; recorder.stop(); }
-      else if ($('loop').checked) { if (seq && firstPlayable() !== doc.active) switchShot(firstPlayable(), { keepPlay: true }); playT = 0; }
+      else if ($('loop').checked) playT = 0;
       else { playT = D; stopPlay(); }
     }
     previewAt(playT); if (doc.shot.lapseTo != null && frameN % 2 === 0) env.apply({ ...doc.env, hour: hourAt(playT) }); updateTime();
@@ -864,7 +890,7 @@ $('template').innerHTML += Object.entries(TEMPLATES).map(([k, t]) => `<option va
 $('template').onchange = e => { const t = TEMPLATES[e.target.value]; e.target.value = ''; if (!t) return; if (doc.items.length > 1 && !confirm(`載入「${t.name}」會取代目前的場景（可按復原找回）。要繼續嗎？`)) return; load(t.make(), '已載入範本：' + t.name); frameScene(); };
 $('undo').onclick = () => { const d = hist.undo(); if (d) { doc = bindDoc(d); afterHistory(); } };
 $('redo').onclick = () => { const d = hist.redo(); if (d) { doc = bindDoc(d); afterHistory(); } };
-function afterHistory() { $('title').value = doc.title; sync(); applySet(); setShotFromDoc(); renderAllPanels(); drawPath(); drawKeyMarks(); renderStrip(); resize(); $('undo').disabled = !hist.canUndo; $('redo').disabled = !hist.canRedo; try { localStorage.setItem(STORE, serialize(doc)); } catch { } }
+function afterHistory() { $('title').value = doc.title; sync(); applySet(); setShotFromDoc(); renderAllPanels(); drawPath(); drawKeyMarks(); renderStrip(); renderEditBar(); resize(); $('undo').disabled = !hist.canUndo; $('redo').disabled = !hist.canRedo; try { localStorage.setItem(STORE, serialize(doc)); } catch { } }
 $('saveFile').onclick = () => { download(new Blob([serialize(doc)], { type: 'application/json' }), fileBase() + '.studio.json'); toast('場景檔已下載'); };
 $('openFile').onclick = () => $('fileInput').click();
 $('fileInput').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { load(JSON.parse(await f.text()), '已開啟 ' + f.name); frameScene(); } catch (err) { toast('這不是片場場景檔：' + err.message); } };
@@ -883,6 +909,7 @@ $('help').onclick = () => openDialog('操作說明', `<div class="st-prose">
   <h3>攝影機</h3><p>畫面右下是 CAM A 的即時畫面。按「鏡頭視角」（或 V）透過攝影機看，直接拖曳轉鏡、右鍵平移、滾輪推近。也可以在編輯視角找好角度，按「攝影機移到編輯視角」。焦距用全片幅 36 mm 換算。</p>
   <h3>運鏡</h3><p>在下方時間軸拖到某個秒數、調好鏡頭，按「＋ 關鍵影格」（K）。兩格以上就能播放（空白鍵）。「鏡頭」分頁的運鏡範本可一鍵產生推軌、橫移、升降、環繞、搖攝。</p>
   <h3>分鏡表（多鏡頭）</h3><p>時間軸上方一排是這部片的鏡頭。按「＋ 新鏡頭」（N）從目前鏡位開新的一鏡，每鏡有自己的運鏡、焦距、時刻、天氣與底景年代（例如第 1 鏡 1935 黃昏、第 2 鏡現在下雨）。點卡片切換，拖曳排序，「▶▶ 全片」（P）照順序一鏡接一鏡播放；「輸出」可把全片錄成一支影片。</p>
+  <h3>剪輯（全片時間軸）</h3><p>分鏡表下方的「剪輯」列是整部片：拖片段左右邊緣裁掉頭尾，點片段之間的小圓鈕選轉場（溶接、黑場、白閃、甩鏡、定格、網點溶解、像素化、光圈）。下面一列是字幕：雙擊加一條、拖曳移動、點一下改文字與樣式（底部字幕、置中大標題、左下地點年代牌），可下載或匯入 SRT。點時間軸任一處就跳到那一刻預覽；錄影選「全片」會把轉場與字幕一起錄進去。</p>
   <h3>環境與輸出</h3><p>「環境」調時刻、天氣、霧、年代調色；開縮時可讓鏡頭播放時從白天走到黃昏。「輸出」可拍照、錄影片、下載場景 GLB 與鏡頭軌跡（.chan、JSON）。</p>
   <h3>快速鍵</h3><p>G 移動・R 旋轉・F 置中・Delete 刪除・Ctrl＋D 複製・Ctrl＋Z 復原・V 切換視角・K 關鍵影格・空白鍵 播放這一鏡・P 播放全片・N 新鏡頭・, . 上一鏡／下一鏡・[ ] 換焦距・Esc 取消選取・T（按住）說話・/ 打字搭景</p>
   <h3>存檔</h3><p>場景自動存在這個瀏覽器。「存檔」下載 .json，可在別台電腦「開啟」繼續做。</p></div>`);
@@ -1049,9 +1076,6 @@ function renderAllPanels() { renderObjPanel(); renderCamPanel(); renderEnvPanel(
 // 每鏡有自己的關鍵影格、焦距、運鏡與「畫面氣氛」look（時刻、天氣、霧、調色、底景年代），切換時換進 doc.env。
 const thumbsOf = new Map(); // 鏡頭 id → 縮圖 dataURL（不存檔）
 const thumbRT = new T.WebGLRenderTarget(192, 108), thumbCam = new T.PerspectiveCamera();
-const playable = k => shotSeconds(doc.shots[k]) > 0;
-const firstPlayable = () => doc.shots.findIndex((x, k) => playable(k));
-const nextPlayable = from => { for (let k = from + 1; k < doc.shots.length; k++) if (playable(k)) return k; return -1; };
 function shootShotThumb(sh) {
   // 用這一鏡第一格（沒有影格就用目前鏡位）拍一張小圖；沒有後製，只為了認得出是哪一鏡
   const A = aspectOf(sh.aspect), w = 192, h = Math.max(48, Math.round(w / Math.max(0.5, A))), k = sortKeys(sh.keys)[0] || sh.cam;
@@ -1067,19 +1091,19 @@ function shootShotThumb(sh) {
   g.putImageData(img, 0, 0); return c.toDataURL('image/jpeg', 0.7);
 }
 let stripTimer = 0;
-function queueStrip() { clearTimeout(stripTimer); stripTimer = setTimeout(() => { if (recorder) return; thumbsOf.delete(doc.shot.id); renderStrip(); }, 700); }
+function queueStrip() { clearTimeout(stripTimer); stripTimer = setTimeout(() => { if (recorder) return; thumbsOf.delete(doc.shot.id); renderStrip(); if (!barDrag) renderEditBar(); }, 700); }
 function renderStrip() {
   const host = $('shotStrip'); if (!host) return;
   if (!recorder) for (const sh of doc.shots) if (!thumbsOf.has(sh.id)) { try { thumbsOf.set(sh.id, shootShotThumb(sh)); } catch (err) { console.warn('鏡頭縮圖', err); thumbsOf.set(sh.id, ''); } }
-  const total = filmSeconds(doc);
-  host.innerHTML = doc.shots.map((sh, k) => { const sec = shotSeconds(sh), lk = sh.look || {};
+  const total = timeline(doc).total;
+  host.innerHTML = doc.shots.map((sh, k) => { const [ci, co] = clipRange(sh), sec = co - ci, lk = sh.look || {};
     const tags = [lk.era != null && doc.set ? (doc.set.eras?.find(e => e.id === lk.era)?.year || lk.era) : '', lk.hour != null && k !== doc.active ? `${String(Math.floor(lk.hour)).padStart(2, '0')}:${String(Math.round(lk.hour % 1 * 60)).padStart(2, '0')}` : '', lk.weather && lk.weather !== 'clear' && k !== doc.active ? WEATHERS[lk.weather] : ''].filter(Boolean).join('・');
     return `<button class="st-shot${k === doc.active ? ' on' : ''}${sec ? '' : ' empty'}" draggable="true" data-shot="${k}" title="${esc(sh.name)}${sh.note ? '：' + esc(sh.note) : ''}（拖曳可排序）" aria-pressed="${k === doc.active}">
       <span class="th" style="${thumbsOf.get(sh.id) ? `background-image:url(${thumbsOf.get(sh.id)})` : ''}"><b>${k + 1}</b>${tags ? `<i>${esc(tags)}</i>` : ''}</span>
       <span class="nm">${esc(sh.name)}</span><small>${sec ? sec.toFixed(1) + ' 秒' : '未設運鏡'}</small></button>`; }).join('')
     + `<div class="st-shot-tools"><button id="shotAdd" title="以目前鏡位新增一鏡（N）" ${doc.shots.length >= MAX_SHOTS ? 'disabled' : ''}>＋ 新鏡頭</button><button id="shotDup" title="複製這一鏡（含運鏡）">複製</button><button id="shotDel" class="danger" title="刪除這一鏡" ${doc.shots.length < 2 ? 'disabled' : ''}>刪除</button><small>${doc.shots.length} 鏡・全片 ${total.toFixed(1)} 秒</small></div>`;
   host.querySelectorAll('.st-shot').forEach(b => {
-    b.onclick = () => { const k = +b.dataset.shot; if (k !== doc.active) { switchShot(k); commit({ rebuild: false }); } };
+    b.onclick = () => { const k = +b.dataset.shot; setFilm(false); if (k !== doc.active) { switchShot(k); commit({ rebuild: false }); } };
     b.ondragstart = e => { e.dataTransfer.setData('text/x-shot', b.dataset.shot); e.dataTransfer.effectAllowed = 'move'; };
     b.ondragover = e => { if (e.dataTransfer.types.includes('text/x-shot')) { e.preventDefault(); b.classList.add('drop'); } };
     b.ondragleave = () => b.classList.remove('drop');
@@ -1132,8 +1156,125 @@ function moveShot(from, to) {
 }
 async function playAll() {
   if (seq && playing) { stopPlay(); return; }
-  const k = firstPlayable(); if (k < 0) { toast('每一鏡都還沒有兩格以上的關鍵影格'); return; }
-  await switchShot(k); seq = true; playT = 0; playing = true; $('play').textContent = '❚❚'; $('playAll').textContent = '❚❚ 全片';
+  const TL = timeline(doc); if (!TL.total) { toast('每一鏡都還沒有兩格以上的關鍵影格'); return; }
+  setFilm(true); if (film.t >= TL.total - 0.05) film.t = 0;
+  if (film.t === 0) composer.clear();
+  const pos = locate(TL, film.t); if (pos.k !== doc.active) await switchShot(pos.k, { keepPlay: true });
+  seq = true; playing = true; $('play').textContent = '❚❚'; $('playAll').textContent = '❚❚ 全片';
+}
+
+// ── 全片模式（剪輯時間軸）──
+/** 開關全片模式：開的時候切到鏡頭視角，畫面疊上轉場與字幕 */
+function setFilm(on) {
+  if (film.on === on) return; film.on = on;
+  if (on && mode !== 'shot') setMode('shot');
+  $('filmFx').hidden = !(on && mode === 'shot'); renderEditBar();
+}
+/** 把全片時間 t 套到畫面：換到該鏡、設定鏡頭時間、記下轉場狀態 */
+function applyFilm(t, TL = timeline(doc)) {
+  const pos = locate(TL, t); if (!pos) return;
+  if (pos.k !== doc.active) { composer.cut(); switchShot(pos.k, { keepPlay: true }); }
+  playT = pos.shotT; previewAt(playT); film.fx = pos.fx;
+  if (doc.shot.lapseTo != null && frameN % 2 === 0) env.apply({ ...doc.env, hour: hourAt(playT) });
+  movePlayhead();
+}
+let seekScratch = null;
+async function filmSeek(t) {
+  stopPlay(); setFilm(true); const TL = timeline(doc);
+  film.t = Math.min(Math.max(0, t), TL.total);
+  // 跳到轉場中間：先拍一張上一鏡最後一格當定格畫面，溶接、網點溶解才看得到舊畫面
+  const pos = locate(TL, film.t), i = TL.segs.findIndex(g => g.k === pos?.k), prev = TL.segs[i - 1];
+  if (pos?.fx && prev && !['dip', 'white', 'freeze'].includes(pos.fx.kind) && !recorder) {
+    if (prev.k !== doc.active) await switchShot(prev.k, { keepPlay: true });
+    playT = prev.out; previewAt(playT); renderFrame(clock.elapsedTime, true);
+    seekScratch ??= document.createElement('canvas'); seekScratch.width = canvas.width; seekScratch.height = canvas.height;
+    composer.frame(seekScratch.getContext('2d'), seekScratch.width, seekScratch.height, canvas, {});
+    if (pos.k === doc.active) composer.cut();
+  }
+  applyFilm(film.t, TL); updateTime();
+}
+/** 預覽：把 3D 畫面＋轉場＋字幕合成到疊在上面的畫布（跟錄影用同一個合成器） */
+function drawFilmFx() {
+  const c = $('filmFx'), dpr = Math.min(1.5, devicePixelRatio || 1), w = Math.max(2, Math.round(box.w * dpr)), h = Math.max(2, Math.round(box.h * dpr));
+  if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+  Object.assign(c.style, { left: box.x + 'px', top: box.y + 'px', width: box.w + 'px', height: box.h + 'px' });
+  composer.frame(c.getContext('2d'), w, h, canvas, { fx: film.fx, subs: subsAt(doc.subs, film.t) });
+}
+
+// 剪輯時間軸：影像軌（各鏡片段，拖左右邊裁頭尾，中間的鈕設轉場）＋字幕軌（雙擊新增、拖曳移動、點一下編輯）
+let barDrag = null;
+const fmt = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
+function renderEditBar() {
+  const host = $('editBar'); if (!host) return;
+  const TL = timeline(doc), D = Math.max(TL.total, 1), pct = t => (t / D * 100).toFixed(3) + '%';
+  host.classList.toggle('on', film.on);
+  host.innerHTML = `<div class="st-eb-head"><b>剪輯</b><output id="ebTime">${fmt(film.t)} / ${fmt(TL.total)}</output>
+      <button id="ebSub" title="在目前時間加一條字幕">＋ 字幕</button><button id="ebSrt" title="下載字幕檔（YouTube、剪映可匯入）" ${doc.subs.length ? '' : 'disabled'}>SRT</button><button id="ebSrtIn" title="匯入 SRT 字幕檔">匯入</button>${film.on ? '<button id="ebExit" title="回到單鏡編輯">離開全片</button>' : ''}</div>
+    <div class="st-eb-lanes" id="ebLanes">
+      <div class="st-eb-lane vid" data-lane="vid">${TL.segs.map((g, i) => { const sh = doc.shots[g.k];
+        return `${g.hold ? `<div class="st-eb-hold" style="left:${pct(g.start - g.hold)};width:${pct(g.hold)}" title="定格 ${g.hold} 秒"></div>` : ''}<div class="st-eb-seg${g.k === doc.active ? ' on' : ''}" data-seg="${i}" style="left:${pct(g.start)};width:${pct(g.len)}" title="${esc(sh.name)}：${g.in.toFixed(1)}–${g.out.toFixed(1)} 秒（拖左右邊緣裁剪）"><i class="h l" data-trim="in"></i><span>${g.k + 1}・${esc(sh.name)}</span><i class="h r" data-trim="out"></i></div>
+          <button class="st-eb-tr${g.trans ? ' set' : ''}" data-tr="${g.k}" style="left:${pct(g.start - g.hold / 2)}" title="進場轉場：${g.trans ? TRANSITIONS[g.trans.kind][0] + ' ' + g.trans.dur + ' 秒' : '硬切'}（點一下更改）">${g.trans ? esc(TRANSITIONS[g.trans.kind][0]) : (i ? '切' : '頭')}</button>`; }).join('') || '<span class="st-eb-empty">還沒有可播放的鏡頭：每鏡至少要兩格關鍵影格</span>'}</div>
+      <div class="st-eb-lane sub" data-lane="sub" title="雙擊加字幕">${doc.subs.map((u, i) => `<div class="st-eb-sub st-${u.style}" data-sub="${i}" style="left:${pct(u.t0)};width:${pct(u.t1 - u.t0)}" title="${esc(u.text)}（${u.t0}–${u.t1} 秒；拖曳移動、點一下編輯）">${esc(u.text)}</div>`).join('')}</div>
+      <div class="st-eb-head-line" id="ebPlayhead" style="left:${pct(film.t)}"></div>
+    </div>`;
+  const lanes = $('ebLanes'), tAt = e => { const r = lanes.getBoundingClientRect(); return Math.max(0, Math.min(TL.total, (e.clientX - r.left) / r.width * D)); };
+  lanes.onpointerdown = e => {
+    const trim = e.target.closest('[data-trim]'), seg = e.target.closest('[data-seg]'), sub = e.target.closest('[data-sub]'), tr = e.target.closest('[data-tr]');
+    if (tr) return;
+    const r = lanes.getBoundingClientRect(), x0 = e.clientX, perPx = D / r.width;
+    if (trim && seg) {
+      const g = TL.segs[+seg.dataset.seg], sh = doc.shots[g.k], span = keySpan(sh), side = trim.dataset.trim;
+      barDrag = { move: ev => { const d = (ev.clientX - x0) * perPx; if (side === 'in') sh.in = Math.round(Math.min(Math.max(0, g.in + d), g.out - 0.2) * 10) / 10; else { const o = Math.round(Math.max(Math.min(span, g.out + d), g.in + 0.2) * 10) / 10; sh.out = o >= span ? null : o; } renderEditBar(); } };
+    } else if (sub) {
+      const u = doc.subs[+sub.dataset.sub], a = u.t0, b = u.t1; let moved = false;
+      barDrag = { move: ev => { const d = (ev.clientX - x0) * perPx; if (Math.abs(ev.clientX - x0) > 3) moved = true; if (!moved) return; const L = b - a, n = Math.round(Math.max(0, a + d) * 10) / 10; u.t0 = n; u.t1 = Math.round((n + L) * 100) / 100; renderEditBar(); },
+        up: () => { if (!moved) editSub(+sub.dataset.sub); } };
+    } else barDrag = { move: ev => filmSeek(tAt(ev)) };
+    if (!sub && !trim) filmSeek(tAt(e));
+    lanes.setPointerCapture(e.pointerId);
+  };
+  lanes.onpointermove = e => barDrag?.move(e);
+  lanes.onpointerup = () => { const d = barDrag; barDrag = null; if (!d) return; d.up?.(); doc.subs.sort((a, b) => a.t0 - b.t0); commit({ rebuild: false }); renderStrip(); renderCamPanel(); if (film.on) applyFilm(film.t); };
+  lanes.ondblclick = e => { if (e.target.closest('[data-lane="sub"]') && !e.target.closest('[data-sub]')) addSub(tAt(e)); };
+  host.querySelectorAll('[data-tr]').forEach(b => b.onclick = () => editTrans(+b.dataset.tr));
+  $('ebSub').onclick = () => addSub(film.on ? film.t : 0);
+  $('ebSrt').onclick = () => { download(new Blob([toSRT(doc.subs)], { type: 'text/plain' }), fileBase() + '.srt'); toast(`字幕檔已下載（${doc.subs.length} 條）`); };
+  $('ebSrtIn').onclick = () => { const i = document.createElement('input'); i.type = 'file'; i.accept = '.srt,text/plain'; i.onchange = async () => { const f = i.files[0]; if (!f) return; const got = fromSRT(await f.text()); if (!got.length) { toast('讀不到字幕'); return; } doc.subs = [...doc.subs, ...got].slice(0, MAX_SUBS).sort((a, b) => a.t0 - b.t0); commit({ rebuild: false }); renderEditBar(); toast(`匯入 ${got.length} 條字幕`); }; i.click(); };
+  if ($('ebExit')) $('ebExit').onclick = () => { stopPlay(); setFilm(false); };
+}
+function movePlayhead() { const TL = timeline(doc), p = $('ebPlayhead'); if (p) p.style.left = (film.t / Math.max(TL.total, 1) * 100).toFixed(3) + '%'; const o = $('ebTime'); if (o) o.textContent = `${fmt(film.t)} / ${fmt(TL.total)}`; }
+function addSub(t) {
+  if (doc.subs.length >= MAX_SUBS) { toast(`最多 ${MAX_SUBS} 條字幕`); return; }
+  const u = normalizeSub({ t0: t, t1: t + 3, text: '字幕', style: doc.subs.length ? 'bottom' : 'caption' });
+  doc.subs.push(u); doc.subs.sort((a, b) => a.t0 - b.t0); commit({ rebuild: false }); renderEditBar(); editSub(doc.subs.indexOf(u));
+}
+function editSub(i) {
+  const u = doc.subs[i]; if (!u) return;
+  openDialog('字幕', `<div class="st-prose st-subedit">
+    <label class="st-f"><span>文字</span><textarea id="su_text" rows="3" maxlength="120">${esc(u.text)}</textarea></label>
+    <label class="st-f"><span>樣式</span><select id="su_style">${Object.entries(SUB_STYLES).map(([k, n]) => `<option value="${k}" ${k === u.style ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+    <div class="st-row"><label class="st-f"><span>開始（秒）</span><input id="su_t0" type="number" step="0.1" min="0" value="${u.t0}"></label><label class="st-f"><span>結束（秒）</span><input id="su_t1" type="number" step="0.1" min="0" value="${u.t1}"></label></div>
+    <p class="st-note">底部字幕：旁白、對白。置中大標題：片名、年代（如「一九三五」）。左下地點年代牌：「臺中驛・1935」。</p>
+    <div class="st-row"><button id="su_ok" class="primary">好</button><button id="su_del" class="danger">刪除這條</button></div></div>`);
+  $('su_text').focus(); $('su_text').select();
+  $('su_ok').onclick = () => { const n = normalizeSub({ ...u, text: $('su_text').value, style: $('su_style').value, t0: +$('su_t0').value, t1: +$('su_t1').value }); if (n) doc.subs[i] = n; else doc.subs.splice(i, 1); doc.subs.sort((a, b) => a.t0 - b.t0); $('dialog').close(); commit({ rebuild: false }); renderEditBar(); };
+  $('su_del').onclick = () => { doc.subs.splice(i, 1); $('dialog').close(); commit({ rebuild: false }); renderEditBar(); };
+}
+function editTrans(k) {
+  const sh = doc.shots[k]; if (!sh) return; const cur = sh.trans?.kind || 'cut', first = timeline(doc).segs[0]?.k === k;
+  openDialog(`第 ${k + 1} 鏡的進場轉場`, `<div class="st-prose">
+    <div class="st-trgrid">${Object.entries(TRANSITIONS).filter(([key]) => !first || ['cut', 'dip', 'white'].includes(key)).map(([key, [n, , d]]) => `<button data-k="${key}" aria-pressed="${key === cur}" title="${esc(d)}"><b>${esc(n)}</b><small>${esc(d)}</small></button>`).join('')}</div>
+    <label class="st-f range"><span>轉場長度</span><output id="tr_o">${sh.trans?.dur ?? 1} 秒</output><input id="tr_d" type="range" min="0.2" max="4" step="0.1" value="${sh.trans?.dur ?? 1}"></label>
+    ${first ? '<p class="st-note">第一鏡只能從黑場或白閃亮出來。</p>' : '<p class="st-note">換年代很適合「網點溶解」「溶接」「定格」；同一場景換角度用「硬切」或「甩鏡」。</p>'}</div>`);
+  let kind = cur;
+  $('tr_d').oninput = e => { $('tr_o').textContent = e.target.value + ' 秒'; };
+  $('dialogBody').querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
+    kind = b.dataset.k; $('dialogBody').querySelectorAll('[data-k]').forEach(x => x.setAttribute('aria-pressed', x === b));
+    if (kind !== 'cut' && !sh.trans) { $('tr_d').value = TRANSITIONS[kind][1]; $('tr_o').textContent = TRANSITIONS[kind][1] + ' 秒'; }
+    apply();
+  });
+  $('tr_d').onchange = () => apply();
+  function apply() { sh.trans = kind === 'cut' ? null : { kind, dur: +$('tr_d').value }; commit({ rebuild: false }); renderEditBar(); renderCamPanel(); const TL = timeline(doc), g = TL.segs.find(x => x.k === k); if (g) { composer.clear(); filmSeek(Math.max(0, g.start - g.hold - 0.6)); playAll(); } }
 }
 $('playAll').onclick = playAll;
 
@@ -1167,4 +1308,4 @@ if (params.get('view') === 'shot') setMode('shot');
 // #s=…：別人分享的搭景
 if (location.hash.startsWith('#s=')) decodeShare(location.hash.slice(3)).then(d => { load(d, '已開啟分享的片場：' + (d.title || '')); frameScene(); }).catch(err => { console.warn(err); toast('分享網址讀不出來，可能被截斷了'); });
 loop();
-window.studio = { get doc() { return doc; }, bounds: id => { const b = built.get(id); if (!b) return null; const x = new T.Box3().setFromObject(b.holder); return { min: x.min.toArray().map(v => +v.toFixed(2)), max: x.max.toArray().map(v => +v.toFixed(2)) }; }, load, setMode, play, previewAt, addItem, say: runCommand, select, switchShot, addShot, deleteShot, moveShot, playAll, scene, renderer, assets: ASSETS, get playT() { return playT; }, set playT(v) { playT = v; previewAt(v); } };
+window.studio = { get doc() { return doc; }, bounds: id => { const b = built.get(id); if (!b) return null; const x = new T.Box3().setFromObject(b.holder); return { min: x.min.toArray().map(v => +v.toFixed(2)), max: x.max.toArray().map(v => +v.toFixed(2)) }; }, load, setMode, play, previewAt, addItem, say: runCommand, select, filmSeek, setFilm, get film() { return film; }, timeline: () => timeline(doc), switchShot, addShot, deleteShot, moveShot, playAll, scene, renderer, assets: ASSETS, get playT() { return playT; }, set playT(v) { playT = v; previewAt(v); } };
