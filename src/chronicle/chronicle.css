@@ -23,6 +23,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .c-hero p{max-width:760px;margin:0;color:var(--muted);font-size:16px}
 .c-stat{display:flex;gap:22px;margin-top:14px!important;font-size:14px}
 .c-stat b{font:700 22px var(--serif);color:var(--ink);margin-right:4px}
+.c-wardrobe{margin:10px 0 0!important;font-size:14px}.c-wardrobe a{color:var(--rust);font-weight:650;text-underline-offset:.2em}
 
 /* 時代尺 */
 .c-ruler{position:sticky;top:58px;z-index:15;display:flex;gap:3px;padding:8px clamp(14px,3vw,36px) 14px;background:linear-gradient(var(--paper) 80%,rgba(245,242,233,0));max-width:1252px;margin:0 auto}

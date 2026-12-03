@@ -226,3 +226,5 @@ body{display:flex;flex-direction:column;min-height:100vh}
 .st-movegrid button[aria-pressed="true"]{outline:2px solid var(--gold);outline-offset:-2px}
 .st-prompt textarea{width:100%;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;resize:vertical}
 .st-prompt .st-f{display:block}.st-prompt .st-f>span{display:block;margin-bottom:4px}
+.st-recipe{width:100%;font:12px/1.5 var(--sans);border:1px solid var(--rule);border-radius:3px;padding:6px;background:var(--white);color:var(--ink);resize:vertical;margin-top:6px}
+#recipeSec .st-row a{font-size:12px;color:var(--rust);align-self:center}
