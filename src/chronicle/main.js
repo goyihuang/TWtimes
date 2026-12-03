@@ -187,3 +187,12 @@ async function main() {
   if (state.focus) requestAnimationFrame(() => focusStory(state.focus, false));
 }
 main().catch(err => { $('list').innerHTML = `<p class="c-empty">年代記資料載入失敗：${esc(err.message)}</p>`; console.error(err); });
+
+// ---------- 專題故事（story.html）：捲動穿越年代的長篇，列在年代記頂端 ----------
+getJSON('data/stories.json').then(({ stories: feats = [] }) => {
+  if (!feats.length) return;
+  $('featList').innerHTML = feats.map(f => `<a class="c-feat" href="./story.html?id=${encodeURIComponent(f.id)}">
+    <span class="c-feat-pic"><img src="story/${encodeURIComponent(f.id)}/poster.jpg" alt="" loading="lazy"></span>
+    <span class="c-feat-t"><small>${esc(f.kicker || '')}</small><b>${esc(f.title)}</b><span>${esc(f.lede || '')}</span></span></a>`).join('');
+  $('features').hidden = false;
+}).catch(() => {});

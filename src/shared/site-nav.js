@@ -1,15 +1,14 @@
 // 全站主選單（每一頁頁首同一組 <nav class="site-nav">，樣式 site-nav.css，說明 docs/site-nav.md）。
 // 這裡只做兩件事：標出目前所在的頁面，以及讓連結帶上「正在看的景點」，跨頁跳轉時不用重新找。
-//   3D 街景 → 上次看的 3D 場景（含年代、鏡位）　故事 → 捲動穿越年代的故事頁　全臺地圖 → 飛到這個景點　今昔對照 → 這個景點的對照
+//   3D 街景 → 上次看的 3D 場景（含年代、鏡位）　全臺地圖 → 飛到這個景點　影片 → 這個景點的影片
+//   圖鑑 = 建物、服飾、今昔對照三分頁（分頁列在 zukan.js）；年代記 = 圖文故事（含捲動專題故事 story.html）
 // 純函式 navHrefs 可在 Node 測試（tests/site-nav.test.mjs）。
 
 export const NAV_ITEMS = [
   ['scene', '3D 街景', './'],
   ['world', '全臺地圖', './?place=tw'],
-  ['compare', '今昔對照', './compare.html'],
+  ['zukan', '圖鑑', './zukan.html'],
   ['chronicle', '年代記', './chronicle.html'],
-  ['buildings', '建物', './buildings.html'],
-  ['story', '故事', './story.html'],
   ['studio', '片場', './studio.html'],
   ['videos', '影片', './videos.html'],
 ];
@@ -23,10 +22,8 @@ export function navHrefs({ sceneId, last3d } = {}) {
   return {
     scene: last3d && /^\?place=(?!tw\b)/.test(last3d) ? './' + last3d : './',
     world: id ? './?place=tw&id=' + id : './?place=tw',
-    compare: id ? './compare.html?scene=' + id : './compare.html',
+    zukan: './zukan.html',
     chronicle: './chronicle.html',
-    buildings: './buildings.html',
-    story: './story.html',
     studio: './studio.html',
     videos: id ? './videos.html?place=' + id : './videos.html',
   };

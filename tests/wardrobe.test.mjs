@@ -48,5 +48,5 @@ const html = readFileSync('wardrobe.html', 'utf8');
 assert.ok(html.includes('src/wardrobe/main.js') && html.includes('data-support'));
 assert.ok(readFileSync('vite.config.js', 'utf8').includes("'wardrobe.html'"));
 assert.ok(readFileSync('src/studio/main.js', 'utf8').includes('mountRecipe'));
-assert.ok(readFileSync('chronicle.html', 'utf8').includes('wardrobe.html'));
+assert.ok(readFileSync('src/shared/zukan.js', 'utf8').includes('./wardrobe.html'), '衣櫥要在圖鑑分頁列裡');
 console.log('wardrobe ok');

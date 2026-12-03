@@ -1,13 +1,15 @@
 // 臺灣年代衣櫥（wardrobe.html）：伸展台轉身影片＋10 格年代人物卡，每張卡可複製角色配方、帶進片場。
 // 資料：public/data/wardrobe.json；組提示詞：src/shared/wardrobe.js。網址：?p=人物id 跳到那張卡。
 import { mountSiteNav } from '../shared/site-nav.js';
+import { mountZukanTabs, markSeen } from '../shared/zukan.js';
 import { mountSupport } from '../shared/support.js';
 import { recipe, groupByPeriod } from '../shared/wardrobe.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, k => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[k]));
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData === true;
-mountSiteNav({ current: 'chronicle' });
+mountSiteNav({ current: 'zukan' });
+mountZukanTabs('wardrobe');
 mountSupport();
 
 const data = await fetch('data/wardrobe.json').then(r => r.json());
@@ -79,3 +81,16 @@ function focus(id) {
 }
 const q = new URLSearchParams(location.search).get('p');
 if (q && byId[q]) requestAnimationFrame(() => focus(q));
+
+// 圖鑑收集：人物卡在畫面上停留 1.2 秒就算「看過」
+{
+  const timers = new Map();
+  const io = new IntersectionObserver(es => {
+    for (const e of es) {
+      const id = e.target.id.slice(2);
+      if (e.isIntersecting) timers.set(id, setTimeout(() => { markSeen('wardrobe', id); io.unobserve(e.target); }, 1200));
+      else clearTimeout(timers.get(id));
+    }
+  }, { threshold: 0.6 });
+  document.querySelectorAll('.wd-card[id^="p-"]').forEach(el => io.observe(el));
+}

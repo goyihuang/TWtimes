@@ -18,7 +18,7 @@ const reg = scenes.find(s => s.id === story.id) || {};
 const { eras } = await fetch(story.eras || `data/eras/${reg.eraFile || story.id}.json`).then(r => r.json());
 const eraURL = id => eraEntry(reg.entry, id, story.eraParam);
 const n = eras.length;
-mountSiteNav({ current: 'story', sceneId: story.id });
+mountSiteNav({ current: 'chronicle', sceneId: story.id });
 
 // ── 文字 ──
 document.title = `${story.title}｜今昔街影`;
