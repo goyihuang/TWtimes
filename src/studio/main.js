@@ -17,6 +17,7 @@ import { listPlaces, openSceneFrame, bakeIn, erasOf, cacheGet, cachePut, setKey 
 import { TEMPLATES } from './templates.js';
 import { TRANSITIONS, SUB_STYLES, timeline, locate, subsAt, clipRange, keySpan, normalizeSub, toSRT, fromSRT, MAX_SUBS } from './edit.js';
 import { createComposer } from './compose.js';
+import { studioParams, fromShotJSON, cameraPath, zipStore, matchEra } from './shot-package.js';
 import { soundPlan, renderSoundtrack, BEDS, HITS, MUSIC_DEFAULT, musicPut, musicGet } from './audio.js';
 import { parseCommand, applyOps, speechSupported, registerNoun } from './director.js';
 import { aiSupported, aiReady, loadAI, aiRewrite, AI_SIZE } from './director-ai.js';
@@ -169,7 +170,7 @@ async function fetchSet(s, onStatus) {
   const fr = openSceneFrame(s.src, { theme: s.theme, onStatus });
   try {
     const ctx = await fr.ready;
-    const { glb, meta } = await bakeIn(ctx, { era: s.era, theme: s.theme }, onStatus);
+    const { glb, meta } = await bakeIn(ctx, { era: s.era, year: s.year, theme: s.theme }, onStatus);
     const got = { glb, meta, eras: erasOf(ctx.api) };
     await cachePut(key, got); return got;
   } finally { fr.close(); }
@@ -496,9 +497,9 @@ function autoMoveSize() {
   dist = Math.round(Math.min(400, Math.max(15, dist || 60)));
   return { dist, h: Math.round(Math.min(300, Math.max(10, dist * 0.6))), sec: 12 };
 }
-function applyMove({ drone, move }) {
+function applyMove({ drone, move, sec: secIn = null, autoplay = true }) {
   stopPlay(); previewing = false;
-  const auto = autoMoveSize(), dist = moveOpt.dist ?? auto.dist, h = moveOpt.h ?? auto.h, sec = moveOpt.sec ?? 12;
+  const auto = autoMoveSize(), dist = moveOpt.dist ?? auto.dist, h = moveOpt.h ?? auto.h, sec = secIn ?? moveOpt.sec ?? 12;
   if (drone) {
     const { c } = subjectCenter();
     doc.shot.keys = makeDrone(drone, { center: c.toArray(), from: live.pos.toArray(), focal: Math.min(live.focal, 35), roll: 0 }, { seconds: sec, radius: dist, height: h });
@@ -507,7 +508,8 @@ function applyMove({ drone, move }) {
     doc.shot.keys = makeMove(move, { pos: live.pos.toArray(), target: live.target.toArray(), focal: live.focal, roll: live.roll }, { seconds: sec, dist: Math.max(4, Math.round(dist / 4)) });
     doc.shot.ease = 'smooth';
   }
-  commit({ rebuild: false }); renderCamPanel(); playT = 0; previewAt(0); play();
+  commit({ rebuild: false }); renderCamPanel(); renderStrip(); renderEditBar(); playT = 0; previewAt(0); if (!autoplay) return;
+  play();
   toast(`運鏡：${drone ? DRONES[drone][0] : MOVES[move]}・${sec} 秒（拖下方時間軸可預覽，按 K 可再補影格）`);
 }
 
@@ -702,11 +704,14 @@ function renderOutPanel() {
     <div class="st-sec"><h4>帶去其他軟體</h4>
     <div class="st-row"><button id="r_glb">場景 GLB</button><button id="r_chan">鏡頭軌跡 .chan</button><button id="r_json">鏡頭軌跡 JSON</button></div>
     <p class="st-note">GLB：整個片場的 3D 模型（Blender、Unreal、Unity 可開）。.chan：每格攝影機位置、旋轉與視角（24 fps），Blender（Import Nuke chan）、Nuke、After Effects 可匯入，跟 GLB 座標一致。</p></div>
+    <div class="st-sec"><h4>給劇本工具（鏡頭包）</h4>
+    <div class="st-row"><button id="r_pkg" title="這一鏡的首幀、深度圖、姿勢圖、運鏡路徑">匯出這一鏡的鏡頭包素材 .zip</button><button id="r_pkgIn" title="劇本工具下載的 shot.json，可一次選多個">匯入劇本鏡頭</button></div>
+    <p class="st-note">匯出 <code>${esc(pkgCode())}/set/</code>：first-frame.png（首幀，給圖生影片）、depth.png（深度圖，給 ControlNet）、pose.png、camera-path.json（每格鏡位）。解壓後把 set 資料夾放進劇本工具的鏡頭包。匯入：開劇本工具下載的 shot.json，每個變成分鏡表的一鏡（鏡號、運鏡、秒數、時刻天氣、年代）。</p></div>
     <div class="st-sec"><h4>出處</h4><p class="st-note">${esc(creditLine(credits()))}</p></div>`;
   const upd = () => { const [w, h] = outSize($('r_res').value); $('r_size').textContent = `${doc.shot.aspect} → ${w} × ${h}`; };
   $('r_res').onchange = upd; upd();
   $('r_shot').onclick = () => snapshot(); $('r_rec').onclick = () => recorder ? recorder.stop() : record();
-  $('r_glb').onclick = exportGLB; $('r_chan').onclick = () => exportTrack('chan'); $('r_json').onclick = () => exportTrack('json');
+  $('r_glb').onclick = exportGLB; $('r_pkg').onclick = exportShotPackage; $('r_pkgIn').onclick = () => $('fileInput').click(); $('r_chan').onclick = () => exportTrack('chan'); $('r_json').onclick = () => exportTrack('json');
 }
 const download = (blob, name) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.hidden = true; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); };
 const fileBase = () => (doc.title || 'studio').replace(/[\\/:*?"<>|\s]+/g, '-');
@@ -904,7 +909,16 @@ $('redo').onclick = () => { const d = hist.redo(); if (d) { doc = bindDoc(d); af
 function afterHistory() { $('title').value = doc.title; sync(); applySet(); setShotFromDoc(); renderAllPanels(); drawPath(); drawKeyMarks(); renderStrip(); renderEditBar(); resize(); $('undo').disabled = !hist.canUndo; $('redo').disabled = !hist.canRedo; try { localStorage.setItem(STORE, serialize(doc)); } catch { } }
 $('saveFile').onclick = () => { download(new Blob([serialize(doc)], { type: 'application/json' }), fileBase() + '.studio.json'); toast('場景檔已下載'); };
 $('openFile').onclick = () => $('fileInput').click();
-$('fileInput').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { load(JSON.parse(await f.text()), '已開啟 ' + f.name); frameScene(); } catch (err) { toast('這不是片場場景檔：' + err.message); } };
+$('fileInput').onchange = async e => {
+  const fs = [...e.target.files]; e.target.value = ''; if (!fs.length) return;
+  try {
+    const raws = await Promise.all(fs.map(async f => JSON.parse(await f.text())));
+    // 劇本工具的鏡頭包 shot.json（可一次選很多個）→ 加進分鏡表
+    const pk = raws.map(fromShotJSON).filter(Boolean);
+    if (pk.length) return importScriptShots(pk);
+    load(raws[0], '已開啟 ' + fs[0].name); frameScene();
+  } catch (err) { toast('這不是片場場景檔：' + err.message); }
+};
 $('exportGlb').onclick = exportGLB;
 // 分享網址：整份場景壓縮進 #s=，打開就還原（不經過伺服器）
 $('shareScene').onclick = async () => {
@@ -1379,6 +1393,104 @@ async function checkClip(blob, { seconds, frames, stopped, sound, shots, W, H })
     <div class="st-contact">${shots.map(s => `<figure><img src="${s.url}" alt=""><figcaption>${esc(s.label)}</figcaption></figure>`).join('')}</div></div>`);
 }
 
+// ── 劇本工具鏡頭包（shot-package.js）──
+const pkgCode = () => (doc.shot.name.split(/\s+/)[0] || 'shot').replace(/[\\/:*?"<>|]+/g, '-').slice(0, 30);
+/** 套一個劇本鏡頭到目前這一鏡：鏡號、說明、畫幅、焦距、時刻天氣、年代、運鏡與秒數 */
+function applyScriptShot(p) {
+  if (p.name || p.code) doc.shot.name = (p.name || p.code).slice(0, 30);
+  if (p.note) doc.shot.note = p.note;
+  if (p.aspect) for (const sh of doc.shots) sh.aspect = p.aspect;
+  if (p.focal) live.focal = p.focal;
+  if (p.hour != null) doc.env.hour = p.hour;
+  if (p.weather) doc.env.weather = p.weather;
+  env.apply(doc.env); liveToDoc(); resize();
+  const sec = p.sec || 8;
+  if (p.move) applyMove({ [DRONES[p.move] ? 'drone' : 'move']: p.move, sec, autoplay: false });
+  else doc.shot.keys = makeMove('still', { pos: live.pos.toArray(), target: live.target.toArray(), focal: live.focal, roll: live.roll }, { seconds: sec });
+  doc.shot.look = lookOf(doc.env, doc.set);
+}
+async function importScriptShots(list) {
+  const first = list[0], want = list.find(x => x.set)?.set;
+  if (want && doc.set?.src !== want.src) await useSet({ src: want.src, name: want.name || want.src.replace('place=', ''), era: want.era, year: want.year, theme: '' }, { fresh: true, adopt: true });
+  else if (want && doc.set) { const id = matchEra(doc.set.eras, want.era, want.year); if (id && id !== doc.set.era) { doc.set.era = id; await applySet(); } }
+  const others = list.filter(x => x.set && x.set.src !== want?.src).length;
+  let firstIdx = doc.active;
+  list.forEach((p, i) => {
+    if (i > 0 || doc.shot.keys.length >= 2) addShot();
+    if (i === 0) firstIdx = doc.active;
+    applyScriptShot(p);
+    if (p.set && doc.set && p.set.src === doc.set.src) { const id = matchEra(doc.set.eras, p.set.era, p.set.year); if (id) doc.shot.look = { ...doc.shot.look, era: id }; }
+  });
+  commit({ rebuild: false }); await switchShot(firstIdx); renderStrip(); renderEditBar(); setMode('shot');
+  toast(`已從劇本匯入 ${list.length} 鏡${others ? `（${others} 鏡是別的景點，先用同一個底景，可另開片場拍）` : ''}`, 5000);
+  window.lastScriptImport = { count: list.length, first: first.code };
+}
+/** 運鏡路徑每格的攝影機朝向（四元數 x,y,z,w），跟 GLB／.chan 一致 */
+const orientQuat = (() => { const c = new T.PerspectiveCamera(); return s => { c.position.fromArray(s.pos); c.up.set(0, 1, 0); c.lookAt(new T.Vector3(...s.target)); c.rotateZ(rad(s.roll || 0)); return c.quaternion.toArray(); }; })();
+// 深度圖：反比深度（近白遠黑，跟 MiDaS／ControlNet depth 一樣），範圍依畫面內物件自動估
+const depthMat = new T.ShaderMaterial({
+  uniforms: { near: { value: 1 }, far: { value: 500 }, raw: { value: 0 } },
+  vertexShader: `#include <common>
+#include <batching_pars_vertex>
+#include <skinning_pars_vertex>
+varying float vZ;
+void main() {
+#include <batching_vertex>
+#include <skinbase_vertex>
+#include <begin_vertex>
+#include <skinning_vertex>
+#include <project_vertex>
+  vZ = -mvPosition.z;
+}`,
+  fragmentShader: `uniform float near; uniform float far; uniform float raw; varying float vZ;
+void main() { if (raw > 0.5) { gl_FragColor = vec4(vZ, 0.0, 0.0, 1.0); return; } float d = max(vZ, near); float v = (1.0 / d - 1.0 / far) / (1.0 / near - 1.0 / far); gl_FragColor = vec4(vec3(clamp(v, 0.0, 1.0)), 1.0); }`,
+});
+/** 先低解析度算一次畫面裡每點的實際距離，取 10%／98% 分位當近／遠，深度圖才有對比（讀不到浮點就退回估計值） */
+function depthRange(W, H) {
+  const w = 192, h = Math.max(1, Math.round(192 * H / W)), fallback = [Math.max(0.3, live.pos.distanceTo(live.target) * 0.08), 500];
+  const rt = new T.WebGLRenderTarget(w, h, { type: T.FloatType, depthBuffer: true });
+  try {
+    depthMat.uniforms.raw.value = 1; renderer.setRenderTarget(rt); renderer.render(scene, shotCam);
+    const px = new Float32Array(w * h * 4); renderer.readRenderTargetPixels(rt, 0, 0, w, h, px);
+    const d = []; for (let i = 0; i < px.length; i += 4) if (px[i] > 0.01) d.push(px[i]);
+    if (d.length < w * h * 0.01) return fallback;
+    d.sort((x, y) => x - y); const q = f => d[Math.min(d.length - 1, Math.floor(d.length * f))];
+    const near = Math.max(0.2, q(0.1)), far = Math.max(near * 2, q(0.98) * 1.05);
+    return [near, far];
+  } catch { return fallback; } finally { depthMat.uniforms.raw.value = 0; renderer.setRenderTarget(null); rt.dispose(); }
+}
+async function exportShotPackage() {
+  const code = pkgCode(), [a] = clipRange(doc.shot);
+  if (doc.shot.keys.length < 2) toast('這一鏡沒有運鏡，先用目前鏡位當首幀');
+  toast('匯出鏡頭包素材…');
+  const files = [], enc = new TextEncoder(), wasPlaying = playing; stopPlay();
+  const pngOf = c => new Promise(res => c.toBlob(async b => res(new Uint8Array(await b.arrayBuffer())), 'image/png'));
+  await withOutputSize(async (W, H, restore) => {
+    try {
+      if (doc.shot.keys.length >= 2) { playT = a; previewAt(a); }
+      const now = clock.elapsedTime, grab = () => { const o = document.createElement('canvas'); o.width = W; o.height = H; o.getContext('2d').drawImage(canvas, 0, 0, W, H); return o; };
+      renderFrame(now, true); const ff = grab();
+      // 深度：只算實體（隱藏文字標籤、雨絲、線），背景黑
+      const hidden = []; scene.traverse(o => { if (o.visible && (o.isSprite || o.isPoints || o.isLine)) { o.visible = false; hidden.push(o); } });
+      setEditorVisible(false);
+      const bg = scene.background, fogS = scene.fog; scene.background = new T.Color(0); scene.fog = null; scene.overrideMaterial = depthMat;
+      const [nr, fr] = depthRange(W, H); depthMat.uniforms.near.value = nr; depthMat.uniforms.far.value = fr;
+      renderer.setRenderTarget(null); renderer.render(scene, shotCam); const dp = grab();
+      scene.overrideMaterial = null; scene.background = bg; scene.fog = fogS; hidden.forEach(o => { o.visible = true; });
+      const pose = document.createElement('canvas'); pose.width = W; pose.height = H; const pg = pose.getContext('2d'); pg.fillStyle = '#000'; pg.fillRect(0, 0, W, H);
+      files.push({ name: `${code}/set/first-frame.png`, data: await pngOf(ff) }, { name: `${code}/set/depth.png`, data: await pngOf(dp) }, { name: `${code}/set/pose.png`, data: await pngOf(pose) });
+    } finally { restore(); }
+  });
+  const path = cameraPath(doc.shot, { fps: 24, orient: orientQuat, extra: { code, set: doc.set ? { src: doc.set.src, era: doc.set.era, year: doc.set.year, name: doc.set.name } : null, hour: doc.env.hour, weather: doc.env.weather } });
+  path.size = outSize($('r_res')?.value || '1080'); path.depth = { encoding: 'inverse', near: +depthMat.uniforms.near.value.toFixed(2), far: +depthMat.uniforms.far.value.toFixed(1), note: '近白遠黑（1/d 正規化），與 MiDaS／ControlNet depth 相同方向' };
+  path.pose = { empty: true, note: '片場目前沒有可擺姿勢的人物骨架，pose.png 為全黑；之後角色系統接上會輸出 OpenPose 骨架' };
+  files.push({ name: `${code}/set/camera-path.json`, data: enc.encode(JSON.stringify(path, null, 1)) });
+  download(new Blob([zipStore(files)], { type: 'application/zip' }), `${code}-set.zip`);
+  window.lastShotPackage = { code, files: files.map(f => [f.name, f.data.length]), frames: path.frames.length };
+  toast(`鏡頭包素材已下載：${code}/set/（首幀、深度、姿勢、運鏡路徑 ${path.frames.length} 格）`, 4200);
+  if (wasPlaying) play();
+}
+
 // ── 開場 ──
 let start = null;
 const tplKey = params.get('template');
@@ -1399,6 +1511,9 @@ load(start); frameScene(); resize(); renderLibrary();
       if (t != null && Number.isFinite(+t)) view.hour = +t;
       if (w) view.weather = w;
       adoptSetView(view); env.apply(doc.env); commit({ rebuild: false }); renderAllPanels();
+      // 劇本工具「在片場開這一鏡」：鏡號、運鏡、畫幅、秒數（shot-package.js studioParams）
+      const sp = studioParams(params);
+      if (sp.code || sp.move || sp.aspect || sp.sec) { applyScriptShot({ ...sp, name: sp.code }); commit({ rebuild: false }); renderAllPanels(); renderStrip(); renderEditBar(); playT = 0; if (doc.shot.keys.length) previewAt(0); }
     });
     window.history.replaceState(null, '', location.pathname);
   }
@@ -1409,4 +1524,4 @@ if (params.get('view') === 'shot') setMode('shot');
 // #s=…：別人分享的搭景
 if (location.hash.startsWith('#s=')) decodeShare(location.hash.slice(3)).then(d => { load(d, '已開啟分享的片場：' + (d.title || '')); frameScene(); }).catch(err => { console.warn(err); toast('分享網址讀不出來，可能被截斷了'); });
 loop();
-window.studio = { get doc() { return doc; }, bounds: id => { const b = built.get(id); if (!b) return null; const x = new T.Box3().setFromObject(b.holder); return { min: x.min.toArray().map(v => +v.toFixed(2)), max: x.max.toArray().map(v => +v.toFixed(2)) }; }, load, setMode, play, previewAt, addItem, say: runCommand, select, getSoundtrack, openSoundPanel, filmSeek, setFilm, get film() { return film; }, timeline: () => timeline(doc), switchShot, addShot, deleteShot, moveShot, playAll, scene, renderer, assets: ASSETS, get playT() { return playT; }, set playT(v) { playT = v; previewAt(v); } };
+window.studio = { get doc() { return doc; }, bounds: id => { const b = built.get(id); if (!b) return null; const x = new T.Box3().setFromObject(b.holder); return { min: x.min.toArray().map(v => +v.toFixed(2)), max: x.max.toArray().map(v => +v.toFixed(2)) }; }, load, setMode, play, previewAt, addItem, say: runCommand, select, getSoundtrack, exportShotPackage, importScriptShots, openSoundPanel, filmSeek, setFilm, get film() { return film; }, timeline: () => timeline(doc), switchShot, addShot, deleteShot, moveShot, playAll, scene, renderer, assets: ASSETS, get playT() { return playT; }, set playT(v) { playT = v; previewAt(v); } };

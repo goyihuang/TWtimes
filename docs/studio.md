@@ -118,6 +118,15 @@ GLB 會自動置中、貼地。`ctx.kit` 是年代場景（era-scene.js）的圖
 - **草稿**：解析度選 960 px（草稿）先快速看節奏，確定後再出 1920 px 正片。
 - 測試：`tests/studio-audio.test.mjs`。
 
+## 劇本鏡頭包（`src/studio/shot-package.js`）
+
+跟劇本工具 twscript 對接（格式見 twscript 的鏡頭包說明）。
+
+- **劇本 → 片場（網址）**：`studio.html?set=place%3Dtaipei&era=1901&year=1901&t=17.5&w=clear&mm=35&move=dolly&aspect=16:9&sec=15&shot=SC07-01&view=shot`。`era` 可以是景點的年代 id，也可以只是年份：對不上 id 時找「不晚於該年的最後一個年代」（`matchEra`）。`move` 用運鏡選單的代號（一般運鏡或空拍），`sec` 1–120 秒，`shot` 是鏡號（變成鏡頭名稱），`t`／`w` 時刻天氣，`mm` 焦距。
+- **劇本 → 片場（檔案）**：「開啟」選一個或多個 `shot.json`（`format: "twscript-shot"`），每個變成分鏡表的一鏡，帶鏡號、標題、動作說明（備註）、運鏡、焦距、畫幅、秒數、時刻天氣；第一個有景點的鏡頭決定底景。
+- **片場 → 劇本**：輸出面板「給劇本工具（鏡頭包）」→ 下載 `<鏡號>-set.zip`，內含 `<鏡號>/set/first-frame.png`（入點那一格的乾淨畫面）、`depth.png`（反比深度，近白遠黑，與 MiDaS／ControlNet depth 同方向；近／遠先低解析度量畫面距離取 10%／98% 分位）、`pose.png`（目前全黑，等角色系統）、`camera-path.json`（`format: twtimes-camera-path`，24 fps 每格 pos／target／quat／焦距／垂直視角／roll，公尺、+Y 上 +X 東 +Z 南，與片場 GLB 一致）。
+- 測試：`tests/studio-shotpkg.test.mjs`。
+
 ## 一鍵運鏡與空拍航線（`src/studio/shot.js`）
 
 「鏡頭」分頁的「一鍵運鏡」：選主體（鏡頭注視點、選取的物件、編輯視角中心），點一下就算出整段鏡頭並播放。距離、高度依主體大小自動估，可再拉滑桿。

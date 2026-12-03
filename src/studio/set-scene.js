@@ -1,3 +1,4 @@
+import { matchEra } from './shot-package.js';
 // 片場「場景底景」：把網站上任一個 3D 景點（某年代、含節日換裝）整個搬進片場當拍攝場地。
 //   1. 用隱藏的同源 iframe 開那個景點的頁面（?place=…），等場景 API 就緒（scene-panel.js 掛上 window.twBakeSet）
 //   2. 切到指定年代、節日換裝 → 把目前看得到的模型烘成 GLB（src/shared/set-bake.js）
@@ -84,9 +85,11 @@ export function erasOf(api) {
 }
 
 /** 在已開好的 iframe 裡切到年代 eraId、套上節日 theme，烘出 GLB */
-export async function bakeIn({ win, api }, { era = null, theme = '' } = {}, onStatus = () => { }) {
+export async function bakeIn({ win, api }, { era = null, year = '', theme = '' } = {}, onStatus = () => { }) {
   const list = erasOf(api);
-  const target = era == null ? null : list.find(e => e.id === String(era) && !e.goto);
+  // 劇本工具只知道年份（era=1936）：對不上年代 id 時用年份找最接近的年代（shot-package.js matchEra）
+  const id = era == null ? null : matchEra(list, era, year);
+  const target = id == null ? null : list.find(e => e.id === String(id) && !e.goto);
   if (target && api.state?.era !== target.index) {
     onStatus(`切換到 ${target.year} ${target.name}…`);
     api.setEra(target.index);
