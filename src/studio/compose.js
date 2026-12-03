@@ -5,6 +5,9 @@ import { revealed } from '../shared/pixel-transition.js';
 import { cardsAt, safeInsets, normalizeBrand, SAFE_ZONES, SITE_URL } from './reel.js';
 
 const ease = p => p * p * (3 - 2 * p);
+// 免費版輸出一定蓋網址浮水印（tier.js）；片場依通行證設定，支持者才看 brand.mark
+let forcedMark = false;
+export const setForcedMark = v => { forcedMark = !!v; };
 
 /** 建一個合成器：{ frame(g, W, H, src, state), cut(), clear() } */
 export function createComposer() {
@@ -27,7 +30,7 @@ export function createComposer() {
       const ins = safeInsets(W, H, brand);
       if (brand) { const c = cardsAt(brand, t, total); if (c.title) drawTitleCard(g, W, H, brand, c.title, ins); if (c.end) drawEndCard(g, W, H, brand, c.end, ins); }
       for (const s of subs) drawSub(g, W, H, s, ins);
-      if (brand && normalizeBrand(brand).mark) drawWatermark(g, W, H, ins);
+      if (forcedMark || (brand && normalizeBrand(brand).mark)) drawWatermark(g, W, H, ins);
       credits?.(g, W, H);
     },
   };
