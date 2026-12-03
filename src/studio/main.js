@@ -16,7 +16,8 @@ import { ASPECTS, aspectOf, LENSES, MOVES, DRONES, focalToVFov, sampleShot, shot
 import { listPlaces, openSceneFrame, bakeIn, erasOf, cacheGet, cachePut, setKey } from './set-scene.js';
 import { TEMPLATES } from './templates.js';
 import { TRANSITIONS, SUB_STYLES, timeline, locate, subsAt, clipRange, keySpan, normalizeSub, toSRT, fromSRT, MAX_SUBS } from './edit.js';
-import { createComposer } from './compose.js';
+import { createComposer, drawSafeZones } from './compose.js';
+import { VARIANTS, REFRAME, SAFE_ZONES, variantShots, normalizeBrand } from './reel.js';
 import { studioParams, fromShotJSON, cameraPath, zipStore, matchEra } from './shot-package.js';
 import { soundPlan, renderSoundtrack, BEDS, HITS, MUSIC_DEFAULT, musicPut, musicGet } from './audio.js';
 import { parseCommand, applyOps, speechSupported, registerNoun } from './director.js';
@@ -77,6 +78,8 @@ const selBox = new T.Box3Helper(new T.Box3(), '#d1ab68'); selBox.visible = false
 // ── 狀態 ──
 let seq = false; // 全片播放中（照剪輯時間軸，一鏡接一鏡）
 const film = { on: false, t: 0, fx: null }; // 全片模式：畫面疊上轉場與字幕，時間是全片時間
+// 副版（reel.js）：同一份剪輯換畫幅輸出。套用時 doc.shots 暫時換成重新構圖的複本，saved 是主版；副版期間的修改不存檔
+const variant = { key: 'main', saved: null, safe: true };
 const composer = createComposer();
 let doc = emptyDoc(), selected = null, mode = 'edit', tool = 'translate', playing = false, playT = 0, previewing = false, recorder = null;
 const built = new Map(); // id → { holder, sig }
@@ -250,12 +253,14 @@ function useSet(set, { fresh = false, adopt = true } = {}) {
 let saveTimer = 0;
 function commit({ rebuild = true } = {}) {
   if (rebuild) sync();
+  if (variant.saved) { drawPath(); drawKeyMarks(); return; } // 副版預覽中：不進復原、不存檔
   hist.push(doc); $('undo').disabled = !hist.canUndo; $('redo').disabled = !hist.canRedo;
   clearTimeout(saveTimer); saveTimer = setTimeout(() => { try { localStorage.setItem(STORE, serialize(doc)); } catch { } }, 500);
   drawPath(); drawKeyMarks(); queueStrip();
 }
 function load(raw, msg) {
   const { doc: d, dropped } = normalize(raw, id => !!assetById[id]);
+  variant.saved = null; variant.key = 'main';
   doc = d; select(null); $('title').value = doc.title; sync(); commit({ rebuild: false });
   setShotFromDoc(); playT = 0; previewing = false; thumbsOf.clear(); film.t = 0; composer.clear(); renderAllPanels(); renderStrip(); renderEditBar(); applySet(); resize();
   if (dropped.length) toast(`有 ${dropped.length} 個物件不在建物庫裡，已略過`); else if (msg) toast(msg);
@@ -702,6 +707,20 @@ function renderOutPanel() {
     ${exactOk ? `<label class="st-f"><span>錄影方式</span><select id="r_mode"><option value="30">逐格算圖 30 fps（不掉格）</option><option value="24">逐格算圖 24 fps（電影）</option><option value="60">逐格算圖 60 fps</option><option value="rt">即時錄影</option></select></label>` : ''}
     <div class="st-row"><button id="r_shot" class="primary">拍一張（PNG）</button><button id="r_rec" class="primary" ${ok ? '' : 'disabled title="這個瀏覽器不支援錄影"'}>錄製鏡頭（影片）</button></div>
     <p class="st-note">全片會照下方剪輯時間軸：各鏡裁好的片段、轉場、字幕，各鏡用自己的時刻、天氣、年代；沒有兩格以上影格的鏡頭會跳過。錄影會從第 0 秒播到最後一格，錄下 CAM A 的畫面（含調色、景深）。逐格算圖是一格一格算好再編成 MP4，電腦慢也不掉格，只是要等比較久；即時錄影則是電腦越快越順。</p></div>
+    <div class="st-sec"><h4>版本：主版＋副版</h4>
+    <label class="st-f"><span>輸出哪個版本</span><select id="r_var">${Object.entries(VARIANTS).map(([k, [n]]) => `<option value="${k}" ${k === variant.key ? 'selected' : ''}>${k === 'main' ? `主版 ${esc((variant.saved || doc.shots)[0]?.aspect || '')}（網站、FB 貼文、YouTube）` : n}</option>`).join('')}</select></label>
+    <label class="st-f"><span>副版構圖</span><select id="r_ref">${Object.entries(REFRAME).map(([k, [n]]) => `<option value="${k}" ${k === doc.brand.reframe ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+    <label class="st-f"><span>直式安全區</span><select id="r_safe">${Object.entries(SAFE_ZONES).map(([k, [n]]) => `<option value="${k}" ${k === doc.brand.safe ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+    <label class="st-f check"><span>預覽時標出安全區</span><input type="checkbox" id="r_safeOn" ${variant.safe ? 'checked' : ''}></label>
+    <p class="st-note">${variant.saved ? '<b>正在預覽副版</b>：每鏡自動重新構圖（看的目標不動、焦距重算），字幕、片頭片尾、浮水印會避開安全區。這時候改鏡頭不會存檔，要改請先切回主版。' : '同一份剪輯不必重剪：切到副版，片場會把每一鏡自動改成直式或方形構圖，直接預覽、錄影。'}</p></div>
+    <div class="st-sec"><h4>片頭片尾、浮水印</h4>
+    <label class="st-f"><span>片頭標題</span><input id="b_title" maxlength="40" placeholder="例：臺南驛 1936 ↔ 2025" value="${esc(doc.brand.title)}"></label>
+    <label class="st-f"><span>片頭副標</span><input id="b_sub" maxlength="60" placeholder="例：一百年前的車站前" value="${esc(doc.brand.sub)}"></label>
+    <label class="st-f"><span>片尾字</span><input id="b_end" maxlength="40" placeholder="例：你家門口一百年前長什麼樣？" value="${esc(doc.brand.end)}"></label>
+    <label class="st-f"><span>片尾小字</span><input id="b_endSub" maxlength="60" value="${esc(doc.brand.endSub)}"></label>
+    <label class="st-f check"><span>左上角浮水印（今昔時空網址）</span><input type="checkbox" id="b_mark" ${doc.brand.mark ? 'checked' : ''}></label>
+    <div class="st-row"><button id="r_cover" title="目前全片時間的畫面＋片頭標題，給 YouTube／FB 封面">封面圖（PNG）</button></div>
+    <p class="st-note">片頭標題在開頭 ${doc.brand.titleSec} 秒、片尾卡在最後 ${doc.brand.endSec} 秒，疊在畫面上，不加長影片。沒填字就不出現。封面圖用目前剪輯列上的時間點，主版、副版各拍一張。</p></div>
     <div class="st-sec"><h4>帶去其他軟體</h4>
     <div class="st-row"><button id="r_glb">場景 GLB</button><button id="r_chan">鏡頭軌跡 .chan</button><button id="r_json">鏡頭軌跡 JSON</button></div>
     <p class="st-note">GLB：整個片場的 3D 模型（Blender、Unreal、Unity 可開）。.chan：每格攝影機位置、旋轉與視角（24 fps），Blender（Import Nuke chan）、Nuke、After Effects 可匯入，跟 GLB 座標一致。</p></div>
@@ -709,12 +728,54 @@ function renderOutPanel() {
     <div class="st-row"><button id="r_pkg" title="這一鏡的首幀、深度圖、姿勢圖、運鏡路徑">匯出這一鏡的鏡頭包素材 .zip</button><button id="r_pkgIn" title="劇本工具下載的 shot.json，可一次選多個">匯入劇本鏡頭</button></div>
     <p class="st-note">匯出 <code>${esc(pkgCode())}/set/</code>：first-frame.png（首幀，給圖生影片）、depth.png（深度圖，給 ControlNet）、pose.png、camera-path.json（每格鏡位）。解壓後把 set 資料夾放進劇本工具的鏡頭包。匯入：開劇本工具下載的 shot.json，每個變成分鏡表的一鏡（鏡號、運鏡、秒數、時刻天氣、年代）。</p></div>
     <div class="st-sec"><h4>出處</h4><p class="st-note">${esc(creditLine(credits()))}</p></div>`;
-  const upd = () => { const [w, h] = outSize($('r_res').value); $('r_size').textContent = `${doc.shot.aspect} → ${w} × ${h}`; };
+  const upd = () => { const [w, h] = outSize($('r_res').value); $('r_size').textContent = `${variant.saved ? VARIANTS[variant.key][0].split('（')[0] + '　' : ''}${doc.shot.aspect} → ${w} × ${h}`; };
+  $('r_var').onchange = e => setVariant(e.target.value);
+  $('r_ref').onchange = e => { doc.brand.reframe = e.target.value; saveBrand(); if (variant.saved) setVariant(variant.key, true); };
+  $('r_safe').onchange = e => { doc.brand.safe = e.target.value; saveBrand(); drawNow(); };
+  $('r_safeOn').onchange = e => { variant.safe = e.target.checked; drawNow(); };
+  for (const k of ['title', 'sub', 'end', 'endSub']) $('b_' + k).oninput = e => { doc.brand[k] = e.target.value; saveBrand(); drawNow(); };
+  $('b_mark').onchange = e => { doc.brand.mark = e.target.checked; saveBrand(); drawNow(); };
+  $('r_cover').onclick = exportCover;
   $('r_res').onchange = upd; upd();
   $('r_shot').onclick = () => snapshot(); $('r_rec').onclick = () => recorder ? recorder.stop() : record();
   $('r_glb').onclick = exportGLB; $('r_pkg').onclick = exportShotPackage; $('r_pkgIn').onclick = () => $('fileInput').click(); $('r_chan').onclick = () => exportTrack('chan'); $('r_json').onclick = () => exportTrack('json');
   // 角色配方（臺灣年代衣櫥）：目前鏡頭的景別、焦段、比例＋人物服裝 → AI 影片提示詞
   mountRecipe(host, () => { const A = aspectOf(doc.shot.aspect); return { size: shotSize(live.pos.distanceTo(live.target), live.focal, A), focal: live.focal, aspect: doc.shot.aspect }; }, toast);
+}
+/** 片頭片尾設定改了：主版副版共用，副版預覽中也要存（直接寫進存檔，不動鏡頭） */
+function saveBrand() {
+  doc.brand = normalizeBrand(doc.brand);
+  clearTimeout(saveTimer); saveTimer = setTimeout(() => { try { localStorage.setItem(STORE, serialize(mainDoc())); } catch { } }, 500);
+}
+/** 存檔、分享用的主版（副版預覽中也拿原本的鏡頭） */
+const mainDoc = () => variant.saved ? { ...doc, shots: variant.saved, shot: variant.saved[doc.active] } : doc;
+const drawNow = () => { if (film.on && mode === 'shot' && !recorder) { renderFrame(clock.elapsedTime, true); } };
+const variantTag = () => variant.saved ? (variant.key === 'vertical' ? '-直式' : '-方形') : '';
+/** 切換主版／副版：副版把每一鏡換成重新構圖的複本（reel.js variantShots），主版放回原本的鏡頭 */
+function setVariant(key, force = false) {
+  if (!VARIANTS[key] || (key === variant.key && !force) || recorder) return;
+  stopPlay();
+  if (variant.saved) { doc.shots = variant.saved; variant.saved = null; }
+  variant.key = key;
+  if (VARIANTS[key][1]) { const main = doc.shots; doc.shots = variantShots(doc, key); variant.saved = main; }
+  doc.shot = doc.shots[doc.active];
+  thumbsOf.clear(); setShotFromDoc(); resize();
+  if (VARIANTS[key][1]) { setFilm(true); filmSeek(film.t); } else if (film.on) filmSeek(film.t); else if (doc.shot.keys.length) previewAt(playT);
+  renderStrip(); renderEditBar(); renderAllPanels();
+  toast(VARIANTS[key][1] ? `預覽${VARIANTS[key][0].split('（')[0]}：每鏡已自動重新構圖` : '回到主版');
+}
+/** 封面圖：目前全片時間的畫面＋片頭標題（沒標題就只有畫面與浮水印） */
+async function exportCover() {
+  if (!film.on) setFilm(true);
+  const t = film.t; await filmSeek(t);
+  withOutputSize((W, H, restore) => {
+    const pos = locate(timeline(doc), t); playT = pos?.shotT ?? playT; previewAt(playT);
+    renderFrame(clock.elapsedTime, true);
+    const out = document.createElement('canvas'); out.width = W; out.height = H;
+    composer.frame(out.getContext('2d'), W, H, canvas, { brand: { ...doc.brand, end: '', endSub: '', titleSec: 99 }, t: 0, total: 999, credits: $('r_credit')?.checked !== false ? () => stampCredits(out, credits()) : null });
+    restore();
+    out.toBlob(b => { download(b, `${fileBase()}${variantTag()}-封面-${W}x${H}.png`); toast(`封面圖已下載（${W} × ${H}）`); window.lastCover = { W, H }; }, 'image/png');
+  });
 }
 const download = (blob, name) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.hidden = true; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); };
 const fileBase = () => (doc.title || 'studio').replace(/[\\/:*?"<>|\s]+/g, '-');
@@ -728,8 +789,8 @@ function withOutputSize(fn) {
 }
 function frameToCanvas(out, W, H) {
   const g = out.getContext('2d'), cr = $('r_credit')?.checked !== false ? () => stampCredits(out, credits()) : null;
-  if (recorder?.film) composer.frame(g, W, H, canvas, { fx: film.fx, subs: subsAt(doc.subs, film.t), credits: cr });
-  else { g.drawImage(canvas, 0, 0, W, H); cr?.(); }
+  if (recorder?.film) composer.frame(g, W, H, canvas, { fx: film.fx, subs: subsAt(doc.subs, film.t), credits: cr, brand: doc.brand, t: film.t, total: recorder.total ?? timeline(doc).total });
+  else composer.frame(g, W, H, canvas, { credits: cr, brand: doc.brand.mark ? { ...doc.brand, title: '', end: '', endSub: '' } : null });
 }
 function snapshot() {
   withOutputSize((W, H, restore) => {
@@ -760,7 +821,7 @@ function recordExact(fps) {
     // 成品檢查用：第一格、每個接點後 0.15 秒、最後一格各拍一張小圖
     const checkAt = new Map([[0, '開頭'], [N - 1, '結尾']]), shots = [];
     if (filmRec) TL.segs.slice(1).forEach((g, j) => checkAt.set(Math.min(N - 1, Math.round((g.start + 0.15) * fps)), `第 ${j + 2} 段開頭`));
-    recorder = { out, W, H, exact: true, film: filmRec, stop: () => { stopped = true; } };
+    recorder = { out, W, H, exact: true, film: filmRec, total: TL.total, stop: () => { stopped = true; } };
     $('recBadge').hidden = false; $('r_rec').textContent = '停止算圖';
     try {
       // 各鏡年代不同時，先把每個年代的底景烘好（存進瀏覽器），算圖途中換鏡就不必等
@@ -790,7 +851,7 @@ function recordExact(fps) {
     toast('封裝 MP4…');
     const blob = await enc.finish();
     window.lastStudioClip = { size: blob.size, frames: i, fps, codec: enc.codec, audioCodec: enc.audioCodec || null };
-    download(blob, `${fileBase()}-${doc.shot.aspect.replace(':', 'x')}-${fps}fps${W < 1280 && H < 1280 ? '-草稿' : ''}.mp4`); toast(`影片已下載（${W} × ${H}，${i} 格、${fps} fps，MP4${sound ? '＋聲音' : ''}）`);
+    download(blob, `${fileBase()}${variantTag()}-${doc.shot.aspect.replace(':', 'x')}-${fps}fps${W < 1280 && H < 1280 ? '-草稿' : ''}.mp4`); toast(`影片已下載（${W} × ${H}，${i} 格、${fps} fps，MP4${sound ? '＋聲音' : ''}）`);
     checkClip(blob, { seconds: (i - 1) / fps, frames: i, stopped, sound: !!sound, shots, W, H });
   });
 }
@@ -803,14 +864,14 @@ function recordRealtime() {
     const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: Math.round(W * H * 30 * 0.18) }), chunks = [];
     rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
     const filmRec = filmWanted();
-    recorder = { out, W, H, film: filmRec, stop: () => finish() };
+    recorder = { out, W, H, film: filmRec, total: timeline(doc).total, stop: () => finish() };
     $('recBadge').hidden = false; $('r_rec').textContent = '停止錄影';
     if (filmRec) { composer.clear(); film.t = 0; seq = true; const sg = timeline(doc).segs[0]; switchShot(sg.k, { keepPlay: true }); playT = sg.in; startFilmAudio(); }
     else playT = 0;
     previewAt(playT); playing = true; $('play').textContent = '❚❚'; rec.start(500);
     function finish() {
       if (!recorder || recorder.done) return; recorder.done = true; playing = false; seq = false; $('play').textContent = '▶'; stopFilmAudio(); filmAudio.recording = false;
-      rec.onstop = () => { recorder = null; $('recBadge').hidden = true; restore(); renderOutPanel(); env.apply(doc.env); const ext = mime.includes('mp4') ? 'mp4' : 'webm'; download(new Blob(chunks, { type: mime.split(';')[0] }), `${fileBase()}-${doc.shot.aspect.replace(':', 'x')}.${ext}`); toast(`影片已下載（${W} × ${H}，${ext.toUpperCase()}）`); };
+      rec.onstop = () => { recorder = null; $('recBadge').hidden = true; restore(); renderOutPanel(); env.apply(doc.env); const ext = mime.includes('mp4') ? 'mp4' : 'webm'; download(new Blob(chunks, { type: mime.split(';')[0] }), `${fileBase()}${variantTag()}-${doc.shot.aspect.replace(':', 'x')}.${ext}`); toast(`影片已下載（${W} × ${H}，${ext.toUpperCase()}）`); };
       rec.state !== 'inactive' ? rec.stop() : rec.onstop();
     }
   });
@@ -907,10 +968,10 @@ function hud() {
 $('title').onchange = e => { doc.title = e.target.value.trim() || '未命名片場'; commit({ rebuild: false }); };
 $('template').innerHTML += Object.entries(TEMPLATES).map(([k, t]) => `<option value="${k}">${esc(t.name)}</option>`).join('');
 $('template').onchange = e => { const t = TEMPLATES[e.target.value]; e.target.value = ''; if (!t) return; if (doc.items.length > 1 && !confirm(`載入「${t.name}」會取代目前的場景（可按復原找回）。要繼續嗎？`)) return; load(t.make(), '已載入範本：' + t.name); frameScene(); };
-$('undo').onclick = () => { const d = hist.undo(); if (d) { doc = bindDoc(d); afterHistory(); } };
-$('redo').onclick = () => { const d = hist.redo(); if (d) { doc = bindDoc(d); afterHistory(); } };
+$('undo').onclick = () => { if (variant.saved) setVariant('main'); const d = hist.undo(); if (d) { doc = bindDoc(d); afterHistory(); } };
+$('redo').onclick = () => { if (variant.saved) setVariant('main'); const d = hist.redo(); if (d) { doc = bindDoc(d); afterHistory(); } };
 function afterHistory() { $('title').value = doc.title; sync(); applySet(); setShotFromDoc(); renderAllPanels(); drawPath(); drawKeyMarks(); renderStrip(); renderEditBar(); resize(); $('undo').disabled = !hist.canUndo; $('redo').disabled = !hist.canRedo; try { localStorage.setItem(STORE, serialize(doc)); } catch { } }
-$('saveFile').onclick = () => { download(new Blob([serialize(doc)], { type: 'application/json' }), fileBase() + '.studio.json'); toast('場景檔已下載'); };
+$('saveFile').onclick = () => { download(new Blob([serialize(mainDoc())], { type: 'application/json' }), fileBase() + '.studio.json'); toast('場景檔已下載'); };
 $('openFile').onclick = () => $('fileInput').click();
 $('fileInput').onchange = async e => {
   const fs = [...e.target.files]; e.target.value = ''; if (!fs.length) return;
@@ -926,7 +987,7 @@ $('exportGlb').onclick = exportGLB;
 // 分享網址：整份場景壓縮進 #s=，打開就還原（不經過伺服器）
 $('shareScene').onclick = async () => {
   try {
-    const u = new URL(location.href); u.search = ''; u.hash = 's=' + await encodeShare(doc);
+    const u = new URL(location.href); u.search = ''; u.hash = 's=' + await encodeShare(mainDoc());
     window.history.replaceState(null, '', u.href);
     try { await navigator.clipboard.writeText(u.href); toast(`已複製分享網址（${(u.href.length / 1024).toFixed(1)} KB）：打開就是同一個搭景與鏡頭`); } catch { toast('網址已放在網址列，可直接複製'); }
   } catch (err) { toast('這個瀏覽器不支援壓縮，請改用「存檔」'); console.warn(err); }
@@ -1227,7 +1288,8 @@ function drawFilmFx() {
   const c = $('filmFx'), dpr = Math.min(1.5, devicePixelRatio || 1), w = Math.max(2, Math.round(box.w * dpr)), h = Math.max(2, Math.round(box.h * dpr));
   if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
   Object.assign(c.style, { left: box.x + 'px', top: box.y + 'px', width: box.w + 'px', height: box.h + 'px' });
-  composer.frame(c.getContext('2d'), w, h, canvas, { fx: film.fx, subs: subsAt(doc.subs, film.t) });
+  const g = c.getContext('2d'); composer.frame(g, w, h, canvas, { fx: film.fx, subs: subsAt(doc.subs, film.t), brand: doc.brand, t: film.t, total: timeline(doc).total });
+  if (variant.safe && w < h) drawSafeZones(g, w, h, doc.brand.safe);
 }
 
 // 剪輯時間軸：影像軌（各鏡片段，拖左右邊裁頭尾，中間的鈕設轉場）＋字幕軌（雙擊新增、拖曳移動、點一下編輯）
@@ -1238,7 +1300,7 @@ function renderEditBar() {
   const TL = timeline(doc), D = Math.max(TL.total, 1), pct = t => (t / D * 100).toFixed(3) + '%';
   host.classList.toggle('on', film.on);
   host.innerHTML = `<div class="st-eb-head"><b>剪輯</b><output id="ebTime">${fmt(film.t)} / ${fmt(TL.total)}</output>
-      <button id="ebSub" title="在目前時間加一條字幕">＋ 字幕</button><button id="ebSrt" title="下載字幕檔（YouTube、剪映可匯入）" ${doc.subs.length ? '' : 'disabled'}>SRT</button><button id="ebSrtIn" title="匯入 SRT 字幕檔">匯入</button><button id="ebSound" title="環境音、音效、配樂">${doc.audio.on ? '♪ 聲音' : '♪ 靜音'}</button>${film.on ? '<button id="ebExit" title="回到單鏡編輯">離開全片</button>' : ''}</div>
+      <button id="ebSub" title="在目前時間加一條字幕">＋ 字幕</button><button id="ebSrt" title="下載字幕檔（YouTube、剪映可匯入）" ${doc.subs.length ? '' : 'disabled'}>SRT</button><button id="ebSrtIn" title="匯入 SRT 字幕檔">匯入</button><button id="ebSound" title="環境音、音效、配樂">${doc.audio.on ? '♪ 聲音' : '♪ 靜音'}</button>${variant.saved ? `<button id="ebMain" class="st-eb-var" title="副版只是預覽，回主版才能編輯">${esc(doc.shot.aspect)} 副版預覽中 · 回主版</button>` : ''}${film.on ? '<button id="ebExit" title="回到單鏡編輯">離開全片</button>' : ''}</div>
     <div class="st-eb-lanes" id="ebLanes">
       <div class="st-eb-lane vid" data-lane="vid">${TL.segs.map((g, i) => { const sh = doc.shots[g.k];
         return `${g.hold ? `<div class="st-eb-hold" style="left:${pct(g.start - g.hold)};width:${pct(g.hold)}" title="定格 ${g.hold} 秒"></div>` : ''}<div class="st-eb-seg${g.k === doc.active ? ' on' : ''}" data-seg="${i}" style="left:${pct(g.start)};width:${pct(g.len)}" title="${esc(sh.name)}：${g.in.toFixed(1)}–${g.out.toFixed(1)} 秒（拖左右邊緣裁剪）"><i class="h l" data-trim="in"></i><span>${g.k + 1}・${esc(sh.name)}</span><i class="h r" data-trim="out"></i></div>
@@ -1270,7 +1332,8 @@ function renderEditBar() {
   $('ebSrt').onclick = () => { download(new Blob([toSRT(doc.subs)], { type: 'text/plain' }), fileBase() + '.srt'); toast(`字幕檔已下載（${doc.subs.length} 條）`); };
   $('ebSrtIn').onclick = () => { const i = document.createElement('input'); i.type = 'file'; i.accept = '.srt,text/plain'; i.onchange = async () => { const f = i.files[0]; if (!f) return; const got = fromSRT(await f.text()); if (!got.length) { toast('讀不到字幕'); return; } doc.subs = [...doc.subs, ...got].slice(0, MAX_SUBS).sort((a, b) => a.t0 - b.t0); commit({ rebuild: false }); renderEditBar(); toast(`匯入 ${got.length} 條字幕`); }; i.click(); };
   $('ebSound').onclick = openSoundPanel;
-  if ($('ebExit')) $('ebExit').onclick = () => { stopPlay(); setFilm(false); };
+  if ($('ebExit')) $('ebExit').onclick = () => { stopPlay(); if (variant.saved) setVariant('main'); setFilm(false); };
+  if ($('ebMain')) $('ebMain').onclick = () => setVariant('main');
 }
 function movePlayhead() { const TL = timeline(doc), p = $('ebPlayhead'); if (p) p.style.left = (film.t / Math.max(TL.total, 1) * 100).toFixed(3) + '%'; const o = $('ebTime'); if (o) o.textContent = `${fmt(film.t)} / ${fmt(TL.total)}`; }
 function addSub(t) {
@@ -1529,4 +1592,4 @@ if (params.get('persona')) { presetPersona(params.get('persona')); showTab('out'
 // #s=…：別人分享的搭景
 if (location.hash.startsWith('#s=')) decodeShare(location.hash.slice(3)).then(d => { load(d, '已開啟分享的片場：' + (d.title || '')); frameScene(); }).catch(err => { console.warn(err); toast('分享網址讀不出來，可能被截斷了'); });
 loop();
-window.studio = { get doc() { return doc; }, bounds: id => { const b = built.get(id); if (!b) return null; const x = new T.Box3().setFromObject(b.holder); return { min: x.min.toArray().map(v => +v.toFixed(2)), max: x.max.toArray().map(v => +v.toFixed(2)) }; }, load, setMode, play, previewAt, addItem, say: runCommand, select, getSoundtrack, exportShotPackage, importScriptShots, openSoundPanel, filmSeek, setFilm, get film() { return film; }, timeline: () => timeline(doc), switchShot, addShot, deleteShot, moveShot, playAll, scene, renderer, assets: ASSETS, get playT() { return playT; }, set playT(v) { playT = v; previewAt(v); } };
+window.studio = { setVariant, exportCover, get variant() { return { key: variant.key, preview: !!variant.saved }; },  get doc() { return doc; }, bounds: id => { const b = built.get(id); if (!b) return null; const x = new T.Box3().setFromObject(b.holder); return { min: x.min.toArray().map(v => +v.toFixed(2)), max: x.max.toArray().map(v => +v.toFixed(2)) }; }, load, setMode, play, previewAt, addItem, say: runCommand, select, getSoundtrack, exportShotPackage, importScriptShots, openSoundPanel, filmSeek, setFilm, get film() { return film; }, timeline: () => timeline(doc), switchShot, addShot, deleteShot, moveShot, playAll, scene, renderer, assets: ASSETS, get playT() { return playT; }, set playT(v) { playT = v; previewAt(v); } };

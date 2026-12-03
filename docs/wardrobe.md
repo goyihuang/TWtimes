@@ -5,7 +5,7 @@
 ## 一份資料，多處共用
 - `public/data/wardrobe.json`：年代格 `periods`（對到年代記 `chronicle` 時期）、人物 `personas`。
   - `palette` 順序：上衣、下身、配件。之後 3D 年代行人配色照這個順序。
-  - `turntable`：伸展台 360° 轉身影片（`public/wardrobe/*.mp4`，360×640、無聲，每支約 150 KB）＋封面。
+  - `turntable`：伸展台 360° 轉身影片（`public/wardrobe/*.mp4`，360×640、無聲，每支約 150 KB）＋封面；目前 23 位。
 - `src/shared/wardrobe.js`：`recipe()` 組角色配方（AI 影片提示詞的人物句），`shotPrompt()` 再接上鏡頭景別、焦段、比例；`validate()` 檢查資料。
 - 片場（`src/studio/recipe.js`）：輸出分頁「角色配方」選人物，複製中英提示詞；`studio.html?persona=人物id` 從衣櫥頁直接帶過去。
 

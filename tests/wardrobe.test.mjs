@@ -10,7 +10,7 @@ assert.ok(data.personas.length >= 30);
 
 // 轉台影片：檔案在、夠小（每支 < 400 KB）、出處標明是 AI
 const tts = data.personas.filter(p => p.turntable);
-assert.equal(tts.length, 10);
+assert.ok(tts.length >= 20, '伸展台至少 20 位');
 for (const p of tts) {
   for (const f of [p.turntable.video, p.turntable.poster]) {
     assert.ok(existsSync('public/' + f), `缺 public/${f}`);

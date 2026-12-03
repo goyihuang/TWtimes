@@ -204,7 +204,13 @@
     "#4a3a2c",
     "#f3efe6"
    ],
-   "confidence": "B"
+   "confidence": "B",
+   "turntable": {
+    "video": "wardrobe/dutch-woman.mp4",
+    "poster": "wardrobe/dutch-woman.jpg",
+    "credit": "AI 生成（可靈 Kling 4.0），果一ai想 依本頁年代詞表原創，非真實人物",
+    "kind": "ai"
+   }
   },
   {
    "id": "dominican-friar",
@@ -238,7 +244,13 @@
     "#e6e1d4",
     "#1e1e20"
    ],
-   "confidence": "B"
+   "confidence": "B",
+   "turntable": {
+    "video": "wardrobe/dominican-friar.mp4",
+    "poster": "wardrobe/dominican-friar.jpg",
+    "credit": "AI 生成（可靈 Kling 4.0），果一ai想 依本頁年代詞表原創，非真實人物",
+    "kind": "ai"
+   }
   },
   {
    "id": "han-settler",
@@ -369,8 +381,8 @@
      "en": "Ming hair bun under a black gauze cap"
     },
     "top": {
-     "zh": "圓領袍、胸背補子、玉帶",
-     "en": "Ming round-collar robe with a rank badge and jade belt"
+     "zh": "深藍圓領袍、胸背補子、玉帶",
+     "en": "dark blue Ming round-collar robe with a rank badge and jade belt"
     },
     "bottom": {
      "zh": "皂靴",
@@ -382,11 +394,17 @@
     }
    },
    "palette": [
-    "#7a1f1f",
-    "#5e1818",
+    "#22345a",
+    "#1d1d1d",
     "#d1ab68"
    ],
-   "confidence": "B"
+   "confidence": "B",
+   "turntable": {
+    "video": "wardrobe/koxinga.mp4",
+    "poster": "wardrobe/koxinga.jpg",
+    "credit": "AI 生成（可靈 Kling 4.0），果一ai想 依本頁年代詞表原創，非真實人物",
+    "kind": "ai"
+   }
   },
   {
    "id": "iron-man",
@@ -399,8 +417,8 @@
    },
    "parts": {
     "head": {
-     "zh": "鐵面",
-     "en": "iron mask"
+     "zh": "鐵盔、鐵面",
+     "en": "iron helmet and iron face mask"
     },
     "top": {
      "zh": "鐵甲覆身",
@@ -420,7 +438,13 @@
     "#8b8d8f",
     "#6e2b20"
    ],
-   "confidence": "C"
+   "confidence": "C",
+   "turntable": {
+    "video": "wardrobe/iron-man.mp4",
+    "poster": "wardrobe/iron-man.jpg",
+    "credit": "AI 生成（可靈 Kling 4.0），果一ai想 依本頁年代詞表原創，非真實人物",
+    "kind": "ai"
+   }
   },
   {
    "id": "ming-sailor",
@@ -488,7 +512,13 @@
     "#3a4a6a",
     "#c9a45c"
    ],
-   "confidence": "B"
+   "confidence": "B",
+   "turntable": {
+    "video": "wardrobe/qing-official.mp4",
+    "poster": "wardrobe/qing-official.jpg",
+    "credit": "AI 生成（可靈 Kling 4.0），果一ai想 依本頁年代詞表原創，非真實人物",
+    "kind": "ai"
+   }
   },
   {
    "id": "qing-scholar",
@@ -718,8 +748,8 @@
    "name": "農民",
    "en": "farmer",
    "who": {
-    "zh": "漢人男子",
-    "en": "Han Chinese man"
+    "zh": "老年漢人男子",
+    "en": "elderly Han Chinese man"
    },
    "parts": {
     "head": {
@@ -736,7 +766,7 @@
     },
     "acc": {
      "zh": "鋤頭",
-     "en": "hoe"
+     "en": "wooden hoe"
     }
    },
    "palette": [
@@ -744,7 +774,13 @@
     "#5b4c3a",
     "#7d8b5e"
    ],
-   "confidence": "A"
+   "confidence": "A",
+   "turntable": {
+    "video": "wardrobe/farmer.mp4",
+    "poster": "wardrobe/farmer.jpg",
+    "credit": "AI 生成（可靈 Kling 4.0），果一ai想 依本頁年代詞表原創，非真實人物",
+    "kind": "ai"
+   }
   },
   {
    "id": "kogakko-boy",
@@ -797,8 +833,8 @@
    },
    "parts": {
     "head": {
-     "zh": "辮子或剛剪短的頭髮",
-     "en": "queue or newly cropped hair"
+     "zh": "剛剪的短髮、學生帽",
+     "en": "newly cropped short hair under a peaked student cap"
     },
     "top": {
      "zh": "黑色立領學生服",
@@ -809,8 +845,8 @@
      "en": "uniform trousers, leather shoes"
     },
     "acc": {
-     "zh": "學生帽",
-     "en": "peaked student cap"
+     "zh": "銅釦",
+     "en": "brass buttons"
     }
    },
    "palette": [
@@ -818,7 +854,13 @@
     "#26262a",
     "#d1ab68"
    ],
-   "confidence": "A"
+   "confidence": "A",
+   "turntable": {
+    "video": "wardrobe/medical-student.mp4",
+    "poster": "wardrobe/medical-student.jpg",
+    "credit": "AI 生成（可靈 Kling 4.0），果一ai想 依本頁年代詞表原創，非真實人物",
+    "kind": "ai"
+   }
   },
   {
    "id": "gentry-mixed",
@@ -886,7 +928,13 @@
     "#7c2f3a",
     "#2b2b2b"
    ],
-   "confidence": "A"
+   "confidence": "A",
+   "turntable": {
+    "video": "wardrobe/girl-student-1912.mp4",
+    "poster": "wardrobe/girl-student-1912.jpg",
+    "credit": "AI 生成（可靈 Kling 4.0），果一ai想 依本頁年代詞表原創，非真實人物",
+    "kind": "ai"
+   }
   },
   {
    "id": "suit-gentleman",
@@ -1000,7 +1048,13 @@
     "#f2f0ea",
     "#8a1f2a"
    ],
-   "confidence": "A"
+   "confidence": "A",
+   "turntable": {
+    "video": "wardrobe/schoolgirl-sailor.mp4",
+    "poster": "wardrobe/schoolgirl-sailor.jpg",
+    "credit": "AI 生成（可靈 Kling 4.0），果一ai想 依本頁年代詞表原創，非真實人物",
+    "kind": "ai"
+   }
   },
   {
    "id": "geiko",
@@ -1025,16 +1079,22 @@
      "en": "long skirt, embroidered shoes"
     },
     "acc": {
-     "zh": "琵琶、團扇",
-     "en": "pipa lute, round fan"
+     "zh": "團扇",
+     "en": "round silk fan"
     }
    },
    "palette": [
-    "#8c2d4a",
-    "#e6c77f",
-    "#2a2a40"
+    "#e6d3ac",
+    "#e0caa0",
+    "#b4553c"
    ],
-   "confidence": "A"
+   "confidence": "A",
+   "turntable": {
+    "video": "wardrobe/geiko.mp4",
+    "poster": "wardrobe/geiko.jpg",
+    "credit": "AI 生成（可靈 Kling 4.0），果一ai想 依本頁年代詞表原創，非真實人物",
+    "kind": "ai"
+   }
   },
   {
    "id": "rickshaw-puller",
@@ -1059,16 +1119,22 @@
      "en": "shorts, straw sandals"
     },
     "acc": {
-     "zh": "草笠",
-     "en": "straw hat"
+     "zh": "草笠、頸上毛巾",
+     "en": "straw hat and a towel around the neck"
     }
    },
    "palette": [
-    "#3d4a5a",
-    "#d8c9a3",
-    "#6e5b3e"
+    "#2f4d7a",
+    "#5a5a58",
+    "#d8c9a3"
    ],
-   "confidence": "A"
+   "confidence": "A",
+   "turntable": {
+    "video": "wardrobe/rickshaw-puller.mp4",
+    "poster": "wardrobe/rickshaw-puller.jpg",
+    "credit": "AI 生成（可靈 Kling 4.0），果一ai想 依本頁年代詞表原創，非真實人物",
+    "kind": "ai"
+   }
   },
   {
    "id": "wartime-grandma",
@@ -1206,11 +1272,17 @@
     }
    },
    "palette": [
-    "#3a4048",
-    "#353b42",
+    "#55595e",
+    "#55595e",
     "#1a1a1a"
    ],
-   "confidence": "C"
+   "confidence": "C",
+   "turntable": {
+    "video": "wardrobe/zhongshan-clerk.mp4",
+    "poster": "wardrobe/zhongshan-clerk.jpg",
+    "credit": "AI 生成（可靈 Kling 4.0），果一ai想 依本頁年代詞表原創，非真實人物",
+    "kind": "ai"
+   }
   },
   {
    "id": "khaki-student",
@@ -1278,7 +1350,13 @@
     "#141414",
     "#7a5b3a"
    ],
-   "confidence": "C"
+   "confidence": "C",
+   "turntable": {
+    "video": "wardrobe/postwar-schoolgirl.mp4",
+    "poster": "wardrobe/postwar-schoolgirl.jpg",
+    "credit": "AI 生成（可靈 Kling 4.0），果一ai想 依本頁年代詞表原創，非真實人物",
+    "kind": "ai"
+   }
   },
   {
    "id": "teacher-qipao",
