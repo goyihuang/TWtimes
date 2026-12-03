@@ -4,7 +4,8 @@ import { mountSiteNav } from '../shared/site-nav.js';
 // 全臺地圖的平面版：頁首「全臺地圖」切回立體地景（同一位置），連結由 update3dLink 更新
 mountSiteNav({ current: 'world' });
 import { indexScene, runQuery, FILTER_GROUPS } from './search.js';
-import { BASEMAPS, HISTORY_LAYERS } from './layers.js';
+import { BASEMAPS, historyLayersFor, isLearnMode, learnHref } from './layers.js';
+const HISTORY_LAYERS = historyLayersFor();   // 中研院圖層只在學習區（?learn=1）
 import { sceneHref } from '../shared/registry.js';
 import { loadSiteCounts } from '../shared/terms.js';
 
@@ -227,6 +228,12 @@ function setupLayerControls() {
     return list.length ? `<optgroup label="${p.label}">${list.map(h => `<option value="${h.id}">${h.label}</option>`).join('')}</optgroup>` : '';
   }).join('');
   $('history').value = state.hist || '';
+  // 一般頁面沒有中研院圖層（CC BY-NC）：歷史圖層改成一個到學習區的連結
+  if (!HISTORY_LAYERS.length) {
+    const lab = $('history').closest('label');
+    lab.insertAdjacentHTML('afterend', `<p class="learn-link">中研院百年歷史地圖是非商業授權，放在學習區。<a href="${learnHref(location.pathname.replace(/^.*\//, './') + location.search + location.hash)}">到學習區疊古地圖 ↗</a></p>`);
+    lab.hidden = true;
+  }
   $('opacity').value = state.op; $('swipe').value = state.swipe ?? 0.5; $('swipeOn').checked = state.swipe != null;
   const sync = () => {
     const on = !!state.hist;

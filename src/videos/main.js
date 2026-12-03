@@ -2,6 +2,7 @@
 // 資料：public/data/videos.json（tools/youtube/sync.mjs 每天更新）＋ scene-registry.json（景點名稱與 3D 網址）。
 // 網址：?place=景點id 篩選、?v=影片id 直接開播放器、?kind=mv|video|short。
 import { mountSiteNav } from '../shared/site-nav.js';
+import { mountSupport } from '../shared/support.js';
 import { CHANNEL, thumbURL, embedURL, watchURL, fmtDuration, videosForScene } from '../shared/videos.js';
 
 const $ = id => document.getElementById(id);
@@ -16,6 +17,7 @@ const [{ videos = [] }, { scenes = [] }] = await Promise.all([
 const byId = Object.fromEntries(scenes.map(s => [s.id, s]));
 let kind = KIND[q.get('kind')] ? q.get('kind') : 'all', place = byId[q.get('place')] ? q.get('place') : '';
 const nav = mountSiteNav({ current: 'videos', sceneId: place || undefined });
+mountSupport();
 
 $('subYT').href = CHANNEL.subscribe; $('fb').href = CHANNEL.facebook; $('ig').href = CHANNEL.instagram; $('th').href = CHANNEL.threads;
 // 景點選單：只列有影片的景點

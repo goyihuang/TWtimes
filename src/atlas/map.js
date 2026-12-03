@@ -3,7 +3,8 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import 'leaflet.markercluster';
 import 'leaflet.markercluster/dist/MarkerCluster.css';
-import { BASEMAPS, HISTORY_LAYERS, HISTORY_ATTRIBUTION } from './layers.js';
+import { BASEMAPS, historyLayersFor, HISTORY_ATTRIBUTION } from './layers.js';
+const HISTORY_LAYERS = historyLayersFor();   // 中研院圖層只在學習區（?learn=1）
 import { catById, toObj, caseUrl, LEVEL_NAME } from '../shared/heritage.js';
 
 const TAIWAN = L.latLngBounds([21.7, 118.1], [26.5, 122.2]);
