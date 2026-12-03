@@ -10,3 +10,9 @@ tests/out-*/
 tools/photo/models/
 tools/blender/_preview/
 qa-report/
+
+# 不公開的東西放這裡，不會進 repo（說明 docs/licensing.md「不公開清單」）
+private/
+*.private.*
+.env
+.env.*
