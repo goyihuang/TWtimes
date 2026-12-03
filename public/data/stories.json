@@ -8,6 +8,18 @@
       "lede": "1917 年的紅磚站房還在原地，站前廣場卻換了六次樣子：泥土地、柏油、圓環噴水池、紅磚拱門，到高架新站。往下捲，鏡頭從高空降到站前，一路穿越百年。",
       "compare": "compare.html?scene=taichung-station",
       "stills": "compare/taichung-station/{era}-bird.jpg"
+    },
+    {
+      "id": "tainan-station",
+      "series": "stations",
+      "episode": 1,
+      "title": "臺南驛・百年",
+      "kicker": "臺灣歷史車站系列 第 1 集",
+      "lede": "1900 年的木造小站、1936 年「全島一」的鋼筋混凝土站房、戰後漆白的府城門戶，到 2026 年列車走入地下。往下捲，鏡頭從府城上空降到站前，一路穿越五個年代。",
+      "eras": "data/series/tainan-station.eras.json",
+      "eraParam": "era",
+      "compare": "compare.html?scene=tainan-station",
+      "stills": "compare/tainan-station/{era}-aerial.jpg"
     }
   ]
 }

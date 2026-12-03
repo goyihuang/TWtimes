@@ -29,23 +29,24 @@ for (const [tag, W, H, path] of [['', 1280, 720, F.path], ['-tall', 540, 960, F.
   const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
   page.on('pageerror', e => console.log('頁面錯誤', e.message));
   await page.goto(new URL(F.url, BASE).href, { waitUntil: 'load' });
-  await page.waitForFunction(() => document.getElementById('loading')?.hidden && window.streetAtlas?.ready, null, { timeout: 180000 });
+  await page.waitForFunction(() => window.tainan || (document.getElementById('loading')?.hidden && window.streetAtlas?.ready), null, { timeout: 180000 });
   await page.addStyleTag({ content: CLEAN });
   await page.evaluate(() => dispatchEvent(new Event('resize')));
   await page.waitForTimeout(3000);
   // 停掉場景自己的動畫迴圈，改由這裡逐格決定年代進度與鏡頭
-  await page.evaluate(() => { window.requestAnimationFrame = () => 0; });
+  await page.evaluate(() => { window.tainan?.renderer.setAnimationLoop(null); window.requestAnimationFrame = () => 0; });
   await page.waitForTimeout(500);
   const dir = join(tmpdir(), `flight-${id}${tag}`); rmSync(dir, { recursive: true, force: true }); mkdirSync(dir);
   const t0 = Date.now();
   for (let i = 0; i < FRAMES; i++) {
     const u = FRAMES === 1 ? 0 : i / (FRAMES - 1);
     const data = await page.evaluate(({ u, path, eras, hold }) => {
-      const a = window.streetAtlas, T = window.THREE, cam = a.camera, r = a.renderer;
+      // 臺中驛等 app.js 場景用 window.streetAtlas；臺南驛（src/tainan）用 window.tainan，介面不同
+      const a = window.tainan || window.streetAtlas, T = a.THREE || window.THREE, cam = a.camera, r = a.renderer;
       // 年代：n 個年代 n-1 段，每段先停留 hold，再長出下一個年代
       const segs = eras - 1, s = Math.min(segs - 1, Math.floor(u * segs)), lk = u * segs - s;
       const k = lk < hold ? 0 : (lk - hold) / (1 - hold);
-      a.scrubTc(s, s + 1, Math.min(1, k * 1.0001));
+      (a.scrubTc || a.scrub)(s, s + 1, Math.min(1, k * 1.0001));
       // 鏡頭：Catmull-Rom 穿過各航點，速度兩端放慢
       const e = u * u * (3 - 2 * u);
       const pts = path.map(p => new T.Vector3(...p.eye)), tgs = path.map(p => new T.Vector3(...p.look));
@@ -55,7 +56,7 @@ for (const [tag, W, H, path] of [['', 1280, 720, F.path], ['-tall', 540, 960, F.
       // 高空時霧要淡，不然整片灰白；降到人眼高度回到場景原本的霧
       const fog = a.scene.fog; if (fog) { window.__fog0 ??= fog.density; fog.density = window.__fog0 * Math.min(1, Math.max(0.3, 40 / eye.y)); }
       cam.position.copy(eye); cam.lookAt(look); cam.near = Math.min(8, Math.max(.3, eye.y * .04)); cam.updateProjectionMatrix();
-      r.render(a.scene, cam);
+      if (a.post) { a.post.grade.uniforms.uFade.value = 0; a.post.composer.render(0); } else r.render(a.scene, cam);
       return r.domElement.toDataURL('image/jpeg', 0.92);
     }, { u, path, eras: F.eras, hold: F.hold ?? 0.35 });
     writeFileSync(join(dir, String(i).padStart(4, '0') + '.jpg'), Buffer.from(data.split(',')[1], 'base64'));
