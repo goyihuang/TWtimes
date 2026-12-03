@@ -1,0 +1,1319 @@
+{
+ "version": 1,
+ "updated": "2026-12-04",
+ "title": "臺灣年代衣櫥",
+ "en": "A Wardrobe of Taiwan Through the Ages",
+ "summary": "從荷西時期到戰後，每個年代的人穿什麼：頭髮、上衣、下身、配件，附 AI 影片提示詞（角色配方），片場、3D 行人共用同一份資料。",
+ "suffix": {
+  "zh": "符合史實的臺灣服裝、天然布料質感、畫面中沒有現代物品",
+  "en": "historically accurate Taiwanese clothing, natural fabric texture, no modern items"
+ },
+ "confidence": {
+  "A": "有同時代照片可對照",
+  "B": "依同時代繪畫與文獻",
+  "C": "推估，同時代圖像待補"
+ },
+ "reading": [
+  {
+   "title": "《福爾摩沙時尚圖鑑：大襟衫、馬面裙、三把頭、剪鉸眉、燈籠褲、瑪莉珍鞋……三百年的台灣潮服誌》",
+   "by": "台灣服飾誌 著、阿毛子 繪",
+   "note": "七章 1624–1945，和本頁 ②–⑧ 一一對應。本站只用來查證用語，未擷取書中文字與插圖。"
+  }
+ ],
+ "periods": [
+  {
+   "id": "indigenous",
+   "no": "①",
+   "name": "原住民族傳統服飾",
+   "en": "Indigenous Peoples",
+   "years": "依族群",
+   "chronicle": "prehistory",
+   "status": "soon",
+   "note": "依族群分頁（泰雅 Atayal、排灣 Paiwan、阿美 Amis…），不依年代。照片只取正裝與日常、標正確族名，整理中。"
+  },
+  {
+   "id": "dutch",
+   "no": "②",
+   "name": "荷西時期",
+   "en": "Dutch & Spanish Formosa",
+   "years": "1624–1662",
+   "chronicle": "dutch",
+   "sources": [
+    "小早川篤四郎《臺灣歷史畫帖》（1939，畫家 1959 年歿，公有領域）"
+   ]
+  },
+  {
+   "id": "ming",
+   "no": "③",
+   "name": "明鄭時期",
+   "en": "Kingdom of Tungning",
+   "years": "1662–1683",
+   "chronicle": "dutch",
+   "sources": [
+    "小早川篤四郎《臺灣歷史畫帖》〈鄭成功〉等（1939，公有領域）"
+   ]
+  },
+  {
+   "id": "qing-early",
+   "no": "④",
+   "name": "清領前中期",
+   "en": "Early Qing",
+   "years": "1683–1874",
+   "chronicle": "qing",
+   "sources": [
+    "《皇清職貢圖》臺灣諸社（1751 起，公有領域）",
+    "六十七《番社采風圖》（1744–47，公有領域）"
+   ]
+  },
+  {
+   "id": "qing-late",
+   "no": "⑤",
+   "name": "清領後期",
+   "en": "Late Qing",
+   "years": "1874–1895",
+   "chronicle": "qing",
+   "sources": [
+    "約翰・湯姆生（John Thomson）臺灣攝影（1871，公有領域）"
+   ]
+  },
+  {
+   "id": "jp-early",
+   "no": "⑥",
+   "name": "日治初期",
+   "en": "Early Japanese Era",
+   "years": "1895–1915",
+   "chronicle": "japanese",
+   "sources": [
+    "日治初期人物照片（後藤新平時期、1912 臺北第三高女畢業照等，攝影著作發表逾 50 年）"
+   ]
+  },
+  {
+   "id": "jp-modern",
+   "no": "⑦",
+   "name": "日治中期・摩登",
+   "en": "Taisho–Showa Modern",
+   "years": "1915–1937",
+   "chronicle": "japanese",
+   "sources": [
+    "勝山吉作《臺灣紹介最新寫真集》（1931，公有領域）"
+   ]
+  },
+  {
+   "id": "jp-war",
+   "no": "⑧",
+   "name": "皇民化與戰爭",
+   "en": "Wartime",
+   "years": "1937–1945",
+   "chronicle": "japanese",
+   "sources": [
+    "同時代照片待補（國家文化記憶庫、檔案管理局開放照片）"
+   ]
+  },
+  {
+   "id": "postwar",
+   "no": "⑨",
+   "name": "戰後初期",
+   "en": "Early Postwar",
+   "years": "1945–1960s",
+   "chronicle": "postwar",
+   "sources": [
+    "同時代照片待補"
+   ]
+  },
+  {
+   "id": "today",
+   "no": "⑩",
+   "name": "1970 年代到今天",
+   "en": "1970s – Today",
+   "years": "1970–",
+   "chronicle": "modern",
+   "status": "soon",
+   "note": "素材整理中。"
+  }
+ ],
+ "personas": [
+  {
+   "id": "voc-officer",
+   "period": "dutch",
+   "name": "荷蘭東印度公司官員",
+   "en": "Dutch East India Company officer",
+   "who": {
+    "zh": "中年西歐男子",
+    "en": "middle-aged European man"
+   },
+   "parts": {
+    "head": {
+     "zh": "及肩捲髮、八字鬍與山羊鬍",
+     "en": "shoulder-length wavy hair, moustache and goatee"
+    },
+    "top": {
+     "zh": "黑色緊身上衣、白色大平領",
+     "en": "black doublet with a wide white falling collar"
+    },
+    "bottom": {
+     "zh": "燈籠半長褲、長襪、皮靴",
+     "en": "breeches, stockings and leather boots"
+    },
+    "acc": {
+     "zh": "寬簷黑帽、佩劍",
+     "en": "wide-brimmed black hat, rapier"
+    }
+   },
+   "palette": [
+    "#1c1c1e",
+    "#2a2a2c",
+    "#f1ede4"
+   ],
+   "confidence": "B",
+   "turntable": {
+    "video": "wardrobe/voc-officer.mp4",
+    "poster": "wardrobe/voc-officer.jpg",
+    "credit": "AI 生成（可靈 Kling 4.0），果一ai想 依本頁年代詞表原創，非真實人物",
+    "kind": "ai"
+   }
+  },
+  {
+   "id": "dutch-woman",
+   "period": "dutch",
+   "name": "荷蘭婦女",
+   "en": "Dutch woman",
+   "who": {
+    "zh": "西歐婦女",
+    "en": "European woman"
+   },
+   "parts": {
+    "head": {
+     "zh": "盤髮、白麻小帽",
+     "en": "hair pinned up under a white linen cap"
+    },
+    "top": {
+     "zh": "深色緊身胸衣、白色大披領",
+     "en": "dark bodice with a wide white collar"
+    },
+    "bottom": {
+     "zh": "長裙、圍裙",
+     "en": "long skirt and apron"
+    },
+    "acc": {
+     "zh": "珍珠項鍊",
+     "en": "pearl necklace"
+    }
+   },
+   "palette": [
+    "#2b2a33",
+    "#4a3a2c",
+    "#f3efe6"
+   ],
+   "confidence": "B"
+  },
+  {
+   "id": "dominican-friar",
+   "period": "dutch",
+   "name": "西班牙道明會傳教士",
+   "en": "Spanish Dominican friar",
+   "who": {
+    "zh": "西班牙男子",
+    "en": "Spanish man"
+   },
+   "parts": {
+    "head": {
+     "zh": "剃頂髮",
+     "en": "tonsured hair"
+    },
+    "top": {
+     "zh": "白色會袍、黑色斗篷",
+     "en": "white Dominican habit with a black cape"
+    },
+    "bottom": {
+     "zh": "長及腳踝的會袍、涼鞋",
+     "en": "ankle-length habit, sandals"
+    },
+    "acc": {
+     "zh": "念珠、木十字架",
+     "en": "rosary and wooden cross"
+    }
+   },
+   "palette": [
+    "#f2efe6",
+    "#e6e1d4",
+    "#1e1e20"
+   ],
+   "confidence": "B"
+  },
+  {
+   "id": "han-settler",
+   "period": "dutch",
+   "name": "漢人移民男子",
+   "en": "Han Chinese settler",
+   "who": {
+    "zh": "漢人青年男子",
+    "en": "young Han Chinese man"
+   },
+   "parts": {
+    "head": {
+     "zh": "明式束髮網巾（未薙髮）",
+     "en": "Ming-style topknot with a hair net"
+    },
+    "top": {
+     "zh": "交領短衣、腰帶",
+     "en": "cross-collar short jacket with a sash"
+    },
+    "bottom": {
+     "zh": "寬褲、草鞋",
+     "en": "loose trousers, straw sandals"
+    },
+    "acc": {
+     "zh": "腰間小刀",
+     "en": "small knife at the belt"
+    }
+   },
+   "palette": [
+    "#5d6b74",
+    "#c9b994",
+    "#3e3a33"
+   ],
+   "confidence": "B"
+  },
+  {
+   "id": "ming-scholar",
+   "period": "ming",
+   "name": "明鄭士人",
+   "en": "Ming loyalist scholar",
+   "who": {
+    "zh": "老年漢人男子、白鬚",
+    "en": "elderly Han Chinese man with a white beard"
+   },
+   "parts": {
+    "head": {
+     "zh": "束髮、方巾",
+     "en": "hair in a bun under a square scholar's cap"
+    },
+    "top": {
+     "zh": "交領道袍、寬袖、白護領",
+     "en": "Ming daopao robe with wide sleeves and a white collar band"
+    },
+    "bottom": {
+     "zh": "長袍及地、布鞋",
+     "en": "floor-length robe, cloth shoes"
+    },
+    "acc": {
+     "zh": "摺扇、絛帶",
+     "en": "folding fan, silk cord belt"
+    }
+   },
+   "palette": [
+    "#a9b8c8",
+    "#2a3340",
+    "#f2efe8"
+   ],
+   "confidence": "B",
+   "turntable": {
+    "video": "wardrobe/ming-scholar.mp4",
+    "poster": "wardrobe/ming-scholar.jpg",
+    "credit": "AI 生成（可靈 Kling 4.0），果一ai想 依本頁年代詞表原創，非真實人物",
+    "kind": "ai"
+   }
+  },
+  {
+   "id": "ming-lady",
+   "period": "ming",
+   "name": "明鄭仕女",
+   "en": "Ming court lady",
+   "who": {
+    "zh": "漢人年輕女子",
+    "en": "young Han Chinese woman"
+   },
+   "parts": {
+    "head": {
+     "zh": "高髻、髮簪",
+     "en": "high chignon with hairpins"
+    },
+    "top": {
+     "zh": "立領長襖、雲肩",
+     "en": "standing-collar long jacket with a cloud collar"
+    },
+    "bottom": {
+     "zh": "馬面裙",
+     "en": "pleated mamianqun skirt"
+    },
+    "acc": {
+     "zh": "披風",
+     "en": "cape"
+    }
+   },
+   "palette": [
+    "#d39b97",
+    "#9db07c",
+    "#f0e3cf"
+   ],
+   "confidence": "B",
+   "turntable": {
+    "video": "wardrobe/ming-lady.mp4",
+    "poster": "wardrobe/ming-lady.jpg",
+    "credit": "AI 生成（可靈 Kling 4.0），果一ai想 依本頁年代詞表原創，非真實人物",
+    "kind": "ai"
+   }
+  },
+  {
+   "id": "koxinga",
+   "period": "ming",
+   "name": "延平王（常服）",
+   "en": "Prince of Yanping, everyday robe",
+   "who": {
+    "zh": "中年漢人男子、留鬚",
+    "en": "bearded middle-aged Han Chinese man"
+   },
+   "parts": {
+    "head": {
+     "zh": "束髮、烏紗翼善冠",
+     "en": "Ming hair bun under a black gauze cap"
+    },
+    "top": {
+     "zh": "圓領袍、胸背補子、玉帶",
+     "en": "Ming round-collar robe with a rank badge and jade belt"
+    },
+    "bottom": {
+     "zh": "皂靴",
+     "en": "black court boots"
+    },
+    "acc": {
+     "zh": "無",
+     "en": "none"
+    }
+   },
+   "palette": [
+    "#7a1f1f",
+    "#5e1818",
+    "#d1ab68"
+   ],
+   "confidence": "B"
+  },
+  {
+   "id": "iron-man",
+   "period": "ming",
+   "name": "鐵人兵",
+   "en": "Iron Men infantry",
+   "who": {
+    "zh": "黝黑士兵",
+    "en": "weathered soldier"
+   },
+   "parts": {
+    "head": {
+     "zh": "鐵面",
+     "en": "iron mask"
+    },
+    "top": {
+     "zh": "鐵甲覆身",
+     "en": "full iron lamellar armour"
+    },
+    "bottom": {
+     "zh": "鐵甲裙、綁腿",
+     "en": "armoured skirt, puttees"
+    },
+    "acc": {
+     "zh": "斬馬刀",
+     "en": "long zhanmadao blade"
+    }
+   },
+   "palette": [
+    "#4a4c4e",
+    "#8b8d8f",
+    "#6e2b20"
+   ],
+   "confidence": "C"
+  },
+  {
+   "id": "ming-sailor",
+   "period": "ming",
+   "name": "明鄭水軍",
+   "en": "Tungning marine",
+   "who": {
+    "zh": "青年漢人男子",
+    "en": "young Han Chinese man"
+   },
+   "parts": {
+    "head": {
+     "zh": "頭巾",
+     "en": "headcloth"
+    },
+    "top": {
+     "zh": "短褐",
+     "en": "short coarse tunic"
+    },
+    "bottom": {
+     "zh": "綁腿、赤腳",
+     "en": "puttees, barefoot"
+    },
+    "acc": {
+     "zh": "藤牌、長槍",
+     "en": "rattan shield and spear"
+    }
+   },
+   "palette": [
+    "#6d5a43",
+    "#b7a37f",
+    "#3b4a5a"
+   ],
+   "confidence": "C"
+  },
+  {
+   "id": "qing-official",
+   "period": "qing-early",
+   "name": "清代官員",
+   "en": "Qing official",
+   "who": {
+    "zh": "中年漢人男子",
+    "en": "middle-aged Han Chinese man"
+   },
+   "parts": {
+    "head": {
+     "zh": "薙髮留辮",
+     "en": "shaved forehead and a long queue"
+    },
+    "top": {
+     "zh": "石青補褂、馬蹄袖袍",
+     "en": "dark blue surcoat with a rank badge over a horse-hoof-cuff robe"
+    },
+    "bottom": {
+     "zh": "長袍、朝靴",
+     "en": "long robe, court boots"
+    },
+    "acc": {
+     "zh": "暖帽頂戴、朝珠",
+     "en": "official hat with finial, court beads"
+    }
+   },
+   "palette": [
+    "#1f2d4a",
+    "#3a4a6a",
+    "#c9a45c"
+   ],
+   "confidence": "B"
+  },
+  {
+   "id": "qing-scholar",
+   "period": "qing-early",
+   "name": "清代士人",
+   "en": "Qing scholar",
+   "who": {
+    "zh": "漢人男子",
+    "en": "Han Chinese man"
+   },
+   "parts": {
+    "head": {
+     "zh": "辮子、瓜皮帽",
+     "en": "queue and a skullcap"
+    },
+    "top": {
+     "zh": "長袍、馬褂",
+     "en": "long gown with a magua riding jacket"
+    },
+    "bottom": {
+     "zh": "長袍、布鞋",
+     "en": "long gown, cloth shoes"
+    },
+    "acc": {
+     "zh": "書卷",
+     "en": "scroll"
+    }
+   },
+   "palette": [
+    "#4b5563",
+    "#1f2937",
+    "#d6cdb8"
+   ],
+   "confidence": "B"
+  },
+  {
+   "id": "qing-sugar-worker",
+   "period": "qing-early",
+   "name": "糖廍工人",
+   "en": "sugar mill worker",
+   "who": {
+    "zh": "青年漢人男子",
+    "en": "young Han Chinese man"
+   },
+   "parts": {
+    "head": {
+     "zh": "辮子盤頭、烏青頭巾",
+     "en": "queue coiled under a dark headscarf"
+    },
+    "top": {
+     "zh": "對襟短衣、布腰帶",
+     "en": "front-buttoned short jacket with a cloth belt"
+    },
+    "bottom": {
+     "zh": "寬布褲、布鞋",
+     "en": "wide cotton trousers, cloth shoes"
+    },
+    "acc": {
+     "zh": "無",
+     "en": "none"
+    }
+   },
+   "palette": [
+    "#6f7f93",
+    "#e2d8bf",
+    "#3a3530"
+   ],
+   "confidence": "B",
+   "turntable": {
+    "video": "wardrobe/qing-sugar-worker.mp4",
+    "poster": "wardrobe/qing-sugar-worker.jpg",
+    "credit": "AI 生成（可靈 Kling 4.0），果一ai想 依本頁年代詞表原創，非真實人物",
+    "kind": "ai"
+   }
+  },
+  {
+   "id": "hokkien-girl",
+   "period": "qing-early",
+   "name": "閩籍少女盛裝",
+   "en": "Hokkien girl in festive dress",
+   "who": {
+    "zh": "漢人少女",
+    "en": "Han Chinese teenage girl"
+   },
+   "parts": {
+    "head": {
+     "zh": "盤髻、花簪",
+     "en": "bun with flower hairpins"
+    },
+    "top": {
+     "zh": "大襟衫（右衽、袖口緄邊）",
+     "en": "right-side-fastening dajin blouse with piped cuffs"
+    },
+    "bottom": {
+     "zh": "長裙、繡鞋",
+     "en": "long skirt, embroidered shoes"
+    },
+    "acc": {
+     "zh": "銀手環",
+     "en": "silver bangles"
+    }
+   },
+   "palette": [
+    "#c8582f",
+    "#1e2e52",
+    "#e8d9b0"
+   ],
+   "confidence": "B",
+   "turntable": {
+    "video": "wardrobe/hokkien-girl.mp4",
+    "poster": "wardrobe/hokkien-girl.jpg",
+    "credit": "AI 生成（可靈 Kling 4.0），果一ai想 依本頁年代詞表原創，非真實人物",
+    "kind": "ai"
+   }
+  },
+  {
+   "id": "pingpu",
+   "period": "qing-early",
+   "name": "平埔族（職貢圖）",
+   "en": "Pingpu man, after the Qing tribute paintings",
+   "who": {
+    "zh": "平埔族男子",
+    "en": "Pingpu Indigenous man"
+   },
+   "parts": {
+    "head": {
+     "zh": "長髮束帶",
+     "en": "long hair tied with a band"
+    },
+    "top": {
+     "zh": "短上衣",
+     "en": "short top"
+    },
+    "bottom": {
+     "zh": "圍腰布裙、赤腳",
+     "en": "wrapped cloth skirt, barefoot"
+    },
+    "acc": {
+     "zh": "薩豉響鈴、葫蘆、弓箭",
+     "en": "iron bell ornaments, gourd, bow"
+    }
+   },
+   "palette": [
+    "#e3d2b0",
+    "#8c5a3c",
+    "#2f2b28"
+   ],
+   "confidence": "B"
+  },
+  {
+   "id": "gentry",
+   "period": "qing-late",
+   "name": "仕紳",
+   "en": "local gentry",
+   "who": {
+    "zh": "中年漢人男子",
+    "en": "middle-aged Han Chinese man"
+   },
+   "parts": {
+    "head": {
+     "zh": "辮子、瓜皮帽",
+     "en": "queue and a skullcap"
+    },
+    "top": {
+     "zh": "長袍、馬甲",
+     "en": "long gown with a sleeveless majia vest"
+    },
+    "bottom": {
+     "zh": "長袍、布鞋",
+     "en": "long gown, cloth shoes"
+    },
+    "acc": {
+     "zh": "水煙",
+     "en": "water pipe"
+    }
+   },
+   "palette": [
+    "#3c4a3e",
+    "#1d1d1d",
+    "#cbbf9f"
+   ],
+   "confidence": "A"
+  },
+  {
+   "id": "hakka-woman",
+   "period": "qing-late",
+   "name": "客家婦女（藍衫）",
+   "en": "Hakka woman in blue shirt",
+   "who": {
+    "zh": "中年客家婦女",
+    "en": "middle-aged Hakka woman"
+   },
+   "parts": {
+    "head": {
+     "zh": "盤髻、髮簪",
+     "en": "bun with hairpins"
+    },
+    "top": {
+     "zh": "藍衫大襟、闌干滾邊、寬袖",
+     "en": "Hakka indigo blue-shirt with contrast trim and wide sleeves"
+    },
+    "bottom": {
+     "zh": "黑色寬褲、布鞋",
+     "en": "loose black trousers, cloth shoes"
+    },
+    "acc": {
+     "zh": "銀飾",
+     "en": "silver jewellery"
+    }
+   },
+   "palette": [
+    "#24365c",
+    "#d9e1ea",
+    "#151515"
+   ],
+   "confidence": "A",
+   "turntable": {
+    "video": "wardrobe/hakka-woman.mp4",
+    "poster": "wardrobe/hakka-woman.jpg",
+    "credit": "AI 生成（可靈 Kling 4.0），果一ai想 依本頁年代詞表原創，非真實人物",
+    "kind": "ai"
+   }
+  },
+  {
+   "id": "farmer",
+   "period": "qing-late",
+   "name": "農民",
+   "en": "farmer",
+   "who": {
+    "zh": "漢人男子",
+    "en": "Han Chinese man"
+   },
+   "parts": {
+    "head": {
+     "zh": "辮子盤頭、斗笠",
+     "en": "coiled queue under a conical hat"
+    },
+    "top": {
+     "zh": "麻布短衫",
+     "en": "hemp short shirt"
+    },
+    "bottom": {
+     "zh": "水褲（及膝短褲）、赤腳",
+     "en": "knee-length shorts, barefoot"
+    },
+    "acc": {
+     "zh": "鋤頭",
+     "en": "hoe"
+    }
+   },
+   "palette": [
+    "#b7a07a",
+    "#5b4c3a",
+    "#7d8b5e"
+   ],
+   "confidence": "A"
+  },
+  {
+   "id": "kogakko-boy",
+   "period": "jp-early",
+   "name": "公學校男童",
+   "en": "public school boy",
+   "who": {
+    "zh": "臺灣男童",
+    "en": "Taiwanese schoolboy"
+   },
+   "parts": {
+    "head": {
+     "zh": "平頭、學生帽",
+     "en": "cropped hair under a peaked school cap"
+    },
+    "top": {
+     "zh": "深藍立領學生服",
+     "en": "dark navy stand-collar school uniform"
+    },
+    "bottom": {
+     "zh": "學生褲、赤腳",
+     "en": "uniform trousers, barefoot"
+    },
+    "acc": {
+     "zh": "斜背布書包",
+     "en": "cross-body cloth satchel"
+    }
+   },
+   "palette": [
+    "#1f2a44",
+    "#c9b38a",
+    "#3b2a1e"
+   ],
+   "confidence": "A",
+   "turntable": {
+    "video": "wardrobe/kogakko-boy.mp4",
+    "poster": "wardrobe/kogakko-boy.jpg",
+    "credit": "AI 生成（可靈 Kling 4.0），果一ai想 依本頁年代詞表原創，非真實人物",
+    "kind": "ai"
+   }
+  },
+  {
+   "id": "medical-student",
+   "period": "jp-early",
+   "name": "醫學校學生",
+   "en": "medical school student",
+   "who": {
+    "zh": "臺灣青年男子",
+    "en": "young Taiwanese man"
+   },
+   "parts": {
+    "head": {
+     "zh": "辮子或剛剪短的頭髮",
+     "en": "queue or newly cropped hair"
+    },
+    "top": {
+     "zh": "黑色立領學生服",
+     "en": "black stand-collar school uniform"
+    },
+    "bottom": {
+     "zh": "學生褲、皮鞋",
+     "en": "uniform trousers, leather shoes"
+    },
+    "acc": {
+     "zh": "學生帽",
+     "en": "peaked student cap"
+    }
+   },
+   "palette": [
+    "#151515",
+    "#26262a",
+    "#d1ab68"
+   ],
+   "confidence": "A"
+  },
+  {
+   "id": "gentry-mixed",
+   "period": "jp-early",
+   "name": "本島仕紳（混搭）",
+   "en": "Taiwanese gentleman, mixed dress",
+   "who": {
+    "zh": "中年臺灣男子",
+    "en": "middle-aged Taiwanese man"
+   },
+   "parts": {
+    "head": {
+     "zh": "辮子",
+     "en": "queue"
+    },
+    "top": {
+     "zh": "馬褂外罩、內穿西式襯衫",
+     "en": "magua jacket over a Western shirt"
+    },
+    "bottom": {
+     "zh": "長袍、皮鞋",
+     "en": "long gown, leather shoes"
+    },
+    "acc": {
+     "zh": "懷錶、紳章",
+     "en": "pocket watch, gentry medal"
+    }
+   },
+   "palette": [
+    "#2d2d33",
+    "#3b3b44",
+    "#9b7b3f"
+   ],
+   "confidence": "A"
+  },
+  {
+   "id": "girl-student-1912",
+   "period": "jp-early",
+   "name": "臺籍女學生",
+   "en": "Taiwanese schoolgirl, 1910s",
+   "who": {
+    "zh": "臺灣少女",
+    "en": "Taiwanese teenage girl"
+   },
+   "parts": {
+    "head": {
+     "zh": "盤髮",
+     "en": "hair pinned up"
+    },
+    "top": {
+     "zh": "大襟衫",
+     "en": "dajin blouse"
+    },
+    "bottom": {
+     "zh": "行燈袴、皮鞋",
+     "en": "andon-bakama skirt, leather shoes"
+    },
+    "acc": {
+     "zh": "書本",
+     "en": "books"
+    }
+   },
+   "palette": [
+    "#e9e1cf",
+    "#7c2f3a",
+    "#2b2b2b"
+   ],
+   "confidence": "A"
+  },
+  {
+   "id": "suit-gentleman",
+   "period": "jp-modern",
+   "name": "西裝紳士",
+   "en": "gentleman in a suit",
+   "who": {
+    "zh": "中年臺灣男子",
+    "en": "middle-aged Taiwanese man"
+   },
+   "parts": {
+    "head": {
+     "zh": "油頭、小鬍子",
+     "en": "slicked-back hair, small moustache"
+    },
+    "top": {
+     "zh": "淺灰三件式西裝、領帶",
+     "en": "light grey three-piece suit with a tie"
+    },
+    "bottom": {
+     "zh": "西裝褲、皮鞋",
+     "en": "suit trousers, leather shoes"
+    },
+    "acc": {
+     "zh": "巴拿馬帽、手杖",
+     "en": "panama hat, walking cane"
+    }
+   },
+   "palette": [
+    "#9ea1a3",
+    "#e8dcc0",
+    "#5a3b23"
+   ],
+   "confidence": "A",
+   "turntable": {
+    "video": "wardrobe/suit-gentleman.mp4",
+    "poster": "wardrobe/suit-gentleman.jpg",
+    "credit": "AI 生成（可靈 Kling 4.0），果一ai想 依本頁年代詞表原創，非真實人物",
+    "kind": "ai"
+   }
+  },
+  {
+   "id": "modern-girl",
+   "period": "jp-modern",
+   "name": "烏貓（摩登女子）",
+   "en": "modern girl (o-niau)",
+   "who": {
+    "zh": "年輕臺灣女子",
+    "en": "young Taiwanese woman"
+   },
+   "parts": {
+    "head": {
+     "zh": "短捲髮",
+     "en": "bobbed finger-wave hair"
+    },
+    "top": {
+     "zh": "改良長衫（旗袍）",
+     "en": "fitted cheongsam"
+    },
+    "bottom": {
+     "zh": "高跟鞋",
+     "en": "heeled shoes"
+    },
+    "acc": {
+     "zh": "陽傘、手提包",
+     "en": "parasol and handbag"
+    }
+   },
+   "palette": [
+    "#1d5c55",
+    "#b08a4a",
+    "#141414"
+   ],
+   "confidence": "A",
+   "turntable": {
+    "video": "wardrobe/modern-girl.mp4",
+    "poster": "wardrobe/modern-girl.jpg",
+    "credit": "AI 生成（可靈 Kling 4.0），果一ai想 依本頁年代詞表原創，非真實人物",
+    "kind": "ai"
+   }
+  },
+  {
+   "id": "schoolgirl-sailor",
+   "period": "jp-modern",
+   "name": "女學生",
+   "en": "schoolgirl",
+   "who": {
+    "zh": "臺灣少女",
+    "en": "Taiwanese teenage girl"
+   },
+   "parts": {
+    "head": {
+     "zh": "齊耳短髮",
+     "en": "chin-length bob"
+    },
+    "top": {
+     "zh": "水手服",
+     "en": "sailor-collar uniform"
+    },
+    "bottom": {
+     "zh": "百褶裙、皮鞋",
+     "en": "pleated skirt, leather shoes"
+    },
+    "acc": {
+     "zh": "書包",
+     "en": "satchel"
+    }
+   },
+   "palette": [
+    "#1f2a44",
+    "#f2f0ea",
+    "#8a1f2a"
+   ],
+   "confidence": "A"
+  },
+  {
+   "id": "geiko",
+   "period": "jp-modern",
+   "name": "藝妲",
+   "en": "yidan entertainer",
+   "who": {
+    "zh": "年輕臺灣女子",
+    "en": "young Taiwanese woman"
+   },
+   "parts": {
+    "head": {
+     "zh": "盤髮、髮飾",
+     "en": "ornate updo with hair ornaments"
+    },
+    "top": {
+     "zh": "刺繡長衫",
+     "en": "embroidered changshan"
+    },
+    "bottom": {
+     "zh": "長裙、繡鞋",
+     "en": "long skirt, embroidered shoes"
+    },
+    "acc": {
+     "zh": "琵琶、團扇",
+     "en": "pipa lute, round fan"
+    }
+   },
+   "palette": [
+    "#8c2d4a",
+    "#e6c77f",
+    "#2a2a40"
+   ],
+   "confidence": "A"
+  },
+  {
+   "id": "rickshaw-puller",
+   "period": "jp-modern",
+   "name": "人力車伕",
+   "en": "rickshaw puller",
+   "who": {
+    "zh": "臺灣男子",
+    "en": "Taiwanese man"
+   },
+   "parts": {
+    "head": {
+     "zh": "平頭",
+     "en": "cropped hair"
+    },
+    "top": {
+     "zh": "短衫",
+     "en": "short jacket"
+    },
+    "bottom": {
+     "zh": "短褲、草鞋",
+     "en": "shorts, straw sandals"
+    },
+    "acc": {
+     "zh": "草笠",
+     "en": "straw hat"
+    }
+   },
+   "palette": [
+    "#3d4a5a",
+    "#d8c9a3",
+    "#6e5b3e"
+   ],
+   "confidence": "A"
+  },
+  {
+   "id": "wartime-grandma",
+   "period": "jp-war",
+   "name": "戰時阿嬤（もんぺ）",
+   "en": "grandmother in wartime monpe",
+   "who": {
+    "zh": "老年臺灣婦女",
+    "en": "elderly Taiwanese woman"
+   },
+   "parts": {
+    "head": {
+     "zh": "灰白短髮",
+     "en": "short grey hair"
+    },
+    "top": {
+     "zh": "深藍簡式上衣",
+     "en": "plain dark navy blouse"
+    },
+    "bottom": {
+     "zh": "もんぺ工作褲、布鞋",
+     "en": "monpe work trousers, cloth shoes"
+    },
+    "acc": {
+     "zh": "防空頭巾（披肩上）",
+     "en": "padded air-raid hood over the shoulder"
+    }
+   },
+   "palette": [
+    "#232c3d",
+    "#6b6f73",
+    "#c9c3b6"
+   ],
+   "confidence": "C",
+   "turntable": {
+    "video": "wardrobe/wartime-grandma.mp4",
+    "poster": "wardrobe/wartime-grandma.jpg",
+    "credit": "AI 生成（可靈 Kling 4.0），果一ai想 依本頁年代詞表原創，非真實人物",
+    "kind": "ai"
+   }
+  },
+  {
+   "id": "kokumin-man",
+   "period": "jp-war",
+   "name": "國民服男子",
+   "en": "man in kokumin-fuku",
+   "who": {
+    "zh": "臺灣男子",
+    "en": "Taiwanese man"
+   },
+   "parts": {
+    "head": {
+     "zh": "平頭",
+     "en": "crew cut"
+    },
+    "top": {
+     "zh": "卡其國民服（立翻領）",
+     "en": "khaki kokumin-fuku civilian uniform"
+    },
+    "bottom": {
+     "zh": "卡其褲、綁腿",
+     "en": "khaki trousers, puttees"
+    },
+    "acc": {
+     "zh": "戰鬥帽",
+     "en": "field cap"
+    }
+   },
+   "palette": [
+    "#7b7048",
+    "#4d4630",
+    "#2a2a2a"
+   ],
+   "confidence": "C"
+  },
+  {
+   "id": "war-schoolgirl",
+   "period": "jp-war",
+   "name": "戰時女學生",
+   "en": "wartime schoolgirl",
+   "who": {
+    "zh": "臺灣少女",
+    "en": "Taiwanese teenage girl"
+   },
+   "parts": {
+    "head": {
+     "zh": "短髮",
+     "en": "short hair"
+    },
+    "top": {
+     "zh": "水手服上衣",
+     "en": "sailor-collar top"
+    },
+    "bottom": {
+     "zh": "もんぺ",
+     "en": "monpe trousers"
+    },
+    "acc": {
+     "zh": "布書包",
+     "en": "cloth bag"
+    }
+   },
+   "palette": [
+    "#1f2a44",
+    "#5b5a52",
+    "#f2f0ea"
+   ],
+   "confidence": "C"
+  },
+  {
+   "id": "zhongshan-clerk",
+   "period": "postwar",
+   "name": "中山裝公務員",
+   "en": "civil servant in Zhongshan suit",
+   "who": {
+    "zh": "臺灣男子",
+    "en": "Taiwanese man"
+   },
+   "parts": {
+    "head": {
+     "zh": "短髮",
+     "en": "short hair"
+    },
+    "top": {
+     "zh": "中山裝",
+     "en": "Zhongshan suit"
+    },
+    "bottom": {
+     "zh": "同色長褲、皮鞋",
+     "en": "matching trousers, leather shoes"
+    },
+    "acc": {
+     "zh": "鋼筆",
+     "en": "fountain pen"
+    }
+   },
+   "palette": [
+    "#3a4048",
+    "#353b42",
+    "#1a1a1a"
+   ],
+   "confidence": "C"
+  },
+  {
+   "id": "khaki-student",
+   "period": "postwar",
+   "name": "男中學生",
+   "en": "boy in khaki school uniform",
+   "who": {
+    "zh": "臺灣少年",
+    "en": "Taiwanese teenage boy"
+   },
+   "parts": {
+    "head": {
+     "zh": "三分頭",
+     "en": "buzz cut"
+    },
+    "top": {
+     "zh": "卡其制服",
+     "en": "khaki school uniform"
+    },
+    "bottom": {
+     "zh": "卡其褲、布鞋",
+     "en": "khaki trousers, canvas shoes"
+    },
+    "acc": {
+     "zh": "大盤帽",
+     "en": "peaked school cap"
+    }
+   },
+   "palette": [
+    "#b49b6a",
+    "#5e5136",
+    "#1f1f1f"
+   ],
+   "confidence": "C"
+  },
+  {
+   "id": "postwar-schoolgirl",
+   "period": "postwar",
+   "name": "女學生（白衣黑裙）",
+   "en": "schoolgirl in white blouse and black skirt",
+   "who": {
+    "zh": "臺灣少女",
+    "en": "Taiwanese teenage girl"
+   },
+   "parts": {
+    "head": {
+     "zh": "耳下三公分短髮",
+     "en": "ear-length bob"
+    },
+    "top": {
+     "zh": "白色襯衫",
+     "en": "white blouse"
+    },
+    "bottom": {
+     "zh": "黑色百褶裙、白襪黑鞋",
+     "en": "black pleated skirt, white socks, black shoes"
+    },
+    "acc": {
+     "zh": "書包",
+     "en": "satchel"
+    }
+   },
+   "palette": [
+    "#f4f4f0",
+    "#141414",
+    "#7a5b3a"
+   ],
+   "confidence": "C"
+  },
+  {
+   "id": "teacher-qipao",
+   "period": "postwar",
+   "name": "女老師",
+   "en": "schoolteacher",
+   "who": {
+    "zh": "中年臺灣女子",
+    "en": "middle-aged Taiwanese woman"
+   },
+   "parts": {
+    "head": {
+     "zh": "燙髮",
+     "en": "permed hair"
+    },
+    "top": {
+     "zh": "旗袍或套裝",
+     "en": "qipao or skirt suit"
+    },
+    "bottom": {
+     "zh": "包鞋",
+     "en": "pumps"
+    },
+    "acc": {
+     "zh": "手提包",
+     "en": "handbag"
+    }
+   },
+   "palette": [
+    "#5b6e8c",
+    "#e3d6c0",
+    "#2a2a2a"
+   ],
+   "confidence": "C"
+  }
+ ],
+ "paletteNote": "配色順序：上衣、下身、配件（3D 年代行人與人形色塊照這個順序上色）"
+}

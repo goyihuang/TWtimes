@@ -27,7 +27,7 @@ export const navHTML = (idOverrides = {}) => `<nav class="site-nav" aria-label="
   `<a data-nav="${k}" id="${idOverrides[k] || ID[k]}" href="${href}" title="${TITLE[k]}"><svg aria-hidden="true" viewBox="0 0 24 24">${ICON[k]}</svg>${label}</a>`).join('')}</nav>`;
 export const brandHTML = `<a href="./" class="site-brand" title="回今昔街影首頁"><span class="site-mark" aria-hidden="true">街</span><span>今昔街影<small>FORMOSA STREET ATLAS</small></span></a>`;
 
-const PAGES = { 'index.html': {}, 'map.html': { world: 'to3d' }, 'chronicle.html': {}, 'compare.html': {}, 'studio.html': {}, 'buildings.html': {}, 'about.html': {}, 'videos.html': {}, 'story.html': {}, 'learn.html': {}, 'terms.html': {} };
+const PAGES = { 'index.html': {}, 'map.html': { world: 'to3d' }, 'chronicle.html': {}, 'compare.html': {}, 'studio.html': {}, 'buildings.html': {}, 'about.html': {}, 'videos.html': {}, 'story.html': {}, 'learn.html': {}, 'terms.html': {}, 'wardrobe.html': {} };
 if (process.argv[1]?.endsWith('nav-html.mjs')) {
   for (const [file, ids] of Object.entries(PAGES)) {
     const s = readFileSync(file, 'utf8');
