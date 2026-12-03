@@ -19,7 +19,7 @@ export const SAFE_ZONES = {
   tt: ['TikTok', { top: 0.09, bottom: 0.26, left: 0.06, right: 0.15 }],
 };
 export const SITE_URL = 'twtimes.pages.dev';
-export const BRAND_DEFAULT = { title: '', sub: '', titleSec: 2.5, end: '', endSub: '今昔時空 ' + SITE_URL, endSec: 2.5, mark: true, safe: 'ig', reframe: 'balance', coverT: null };
+export const BRAND_DEFAULT = { title: '', sub: '', titleSec: 2.5, end: '', endSub: '今昔時空 ' + SITE_URL, endSec: 2.5, mark: true, safe: 'ig', reframe: 'balance', coverT: null, pixel: 0 };
 
 const num = (v, d, a, b) => { const n = Number(v); return Number.isFinite(n) ? Math.min(b, Math.max(a, n)) : d; };
 const str = (v, m) => typeof v === 'string' ? v.slice(0, m) : '';
@@ -27,7 +27,7 @@ const str = (v, m) => typeof v === 'string' ? v.slice(0, m) : '';
 export function normalizeBrand(b) {
   b = b && typeof b === 'object' ? b : {};
   return { title: str(b.title, 40), sub: str(b.sub, 60), titleSec: num(b.titleSec, 2.5, 1, 8), end: str(b.end, 40), endSub: typeof b.endSub === 'string' ? b.endSub.slice(0, 60) : BRAND_DEFAULT.endSub, endSec: num(b.endSec, 2.5, 1, 8),
-    mark: b.mark !== false, safe: SAFE_ZONES[b.safe] ? b.safe : 'ig', reframe: REFRAME[b.reframe] ? b.reframe : 'balance', coverT: b.coverT == null || b.coverT === '' ? null : num(b.coverT, null, 0, 3600) };
+    mark: b.mark !== false, safe: SAFE_ZONES[b.safe] ? b.safe : 'ig', reframe: REFRAME[b.reframe] ? b.reframe : 'balance', coverT: b.coverT == null || b.coverT === '' ? null : num(b.coverT, null, 0, 3600), pixel: [0, 4, 6, 9].includes(+b.pixel) ? +b.pixel : 0 };
 }
 
 /** 主版畫幅 → 副版畫幅時焦距要乘多少（鬆緊 k：0 焦距不變，1 正好裁主版中間） */

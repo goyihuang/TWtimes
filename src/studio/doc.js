@@ -70,6 +70,7 @@ export function normalizeShot(s, n = 1) {
   const str = (x, m) => typeof x === 'string' ? x.slice(0, m) : '';
   return { ...SHOT_DEFAULT, id: typeof s.id === 'string' && /^[\w-]{1,24}$/.test(s.id) ? s.id : 's' + newId().slice(1), name: str(s.name, 30).trim() || `鏡頭 ${n}`, note: str(s.note, 200),
     look: normalizeLook(s.look), move: typeof s.move === 'string' && /^[a-zA-Z]{2,16}$/.test(s.move) ? s.move : null,
+    build: s.build === true, cast: (Array.isArray(s.cast) ? s.cast : []).filter(c => typeof c === 'string' && /^[\w-]{1,40}$/.test(c)).slice(0, 4),
     in: num(s.in, 0, 0, 3600), out: s.out == null || s.out === '' ? null : num(s.out, null, 0, 3600), trans: normalizeTrans(s.trans),
     aspect: typeof s.aspect === 'string' ? s.aspect : SHOT_DEFAULT.aspect, focal: num(s.focal, 35, 8, 600), fstop: num(s.fstop, 0, 0, 32), focus: num(s.focus, 0, 0, 2000), ease: s.ease === 'linear' ? 'linear' : 'smooth', lapseTo: s.lapseTo == null || s.lapseTo === '' ? null : num(s.lapseTo, null, 0, 24),
     keys: (Array.isArray(s.keys) ? s.keys : []).filter(k => k && Array.isArray(k.pos) && Array.isArray(k.target)).map(k => ({ t: num(k.t, 0, 0, 3600), pos: vec(k.pos, [0, 0, 0]), target: vec(k.target, [0, 0, 0]), focal: num(k.focal, 35, 8, 600), roll: num(k.roll, 0, -90, 90) })),

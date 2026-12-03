@@ -81,7 +81,7 @@ function eraOf(doc, sh) {
  * 第 k 鏡的 AI 影片提示詞：{ en, zh, move, seconds }。
  * 內容：景別＋地點＋年代＋時刻天氣＋運鏡＋焦距＋畫幅與秒數＋備註＋年代考據風格；轉場另起一行當剪接備註。
  */
-export function shotPrompt(doc, k = doc.active) {
+export function shotPrompt(doc, k = doc.active, { cast = [] } = {}) {
   const sh = doc.shots[k]; if (!sh) return null;
   const move = CAMERA_MOVES[sh.move] ? sh.move : inferMove(sh), mv = CAMERA_MOVES[move];
   const K = sortKeys(sh.keys || []), k0 = K[0] || sh.cam, A = aspectOf(sh.aspect);
@@ -99,11 +99,13 @@ export function shotPrompt(doc, k = doc.active) {
   const en = [`${cap(SIZE_EN[size] || 'wide shot')} of ${where}. ${cap(tEn)}, ${wx[0]}${lapse[0]}.`,
     `Camera: ${mv.ai}, ${lens}mm lens${dof[0]}. ${cap(aspectEn)}, ${secs} seconds.`,
     sh.note ? `Scene: ${sh.note}` : '',
+    cast.length ? `Characters: ${cast.map(c => c.en).join(' ')}` : '',
     `Photorealistic historical reconstruction, period-accurate architecture, street life and clothing${year && +year < 1990 ? ` of ${year}` : ''}, natural cinematic lighting, no text, no watermark.`,
     tr?.[0] || ''].filter(Boolean).join('\n');
   const zh = [`${size}，${whereZh}。${tZh}，${wx[1]}${lapse[1]}。`,
     `運鏡：${mv.zhAi}，${lens}mm 鏡頭${dof[1]}。${A < 1 ? '直式 9:16' : A === 1 ? '方形 1:1' : `橫式 ${sh.aspect}`}，${secs} 秒。`,
     sh.note ? `畫面內容：${sh.note}` : '',
+    cast.length ? `人物：${cast.map(c => c.zh).join('')}` : '',
     `寫實的年代重建，建築、街景人物與服裝符合${year ? ` ${year} 年` : '當時'}，自然電影光線，畫面不要有文字與浮水印。`,
     tr?.[1] || ''].filter(Boolean).join('\n');
   return { en, zh, move, size, seconds: secs, code: sh.name };
@@ -111,9 +113,9 @@ export function shotPrompt(doc, k = doc.active) {
 const cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
 
 /** 全片提示詞清單（照時間軸順序；給 AI 影片逐鏡生成或交給劇本工具） */
-export function filmPrompts(doc, order = null) {
+export function filmPrompts(doc, order = null, castOf = () => []) {
   const ks = order || doc.shots.map((_, k) => k);
-  return ks.map((k, i) => { const p = shotPrompt(doc, k); return `#${i + 1} ${p.code}（${CAMERA_MOVES[p.move].zh}・${p.seconds} 秒）\n${p.en}\n\n${p.zh}`; }).join('\n\n────────\n\n');
+  return ks.map((k, i) => { const p = shotPrompt(doc, k, { cast: castOf(doc.shots[k]) }); return `#${i + 1} ${p.code}（${CAMERA_MOVES[p.move].zh}・${p.seconds} 秒）\n${p.en}\n\n${p.zh}`; }).join('\n\n────────\n\n');
 }
 
 /** 詞表匯出（給劇本工具：同一份代號、中英名稱、AI 句子） */
