@@ -28,6 +28,7 @@ import { pickMime } from '../shared/clip.js';
 import { canFrameRender, virtualClock, openEncoder, frameCount, probeClip } from '../shared/frame-render.js';
 import { mountSiteNav } from '../shared/site-nav.js';
 import { stampCredits, stampGLB, creditLine } from '../shared/credits.js';
+import { mountRecipe, presetPersona } from './recipe.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -738,6 +739,8 @@ function renderOutPanel() {
   $('r_res').onchange = upd; upd();
   $('r_shot').onclick = () => snapshot(); $('r_rec').onclick = () => recorder ? recorder.stop() : record();
   $('r_glb').onclick = exportGLB; $('r_pkg').onclick = exportShotPackage; $('r_pkgIn').onclick = () => $('fileInput').click(); $('r_chan').onclick = () => exportTrack('chan'); $('r_json').onclick = () => exportTrack('json');
+  // 角色配方（臺灣年代衣櫥）：目前鏡頭的景別、焦段、比例＋人物服裝 → AI 影片提示詞
+  mountRecipe(host, () => { const A = aspectOf(doc.shot.aspect); return { size: shotSize(live.pos.distanceTo(live.target), live.focal, A), focal: live.focal, aspect: doc.shot.aspect }; }, toast);
 }
 /** 片頭片尾設定改了：主版副版共用，副版預覽中也要存（直接寫進存檔，不動鏡頭） */
 function saveBrand() {
@@ -1584,6 +1587,8 @@ load(start); frameScene(); resize(); renderLibrary();
 // ?asset=id&params={…}：從建物檢視器「帶進片場」，連同年代樣式等參數
 const want = params.get('asset'); if (want && assetById[want]) { let raw = {}; try { raw = JSON.parse(params.get('params') || '{}') || {}; } catch { } addItem(want, [editCtl.target.x, editCtl.target.z], 0, raw); showTab('obj'); }
 if (params.get('view') === 'shot') setMode('shot');
+// ?persona=人物id：從臺灣年代衣櫥「在片場用」過來，打開輸出分頁的角色配方
+if (params.get('persona')) { presetPersona(params.get('persona')); showTab('out'); }
 // #s=…：別人分享的搭景
 if (location.hash.startsWith('#s=')) decodeShare(location.hash.slice(3)).then(d => { load(d, '已開啟分享的片場：' + (d.title || '')); frameScene(); }).catch(err => { console.warn(err); toast('分享網址讀不出來，可能被截斷了'); });
 loop();
