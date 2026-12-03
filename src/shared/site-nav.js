@@ -1,6 +1,6 @@
 // 全站主選單（每一頁頁首同一組 <nav class="site-nav">，樣式 site-nav.css，說明 docs/site-nav.md）。
 // 這裡只做兩件事：標出目前所在的頁面，以及讓連結帶上「正在看的景點」，跨頁跳轉時不用重新找。
-//   3D 街景 → 上次看的 3D 場景（含年代、鏡位）　全臺地圖 → 飛到這個景點　今昔對照 → 這個景點的對照
+//   3D 街景 → 上次看的 3D 場景（含年代、鏡位）　故事 → 捲動穿越年代的故事頁　全臺地圖 → 飛到這個景點　今昔對照 → 這個景點的對照
 // 純函式 navHrefs 可在 Node 測試（tests/site-nav.test.mjs）。
 
 export const NAV_ITEMS = [
@@ -9,9 +9,11 @@ export const NAV_ITEMS = [
   ['compare', '今昔對照', './compare.html'],
   ['chronicle', '年代記', './chronicle.html'],
   ['buildings', '建物', './buildings.html'],
+  ['story', '故事', './story.html'],
   ['studio', '片場', './studio.html'],
   ['videos', '影片', './videos.html'],
 ];
+import { enhanceSite } from './site-ui.js';
 const RECENT_KEY = 'twtimes.recent.v1', LAST3D_KEY = 'twtimes.last3d.v1';
 
 /** 依景點 id 與上次的 3D 網址，算出各連結。sceneId、last3d 都可省略。 */
@@ -23,6 +25,7 @@ export function navHrefs({ sceneId, last3d } = {}) {
     compare: id ? './compare.html?scene=' + id : './compare.html',
     chronicle: './chronicle.html',
     buildings: './buildings.html',
+    story: './story.html',
     studio: './studio.html',
     videos: id ? './videos.html?place=' + id : './videos.html',
   };
@@ -42,6 +45,7 @@ export function rememberThreeD(search = location.search) {
  */
 export function mountSiteNav({ current, sceneId, keep = [] } = {}) {
   const nav = document.querySelector('.site-nav'); if (!nav) return null;
+  enhanceSite();
   const update = (id) => {
     const hrefs = navHrefs({ sceneId: id ?? recentScene(), last3d: read(LAST3D_KEY) });
     for (const a of nav.querySelectorAll('a[data-nav]')) {

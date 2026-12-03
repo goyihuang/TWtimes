@@ -1,0 +1,88 @@
+/* 全站共用的互動與動態層（每一頁都載入，接在 site-nav.css 後面）。說明 docs/site-ui.md。
+   顏色沿用 tokens.css；動態一律尊重「減少動態效果」設定。只放跨頁一致的東西，不改各頁版面。 */
+:root{
+  --ease-out:cubic-bezier(.22,1,.36,1);       /* 進場、浮起 */
+  --ease-in-out:cubic-bezier(.65,0,.35,1);    /* 切換 */
+  --dur-1:.14s; --dur-2:.24s; --dur-3:.5s;
+  --lift:0 10px 28px rgba(29,49,41,.16),0 2px 6px rgba(29,49,41,.08);
+  --focus:0 0 0 2px #fffdf5,0 0 0 4px #a34730;
+  color-scheme:light;
+  accent-color:#a34730;   /* 滑桿、勾選框跟品牌色（原本是瀏覽器預設藍） */
+}
+.site-dark,.glass{accent-color:#d1ab68}
+html{-webkit-tap-highlight-color:transparent;scroll-behavior:smooth}
+::selection{background:rgba(209,171,104,.45);color:inherit}
+
+/* ── 換頁：同網站內點連結時舊頁淡出、新頁淡入；頁首主選單不動，目前頁的底線滑到新位置 ── */
+@view-transition{navigation:auto}
+::view-transition-old(root){animation:ui-fade-out .16s var(--ease-in-out) both}
+::view-transition-new(root){animation:ui-fade-in .28s var(--ease-out) both}
+.site-brand{view-transition-name:site-brand}
+.site-nav{view-transition-name:site-nav}
+.site-nav a[aria-current]::after{view-transition-name:site-nav-mark}
+::view-transition-group(site-nav-mark){animation-duration:.32s;animation-timing-function:var(--ease-out)}
+@keyframes ui-fade-out{to{opacity:0}}
+@keyframes ui-fade-in{from{opacity:0;transform:translateY(6px)}}
+
+/* ── 主選單：滑過時底線長出來 ── */
+.site-nav a::before{content:"";position:absolute;left:11px;right:11px;bottom:2px;height:2px;border-radius:2px;background:currentColor;opacity:.35;transform:scaleX(0);transition:transform var(--dur-2) var(--ease-out)}
+.site-nav a:hover::before{transform:scaleX(1)}
+.site-nav a[aria-current]::before{display:none}
+@media (max-width:1240px){.site-nav a::before{left:8px;right:8px}}
+@media (max-width:640px){.site-nav a::before{left:7px;right:7px}}
+
+/* ── 按鈕：按下有回饋、鍵盤焦點清楚 ── */
+button,.pill,[role="button"],a.ss-chip,a.ss-step{touch-action:manipulation}
+/* 用獨立的 scale／translate 屬性，不會蓋掉各元件原本的 transform（例如置中用的 translate） */
+:where(button:not(:disabled),.pill,a.ss-chip,a.ss-step):active{scale:.97}
+:where(button,.pill){transition:scale var(--dur-1) var(--ease-out),background-color var(--dur-1),color var(--dur-1),box-shadow var(--dur-1),border-color var(--dur-1)}
+:where(button,a,select,input,textarea,summary,[tabindex]):focus-visible{outline:none;box-shadow:var(--focus);border-radius:4px}
+.site-dark :where(button,a,select,input):focus-visible,.glass :where(button,a):focus-visible{box-shadow:0 0 0 2px #1d3129,0 0 0 4px #d1ab68}
+
+/* ── 卡片：滑過浮起（各頁卡片共用） ── */
+:where(.ss-card,.ss-chip,.bv-card,.ab-scene,.vd-card,.c-card){transition:translate var(--dur-2) var(--ease-out),box-shadow var(--dur-2) var(--ease-out)}
+@media (hover:hover){
+  :where(.ss-card,.ab-scene,.c-card):hover{translate:0 -3px;box-shadow:var(--lift)}
+  :where(.bv-card,.vd-card):hover{translate:0 -3px}
+  :where(.ss-chip):hover{translate:0 -1px}
+}
+
+/* ── 捲動進場：清單卡片捲進畫面時淡入上浮（只用 CSS，捲動驅動動畫；不支援的瀏覽器直接顯示） ── */
+@supports (animation-timeline:view()){
+  :where(.bv-card,.ab-scene,.vd-card,.c-story,.ab-sec){animation:ui-reveal linear both;animation-timeline:view();animation-range:entry 0% entry 38%}
+}
+@keyframes ui-reveal{from{opacity:0;transform:translateY(18px)}}
+
+/* ── 平面頁標題：進頁時依序淡入（小標 → 大標 → 說明），和故事頁、影片頁的電影感開場一致 ── */
+:where(.ab-hero,.c-hero)>*{animation:ui-rise .7s var(--ease-out) both}
+:where(.ab-hero,.c-hero)>:nth-child(2){animation-delay:.06s}
+:where(.ab-hero,.c-hero)>:nth-child(3){animation-delay:.12s}
+:where(.ab-hero,.c-hero)>:nth-child(n+4){animation-delay:.18s}
+@keyframes ui-rise{from{opacity:0;transform:translateY(14px)}}
+
+/* ── 平面頁的頁首：捲動時半透明毛玻璃，內容從底下透出來 ── */
+:where(.c-top){background:rgba(249,247,239,.84);backdrop-filter:blur(12px) saturate(1.2);-webkit-backdrop-filter:blur(12px) saturate(1.2)}
+
+/* ── 圖片載入時淡入，不要一格一格跳出來（lazy 圖加 .ui-img，src/shared/site-ui.js 處理） ── */
+img.ui-img{opacity:0;transition:opacity .4s var(--ease-out)}
+img.ui-img.is-in{opacity:1}
+
+/* ── 載入中的佔位閃光（共用；各頁需要時加 .ui-skel） ── */
+.ui-skel{position:relative;overflow:hidden;background:#ebe6d6}
+.ui-skel::after{content:"";position:absolute;inset:0;transform:translateX(-100%);background:linear-gradient(90deg,transparent,rgba(255,253,245,.6),transparent);animation:ui-shimmer 1.3s infinite}
+@keyframes ui-shimmer{to{transform:translateX(100%)}}
+
+/* ── 換城市（舊街景引擎補載圖資）時的小提示 ── */
+body.city-loading #stage::after,body.city-loading .stage::after{content:"載入街區中…";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:.6em 1.1em;border-radius:999px;background:rgba(29,49,41,.82);color:#f5f2e9;font:600 13px/1 "Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif;z-index:30;pointer-events:none}
+
+/* ── 捲軸：細、跟品牌色 ── */
+*{scrollbar-width:thin;scrollbar-color:rgba(37,61,53,.35) transparent}
+.site-dark *,.glass *{scrollbar-color:rgba(245,242,233,.3) transparent}
+
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  @view-transition{navigation:none}
+  *,*::before,*::after{animation-duration:.001s!important;animation-iteration-count:1!important;transition-duration:.001s!important}
+  :where(.bv-card,.ab-scene,.vd-card,.c-story,.ab-sec){animation:none}
+  :where(button,.pill):active{scale:none}
+}

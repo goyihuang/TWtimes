@@ -8,6 +8,7 @@ const ICON = {
   compare: '<path d="M12 3v18M4 5h16v14H4z"/><path d="m8 10-2 2 2 2m8-4 2 2-2 2"/>',
   chronicle: '<path d="M3 4h7l2 2 2-2h7v15h-7l-2 2-2-2H3zM12 6v14"/>',
   buildings: '<path d="M4 21V9l5-4 5 4v12M14 21V12h6v9M3 21h18M7 12h4M7 16h4"/>',
+  story: '<path d="M5 3h11l3 3v15H5z"/><path d="M9 8h6M9 12h6M9 16h4"/>',
   studio: '<path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="3.7"/>',
   videos: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3z"/>',
 };
@@ -17,10 +18,11 @@ const TITLE = {
   compare: '今昔對照：同一鏡位的不同年代，滑動或並排比較',
   chronicle: '臺灣年代記：從史前到今天的故事，每則可進入對應的 3D 場景',
   buildings: '建物檢視器：每棟建物 360° 旋轉、切換年代、看出處與考證，一鍵進街景或片場',
+  story: '故事：往下捲，鏡頭從高空降到景點前，一路經過每個年代',
   studio: '今昔片場：用各年代建物搭景、設定運鏡與天氣日夜，錄成影片',
   videos: 'AI 想像影片：果一ai想的音樂 MV 與今昔影片，每支都能跳到對應的 3D 場景',
 };
-const ID = { scene: 'navScene', world: 'navWorld', compare: 'navCompare', chronicle: 'navChronicle', buildings: 'navBuildings', studio: 'navStudio', videos: 'navVideos' };
+const ID = { scene: 'navScene', world: 'navWorld', compare: 'navCompare', chronicle: 'navChronicle', buildings: 'navBuildings', story: 'navStory', studio: 'navStudio', videos: 'navVideos' };
 export const navHTML = (idOverrides = {}) => `<nav class="site-nav" aria-label="主選單">${NAV_ITEMS.map(([k, label, href]) =>
   `<a data-nav="${k}" id="${idOverrides[k] || ID[k]}" href="${href}" title="${TITLE[k]}"><svg aria-hidden="true" viewBox="0 0 24 24">${ICON[k]}</svg>${label}</a>`).join('')}</nav>`;
 export const brandHTML = `<a href="./" class="site-brand" title="回今昔街影首頁"><span class="site-mark" aria-hidden="true">街</span><span>今昔街影<small>FORMOSA STREET ATLAS</small></span></a>`;

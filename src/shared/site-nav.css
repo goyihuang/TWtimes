@@ -21,7 +21,7 @@
 .site-dark .site-mark{outline-color:#1d3129}
 
 /* 平板：選單字縮小、圖示收起 */
-@media (max-width:1100px){.site-nav a{padding:0 8px;font-size:13px}.site-nav a[aria-current]:after{left:8px;right:8px}.site-nav svg{display:none}}
+@media (max-width:1240px){.site-nav a{padding:0 8px;font-size:13px}.site-nav a[aria-current]:after{left:8px;right:8px}.site-nav svg{display:none}}
 /* 手機：品牌只留印章，主選單一行可橫向捲動（不換行、不直排） */
 @media (max-width:640px){
   .site-brand{gap:0}.site-brand>span:last-child{display:none}

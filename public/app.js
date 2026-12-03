@@ -52,11 +52,12 @@ window.addEventListener('street-texture-ready',()=>{dirty=true});
 const cachedDistricts=new Map();
 const cityOf=i=>places[i].city||'taichung';
 const cities={
-  taichung:{map:window.GEODATA,title:'臺中舊城',name:'臺中',en:'TAICHUNG'},
-  changhua:{map:window.CHANGHUA,title:'彰化鐵道街區',name:'彰化',en:'CHANGHUA'},
+  // map 用 getter：城市圖資是按需載入的（index.html 的 loadLegacyCity），讀的時候才取全域變數
+  taichung:{get map(){return window.GEODATA},title:'臺中舊城',name:'臺中',en:'TAICHUNG'},
+  changhua:{get map(){return window.CHANGHUA},title:'彰化鐵道街區',name:'彰化',en:'CHANGHUA'},
   // 臺北：府城街區地圖（含車站與五城門），年代由 public/data/eras/taipei-walls.json 提供；舊站前地圖 window.TAIPEI 與五代站房切換已併入
-  taipei:{map:window.TAIPEICITY,title:'臺北府城與車站',name:'臺北',en:'TAIPEI'},
-  kaohsiung:{map:window.KAOHSIUNG,title:'高雄站前',name:'高雄',en:'KAOHSIUNG'}
+  taipei:{get map(){return window.TAIPEICITY},title:'臺北府城與車站',name:'臺北',en:'TAIPEI'},
+  kaohsiung:{get map(){return window.KAOHSIUNG},title:'高雄站前',name:'高雄',en:'KAOHSIUNG'}
 };
 const activeMap=()=>cities[cityOf(index)].map;
 const cityTitle=()=>cities[cityOf(index)].title;
@@ -165,7 +166,7 @@ function aimStation(pos,aim){
   distance=Math.hypot(dx,dy,dz);theta=Math.atan2(dx,dz);elevation=Math.asin(dy/distance);
   eye={x:pos[0],z:pos[2]};heading=Math.atan2(-dx,-dz);pitch=.07;dirty=true;
 };
-const drawer=$('dialog'), stage=$('stage'),mini=$('mini'), held=new Set(), landmarks=['GEODATA','CHANGHUA','TAIPEI','KAOHSIUNG','TAIPEICITY'].flatMap(k=>window[k]?.landmarks||[]);
+const drawer=$('dialog'), stage=$('stage'),mini=$('mini'), held=new Set(), landmarks=window.LEGACY_LANDMARKS||['GEODATA','CHANGHUA','TAIPEI','KAOHSIUNG','TAIPEICITY'].flatMap(k=>window[k]?.landmarks||[]);   // legacy-landmarks.js：城市圖資按需載入，地點位置先用小檔
 const esc=s=>String(s).replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]));
 try{photos=JSON.parse(localStorage.getItem('street-atlas-photos-v1')||'[]').filter(p=>typeof p.image==='string'&&p.image.startsWith('data:image/jpeg;base64,'))}catch{}
 $('count').textContent=photos.length;
@@ -198,7 +199,10 @@ for(const key of Object.keys(cities))$(key+'City').setAttribute('aria-pressed',S
 $('destination').value=String(index);$('taipeiLenses').hidden=city!=='kaohsiung';$('tpWide').textContent=city==='kaohsiung'?'俯瞰站區':'站區全景';$('tpClose').textContent=city==='kaohsiung'?'近看帝冠站房':'近看本年代站房';$('old').querySelector('span').textContent=pastLabel();$('viewName').textContent=placeTitle();$('stationLenses').hidden=index!==0;$('plazaView').setAttribute('aria-pressed',String(plazaLens&&!entranceLens));$('entranceView').setAttribute('aria-pressed',String(entranceLens));$('heritageView').setAttribute('aria-pressed',String(!plazaLens&&!arcadeLens));$('arcadeView').setAttribute('aria-pressed',String(arcadeLens));$('arcadeStudy').hidden=!arcadeLens;$('viewYear').textContent=isTc()?(tcEra===TC.length-1&&TC[tcEra].world===1?'Present day':TC[tcEra].id):modern?'Present day':isTaipei()?tpActive().period:pastYear()+'s';$('viewEnglish').textContent=index===0&&modern&&plazaLens?'TAICHUNG STATION':place.en;$('old').setAttribute('aria-pressed',String(!modern));$('now').setAttribute('aria-pressed',String(modern));$('modelInfo').textContent=modern?'當代圖資 · 依地圖與影像重建':pastLabel()+'意象 · 依照片與現代街廓重建';$('places').innerHTML=places.map((p,i)=>cityOf(i)!==cityOf(index)?'':'<button class="place '+(i===index?'active':'')+'" aria-pressed="'+(i===index)+'" data-index="'+i+'"><span class="place-thumb" style="background-image:url('+ (p.thumb||(p.key==='roundhouse'?'scene-roundhouse':'archive-'+p.key))+'.jpg)"></span><span><strong>'+p.district+'</strong><small>'+p.en+'</small></span><span class="goto">'+(i===index?'●':'›')+'</span></button>').join('');$('places').querySelectorAll('button').forEach(b=>b.onclick=()=>choose(+b.dataset.index));if(landmarks[index])$('coord').textContent=landmarks[index].lat.toFixed(3)+'° N / '+landmarks[index].lon.toFixed(3)+'° E';if(isTaipei()){const r=tpActive();$('coord').textContent='約 '+(25.04775-r.z/111320).toFixed(3)+'° N / '+(121.517+r.x/100850).toFixed(3)+'° E'}$('orbitBtn').classList.toggle('on',!walking);$('walkBtn').classList.toggle('on',walking);$('orbitBtn').setAttribute('aria-pressed',String(!walking));$('walkBtn').setAttribute('aria-pressed',String(walking));$('walkControls').hidden=!walking;window.atlasWorkshop?.updateCaption();window.dispatchEvent(new Event('atlas-change'))}
 
 function choose(i){
- if(!places[i])return;shotNo=0;eraGrowFinish();
+ if(!places[i])return;
+ // 別的城市圖資還沒載：先補載再切（見 index.html loadLegacyCity）
+ if(!cities[cityOf(i)].map&&window.loadLegacyCity){document.body.classList.add('city-loading');window.loadLegacyCity(cityOf(i)).then(()=>{document.body.classList.remove('city-loading');if(cities[cityOf(i)].map)choose(i)},()=>document.body.classList.remove('city-loading'));return}
+ shotNo=0;eraGrowFinish();
  if(i!==0&&arcadeLens){arcadeLens=false;walking=false;camera.fov=44}
  const nextCity=cityOf(i),changed=worlds!==cachedDistricts.get(nextCity);
  if(changed&&worlds.length){window.atlasWorkshop?.resetSelection();worlds.forEach(w=>scene.remove(w))}
