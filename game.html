@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="zh-Hant-TW"><head><meta charset="utf-8"><link rel="icon" href="./favicon.ico" sizes="48x48"><link rel="icon" href="./favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="./apple-touch-icon.png"><link rel="manifest" href="./game.webmanifest"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#253d35"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="時光走讀"><title>時光走讀｜今昔街影小遊戲</title><meta name="description" content="在真實的臺灣地點切換年代：找出今昔的不同、回答時代人物的問題、走進 3D 場景找章，收集印章做成明信片。"><link rel="stylesheet" href="./src/shared/tokens.css"><link rel="stylesheet" href="./src/game/game.css"></head><body class="g-body">
+<header class="g-top"><a href="./" class="g-home" title="回今昔街影">← 今昔街影</a><strong>時光走讀</strong><span class="g-beta">試玩版</span></header>
+<main class="g-main">
+<section class="g-screen" id="gHome"><p class="g-load">載入中…</p></section>
+<section class="g-screen" id="gDiff" hidden></section>
+<section class="g-screen" id="gQuiz" hidden></section>
+<section class="g-screen" id="gHunt" hidden></section>
+<section class="g-screen" id="gResult" hidden></section>
+</main>
+<dialog id="gCardDlg" class="g-dlg"><div class="g-bar"><strong>今昔明信片</strong><button id="gCardClose" class="g-back" aria-label="關閉">×</button></div><label class="g-row">年代 <select id="gCardEra"></select></label><canvas id="gCanvas" width="1080" height="1350"></canvas><button class="g-wide" id="gSave">存下來／分享</button></dialog>
+<p class="g-toast" id="gToast" role="status" aria-live="polite"></p>
+<script type="module" src="./src/game/main.js"></script>
+</body></html>
