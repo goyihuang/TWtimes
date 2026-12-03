@@ -25,6 +25,12 @@
 5. **拍對照圖**：`npm run build && npx vite preview --port 4173 &`，`node tools/compare/shoot.mjs <場景> --force`。三個鏡位：站前正面、空拍、正上方配置圖。
 6. **故事頁**：`public/data/stories.json` 加一筆（`series: "stations"`、`episode`）；`tools/story/flights.json` 加航線；`node tools/story/render-flight.mjs <場景>` 算出捲動影片。
 7. **Reel**：`node tools/series/reel.mjs <場景>`（9:16、每年代一段、年代字卡、配置圖段落、結尾網址卡）。配樂用使用者自己的 Suno 曲（訂閱期間生成可商用）；要生成新曲或 AI 影片片段前先估點數、經使用者同意。
+7b. **可靈高品質版（選用，要扣點）**：3D 算圖當參考幀，讓 AI 影片構圖與年代正確。
+   - 每個年代從 3D 拍一張 9:16「站前正面」（`tools/compare/shoot.mjs` 或 Reel 的第一格），站房、廣場、街廓位置都對。
+   - 可靈圖生圖把 3D 畫面轉成寫實照片風（保留構圖，加年代人物、車輛；人物服裝用年代衣櫥的角色配方詞表，跨集一致）。
+   - 可靈圖生影片：相鄰兩年代當首幀、尾幀，生成年代轉場片段；或單幀做 5 秒街頭生活。
+   - 成片：可靈片段為主，3D 配置圖段與結尾網址卡沿用 `reel.mjs`。片尾註明「AI 生成畫面，構圖依 3D 數位重建」。
+   - 先列片段數與點數估算給使用者，同意後才生成；生成後記下實扣點數，回填下面的集數表。
 8. **FB 文案**：開頭一句畫面感＋三到五個年代重點＋「在 3D 裡自己走一趟」連結＋邀請留言點下一站＋標註「3D 為歷史數位重建，非原始影像」。
 9. **檢查**：`npm test`；手機看故事頁；Reel 前 3 秒有字有動態；網址可點。
 10. **發布**：開 PR → 使用者合併（Cloudflare Pages 自動部署）→ 使用者確認影片與文案 → 使用者發 FB（或同意後由 Claude 用 Meta Business Suite 排程）。發布後把 FB 網址、YouTube 網址回填 `videos.json`。
