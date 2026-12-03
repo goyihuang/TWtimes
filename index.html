@@ -46,9 +46,16 @@ if (['era', 't', 'w', 'v'].some(key => sharedView.has(key))) location.replace(to
 <script>
 // 舊引擎（public/app.js）的腳本約 2.2 MB。臺南、安平、圓山、現代街景、全臺立體是獨立引擎，只載 app.js 的介面部分（手記、攝影、對話框）。
 // async=false：平行下載、依序執行，和原本的 defer 一樣。
-(()=>{const all=["three.min.js","geodata.js","archives.js","surfaces.js","precinct-data.js","station-precinct.js","elevated-station.js","pedestrians.js","landmark.js","taichu-arcade.js","forecourt.js","shophouse.js","changhua-map.js","changhua-rail.js","taipei-map.js","taipei-first-roads.js","taipei-generations.js","taipei-station.js","kaohsiung-map.js","kaohsiung-station.js","taipeicity-map.js","gltf-loader.js","era-scene.js","model.js","app.js","workshop.js","atlas-export.js"],light=["archives.js","taipei-generations.js","app.js","workshop.js","atlas-export.js"];
-const mod=['tainan','anping','yuanshan','osm','tw'].includes(new URLSearchParams(location.search).get('place'));
-for(const src of mod?light:all){const el=document.createElement('script');el.src=src;el.async=false;document.body.append(el)}})();
+// 各城市圖資（共約 1 MB）只先載目前城市的；切到別的城市時 app.js 會呼叫 window.loadLegacyCity 再補載（見 docs/performance.md）。
+(()=>{const CITY_FILES={taichung:[],changhua:["changhua-map.js","changhua-rail.js"],taipei:["taipei-first-roads.js","taipeicity-map.js"],kaohsiung:["kaohsiung-map.js","kaohsiung-station.js"]};
+const CITY_OF={changhua:"changhua",roundhouse:"changhua",taipei:"taipei",beimen:"taipei",dongmen:"taipei",nanmen:"taipei",xiaonanmen:"taipei",ximen:"taipei",kaohsiung:"kaohsiung"};
+const place=new URLSearchParams(location.search).get('place'),city=CITY_OF[place]||"taichung";
+const all=["three.min.js","geodata.js","legacy-landmarks.js","archives.js","surfaces.js","precinct-data.js","station-precinct.js","elevated-station.js","pedestrians.js","landmark.js","taichu-arcade.js","forecourt.js","shophouse.js",...CITY_FILES[city],"taipei-generations.js","taipei-station.js","gltf-loader.js","era-scene.js","model.js","app.js","workshop.js","atlas-export.js"],light=["archives.js","taipei-generations.js","app.js","workshop.js","atlas-export.js"];
+const add=(src)=>new Promise((ok,no)=>{const el=document.createElement('script');el.src=src;el.async=false;el.onload=ok;el.onerror=no;document.body.append(el)});
+const loaded=new Map([[city,Promise.resolve()]]);
+window.loadLegacyCity=(c)=>{if(!CITY_FILES[c])return Promise.resolve();if(!loaded.has(c))loaded.set(c,Promise.all(CITY_FILES[c].map(add)));return loaded.get(c)};
+const mod=['tainan','anping','yuanshan','osm','tw'].includes(place);
+for(const src of mod?light:all)add(src).catch(()=>{})})();
 </script><script type="module">
 // 每個場景都掛上同一組共用面板（src/shared/）。臺南、圓山、現代街景（osm）、全臺立體地景（tw）是獨立引擎，其餘沿用 app.js。
 // 景點切換選單與首頁導覽卡不等引擎載入，先掛上。

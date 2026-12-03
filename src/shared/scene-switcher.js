@@ -88,6 +88,30 @@ export async function mountSceneSwitcher({ host = document.querySelector('.desti
     })();
   });
   bar.querySelector('.ss-chip.on')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+  // 舊街景引擎（臺中、彰化、臺北、高雄）在同一頁換地點時不重新載入：網址變了就同步景點列的目前景點與上一個／下一個
+  let shownId = cur?.id || null;
+  addEventListener('atlas-change', () => {
+    const now = currentScene(scenes, location.search);
+    if (!now || now.id === shownId || curPlace) return;
+    shownId = now.id;
+    const th = bar.querySelector('.ss-current .ss-thumb');
+    if (th) th.innerHTML = now.thumbnail ? `<img src="${esc(now.thumbnail)}" alt="">` : `<i>${esc(now.name.slice(0, 1))}</i>`;
+    const nm = bar.querySelector('.ss-current .ss-name');
+    if (nm) nm.innerHTML = `<small>${esc([now.city, now.district].filter(Boolean).join('・'))}・${esc(MODE_LABEL[modeOf(now)] || '現代街景')}</small><strong>${esc(now.name)}</strong>`;
+    for (const a of bar.querySelectorAll('.ss-chip')) {
+      const on = a.getAttribute('href') === sceneHref(now);
+      a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    }
+    const i = ordered.findIndex(x => x.id === now.id);
+    if (i >= 0) for (const [id, d] of [['ssPrev', -1], ['ssNext', 1]]) {
+      const n = ordered[(i + d + ordered.length) % ordered.length], el = bar.querySelector('#' + id);
+      if (n && el) { el.href = sceneHref(n); el.title = (d < 0 ? '上一個：' : '下一個：') + n.name; }
+    }
+    bar.querySelector('.ss-chip.on')?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+    try { localStorage.setItem(RECENT_KEY, JSON.stringify([now.id, ...readRecent().filter(x => x !== now.id)].slice(0, 8))); } catch { }
+    mountSiteNav({ current: 'scene', sceneId: now.id, keep: ['world', 'chronicle'] });
+    rememberThreeD();
+  });
 
   // ── 景點目錄 ──
   const dlg = document.createElement('dialog');
