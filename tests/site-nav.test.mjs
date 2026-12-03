@@ -11,10 +11,10 @@ for (const [file, ids] of Object.entries(pages)) {
   assert.ok(html.includes('src/shared/site-nav.css'), `${file} 沒載入 site-nav.css`);
   assert.equal((html.match(/class="site-nav"/g) || []).length, 1, `${file} 只能有一組主選單`);
 }
-assert.deepEqual(NAV_ITEMS.map(x => x[0]), ['scene', 'world', 'compare', 'chronicle', 'buildings', 'studio', 'videos']);
+assert.deepEqual(NAV_ITEMS.map(x => x[0]), ['scene', 'world', 'compare', 'chronicle', 'buildings', 'story', 'studio', 'videos']);
 
 // 連結帶上景點
-assert.deepEqual(navHrefs(), { scene: './', world: './?place=tw', compare: './compare.html', chronicle: './chronicle.html', buildings: './buildings.html', studio: './studio.html', videos: './videos.html' });
+assert.deepEqual(navHrefs(), { scene: './', world: './?place=tw', compare: './compare.html', chronicle: './chronicle.html', buildings: './buildings.html', story: './story.html', studio: './studio.html', videos: './videos.html' });
 const h = navHrefs({ sceneId: 'tainan-station', last3d: '?place=tainan&year=1936&shot=2' });
 assert.equal(h.scene, './?place=tainan&year=1936&shot=2');
 assert.equal(h.world, './?place=tw&id=tainan-station');
