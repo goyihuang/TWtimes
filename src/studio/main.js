@@ -12,11 +12,12 @@ import { loadLegacy } from './legacy.js';
 import { ASSETS, CATS, ERAS, assetById, paramsOf, filterAssets, centerOnGround } from './catalog.js';
 import { emptyDoc, normalize, serialize, history, snap, newId, WEATHERS, encodeShare, decodeShare, bindDoc, newShot, lookOf, MAX_SHOTS } from './doc.js';
 import { autoStreet } from './adjacency.js';
-import { ASPECTS, aspectOf, LENSES, MOVES, DRONES, focalToVFov, sampleShot, shotLength, pathPoints, makeMove, makeDrone, flightPath, sortKeys, shotSize } from './shot.js';
+import { ASPECTS, aspectOf, LENSES, MOVES, MOVE_GROUPS, lapseEnd, DRONES, focalToVFov, sampleShot, shotLength, pathPoints, makeMove, makeDrone, flightPath, sortKeys, shotSize } from './shot.js';
 import { listPlaces, openSceneFrame, bakeIn, erasOf, cacheGet, cachePut, setKey } from './set-scene.js';
 import { TEMPLATES } from './templates.js';
-import { TRANSITIONS, SUB_STYLES, timeline, locate, subsAt, clipRange, keySpan, normalizeSub, toSRT, fromSRT, MAX_SUBS } from './edit.js';
+import { TRANSITIONS, SUB_STYLES, timeline, locate, subsAt, clipRange, keySpan, normalizeSub, toSRT, fromSRT, MAX_SUBS, matchKeys } from './edit.js';
 import { createComposer, drawSafeZones } from './compose.js';
+import { shotPrompt, filmPrompts, vocabJSON, CAMERA_MOVES } from './camera-vocab.js';
 import { VARIANTS, REFRAME, SAFE_ZONES, variantShots, normalizeBrand } from './reel.js';
 import { studioParams, fromShotJSON, cameraPath, zipStore, matchEra } from './shot-package.js';
 import { soundPlan, renderSoundtrack, BEDS, HITS, MUSIC_DEFAULT, musicPut, musicGet } from './audio.js';
@@ -511,8 +512,11 @@ function applyMove({ drone, move, sec: secIn = null, autoplay = true }) {
     doc.shot.ease = 'linear';
   } else {
     doc.shot.keys = makeMove(move, { pos: live.pos.toArray(), target: live.target.toArray(), focal: live.focal, roll: live.roll }, { seconds: sec, dist: Math.max(4, Math.round(dist / 4)) });
-    doc.shot.ease = 'smooth';
+    doc.shot.ease = move === 'dollyzoom' || move === 'handheld' ? 'linear' : 'smooth';
   }
+  // 記下運鏡代號（AI 提示詞、劇本工具用）；縮時自動設結束時刻，換掉縮時就關掉
+  if (move === 'timelapse') doc.shot.lapseTo = lapseEnd(doc.env.hour); else if (doc.shot.move === 'timelapse') doc.shot.lapseTo = null;
+  doc.shot.move = drone || move;
   commit({ rebuild: false }); renderCamPanel(); renderStrip(); renderEditBar(); playT = 0; previewAt(0); if (!autoplay) return;
   play();
   toast(`運鏡：${drone ? DRONES[drone][0] : MOVES[move]}・${sec} 秒（拖下方時間軸可預覽，按 K 可再補影格）`);
@@ -590,7 +594,8 @@ function renderCamPanel() {
   const s = doc.shot, host = $('tab-cam'), K = sortKeys(s.keys);
   host.innerHTML = `<div class="st-sec"><span class="kicker">VIRTUAL CAMERA・第 ${doc.active + 1} / ${doc.shots.length} 鏡</span><h3>CAM A</h3>
     <label class="st-f"><span>鏡頭名稱</span><input id="c_name" type="text" maxlength="30" value="${esc(s.name)}"></label>
-    <label class="st-f"><span>分鏡說明</span><textarea id="c_note" rows="2" maxlength="200" placeholder="這一鏡要拍什麼（給自己看，也會寫進分鏡表）">${esc(s.note || '')}</textarea></label>
+    <label class="st-f"><span>分鏡說明</span><textarea id="c_note" rows="2" maxlength="200" placeholder="這一鏡要拍什麼（給自己看，也會寫進分鏡表與 AI 提示詞）">${esc(s.note || '')}</textarea></label>
+    <div class="st-row"><button id="c_prompt" title="依這一鏡的地點、年代、時刻天氣、運鏡、焦距寫好中英文提示詞，貼到可靈、Veo 等 AI 影片工具">✦ 複製 AI 影片提示詞</button></div>
     <div class="st-row st-trim"><label class="st-f"><span>入點（秒）</span><input id="c_in" type="number" step="0.1" min="0" value="${clipRange(s)[0]}"></label><label class="st-f"><span>出點（秒）</span><input id="c_out" type="number" step="0.1" min="0" value="${clipRange(s)[1]}"></label><button id="c_tr" title="從上一鏡切進來的方式">轉場：${s.trans ? esc(TRANSITIONS[s.trans.kind][0]) : '硬切'}</button></div>
     <label class="st-f"><span>畫幅（全片一致）</span><select id="c_aspect">${Object.entries(ASPECTS).map(([k, [n]]) => `<option value="${k}" ${k === s.aspect ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
     <label class="st-f range"><span>焦距</span><output id="c_focal_o">${Math.round(live.focal)} mm</output><input id="c_focal" type="range" min="12" max="200" step="1" value="${Math.round(live.focal)}"></label>
@@ -603,7 +608,7 @@ function renderCamPanel() {
     <div class="st-sec"><h4>一鍵運鏡</h4><p class="st-note">點一下就繞著「主體」算出整段鏡頭並播放（會取代現有影格）。</p>
     <label class="st-f"><span>主體</span><select id="m_subj">${[['target', '鏡頭注視點'], ['sel', '選取的物件'], ['view', '編輯視角中心']].map(([k, n]) => `<option value="${k}" ${k === moveOpt.subj ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
     <p class="st-group">空拍</p><div class="st-movegrid">${Object.entries(DRONES).map(([k, [n, d]]) => `<button data-drone="${k}" title="${esc(d)}"><i class="mv-${k}" aria-hidden="true"></i>${esc(n)}</button>`).join('')}</div>
-    <p class="st-group">地面</p><div class="st-movegrid ground">${Object.entries(MOVES).map(([k, n]) => `<button data-move="${k}" title="${esc(n)}"><i class="mv-${k}" aria-hidden="true"></i>${esc(n.replace(/（.*）/, ''))}</button>`).join('')}</div>
+    ${MOVE_GROUPS.map(([g, ids]) => `<p class="st-group">${g}</p><div class="st-movegrid ground">${ids.map(k => `<button data-move="${k}" title="${esc(MOVES[k])}" aria-pressed="${doc.shot.move === k}"><i class="mv-${k}" aria-hidden="true"></i>${esc(MOVES[k].replace(/（.*）/, ''))}</button>`).join('')}</div>`).join('')}
     <label class="st-f range"><span>距離</span><output id="m_dist_o"></output><input id="m_dist" type="range" min="5" max="400" step="1" title="空拍：與主體的水平距離；地面：移動的距離是它的四分之一"></label>
     <label class="st-f range"><span>高度</span><output id="m_h_o"></output><input id="m_h" type="range" min="4" max="300" step="1"></label>
     <label class="st-f range"><span>長度</span><output id="m_sec_o"></output><input id="m_sec" type="range" min="3" max="40" step="1"></label>
@@ -618,6 +623,7 @@ function renderCamPanel() {
   $('c_tr').onclick = () => editTrans(doc.active);
   $('c_name').onchange = e => { doc.shot.name = e.target.value.trim().slice(0, 30) || `鏡頭 ${doc.active + 1}`; commit({ rebuild: false }); renderStrip(); };
   $('c_note').onchange = e => { doc.shot.note = e.target.value.slice(0, 200); commit({ rebuild: false }); };
+  $('c_prompt').onclick = () => openPrompt(doc.active);
   $('c_focal').oninput = e => { live.focal = +e.target.value; $('c_focal_o').textContent = live.focal + ' mm'; updateCamReadouts(); };
   $('c_focal').onchange = () => { liveToDoc(); commit({ rebuild: false }); };
   host.querySelectorAll('[data-lens]').forEach(b => b.onclick = () => { live.focal = +b.dataset.lens; $('c_focal').value = live.focal; $('c_focal_o').textContent = live.focal + ' mm'; liveToDoc(); commit({ rebuild: false }); updateCamReadouts(); });
@@ -723,6 +729,9 @@ function renderOutPanel() {
     <div class="st-sec"><h4>帶去其他軟體</h4>
     <div class="st-row"><button id="r_glb">場景 GLB</button><button id="r_chan">鏡頭軌跡 .chan</button><button id="r_json">鏡頭軌跡 JSON</button></div>
     <p class="st-note">GLB：整個片場的 3D 模型（Blender、Unreal、Unity 可開）。.chan：每格攝影機位置、旋轉與視角（24 fps），Blender（Import Nuke chan）、Nuke、After Effects 可匯入，跟 GLB 座標一致。</p></div>
+    <div class="st-sec"><h4>給 AI 影片</h4>
+    <div class="st-row"><button id="r_prompt" title="這一鏡的中英文提示詞">這一鏡提示詞</button><button id="r_prompts" title="每一鏡的提示詞，照剪輯順序">全片提示詞 .txt</button><button id="r_vocab" title="運鏡詞表（代號、中英名稱、AI 句子），劇本工具共用">運鏡詞表 JSON</button></div>
+    <p class="st-note">3D 片場當 AI 影片的分鏡預覽：每一鏡依地點、年代、時刻天氣、運鏡、焦距、畫幅與秒數寫成提示詞，可再搭配「鏡頭包」的首幀圖做圖生影片。</p></div>
     <div class="st-sec"><h4>給劇本工具（鏡頭包）</h4>
     <div class="st-row"><button id="r_pkg" title="這一鏡的首幀、深度圖、姿勢圖、運鏡路徑">匯出這一鏡的鏡頭包素材 .zip</button><button id="r_pkgIn" title="劇本工具下載的 shot.json，可一次選多個">匯入劇本鏡頭</button></div>
     <p class="st-note">匯出 <code>${esc(pkgCode())}/set/</code>：first-frame.png（首幀，給圖生影片）、depth.png（深度圖，給 ControlNet）、pose.png、camera-path.json（每格鏡位）。解壓後把 set 資料夾放進劇本工具的鏡頭包。匯入：開劇本工具下載的 shot.json，每個變成分鏡表的一鏡（鏡號、運鏡、秒數、時刻天氣、年代）。</p></div>
@@ -737,6 +746,9 @@ function renderOutPanel() {
   $('r_cover').onclick = exportCover;
   $('r_res').onchange = upd; upd();
   $('r_shot').onclick = () => snapshot(); $('r_rec').onclick = () => recorder ? recorder.stop() : record();
+  $('r_prompt').onclick = () => openPrompt(doc.active);
+  $('r_prompts').onclick = () => { const order = timeline(doc).segs.map(g => g.k); download(new Blob([filmPrompts(doc, order.length ? order : null)], { type: 'text/plain;charset=utf-8' }), fileBase() + '-AI提示詞.txt'); toast('全片提示詞已下載'); };
+  $('r_vocab').onclick = () => download(new Blob([JSON.stringify(vocabJSON(), null, 1)], { type: 'application/json' }), 'twtimes-camera-vocab.json');
   $('r_glb').onclick = exportGLB; $('r_pkg').onclick = exportShotPackage; $('r_pkgIn').onclick = () => $('fileInput').click(); $('r_chan').onclick = () => exportTrack('chan'); $('r_json').onclick = () => exportTrack('json');
 }
 /** 片頭片尾設定改了：主版副版共用，副版預覽中也要存（直接寫進存檔，不動鏡頭） */
@@ -773,6 +785,19 @@ async function exportCover() {
     restore();
     out.toBlob(b => { download(b, `${fileBase()}${variantTag()}-封面-${W}x${H}.png`); toast(`封面圖已下載（${W} × ${H}）`); window.lastCover = { W, H }; }, 'image/png');
   });
+}
+/** 這一鏡的 AI 影片提示詞（中英各一份，點一下複製） */
+function openPrompt(k) {
+  liveToDoc(); const p = shotPrompt(doc, k); if (!p) return;
+  openDialog(`第 ${k + 1} 鏡「${doc.shots[k].name}」AI 影片提示詞`, `<div class="st-prose st-prompt">
+    <p class="st-note">運鏡：<b>${esc(CAMERA_MOVES[p.move].zh)}</b>（${esc(CAMERA_MOVES[p.move].en)}）・${esc(p.size)}・${p.seconds} 秒。${doc.shots[k].move ? '' : '運鏡是從關鍵影格推測的，用「一鍵運鏡」套用會更準。'}</p>
+    <label class="st-f"><span>English（可靈、Veo、Seedance、Sora）</span><textarea id="pr_en" rows="7" readonly>${esc(p.en)}</textarea></label>
+    <div class="st-row"><button id="pr_cen" class="primary">複製英文</button><button id="pr_czh">複製中文</button></div>
+    <label class="st-f"><span>中文</span><textarea id="pr_zh" rows="6" readonly>${esc(p.zh)}</textarea></label>
+    <p class="st-note">想讓 AI 照片場構圖拍，可在「輸出 → 給劇本工具」匯出這一鏡的首幀圖，用圖生影片。</p></div>`);
+  const cp = async (id, what) => { const t = $(id).value; try { await navigator.clipboard.writeText(t); toast(`已複製${what}提示詞`); } catch { $(id).select(); toast('請按 Ctrl+C 複製'); } };
+  $('pr_cen').onclick = () => cp('pr_en', '英文'); $('pr_czh').onclick = () => cp('pr_zh', '中文');
+  window.lastPrompt = p;
 }
 const download = (blob, name) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.hidden = true; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); };
 const fileBase = () => (doc.title || 'studio').replace(/[\\/:*?"<>|\s]+/g, '-');
@@ -1055,8 +1080,7 @@ async function runCommand(text, { viaAI = false } = {}) {
     else if (u.op === 'camera') {
       stopPlay();
       if (u.drone) { moveOpt.sec = u.seconds; applyMove({ drone: u.drone }); setMode('shot'); said.push(`空拍「${DRONES[u.drone][0]}」${u.seconds} 秒`); }
-      else { doc.shot.keys = makeMove(u.move, { pos: live.pos.toArray(), target: live.target.toArray(), focal: live.focal, roll: live.roll }, { seconds: u.seconds, dist: 12 });
-      commit({ rebuild: false }); renderCamPanel(); setMode('shot'); playT = 0; play(); said.push(`運鏡「${MOVES[u.move]}」${u.seconds} 秒`); }
+      else { const d0 = moveOpt.dist; moveOpt.dist = 48; applyMove({ move: u.move, sec: u.seconds, autoplay: false }); moveOpt.dist = d0; setMode('shot'); playT = 0; play(); said.push(`運鏡「${MOVES[u.move].replace(/（.*）/, '')}」${u.seconds} 秒`); }
     }
   }
   const msg = (said.length ? '<b>✓</b> ' + esc(said.join('；')) : '') + r.notes.map(n => `<br><span class="warn">${esc(n)}</span>`).join('');
@@ -1222,7 +1246,7 @@ function switchShot(k, { keepPlay = false } = {}) {
 function addShot({ copy = false } = {}) {
   if (doc.shots.length >= MAX_SHOTS) { toast(`最多 ${MAX_SHOTS} 鏡`); return; }
   stopPlay(); liveToDoc(); doc.shot.look = lookOf(doc.env, doc.set);
-  const sh = newShot(copy ? doc.shot : { ...doc.shot, keys: [], lapseTo: null }, doc.shots.length + 1);
+  const sh = newShot(copy ? doc.shot : { ...doc.shot, keys: [], lapseTo: null, move: null }, doc.shots.length + 1);
   sh.look = lookOf(doc.env, doc.set); if (copy) sh.name = `${doc.shot.name}（複製）`.slice(0, 30);
   doc.shots.splice(doc.active + 1, 0, sh); doc.active += 1; doc.shot = sh;
   switchShot(doc.active); commit({ rebuild: false });
@@ -1354,8 +1378,8 @@ function editTrans(k) {
   const sh = doc.shots[k]; if (!sh) return; const cur = sh.trans?.kind || 'cut', first = timeline(doc).segs[0]?.k === k;
   openDialog(`第 ${k + 1} 鏡的進場轉場`, `<div class="st-prose">
     <div class="st-trgrid">${Object.entries(TRANSITIONS).filter(([key]) => !first || ['cut', 'dip', 'white'].includes(key)).map(([key, [n, , d]]) => `<button data-k="${key}" aria-pressed="${key === cur}" title="${esc(d)}"><b>${esc(n)}</b><small>${esc(d)}</small></button>`).join('')}</div>
-    <label class="st-f range"><span>轉場長度</span><output id="tr_o">${sh.trans?.dur ?? 1} 秒</output><input id="tr_d" type="range" min="0.2" max="4" step="0.1" value="${sh.trans?.dur ?? 1}"></label>
-    ${first ? '<p class="st-note">第一鏡只能從黑場或白閃亮出來。</p>' : '<p class="st-note">換年代很適合「網點溶解」「溶接」「定格」；同一場景換角度用「硬切」或「甩鏡」。</p>'}</div>`);
+    <label class="st-f range" ${cur === 'match' || cur === 'cut' ? 'hidden' : ''}><span>轉場長度</span><output id="tr_o">${sh.trans?.dur ?? 1} 秒</output><input id="tr_d" type="range" min="0.2" max="4" step="0.1" value="${sh.trans?.dur ?? 1}"></label>
+    ${first ? '<p class="st-note">第一鏡只能從黑場或白閃亮出來。</p>' : '<p class="st-note">換年代很適合「匹配剪接」（同構圖一剪換年代）、「網點溶解」「溶接」「定格」；同一場景換角度用「硬切」或「甩鏡」。</p>'}</div>`);
   let kind = cur;
   $('tr_d').oninput = e => { $('tr_o').textContent = e.target.value + ' 秒'; };
   $('dialogBody').querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
@@ -1364,7 +1388,10 @@ function editTrans(k) {
     apply();
   });
   $('tr_d').onchange = () => apply();
-  function apply() { sh.trans = kind === 'cut' ? null : { kind, dur: +$('tr_d').value }; commit({ rebuild: false }); renderEditBar(); renderCamPanel(); const TL = timeline(doc), g = TL.segs.find(x => x.k === k); if (g) { composer.clear(); filmSeek(Math.max(0, g.start - g.hold - 0.6)); playAll(); } }
+  function apply() {
+    sh.trans = kind === 'cut' ? null : kind === 'match' ? { kind, dur: 0 } : { kind, dur: +$('tr_d').value };
+    $('tr_d').closest('label').hidden = kind === 'match' || kind === 'cut';
+    if (kind === 'match') { const segs = timeline(doc).segs, i = segs.findIndex(g => g.k === k), prev = segs[i - 1]; if (prev) { sh.keys = matchKeys(doc.shots[prev.k], sh, (x, t) => sampleShot(x.keys, t, x.ease)); thumbsOf.delete(sh.id); if (k === doc.active) { setShotFromDoc(); previewAt(playT); } toast('已把這一鏡的構圖對齊上一鏡最後一格'); } } commit({ rebuild: false }); renderEditBar(); renderCamPanel(); const TL = timeline(doc), g = TL.segs.find(x => x.k === k); if (g) { composer.clear(); filmSeek(Math.max(0, g.start - g.hold - 0.6)); playAll(); } }
 }
 $('playAll').onclick = playAll;
 
@@ -1568,7 +1595,9 @@ load(start); frameScene(); resize(); renderLibrary();
     const cam = (params.get('cam') || '').split(',').map(Number), mm = +params.get('mm');
     const set = { src, name: params.get('name') || src.replace(/^place=/, ''), era: params.get('era') || null, year: params.get('year') || '', theme: params.get('theme') || '' };
     const t = params.get('t'), w = params.get('w');
-    useSet(set, { fresh: true, adopt: true }).then(() => {
+    // 網址沒帶景點名稱：從景點清單補（片名、AI 提示詞才會寫「臺南驛」而不是代號）
+    const named = params.get('name') ? Promise.resolve() : (placesP ||= listPlaces('./')).then(l => { const hit = [...l.history, ...l.modern].find(x => x.src === src); if (hit) set.name = hit.name; }).catch(() => {});
+    named.then(() => useSet(set, { fresh: true, adopt: true })).then(() => {
       const view = {};
       if (cam.length === 6 && cam.every(Number.isFinite)) view.cam = { pos: cam.slice(0, 3), target: cam.slice(3), fov: mm ? 2 * deg(Math.atan(12 / mm)) : 40 };
       if (t != null && Number.isFinite(+t)) view.hour = +t;

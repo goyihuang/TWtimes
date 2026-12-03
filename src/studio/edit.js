@@ -8,6 +8,7 @@
 /** 轉場種類：[名稱, 預設秒數, 說明] */
 export const TRANSITIONS = {
   cut: ['硬切', 0, '直接換鏡'],
+  match: ['匹配剪接', 0, '同一個構圖直接換年代（自動對齊上一鏡最後一格）'],
   dissolve: ['溶接', 1, '上一鏡慢慢淡出、疊到下一鏡'],
   dip: ['黑場', 1, '先暗到全黑，再亮出下一鏡'],
   white: ['白閃', 0.6, '閃白光換鏡（老照片、回憶）'],
@@ -29,6 +30,7 @@ export const keySpan = s => { const K = s?.keys || []; if (K.length < 2) return 
 /** 檢查轉場欄位；無效或硬切回傳 null */
 export function normalizeTrans(t) {
   if (!t || typeof t !== 'object' || !TRANSITIONS[t.kind] || t.kind === 'cut') return null;
+  if (t.kind === 'match') return { kind: 'match', dur: 0 }; // 匹配剪接本身是硬切，靠構圖對齊
   return { kind: t.kind, dur: r2(num(t.dur, TRANSITIONS[t.kind][1], 0.1, 6)) };
 }
 /** 檢查一條字幕 */
@@ -85,7 +87,7 @@ export function locate(tl, t) {
   const local = Math.min(s.len, Math.max(0, t - s.start)), shotT = r2(s.in + local);
   let fx = null;
   const tr = s.trans;
-  if (tr && tr.kind !== 'freeze') {
+  if (tr && tr.kind !== 'freeze' && tr.dur > 0) {
     const half = tr.dur / 2;
     if ((tr.kind === 'dip' || tr.kind === 'white') && local < half) fx = { kind: tr.kind, p: 0.5 + 0.5 * local / half };
     else if (tr.kind !== 'dip' && tr.kind !== 'white' && local < tr.dur) fx = { kind: tr.kind, p: local / tr.dur };
@@ -116,4 +118,16 @@ export function fromSRT(text) {
     const L = b.trim().split('\n'), i = L.findIndex(l => l.includes('-->')); if (i < 0) return null;
     const [a, c] = L[i].split('-->'); return { t0: tm(a), t1: tm(c), text: L.slice(i + 1).join('\n') };
   }));
+}
+
+/**
+ * 匹配剪接：把這一鏡整段平移（位置、注視點），焦距等比例縮放，讓入點那一格的構圖正好等於上一鏡出點那一格。
+ * sample(shot, t) → { pos, target, focal, roll }（傳 shot.js 的 sampleShot 包一層）。回傳新的 keys。
+ */
+export function matchKeys(prev, shot, sample) {
+  const [, out] = clipRange(prev), [inn] = clipRange(shot);
+  const A = sample(prev, out), B = sample(shot, inn); if (!A || !B) return shot.keys;
+  const dp = [0, 1, 2].map(i => A.pos[i] - B.pos[i]), dt = [0, 1, 2].map(i => A.target[i] - B.target[i]), fr = (A.focal || 35) / (B.focal || 35), dr = (A.roll || 0) - (B.roll || 0);
+  const rd = v => Math.round(v * 1000) / 1000;
+  return (shot.keys || []).map(k => ({ ...k, pos: k.pos.map((v, i) => rd(v + dp[i])), target: k.target.map((v, i) => rd(v + dt[i])), focal: Math.round(Math.min(600, Math.max(8, (k.focal || 35) * fr)) * 10) / 10, roll: rd((k.roll || 0) + dr) }));
 }

@@ -7,7 +7,10 @@ export const SENSOR_W = 36;
 export const ASPECTS = { '2.39': ['2.39:1 寬銀幕', 2.39], '1.85': ['1.85:1 遮幅', 1.85], '16:9': ['16:9 電視／網路', 16 / 9], '4:3': ['4:3 老電影', 4 / 3], '9:16': ['9:16 直式短片', 9 / 16], '1:1': ['1:1 方形', 1] };
 export const aspectOf = k => (ASPECTS[k] || ASPECTS['16:9'])[1];
 export const LENSES = [14, 18, 24, 28, 35, 50, 85, 100, 135, 200];
-export const MOVES = { dolly: '推軌（前進）', pullback: '拉遠（後退）', truck: '橫移', crane: '升降（上升）', orbit: '環繞', pan: '搖攝', still: '定鏡' };
+export const MOVES = { dolly: '推軌（前進）', pullback: '拉遠（後退）', truck: '橫移', crane: '升降（上升）', orbit: '環繞', pan: '搖攝', still: '定鏡',
+  tilt: '直搖（由下往上）', zoom: '變焦推近（鏡頭不動）', dollyzoom: '希區柯克變焦（主體不變、背景拉開）', handheld: '手持（微微晃動往前走）', timelapse: '縮時（定鏡看時間流過）' };
+/** 運鏡選單分組（借鏡 Motion Prompt 的分類；轉場在 edit.js TRANSITIONS） */
+export const MOVE_GROUPS = [['鏡頭移動', ['dolly', 'pullback', 'truck', 'pan', 'tilt', 'crane', 'orbit', 'zoom', 'dollyzoom']], ['拍攝風格與時間', ['handheld', 'timelapse', 'still']]];
 
 const rad = d => d * Math.PI / 180, deg = r => r * 180 / Math.PI;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -103,9 +106,32 @@ export function makeMove(move, { pos, target, focal = 35, roll = 0 }, { seconds 
       for (let i = 0; i <= 2; i++) { const a = a0 - span / 2 + span * i / 2; out.push(k(T * i / 2, pos, [pos[0] + Math.sin(a) * d, target[1], pos[2] + Math.cos(a) * d])); }
       return out;
     }
-    default: return [k(0, pos, target), k(T, pos, target)];
+    case 'tilt': {
+      // 鏡頭位置不動，注視點由低往高（先看地面／街道，再抬頭看建物）
+      const d = len(fwd) || 10;
+      return [k(0, pos, add(target, [0, -d * 0.32, 0])), k(T, pos, add(target, [0, d * 0.28, 0]))];
+    }
+    case 'zoom': return [k(0, pos, target), k(T, pos, target, Math.min(600, focal * 2))];
+    case 'dollyzoom': {
+      // 希區柯克變焦：往後退、同時拉長焦距，焦距／距離比固定 → 主體大小不變、背景越來越壓縮
+      const D0 = len(fwd) || 10, back = Math.min(dist * 1.5, D0 * 2), D1 = D0 + back, n = mul(fwd, 1 / D0);
+      return [k(0, pos, target), k(T, sub(pos, mul(n, back)), target, Math.min(600, Math.round(focal * D1 / D0 * 10) / 10))];
+    }
+    case 'handheld': {
+      // 手持：慢慢往前走，每 0.5 秒一格小幅、固定的晃動（每次算都一樣）
+      const n = Math.max(2, Math.round(T * 2)), out = [], jit = (i, a) => Math.sin(i * 12.9898 + a * 78.233) * 43758.5453 % 1;
+      for (let i = 0; i <= n; i++) {
+        const u = i / n, w = i === 0 || i === n ? 0.4 : 1, walk = mul(f, dist * 0.35 * u);
+        const p = add(add(pos, walk), [jit(i, 1) * 0.07 * w, jit(i, 2) * 0.05 * w, jit(i, 3) * 0.07 * w]), g = add(add(target, walk), [jit(i, 4) * 0.12 * w, jit(i, 5) * 0.1 * w, 0]);
+        out.push({ t: +(T * u).toFixed(3), pos: p.map(v => +v.toFixed(3)), target: g.map(v => +v.toFixed(3)), focal, roll: +(roll + jit(i, 6) * 1.6 * w).toFixed(2) });
+      }
+      return out;
+    }
+    default: return [k(0, pos, target), k(T, pos, target)]; // still、timelapse（縮時由 lapseTo 推時間）
   }
 }
+/** 縮時的結束時刻：清晨推到天亮、白天推到入夜、傍晚推到深夜（時刻不跨午夜） */
+export const lapseEnd = hour => hour < 5 ? 7.5 : hour < 15 ? Math.min(20.5, hour + 9) : hour < 20 ? 22.5 : 24;
 
 /** 景別（依鏡頭到注視點距離與焦距估算畫面能涵蓋的高度） */
 export function shotSize(distance, focal, aspect = 16 / 9) {
