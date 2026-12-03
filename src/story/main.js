@@ -14,7 +14,9 @@ const [{ stories }, { scenes }, { videos = [] }] = await Promise.all(
   ['data/stories.json', 'data/scene-registry.json', 'data/videos.json'].map(u => fetch(u).then(r => r.json())));
 const story = stories.find(s => s.id === q.get('id')) || stories[0];
 const reg = scenes.find(s => s.id === story.id) || {};
-const { eras } = await fetch(`data/eras/${reg.eraFile || story.id}.json`).then(r => r.json());
+// 年代檔：預設與 3D 場景同一份 eras/<eraFile>.json；臺南驛等自有引擎的場景由 story.eras 指定匯出檔
+const { eras } = await fetch(story.eras || `data/eras/${reg.eraFile || story.id}.json`).then(r => r.json());
+const eraURL = id => eraEntry(reg.entry, id, story.eraParam);
 const n = eras.length;
 mountSiteNav({ current: 'story', sceneId: story.id });
 
@@ -26,7 +28,7 @@ const label = e => /^\d/.test(e.year) ? e.year : (e.year === '當代' ? '今天'
 $('eras').innerHTML = eras.map(e => `<article class="st-era"><img src="${esc(still(e))}" alt="${esc(reg.name)} ${esc(label(e))}（3D 重建）" loading="lazy" width="640" height="360"><div>
 <h3><b>${esc(label(e))}</b>${esc(e.name)}・${esc(e.short)}</h3><p>${esc(e.story)}</p>
 <ul>${(e.evidence || []).map(([what, c, src]) => `<li><b class="c-${esc(c)}" title="可信度 ${esc(c)}">${esc(c)}</b><span>${esc(what)}：${esc(src)}</span></li>`).join('')}</ul>
-<a href="${esc(eraEntry(reg.entry, e.id))}">在 3D 看 ${esc(label(e))} ↗</a></div></article>`).join('');
+<a href="${esc(eraURL(e.id))}">在 3D 看 ${esc(label(e))} ↗</a></div></article>`).join('');
 const vids = videosForScene(videos, story.id).slice(0, 6);
 if (vids.length) {
   $('vidList').innerHTML = vids.map(v => `<a href="./videos.html?v=${esc(v.id)}"><img src="${thumbURL(v.id)}" alt="" loading="lazy" width="480" height="270"><b>${esc(v.title)}</b></a>`).join('');
@@ -52,7 +54,7 @@ function showEra(i) {
   if (i === shown) return; shown = i;
   const e = eras[i];
   $('cYear').textContent = label(e); $('cName').textContent = `${e.name}・${e.short}`; $('cStory').textContent = e.story;
-  $('cGo').href = eraEntry(reg.entry, e.id) || './';
+  $('cGo').href = eraURL(e.id) || './';
   for (const b of $('rail').querySelectorAll('button')) b.toggleAttribute('aria-current', +b.dataset.i === i);
   const c = $('card'); c.classList.remove('swap'); void c.offsetWidth; c.classList.add('swap');
   if (stillMode) $('still').src = still(e);

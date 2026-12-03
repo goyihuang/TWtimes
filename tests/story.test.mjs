@@ -16,6 +16,7 @@ assert.equal(eraAt(0.5, 1), 0);
 assert.equal(eraEntry('./?place=station', '1930'), './?place=station&year=1930');
 assert.equal(eraEntry('./?place=station&shot=2', '2025'), './?place=station&shot=2&year=2025');
 assert.equal(eraEntry(null, '1930'), null);
+assert.equal(eraEntry('./?place=tainan', '1936', 'era'), './?place=tainan&era=1936');
 
 // 資料：每個故事都要有景點、年代檔、影片、封面、靜態圖
 const { stories } = JSON.parse(readFileSync('public/data/stories.json', 'utf8'));
@@ -24,7 +25,7 @@ const { flights } = JSON.parse(readFileSync('tools/story/flights.json', 'utf8'))
 assert.ok(stories.length >= 1);
 for (const s of stories) {
   const reg = scenes.find(x => x.id === s.id); assert.ok(reg, s.id + ' 不在 scene-registry');
-  const { eras } = JSON.parse(readFileSync(`public/data/eras/${reg.eraFile}.json`, 'utf8'));
+  const { eras } = JSON.parse(readFileSync(s.eras ? 'public/' + s.eras : `public/data/eras/${reg.eraFile}.json`, 'utf8'));
   assert.equal(flights[s.id].eras, eras.length, s.id + ' 影片年代數要等於年代檔');
   for (const f of ['flight.mp4', 'flight-tall.mp4', 'poster.jpg', 'poster-tall.jpg']) {
     const p = `public/story/${s.id}/${f}`; assert.ok(existsSync(p), p);

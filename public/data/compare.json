@@ -207,6 +207,11 @@
      "id": "aerial",
      "name": "空拍",
      "shot": 5
+    },
+    {
+     "id": "plan",
+     "name": "正上方配置圖",
+     "shot": 6
     }
    ],
    "eras": [

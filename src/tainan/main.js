@@ -35,7 +35,7 @@ export async function createTainan(canvas, ui = {}) {
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap;
   renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.9;
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(mmToFov(35), 1, 0.3, 6000);
-  const controls = new OrbitControls(camera, canvas); controls.enableDamping = true; controls.maxPolarAngle = Math.PI * 0.495; controls.minDistance = 2; controls.maxDistance = 900;
+  const controls = new OrbitControls(camera, canvas); controls.enableDamping = true; controls.maxPolarAngle = Math.PI * 0.495; controls.minDistance = 2; controls.maxDistance = 1600;   // 正上方配置圖鏡位在 1500 m 高
   const post = new Post(renderer, scene, camera, lowEnd ? 'low' : 'high');
 
   // ── 天空、光源、雲 ──
@@ -154,6 +154,7 @@ export async function createTainan(canvas, ui = {}) {
   const scrubber = eraScrubber({ grow, group: i => eras[i].group, center: () => state.walk ? camera.position : controls.target, apply: i => applyEra(i), current: () => state.era,
     blend: (a, b, k) => { const A = ERAS[a].grade, B = ERAS[b].grade; if (A && B) post.setGrade(Object.fromEntries(Object.keys(A).map(key => [key, typeof A[key] === 'number' && typeof B[key] === 'number' ? A[key] + (B[key] - A[key]) * k : (k < 0.5 ? A : B)[key]]))); } });
 
+  let fogBase = 0;
   function climate() {
     const { v, elev } = sunDir(state.hour), w = state.weather;
     const day = T.MathUtils.smoothstep(elev, -6, 8), golden = 1 - T.MathUtils.smoothstep(elev, 4, 30);
@@ -178,6 +179,7 @@ export async function createTainan(canvas, ui = {}) {
     if (w === 'fog') fogCol.lerp(new T.Color(0xc9ced0), day * 0.6);
     sky.visible = w !== 'fog' && w !== 'rain'; scene.background = sky.visible ? null : fogCol;
     scene.fog = new T.FogExp2(fogCol, w === 'fog' ? 0.0062 : w === 'rain' ? 0.0045 : w === 'cloudy' ? 0.0016 : 0.0008);
+    fogBase = scene.fog.density;
     clouds.material.opacity = (0.25 + overcast * 0.6) * (0.25 + day * 0.75); clouds.material.color.setHSL(0.6, 0.05, 0.25 + day * 0.7 - overcast * 0.25);
     // 夜間：窗光、路燈、店招
     const n = state.night, e = eras[state.era];
@@ -242,6 +244,8 @@ export async function createTainan(canvas, ui = {}) {
     const dt = Math.min(0.05, clock.getDelta()); time += dt;
     if (state.walk) walkStep(dt); else controls.update();
     fitNear(camera, state.walk, 0.3);
+    // 高空鏡位霧要淡（空拍、配置圖整片灰白的主因）；降到人眼高度回到原本的霧
+    if (scene.fog && fogBase) scene.fog.density = fogBase * Math.min(1, Math.max(0.15, 45 / Math.max(1, camera.position.y)));
     // 年代轉場：淡出 → 切換 → 淡入（鏡頭不動）
     if (fadeTarget !== fade) { fade += Math.sign(fadeTarget - fade) * Math.min(Math.abs(fadeTarget - fade), dt * 2.4 / TRANSITION.seconds * 4.5); if (fade >= 1 && pendingEra !== null) { applyEra(pendingEra); pendingEra = null; fadeTarget = 0; } }
     grow.update(dt);
