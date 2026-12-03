@@ -74,7 +74,7 @@ export async function loadStreet({ id, lat, lng, radius = 380, status = () => { 
     for (const url of OVERPASS) {
       status(`向 OpenStreetMap 下載街廓（${new URL(url).host}）…`);
       try {
-        const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 75000);
+        const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 30000);   // 一台伺服器最多等 30 秒就換下一台（手機上等 75 秒×3 太久）
         const r = await fetch(url, { method: 'POST', body, headers: { 'content-type': 'application/x-www-form-urlencoded' }, signal: ctl.signal });
         clearTimeout(timer);
         if (!r.ok) throw new Error('HTTP ' + r.status);

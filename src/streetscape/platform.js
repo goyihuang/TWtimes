@@ -17,6 +17,8 @@ const name = place?.name || '現代街景';
 const canvas = setupModuleFrame({ key: 'osm', heading: name, cityEn: place?.city ? `${place.city} · TAIWAN` : `${(lat || 0).toFixed(3)}° N · ${(lng || 0).toFixed(3)}° E`, english: (place?.nameEn || 'MODERN STREETSCAPE').toUpperCase(), canvasLabel: `${name} 現代街景（依 OpenStreetMap 自動生成）：拖曳旋轉、右鍵平移、滾輪縮放` });
 const panel = mountScenePanel({ title: name, en: 'MODERN STREETSCAPE' });
 el('loading').hidden = false; el('loading').textContent = `${name}　依 OpenStreetMap 生成現代街景中…`;
+// 載入中的進度也寫在畫面中央（手機上場景面板在很下面，看不到「向 OpenStreetMap 下載街廓…」）
+{ const st = panel.ui.status; panel.ui.status = t => { st(t); const l = el('loading'); if (l && !l.hidden && t) l.textContent = `${name}　${t}`; }; }
 if (!place || !Number.isFinite(place.lat)) {
   showLoadError('現代街景', new Error(place ? '這個景點的座標尚未查證' : '找不到這個景點，請從景點目錄重新選擇'));
 } else {

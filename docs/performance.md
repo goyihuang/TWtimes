@@ -14,3 +14,11 @@
 | 高雄 | `kaohsiung-map.js`、`kaohsiung-station.js` |
 
 新增城市：`index.html` 的 `CITY_FILES`、`CITY_OF` 各加一筆，`app.js` 的 `cities` 用 `get map(){…}`。
+
+# 101 處現代街景：Cloudflare 也要有預先下載的街區
+
+背景下載（`bake-osm.yml`）把 104 處街區（約 11 MB）存在 GitHub Actions 快取，只有 GitHub Pages 的部署拿得到。Cloudflare Pages 的建置拿不到，手機打開現代街景就只能即時查 Overpass，常常一直停在「生成現代街景中…」。
+
+- `npm run build` 先跑 `scripts/pull-osm.mjs`：在 Cloudflare 建置（`CF_PAGES=1`）時，從 GitHub Pages 那份（`https://goyihuang.github.io/TWtimes/data/osm/<id>.json`）拉過來。只收格式版本正確的街區檔，抓不到的略過，不會讓建置失敗。其他地方建置不會跑（要手動跑：`npm run pull-osm`）。
+- 每天的 YouTube 同步會推一個 commit 到 main，Cloudflare 跟著重建，街區也就跟著更新。
+- 即時查詢 Overpass 時，一台伺服器最多等 30 秒就換下一台（原本 75 秒）；進度（「向 OpenStreetMap 下載街廓…」）也寫在畫面中央，手機上看得到。
