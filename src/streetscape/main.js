@@ -72,7 +72,7 @@ export async function createStreetscape(canvas, ui = {}, place) {
     grow.finish();
     const old = street;
     if (old && !(animate && TRANSITION.mode === 'grow')) { scene.remove(old.root); old.dispose(); }
-    street = buildStreet(data, { renderer, lowEnd, traffic: state.traffic, seed: state.seed, heightScale: state.heightScale, roadScale: state.roadScale, radius: state.radius, clay: state.clay, trees: state.trees, props: state.props, landmarks: state.landmarks, origin: [place.lat, place.lng] });
+    street = buildStreet(data, { renderer, lowEnd, traffic: state.traffic, people: state.traffic && q.get('people') !== '0', seed: state.seed, heightScale: state.heightScale, roadScale: state.roadScale, radius: state.radius, clay: state.clay, trees: state.trees, props: state.props, landmarks: state.landmarks, origin: [place.lat, place.lng] });
     scene.add(street.root);
     if (animate && TRANSITION.mode === 'grow') grow.start(old?.root || null, street.root, state.walk ? camera.position : controls.target, { onDone: () => { if (old) { scene.remove(old.root); old.dispose(); } } });
     const R = state.radius; Object.assign(sun.shadow.camera, { left: -R, right: R, top: R, bottom: -R, near: 10, far: R * 4 }); sun.shadow.camera.updateProjectionMatrix();
@@ -240,7 +240,7 @@ export async function createStreetscape(canvas, ui = {}, place) {
       { id: 'rs', label: '路寬', min: 0.6, max: 1.6, step: 0.05, unit: '×', get: () => state.roadScale, set: v => { state.roadScale = v; later(); } },
       { id: 'r', label: '範圍半徑', min: 150, max: 500, step: 10, unit: ' m', get: () => state.radius, set: v => { state.radius = v; later(); } },
     ],
-    toggles: [toggle('clay', '白模檢視', '所有建物與地面改成單一白色，方便看量體與光影', 'clay'), toggle('trees', '樹木', '行道樹與公園樹', 'trees'), toggle('traffic', '車流', '路上的汽機車（依時刻增減，路口有紅綠燈）', 'traffic'), toggle('props', '街道道具', '頂樓水塔、加蓋鐵皮屋、路燈', 'props'), toggle('landmarks', '地標模型', '總統府、中正紀念堂等地標換成重建模型；關掉可看 OSM 原始方塊', 'landmarks')],
+    toggles: [toggle('clay', '白模檢視', '所有建物與地面改成單一白色，方便看量體與光影', 'clay'), toggle('trees', '樹木', '行道樹與公園樹', 'trees'), toggle('traffic', '車流與行人', '路上的汽機車（依時刻增減，路口有紅綠燈、轉彎打方向燈）與人行道上的行人', 'traffic'), toggle('props', '街道道具', '頂樓水塔、加蓋鐵皮屋、路燈', 'props'), toggle('landmarks', '地標模型', '總統府、中正紀念堂等地標換成重建模型；關掉可看 OSM 原始方塊', 'landmarks')],
     actions: [
       { label: '重擲推估高度', title: '沒有 OSM 高度的建物換一組推估樓層', run: () => { state.seed = (state.seed % 9999) + 1; rebuild(true); status(`種子 #${state.seed}：已重擲 ${street.stats.guessed} 棟推估高度`); } },
       { label: '匯出 GLB', title: '下載目前街廓的 3D 模型，可帶進 Blender 搭景', run: exportGLB },

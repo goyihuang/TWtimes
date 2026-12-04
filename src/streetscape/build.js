@@ -8,6 +8,7 @@ import { roofOf, emitRoof, parseColour } from './roofs.js';
 import { placeLandmarks } from '../landmarks/place.js';
 import { impostorTrees } from '../shared/impostor-trees.js';
 import { createTraffic } from './traffic.js';
+import { createCrowd } from '../shared/crowd.js';
 import { resolveOverlaps } from './overlaps.js';
 export { resolveOverlaps };
 export { FLOOR, BAY, heightOf, roadWidth };
@@ -227,7 +228,7 @@ const noiseTex = (() => { const c = document.createElement('canvas'); c.width = 
 // ── 主函式 ──
 // params: { seed, heightScale, roadScale, radius, clay, trees, props }
 export function buildStreet(data, params) {
-  const P = { traffic: true, lowEnd: false, seed: 1, heightScale: 1, roadScale: 1, radius: 350, clay: false, trees: true, props: true, landmarks: true, origin: null, landmarkList: null, ...params };
+  const P = { traffic: true, people: true, lowEnd: false, seed: 1, heightScale: 1, roadScale: 1, radius: 350, clay: false, trees: true, props: true, landmarks: true, origin: null, landmarkList: null, ...params };
   const r = rng(P.seed * 7919 + 13), root = new T.Group(); root.name = 'streetscape';
   const mats = [], wetMats = [], nightMats = [];
   const std = (o, wet = false) => { const m = new T.MeshStandardMaterial({ roughness: 0.9, ...o }); mats.push(m); if (wet) wetMats.push({ m, rough: m.roughness, color: m.color.clone() }); return m; };
@@ -265,7 +266,7 @@ export function buildStreet(data, params) {
   add(mergeOr(area.water.map(p => flatPoly(p, 0.04))), waterMat, { order: 2 });
 
   // 線狀：道路、人行道、標線、鐵道、河道
-  const roads = [], walks = [], sides = [], lines = [], ballast = [], rails = [], rivers = [], bridges = [], streetSpots = [], drives = [];
+  const footRuns = [], roads = [], walks = [], sides = [], lines = [], ballast = [], rails = [], rivers = [], bridges = [], streetSpots = [], drives = [];
   for (const w of data.ways) {
     const t = w.tags;
     if (t.highway && t.area !== 'yes' && t.tunnel !== 'yes' && !(num(t.layer) < 0) && t.highway !== 'construction' && t.highway !== 'proposed') {
@@ -274,7 +275,7 @@ export function buildStreet(data, params) {
         const drivable = !WALKWAY.has(t.highway) && !['service', 'bus_stop', 'platform', 'corridor', 'elevator', 'bridleway'].includes(t.highway) && t.access !== 'no' && t.motor_vehicle !== 'no';
         if (drivable) drives.push({ run, width, lift, major: MAJOR.has(t.highway), oneway: t.oneway === 'yes' || t.oneway === '1' || t.junction === 'roundabout' || t.highway === 'motorway' ? 1 : t.oneway === '-1' ? -1 : 0 });
         if (lift) { bridges.push({ run, width, lift }); continue; }
-        if (WALKWAY.has(t.highway)) { walks.push(ribbon(run, width, 0.07, 4)); continue; }
+        if (WALKWAY.has(t.highway)) { walks.push(ribbon(run, width, 0.07, 4)); if (t.highway !== 'steps' && t.highway !== 'track') footRuns.push({ pts: run, y: 0.07, width }); continue; }
         roads.push(ribbon(run, width, 0.09, 10));
         if (MAJOR.has(t.highway) || t.highway === 'residential' || t.highway === 'unclassified') sides.push(ribbon(run, width + 3.6, 0.055, 4));
         if (MAJOR.has(t.highway) && t.oneway !== 'yes') lines.push(ribbon(run, 0.18, 0.1, 9));
@@ -406,15 +407,28 @@ export function buildStreet(data, params) {
   // 車流（src/streetscape/traffic.js）：只在現代街景；traffic=false 時不建
   const traffic = P.traffic !== false && !P.clay ? createTraffic(drives, { seed: P.seed, radius: R, lowEnd: P.lowEnd }) : null;
   if (traffic) { root.add(traffic.group); traffic.warm(25); }
-  const stats = { cars: traffic?.cars.length || 0, landmarks: LM.placed.map(l => ({ id: l.id, name: l.name, credit: l.credit, grade: l.grade })), roofs: B.info.filter(b => b.roof && b.roof !== 'flat').length, buildings: B.info.length, guessed: B.info.filter(b => b.guessed).length, trees: Math.min(trees.length, 5000), roads: roads.length, tanks: tanks.length, lamps: lamps.length, tallest: B.info.reduce((m, b) => Math.max(m, b.peak || b.top), 0) };
+  // 行人（src/shared/crowd.js）：走在主要道路與巷道兩側人行道、以及步道上；靠右走、互相讓路
+  let crowd = null;
+  if (P.people !== false && !P.clay) {
+    const near = R * 0.75, routes = [...footRuns];
+    for (const { run, width } of streetSpots) {
+      if (!run.some(([x, z]) => Math.hypot(x, z) < near)) continue;
+      for (const sg of [-1, 1]) routes.push({ pts: offsetLine(run, sg * (width / 2 + 0.9)), y: 0.06, width: 1.8 });
+    }
+    const inside = routes.filter(rt => rt.pts.some(([x, z]) => Math.hypot(x, z) < near));
+    crowd = createCrowd({ routes: inside, count: P.lowEnd ? 90 : 220, seed: P.seed, era: 'now', idle: 0.12 });
+    if (crowd.count) root.add(crowd.group); else crowd = null;
+  }
+  const stats = { people: crowd?.count || 0, cars: traffic?.cars.length || 0, landmarks: LM.placed.map(l => ({ id: l.id, name: l.name, credit: l.credit, grade: l.grade })), roofs: B.info.filter(b => b.roof && b.roof !== 'flat').length, buildings: B.info.length, guessed: B.info.filter(b => b.guessed).length, trees: Math.min(trees.length, 5000), roads: roads.length, tanks: tanks.length, lamps: lamps.length, tallest: B.info.reduce((m, b) => Math.max(m, b.peak || b.top), 0) };
   return {
     root, stats, eye, wetMats,
     setNight(n) { fm.userData.uniforms.uNight.value = n; for (const x of nightMats) { if (x.win) x.win.emissiveIntensity = n * 1.6; if (x.lamp) x.lamp.emissiveIntensity = n * 6; if (x.pool) x.pool.opacity = n * 0.55; } traffic?.setNight(n); },
     traffic,
     /** 片場時刻：窗戶熄燈、車量 */
     setClock(h) { fm.userData.uniforms.uHour.value = h; traffic?.setHour(h); },
-    update(dt) { traffic?.update(dt); },
+    crowd,
+    update(dt) { traffic?.update(dt); crowd?.update(dt); },
     setWet(w) { fm.userData.uniforms.uWet.value = w; for (const { m, rough, color } of wetMats) { m.roughness = rough * (1 - w * 0.75); m.color.copy(color).multiplyScalar(1 - w * 0.35); } },
-    dispose() { traffic?.dispose(); root.traverse(o => { o.geometry?.dispose?.(); }); for (const m of mats) { m.map?.dispose?.(); m.dispose(); } },
+    dispose() { traffic?.dispose(); crowd?.dispose(); root.traverse(o => { o.geometry?.dispose?.(); }); for (const m of mats) { m.map?.dispose?.(); m.dispose(); } },
   };
 }
