@@ -19,7 +19,8 @@ import { TRANSITIONS, SUB_STYLES, timeline, locate, subsAt, clipRange, keySpan, 
 import { createComposer, drawSafeZones, setForcedMark } from './compose.js';
 import { TIERS, resAllowed, clampRes, filmLimit } from './tier.js';
 import { currentTier, onTierChange, revalidate, mountSupporterBox } from '../shared/supporter.js';
-import { shotPrompt, filmPrompts, vocabJSON, CAMERA_MOVES } from './camera-vocab.js';
+import { shotPrompt, filmPrompts, vocabJSON, CAMERA_MOVES, eraOf as shotEra } from './camera-vocab.js';
+import { parseLeadRef, leadRecipe, leadChoices, isPast } from '../shared/cast.js';
 import { VARIANTS, REFRAME, SAFE_ZONES, variantShots, normalizeBrand, SITE_URL } from './reel.js';
 import { studioParams, fromShotJSON, cameraPath, zipStore, matchEra } from './shot-package.js';
 import { soundPlan, renderSoundtrack, BEDS, HITS, MUSIC_DEFAULT, musicPut, musicGet } from './audio.js';
@@ -782,8 +783,8 @@ function renderOutPanel() {
   $('r_prompts').onclick = async () => { await loadWardrobe(); const order = timeline(doc).segs.map(g => g.k); download(new Blob([filmPrompts(doc, order.length ? order : null, castOf)], { type: 'text/plain;charset=utf-8' }), fileBase() + '-AI提示詞.txt'); toast('全片提示詞已下載'); };
   $('r_vocab').onclick = () => download(new Blob([JSON.stringify(vocabJSON(), null, 1)], { type: 'application/json' }), 'twtimes-camera-vocab.json');
   $('r_glb').onclick = exportGLB; $('r_pkg').onclick = exportShotPackage; $('r_pkgIn').onclick = () => $('fileInput').click(); $('r_chan').onclick = () => exportTrack('chan'); $('r_json').onclick = () => exportTrack('json');
-  // 角色配方（臺灣年代衣櫥）：目前鏡頭的景別、焦段、比例＋人物服裝 → AI 影片提示詞
-  mountRecipe(host, () => { const A = aspectOf(doc.shot.aspect); return { size: shotSize(live.pos.distanceTo(live.target), live.focal, A), focal: live.focal, aspect: doc.shot.aspect }; }, toast);
+  // 角色配方（影片固定主角＋臺灣年代衣櫥）：目前鏡頭的景別、焦段、比例＋人物服裝 → AI 影片提示詞
+  mountRecipe(host, () => { const A = aspectOf(doc.shot.aspect); return { size: shotSize(live.pos.distanceTo(live.target), live.focal, A), focal: live.focal, aspect: doc.shot.aspect, year: shotEra(doc, doc.shot).year }; }, toast);
 }
 /** 片頭片尾設定改了：主版副版共用，副版預覽中也要存（直接寫進存檔，不動鏡頭） */
 function saveBrand() {
@@ -902,9 +903,21 @@ async function makeFiveActs() {
 }
 // ── 角色（臺灣年代衣櫥 wardrobe.json）：每鏡可指定人物，寫進 AI 提示詞 ──
 let wardrobe = null, wardrobeP = null;
-const loadWardrobe = () => wardrobeP ||= fetch('data/wardrobe.json').then(r => r.json()).then(d => (wardrobe = d)).catch(() => null);
-const castOptions = cur => wardrobe ? wardrobe.periods.filter(g => wardrobe.personas.some(p => p.period === g.id)).map(g => `<optgroup label="${esc(g.no + ' ' + g.name)}">${wardrobe.personas.filter(p => p.period === g.id).map(p => `<option value="${esc(p.id)}" ${p.id === cur ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</optgroup>`).join('') : (cur ? `<option value="${esc(cur)}" selected>${esc(cur)}</option>` : '');
-const castOf = sh => !wardrobe ? [] : (sh.cast || []).map(id => wardrobe.personas.find(p => p.id === id)).filter(Boolean).map(p => ({ zh: personaRecipe(wardrobe, p, 'zh'), en: personaRecipe(wardrobe, p, 'en') }));
+let cast = null; // 影片固定主角 public/data/cast.json
+const loadWardrobe = () => wardrobeP ||= Promise.all([
+  fetch('data/wardrobe.json').then(r => r.json()).then(d => (wardrobe = d)).catch(() => null),
+  fetch('data/cast.json').then(r => r.json()).then(d => (cast = d)).catch(() => null),
+]).then(() => wardrobe);
+const castOptions = cur => {
+  const leads = cast && wardrobe ? leadChoices(cast, wardrobe).map(g => `<optgroup label="${esc('★ 固定主角：' + g.label)}">${g.options.map(o => `<option value="${esc(o.value)}" ${o.value === cur ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}</optgroup>`).join('') : '';
+  const known = !cur || (cast && parseLeadRef(cur)) || wardrobe?.personas.some(p => p.id === cur);
+  return leads + (wardrobe ? wardrobe.periods.filter(g => wardrobe.personas.some(p => p.period === g.id)).map(g => `<optgroup label="${esc(g.no + ' ' + g.name)}">${wardrobe.personas.filter(p => p.period === g.id).map(p => `<option value="${esc(p.id)}" ${p.id === cur ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</optgroup>`).join('') : '') + (known && wardrobe ? '' : `<option value="${esc(cur)}" selected>${esc(cur)}</option>`);
+};
+const castOf = sh => !wardrobe ? [] : (sh.cast || []).map(id => {
+  const r = parseLeadRef(id);
+  if (r) { if (!cast) return null; const past = isPast(shotEra(doc, sh).year); const zh = leadRecipe(cast, wardrobe, r.lead, r.look, 'zh', { past }); return zh ? { zh, en: leadRecipe(cast, wardrobe, r.lead, r.look, 'en', { past }) } : null; }
+  const p = wardrobe.personas.find(x => x.id === id); return p ? { zh: personaRecipe(wardrobe, p, 'zh'), en: personaRecipe(wardrobe, p, 'en') } : null;
+}).filter(Boolean);
 /** 這一鏡的 AI 影片提示詞（中英各一份，點一下複製） */
 async function openPrompt(k) {
   if (doc.shots[k]?.cast?.length) await loadWardrobe();
