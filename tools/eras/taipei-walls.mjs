@@ -172,7 +172,9 @@ const SHOWA = ['#2a2d31', '#ece6d8', '#56606b', '#8c7356', '#b9c4cc', '#40513f',
 const YARD_SKIP = [-1e4, -915, 1e4, -752];
 const TOWN41 = { center: ST2, r: 650, maxArea: 2200, split: [7, 13], minArea: 25, h: [6.5, 13.5], skip: [YARD_SKIP, [90, -770, 360, -640]] };
 // 1966／1977／1986：用 OSM 實際樓高，但不超過該年代上限（cap），之後蓋的超高樓壓低示意
-const CITYTOWN = cap => ({ type: 'osmtown', center: [0, 0], r: 3000, minArea: 25, cap, skip: [YARD_SKIP, [60, -770, 360, -640]] });
+const CITYTOWN = (cap, avoid) => ({ type: 'osmtown', center: [0, 0], r: 3000, minArea: 25, cap, skip: [YARD_SKIP, [60, -770, 360, -640]], ...(avoid ? { avoid } : {}) });
+// 有忠孝橋引道的年代：引道底下與兩側 3 m 不蓋街屋（場景品質關卡 2026-12-04 抓到街屋穿過橋面）
+const RAMP_AVOID = [[RAMP_MAIN, 12], [RAMP_A, 10], [RAMP_B, 9]].map(([p, w]) => ({ points: p.map(L), w: w + 6 }));
 const YARD = [[-250, -852], [150, -850], [420, -836], [710, -812]];
 // 站東（今北平西路一帶）OSM 沒有建物輪廓（府城地圖把站區附屬建物排除），1945 年航照是整片小街屋：
 // 沿與忠孝西路平行（約 15°）的巷道排連棟街屋，避開今日大路與鐵道
@@ -191,7 +193,7 @@ Object.assign(groups, {
   'town-1891': { world: 0, items: [
     { type: 'blocks', wall: '#b9a88c', kind: 'plain', roof: '#7a5a48', list: [
       ...rowHouses(HEKOUTOU, [-1, 1], { density: .8, seed: 1, h: [4, 5], skip: c => distToLine(c, LINE1891) < 22 }),
-      ...rowHouses(NORTHGATE_ROAD, [-1, 1], { density: .7, seed: 2, h: [3.6, 4.8], skip: c => distToLine(c, LINE1891) < 24 || distToLine(c, SPUR1891) < 14 }),
+      ...rowHouses(NORTHGATE_ROAD, [-1, 1], { density: .7, seed: 2, h: [3.6, 4.8], skip: c => distToLine(c, LINE1891) < 24 || distToLine(c, SPUR1891) < 14 || near(c, L(G.bei.at), 24) }),
     ] },
     // 機器局：低圍牆＋四棟長條廠房
     { type: 'blocks', wall: '#9c8f7c', kind: 'plain', roof: '#5d5249', list: [
@@ -202,7 +204,7 @@ Object.assign(groups, {
     { type: 'crowd', rect: { at: [-92, -980], size: [8, 220] }, count: 30, colors: QING, seed: 12 },
   ] },
   'town-1901': { world: 0, items: [
-    { type: 'blocks', wall: '#c7b59a', kind: 'win', roof: '#6f5c4c', list: rowHouses(ALONG1901, [1], { density: .7, seed: 3, h: [4.5, 7], skip: c => near(c, ST2, 45) }) },
+    { type: 'blocks', wall: '#c7b59a', kind: 'win', roof: '#6f5c4c', list: rowHouses(ALONG1901, [1], { density: .7, seed: 3, h: [4.5, 7], skip: c => near(c, ST2, 45) || distToLine(c, REST) < 11 }) },
     { type: 'crowd', rect: { at: [ST2[0], ST2[1] + 30], size: [60, 22] }, count: 40, colors: TAISHO, seed: 13 },
     { type: 'tree', points: ALONG1901.slice(1).map(([x, z], i) => [x + 15 + i * 3, z + 12]), scale: .9 },
   ] },
@@ -216,9 +218,9 @@ Object.assign(groups, {
   ] },
   // 1986：收起今日 OSM（新光摩天大樓 1993 年才完工），用同樣輪廓降成 3–10 層
   'town-1966': { world: 1, items: [{ ...CITYTOWN(15), part: [0, 2], wall: '#d6cfc0', roof: '#75716a' }, { ...CITYTOWN(15), part: [1, 2], wall: '#c4b49c', roof: '#6c665e' }] },
-  'town-1977': { world: 1, items: [{ ...CITYTOWN(30), part: [0, 2], wall: '#d8d4ca', roof: '#77746c' }, { ...CITYTOWN(30), part: [1, 2], wall: '#c9b9a2', roof: '#6e6a64' }] },
+  'town-1977': { world: 1, items: [{ ...CITYTOWN(30, RAMP_AVOID), part: [0, 2], wall: '#d8d4ca', roof: '#77746c' }, { ...CITYTOWN(30, RAMP_AVOID), part: [1, 2], wall: '#c9b9a2', roof: '#6e6a64' }] },
   // 1986：收起今日 OSM（新光摩天大樓 1993 年才完工），用 OSM 實際樓高但上限 50 m
-  'town-1986': { world: 1, items: [{ ...CITYTOWN(50), part: [0, 2], wall: '#d8d4ca', roof: '#77746c' }, { ...CITYTOWN(50), part: [1, 2], wall: '#c9b9a2', roof: '#6e6a64' }] },
+  'town-1986': { world: 1, items: [{ ...CITYTOWN(50, RAMP_AVOID), part: [0, 2], wall: '#d8d4ca', roof: '#77746c' }, { ...CITYTOWN(50, RAMP_AVOID), part: [1, 2], wall: '#c9b9a2', roof: '#6e6a64' }] },
   'crowd-1986': { world: 1, items: [{ type: 'crowd', rect: { at: [ST4[0], ST4[1] + 34], size: [70, 26] }, count: 80, colors: MODERN, seed: 15 }] },
   'crowd-today': { world: 1, items: [
     { type: 'crowd', rect: { at: [ST5[0], ST5[1] + 95], size: [150, 26] }, count: 110, colors: MODERN, seed: 16 },

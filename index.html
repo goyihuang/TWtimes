@@ -60,6 +60,8 @@ for(const src of mod?light:all)add(src).catch(()=>{})})();
 // 每個場景都掛上同一組共用面板（src/shared/）。臺南、圓山、現代街景（osm）、全臺立體地景（tw）是獨立引擎，其餘沿用 app.js。
 // 景點切換選單與首頁導覽卡不等引擎載入，先掛上。
 import('./src/shared/scene-switcher.js').then(m=>m.mountSceneSwitcher()).catch(err=>console.warn(err));
+// ?qa=1：左下角顯示這個景點的面數、繪圖次數、每張毫秒與預算（src/shared/scene-budget.js、docs/scene-qa.md）
+if(new URLSearchParams(location.search).has('qa'))import('./src/shared/scene-budget.js').then(m=>m.mountBudgetHud()).catch(err=>console.warn(err));
 if(window.TW_HOME)import('./src/shared/home-welcome.js').then(m=>m.showWelcome()).catch(()=>{});
 const place=new URLSearchParams(location.search).get('place');
 // 舊連結：臺中車站六時代地形鳥瞰版已併入臺中驛

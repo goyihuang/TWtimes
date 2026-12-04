@@ -11,6 +11,17 @@
       "license": "政府資料開放授權條款－第 1 版",
       "licenseUrl": "https://data.gov.tw/license",
       "disclaimer": "位置與年份僅供參考，正式資料請以文化資產主管機關公告為準。"
+    },
+    {
+      "id": "temples",
+      "kind": "temple-points",
+      "label": "寺廟與神明生日",
+      "src": "data/temples/tw-temples.json",
+      "source": "內政部 全國宗教資訊系統 開放資料",
+      "sourceUrl": "https://data.gov.tw/dataset/8203",
+      "license": "政府資料開放授權條款－第 1 版",
+      "licenseUrl": "https://data.gov.tw/license",
+      "disclaimer": "位置與慶典日期由各宮廟登記，僅供參考，實際活動請以宮廟公告為準。"
     }
   ]
 }
