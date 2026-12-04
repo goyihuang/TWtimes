@@ -1,8 +1,8 @@
 // 產生 public/data/eras/dadaocheng.json（大稻埕・永樂町 1930 → 今日迪化街，app.js 街景引擎）。執行：node tools/eras/dadaocheng.mjs
 // 地圖：public/dadaocheng-map.js（tools/maps/dadaocheng-map.mjs）。座標：臺北府城地圖本地公尺（原點 121.5128E、25.0412N），x 往東、z 往南。
 // 街道配置參考使用者原創作品《島都物語》（1920–30 年代永樂町街道還原）與 OSM；建物都用積木重建，不用 AI 生成模型。
-import { writeFileSync } from 'node:fs';
-import { readOsm, DIHUA, FOCUS, SITES, BANK, hash, r2, project } from '../maps/dadaocheng-osm.mjs';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { readOsm, DIHUA, FOCUS, SITES, BANK, CANAL, CANAL_W, hash, r2, project, distToLine } from '../maps/dadaocheng-osm.mjs';
 
 readOsm();   // 填 SITES.market、SITES.temple
 const centre = p => p.reduce((s, q) => [s[0] + q[0] / p.length, s[1] + q[1] / p.length], [0, 0]);
@@ -61,6 +61,23 @@ const TM = centre(SITES.temple).map(r2);
 const TH = SITES.theatre;
 // 河：岸線以西到 -900
 const RIVER = [...BANK, [-900, BANK.at(-1)[1]], [-900, BANK[0][1]]];
+// 港町河道（1945 航照對位，約今西寧北路南段）：水面、兩岸石砌、岸邊土路；巷子接到河道處架石板橋
+const offsetLine = (P, o) => P.map((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], L = Math.hypot(b[0] - a[0], b[1] - a[1]); return [r2(p[0] - (b[1] - a[1]) / L * o), r2(p[1] + (b[0] - a[0]) / L * o)]; });
+const CANAL_BRIDGES = (() => {
+  const geo = readFileSync(new URL('../../public/dadaocheng-map.js', import.meta.url), 'utf8');
+  const D = JSON.parse(geo.slice(geo.indexOf('=') + 1).trim().replace(/;$/, ''));
+  const out = [];
+  for (const r of D.pastRoads) {
+    if (/^(南京西路|西寧北路)$/.test(r.name)) continue;   // 河道南端口在南京西路路面下
+    for (const q of [r.points[0], r.points.at(-1)]) {
+      if (distToLine(q, CANAL) > 4) continue;
+      // 橋沿著巷子方向跨過河道（巷口端點就在河道中線附近）
+      const o = q === r.points[0] ? r.points[1] : r.points.at(-2);
+      out.push({ at: q, yaw: r2(Math.atan2(o[0] - q[0], o[1] - q[1]) * 1000) / 1000, w: Math.min(4, r.width) });
+    }
+  }
+  return out;
+})();
 const TAISHO = ['#2b2f35', '#e6e0d0', '#4d5b66', '#7a6650', '#c9c2b0', '#3a4a3c', '#3c4a6a'], MODERN = ['#1f2326', '#f2f2ee', '#3d5a80', '#b23a3a', '#8aa0b0', '#e0b84c', '#4f6b4f', '#7c7c84'];
 const along = (s, side, o) => { const p = pointAt(s); return [r2(p.x + p.vx * side * o), r2(p.z + p.vz * side * o)]; };
 function pointAt(s) {
@@ -111,6 +128,13 @@ const groups = {
   'river-1930': { world: 0, items: [
     { type: 'surface', points: RIVER, y: .2, mat: '@water', period: 10 },
     { type: 'strip', points: BANK, w: 3, y: .26, mat: '@quay' },
+    { type: 'strip', points: offsetLine(CANAL, CANAL_W / 2 + 2.6), w: 3.4, y: .17, mat: '@dirt', period: 6 },
+    { type: 'strip', points: offsetLine(CANAL, -CANAL_W / 2 - 2.6), w: 3.4, y: .17, mat: '@dirt', period: 6 },
+    { type: 'strip', points: CANAL, w: CANAL_W + 1.8, y: .2, mat: '@quay' },
+    { type: 'strip', points: CANAL, w: CANAL_W, y: .23, mat: '@canal', period: 8 },
+    ...CANAL_BRIDGES.map(b => ({ type: 'box', at: b.at, y: .3, size: [b.w, .6, CANAL_W + 3], mat: '@stone', yaw: b.yaw })),
+    { type: 'box', at: [-404, -1430], y: .4, size: [1.3, .35, 5], mat: '@boat', yaw: .1 },
+    { type: 'box', at: [-398, -1505], y: .4, size: [1.3, .35, 4.5], mat: '@boat', yaw: .16 },
     // 河上的戎克船與小舢舨（示意）
     ...[[-560, -1520, .1], [-610, -1650, -.2], [-540, -1880, .05], [-590, -2050, .3]].map(([x, z, yaw], i) => ({ type: 'box', at: [x, z], y: .7, size: [4 + i % 2 * 2, 1.2, 14 + i % 2 * 6], mat: '@boat', yaw })),
   ] },
@@ -168,6 +192,7 @@ const out = {
   note: '由 tools/eras/dadaocheng.mjs 產生，改配置請改產生器再執行。座標為臺北府城地圖本地公尺（public/dadaocheng-map.js）。',
   frame: { x: 0, y: 0, z: 0, yaw: 0 },
   materials: {
+    canal: { color: '#4d5f52', roughness: .2, metalness: .05, lift: 5 },
     water: { color: '#5f7d78', roughness: .15, metalness: .05, lift: 4 }, quay: { color: '#9d968a', tex: 'concrete', roughness: .95, lift: 4 },
     dirt: { color: '#c2af92', tex: 'gravel', roughness: .95, lift: 3 }, boat: { color: '#5a4636', roughness: .9 }, stucco: { color: '#e4dac6', roughness: .9 },
     stone: { color: '#cfc8b8', tex: 'concrete', roughness: .95 }, gutter: { color: '#5e584e', roughness: .9, lift: 5 }, sack: { color: '#cbb994', roughness: .95 }, brickgrey: { color: '#9a8a7a', tex: 'brick', roughness: .95 }, tank: { color: '#8a7f70', roughness: .7, metalness: .2 },

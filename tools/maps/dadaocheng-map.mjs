@@ -3,7 +3,7 @@
 // 今世界：OSM 道路與建物（迪化街精緻段的臨街建物除外，改由年代場景的立面店屋代替，昔今同一套街屋）。
 // 昔世界（pastRoads／pastBuildings）：去掉戰後的環河道路與堤防，沿 1930 年代既有街道排連棟街屋（示意 C）。
 import { writeFileSync } from 'node:fs';
-import { readOsm, inRiver, DIHUA, FOCUS, SITES, POSTWAR_ROAD, roadWidth, project, distToLine, hash, r2 } from './dadaocheng-osm.mjs';
+import { readOsm, inRiver, CANAL, CANAL_CORRIDOR, DIHUA, FOCUS, SITES, POSTWAR_ROAD, roadWidth, project, distToLine, hash, r2 } from './dadaocheng-osm.mjs';
 
 const osm = readOsm();
 const area = p => Math.abs(p.reduce((a, q, i) => { const r = p[(i + 1) % p.length]; return a + q[0] * r[1] - r[0] * q[1]; }, 0) / 2);
@@ -25,10 +25,16 @@ for (const b of osm.buildings) {
 }
 
 // ── 昔世界 1930 ──
-const pastRoads = roads.filter(r => !POSTWAR_ROAD.test(r.name) && !['trunk', 'trunk_link'].includes(r.type) && !r.points.every(inRiver));
+// 西寧北路南段（南京西路到 72 巷）在 1930 年代是河道（CANAL），不是路：拿掉這段，北段從河道盡頭接起
+const onCanal = q => distToLine(q, CANAL) < 2 && q[1] > CANAL.at(-1)[1] - 4;
+const pastRoads = roads.filter(r => !POSTWAR_ROAD.test(r.name) && !['trunk', 'trunk_link'].includes(r.type) && !r.points.every(inRiver))
+  .map(r => r.name === '西寧北路' ? { ...r, points: r.points.filter(q => !onCanal(q)) } : r).filter(r => r.points.length > 1);
+// 河道兩岸也排街屋（臨水的一排）；其他街的街屋不可伸進河道
+const canal = { id: 'canal', name: '港町河道', type: 'canal', width: CANAL_CORRIDOR, points: CANAL };
 // 連棟街屋：沿街兩側排，面寬 4.5–6 m；迪化街進深 26–36 m（大稻埕長條街屋），其他街 12–20 m
 const STREETS = [
   [/^迪化街一段$/, .95, [26, 36], [7, 10.5]], [/延平北路/, .92, [16, 24], [6.5, 10]], [/貴德街/, .85, [14, 20], [6.5, 9]],
+  [/港町河道/, .85, [10, 16], [5, 8]],
   [/南京西路|民生西路|歸綏街|涼州街|民樂街|永昌街|西寧北路|甘谷街|塔城街|長安西路/, .8, [12, 18], [4, 7.5]],
 ];
 const avoid = [SITES.market, SITES.temple].map(P => ({ P, pad: 3 }));
@@ -42,9 +48,9 @@ const GRID = 20, grid = new Map(), key = (x, z) => Math.floor(x / GRID) + ',' + 
 const index = P => { const c = centre(P); for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) { const k = key(c[0] + i * GRID, c[1] + j * GRID); if (!grid.has(k)) grid.set(k, []); grid.get(k).push(P); } };
 placed.forEach(index);
 const clash = P => { const c = centre(P); const near = grid.get(key(c[0], c[1])) || []; return near.some(Q => P.some(q => inPoly(q, Q)) || Q.some(q => inPoly(q, P)) || inPoly(c, Q)); };
-const nearOtherRoad = (P, self) => pastRoads.some(r => r !== self && P.some(q => distToLine(q, r.points) < r.width / 2 + .4));
+const nearOtherRoad = (P, self) => [...pastRoads, canal].some(r => r !== self && P.some(q => distToLine(q, r.points) < r.width / 2 + .4));
 let n = 0;
-for (const [re, density, [d0, d1], [h0, h1]] of STREETS) for (const road of pastRoads.filter(r => re.test(r.name))) {
+for (const [re, density, [d0, d1], [h0, h1]] of STREETS) for (const road of [...pastRoads, canal].filter(r => re.test(r.name))) {
   const P = road.points, off = road.width / 2 + .6, dihua = road.name === '迪化街一段';
   let acc = 0;
   for (let i = 0; i < P.length - 1; i++) {
