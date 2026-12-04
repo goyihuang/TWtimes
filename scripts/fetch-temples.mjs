@@ -9,7 +9,8 @@ const SRC = {
   temple: 'https://religion.moi.gov.tw/Report/temple.xml',
   festival: 'https://religion.moi.gov.tw/Report/Festival.xml',
 };
-const out = new URL('../public/data/temples/tw-temples.json', import.meta.url);
+const out = process.env.TEMPLES_OUT ? new URL('file://' + process.env.TEMPLES_OUT) : new URL('../public/data/temples/tw-temples.json', import.meta.url);
+const MIN = Number(process.env.TEMPLES_MIN || 1000);   // 少於這個數量視為下載不完整，不寫檔
 
 async function get(url, local, tries = 4) {
   if (local) return readFile(local, 'utf8');
@@ -26,9 +27,16 @@ async function get(url, local, tries = 4) {
   }
 }
 
-const [localT, localF] = process.argv.slice(2);
+const [localT, localF] = process.argv.slice(2).filter(a => !a.startsWith('--'));
 const t0 = Date.now();
-const rawT = parseRecords(await get(SRC.temple, localT));
+let xmlT;
+try { xmlT = await get(SRC.temple, localT); }
+catch (e) {
+  // 內政部網站擋國外連線（GitHub Actions 連不到）；--soft 時沿用現有資料、不算失敗
+  if (process.argv.includes('--soft')) { console.warn(`連不到 ${SRC.temple}（${e.message}），沿用現有資料。請在臺灣的電腦執行 npm run fetch-temples 更新。`); process.exit(0); }
+  throw e;
+}
+const rawT = parseRecords(xmlT);
 console.log(`寺廟：${rawT.length} 筆，欄位：${Object.keys(rawT[0] || {}).join('、')}`);
 const temples = rawT.map(compactTemple).filter(Boolean);
 // 同名同座標只留一筆；北到南排序讓 diff 穩定
@@ -73,7 +81,7 @@ const doc = {
 };
 let prev = null; try { prev = JSON.parse(await readFile(out, 'utf8')); } catch { }
 if (prev && JSON.stringify([prev.items, prev.festivals, prev.gods]) === JSON.stringify([doc.items, doc.festivals, doc.gods])) { console.log('資料沒有變動，不改檔'); process.exit(0); }
-if (items.length < 1000) throw new Error(`只整理出 ${items.length} 間，資料可能不完整，不寫檔`);
+if (items.length < MIN) throw new Error(`只整理出 ${items.length} 間，資料可能不完整，不寫檔`);
 await mkdir(new URL('.', out), { recursive: true });
 await writeFile(out, JSON.stringify(doc).replace(/\],\[/g, '],\n['));
 console.log(`寫入 ${items.length} 間、${fests.length} 筆慶典 → public/data/temples/tw-temples.json`);

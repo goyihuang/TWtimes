@@ -22,6 +22,9 @@ assert.equal(on('2025-10-06'), 'midautumn');
 assert.equal(on('2026-12-31'), 'newyear');
 assert.equal(on('2027-01-01'), 'newyear');
 assert.equal(on('2026-12-01'), null);
+assert.equal(on('2026-05-09'), 'mazu');     // 媽祖生（農曆三月廿三）
+assert.equal(on('2026-05-04'), null);
+assert.equal(on('2026-03-20'), 'tudi');     // 土地公生（農曆二月初二）
 
 // 有小互動資料的三處都有錨點；原有燈籠線帶年代，避免掛到別代屋簷
 const w = JSON.parse(readFileSync('public/data/wonders.json', 'utf8'));

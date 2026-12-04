@@ -3,6 +3,7 @@ name: 更新全臺寺廟圖層
 # 從內政部全國宗教資訊系統開放資料下載寺廟（含座標、主祀神祇）與慶（祭）典，
 # 整理成 public/data/temples/tw-temples.json。資料有變才提交，提交到 main 後觸發部署。
 # 觸發：整理程式改了、每週一次、或到 Actions 手動執行。
+# 注意：內政部網站目前擋國外連線，Actions 多半連不到；連不到時沿用現有資料（--soft），請在臺灣的電腦跑 npm run fetch-temples 後提交。
 on:
   push:
     branches: [main, 'claude/**']
@@ -31,7 +32,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node scripts/fetch-temples.mjs
+      - run: node scripts/fetch-temples.mjs --soft
       - id: commit
         run: |
           if [ -z "$(git status --porcelain -- public/data/temples)" ]; then echo "changed=0" >> "$GITHUB_OUTPUT"; echo "資料沒有變動"; exit 0; fi
