@@ -228,3 +228,34 @@ body{display:flex;flex-direction:column;min-height:100vh}
 .st-prompt .st-f{display:block}.st-prompt .st-f>span{display:block;margin-bottom:4px}
 .st-recipe{width:100%;font:12px/1.5 var(--sans);border:1px solid var(--rule);border-radius:3px;padding:6px;background:var(--white);color:var(--ink);resize:vertical;margin-top:6px}
 #recipeSec .st-row a{font-size:12px;color:var(--rust);align-self:center}
+/* 第七期：分享對話框、觀看模式（作品分享頁 studio.html?watch=1#s=…） */
+a.st-btn{display:inline-block;text-decoration:none;color:inherit;border:1px solid #aebba7;background:var(--white);border-radius:var(--radius);padding:5px 9px;font-size:12px}
+a.st-btn:hover{border-color:var(--ink)}
+a.st-btn.primary{background:var(--ink);color:var(--white);border-color:var(--ink);font-weight:700}
+.st-share input[readonly]{width:100%;font-size:11px;font-family:ui-monospace,monospace;color:#4b5a52}
+.st-share .st-share-to{flex-wrap:wrap}
+.st-share .st-note.bad{color:#a8322a}
+.st-share h4{margin:14px 0 4px}
+body.st-watch .st-lib,body.st-watch .st-side,body.st-watch .st-shots,body.st-watch .st-editbar,body.st-watch .st-timeline,body.st-watch .st-actions,body.st-watch .st-title,
+body.st-watch .st-modes,body.st-watch .st-tools,body.st-watch .st-pip,body.st-watch .st-hud,body.st-watch .st-say,body.st-watch .st-frame,body.st-watch .st-toast{display:none!important}
+body.st-watch .st-main{grid-template-columns:1fr;grid-template-rows:1fr;background:#0d1411}
+body.st-watch .st-stage-wrap{background:#0d1411}
+body.st-watch #view{pointer-events:none}
+.st-watch-ui{position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at center,rgba(13,20,17,.35),rgba(13,20,17,.78));z-index:20;padding:20px}
+.st-watch-ui[hidden]{display:none}
+.st-watch-ui[data-state=start]{background:rgba(13,20,17,.86)}
+.st-watch-ui[data-state=pause],.st-watch-ui[data-state=end]{place-items:end center;padding-bottom:34px;background:linear-gradient(transparent 55%,rgba(13,20,17,.75))}
+.st-watch-card{max-width:620px;text-align:center;color:#fffdf5}
+.st-watch-card .kicker{color:#d1ab68;letter-spacing:.18em;font-size:12px;margin:0 0 8px}
+.st-watch-card h1{font:700 clamp(26px,4.4vw,46px)/1.2 Georgia,"Noto Serif TC",serif;margin:0 0 8px}
+.st-watch-card .sub{font-size:17px;margin:0 0 10px;opacity:.9}
+.st-watch-card .info{font-size:13px;opacity:.72;margin:0 0 18px}
+.st-watch-card .hint{font-size:12px;opacity:.6;margin-top:12px}
+.st-watch-card .st-row{justify-content:center;flex-wrap:wrap;gap:8px;margin-top:10px}
+.st-watch-card button,.st-watch-card a.st-btn{background:rgba(255,253,245,.12);color:#fffdf5;border-color:rgba(255,253,245,.4);font-size:14px;padding:8px 14px}
+.st-watch-card button.primary,.st-watch-card a.st-btn.primary{background:#d1ab68;color:#1d3129;border-color:#d1ab68}
+.st-watch-card button.big{font-size:20px;padding:12px 34px;border-radius:999px}
+.st-watch-bar{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(255,253,245,.15);z-index:21;display:none}
+body.st-watch .st-watch-bar{display:block}
+.st-watch-bar i{display:block;height:100%;width:0;background:#d1ab68}
+@media(max-width:860px){body.st-watch .st-main{height:calc(100vh - 52px);height:calc(100dvh - 52px)}}

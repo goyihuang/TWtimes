@@ -20,7 +20,7 @@ import { createComposer, drawSafeZones, setForcedMark } from './compose.js';
 import { TIERS, resAllowed, clampRes, filmLimit } from './tier.js';
 import { currentTier, onTierChange, revalidate, mountSupporterBox } from '../shared/supporter.js';
 import { shotPrompt, filmPrompts, vocabJSON, CAMERA_MOVES } from './camera-vocab.js';
-import { VARIANTS, REFRAME, SAFE_ZONES, variantShots, normalizeBrand } from './reel.js';
+import { VARIANTS, REFRAME, SAFE_ZONES, variantShots, normalizeBrand, SITE_URL } from './reel.js';
 import { studioParams, fromShotJSON, cameraPath, zipStore, matchEra } from './shot-package.js';
 import { soundPlan, renderSoundtrack, BEDS, HITS, MUSIC_DEFAULT, musicPut, musicGet } from './audio.js';
 import { parseCommand, applyOps, speechSupported, registerNoun } from './director.js';
@@ -34,6 +34,8 @@ import { stampCredits, stampGLB, creditLine } from '../shared/credits.js';
 import { mountRecipe, presetPersona } from './recipe.js';
 import { recipe as personaRecipe } from '../shared/wardrobe.js';
 import { createEraGrow } from '../shared/era-grow.js';
+import { shareLinks, isWatch, shareText, shareTargets, linkCheck, watchInfo } from './share.js';
+import { makeShareCard, deliverCard } from '../shared/share-card.js';
 import { buildProgress, buildSchedule, countAt, buildHits, fiveActs, pacingCheck, PIXEL_LEVELS } from './build.js';
 
 const $ = id => document.getElementById(id);
@@ -96,6 +98,10 @@ let doc = emptyDoc(), selected = null, mode = 'edit', tool = 'translate', playin
 const built = new Map(); // id → { holder, sig }
 const hist = history();
 const params = new URLSearchParams(location.search);
+// 觀看模式（作品分享頁 studio.html?watch=1#s=…）：只看片，不改、不存到這台電腦的片場
+const watching = isWatch(location.search);
+if (watching) document.body.classList.add('st-watch');
+const persist = str => { if (!watching) try { localStorage.setItem(STORE, str); } catch { } };
 
 // ── 物件建構 ──
 const glbCache = new Map(), loader = new GLTFLoader();
@@ -267,7 +273,7 @@ function commit({ rebuild = true } = {}) {
   if (rebuild) sync();
   if (variant.saved) { drawPath(); drawKeyMarks(); return; } // 副版預覽中：不進復原、不存檔
   hist.push(doc); $('undo').disabled = !hist.canUndo; $('redo').disabled = !hist.canRedo;
-  clearTimeout(saveTimer); saveTimer = setTimeout(() => { try { localStorage.setItem(STORE, serialize(doc)); } catch { } }, 500);
+  clearTimeout(saveTimer); saveTimer = setTimeout(() => persist(serialize(doc)), 500);
   drawPath(); drawKeyMarks(); queueStrip();
 }
 function load(raw, msg) {
@@ -782,7 +788,7 @@ function renderOutPanel() {
 /** 片頭片尾設定改了：主版副版共用，副版預覽中也要存（直接寫進存檔，不動鏡頭） */
 function saveBrand() {
   doc.brand = normalizeBrand(doc.brand);
-  clearTimeout(saveTimer); saveTimer = setTimeout(() => { try { localStorage.setItem(STORE, serialize(mainDoc())); } catch { } }, 500);
+  clearTimeout(saveTimer); saveTimer = setTimeout(() => persist(serialize(mainDoc())), 500);
 }
 /** 存檔、分享用的主版（副版預覽中也拿原本的鏡頭） */
 const mainDoc = () => variant.saved ? { ...doc, shots: variant.saved, shot: variant.saved[doc.active] } : doc;
@@ -1078,9 +1084,9 @@ function loop() {
     if (film.t >= TL.total && !recorder?.exact) {
       if (recorder && !recorder.temp) { film.t = TL.total; recorder.stop(); }
       else if ($('loop').checked) { film.t = 0; composer.clear(); startFilmAudio(); }
-      else { film.t = TL.total; stopPlay(); }
+      else { film.t = TL.total; stopPlay(); if (watching) showWatch('end'); }
     }
-    applyFilm(film.t, TL); updateTime();
+    applyFilm(film.t, TL); updateTime(); if (watching) watchProgress(TL.total);
   } else if (playing) {
     playT += dt; const D = duration();
     if (playT >= D) {
@@ -1110,7 +1116,7 @@ $('template').innerHTML += Object.entries(TEMPLATES).map(([k, t]) => `<option va
 $('template').onchange = e => { const t = TEMPLATES[e.target.value]; e.target.value = ''; if (!t) return; if (doc.items.length > 1 && !confirm(`載入「${t.name}」會取代目前的場景（可按復原找回）。要繼續嗎？`)) return; load(t.make(), '已載入範本：' + t.name); frameScene(); };
 $('undo').onclick = () => { if (variant.saved) setVariant('main'); const d = hist.undo(); if (d) { doc = bindDoc(d); afterHistory(); } };
 $('redo').onclick = () => { if (variant.saved) setVariant('main'); const d = hist.redo(); if (d) { doc = bindDoc(d); afterHistory(); } };
-function afterHistory() { $('title').value = doc.title; sync(); applySet(); setShotFromDoc(); renderAllPanels(); drawPath(); drawKeyMarks(); renderStrip(); renderEditBar(); resize(); $('undo').disabled = !hist.canUndo; $('redo').disabled = !hist.canRedo; try { localStorage.setItem(STORE, serialize(doc)); } catch { } }
+function afterHistory() { $('title').value = doc.title; sync(); applySet(); setShotFromDoc(); renderAllPanels(); drawPath(); drawKeyMarks(); renderStrip(); renderEditBar(); resize(); $('undo').disabled = !hist.canUndo; $('redo').disabled = !hist.canRedo; persist(serialize(doc)); }
 $('saveFile').onclick = () => { download(new Blob([serialize(mainDoc())], { type: 'application/json' }), fileBase() + '.studio.json'); toast('場景檔已下載'); };
 $('openFile').onclick = () => $('fileInput').click();
 $('fileInput').onchange = async e => {
@@ -1124,14 +1130,76 @@ $('fileInput').onchange = async e => {
   } catch (err) { toast('這不是片場場景檔：' + err.message); }
 };
 $('exportGlb').onclick = exportGLB;
-// 分享網址：整份場景壓縮進 #s=，打開就還原（不經過伺服器）
-$('shareScene').onclick = async () => {
-  try {
-    const u = new URL(location.href); u.search = ''; u.hash = 's=' + await encodeShare(mainDoc());
-    window.history.replaceState(null, '', u.href);
-    try { await navigator.clipboard.writeText(u.href); toast(`已複製分享網址（${(u.href.length / 1024).toFixed(1)} KB）：打開就是同一個搭景與鏡頭`); } catch { toast('網址已放在網址列，可直接複製'); }
-  } catch (err) { toast('這個瀏覽器不支援壓縮，請改用「存檔」'); console.warn(err); }
-};
+// 分享（share.js）：整份場景壓縮進 #s=，打開就還原（不經過伺服器）。觀看連結只看片，編輯連結打開就能改
+async function openShare() {
+  let enc;
+  try { enc = await encodeShare(mainDoc()); } catch (err) { toast('這個瀏覽器不支援壓縮，請改用「存檔」'); console.warn(err); return; }
+  const L = shareLinks(location.href, enc), text = shareText(doc), warn = linkCheck(L.watch), T = shareTargets(L.watch, text);
+  if (!watching) window.history.replaceState(null, '', L.edit);
+  openDialog('分享作品', `<div class="st-prose st-share">
+    <label class="st-f"><span>觀看連結（給大家看片：打開就是全螢幕播放，不用會片場）</span><input id="sh_watch" readonly value="${esc(L.watch)}"></label>
+    <div class="st-row"><button id="sh_cw" class="primary">複製觀看連結</button><a class="st-btn" href="${esc(L.watch)}" target="_blank" rel="noopener">開新分頁看看</a>${navigator.share ? '<button id="sh_native">用手機分享…</button>' : ''}</div>
+    <div class="st-row st-share-to">${Object.values(T).map(([n, u]) => `<a class="st-btn" href="${esc(u)}" target="_blank" rel="noopener">分享到 ${n}</a>`).join('')}</div>
+    ${warn ? `<p class="st-note ${warn.level === 'bad' ? 'bad' : ''}">⚠ ${esc(warn.text)}</p>` : ''}
+    <label class="st-f"><span>編輯連結（給合作的人：打開就是同一個搭景、鏡頭，可以接著改）</span><input id="sh_edit" readonly value="${esc(L.edit)}"></label>
+    <div class="st-row"><button id="sh_ce">複製編輯連結</button></div>
+    <h4>預覽圖</h4>
+    <p class="st-note">1600 × 900 分享圖：剪輯列目前時間的畫面＋片名，下方附地點、年代、出處與網址。貼文時先放圖、再附觀看連結，點閱會好很多（社群抓不到 # 後面的作品內容，預覽只會是片場首頁）。</p>
+    <div class="st-row"><button id="sh_card">下載分享圖</button></div>
+    <p class="st-note">場景整份在網址 # 後面，不會上傳到任何伺服器；你自己的配樂不會放進連結。</p></div>`);
+  const cp = async (v, what) => { try { await navigator.clipboard.writeText(v); toast(`已複製${what}（${(v.length / 1024).toFixed(1)} KB）`); } catch { toast('請按 Ctrl+C 複製'); } };
+  $('sh_cw').onclick = () => cp(L.watch, '觀看連結'); $('sh_ce').onclick = () => cp(L.edit, '編輯連結');
+  for (const id of ['sh_watch', 'sh_edit']) $(id).onfocus = e => e.target.select();
+  if ($('sh_native')) $('sh_native').onclick = () => navigator.share({ title: text, text, url: L.watch }).catch(() => { });
+  $('sh_card').onclick = () => shareCard(L.watch);
+  window.lastShare = { ...L, text, warn };
+}
+/** 分享圖：目前全片時間的畫面＋片頭標題 → share-card.js 1600×900 說明條 */
+async function shareCard(url) {
+  const wasFilm = film.on; if (!wasFilm) setFilm(true);
+  await filmSeek(film.t);
+  const card = withOutputSize((W, H, restore) => {
+    renderFrame(clock.elapsedTime, true);
+    const out = document.createElement('canvas'); out.width = W; out.height = H;
+    composer.frame(out.getContext('2d'), W, H, canvas, { brand: { ...doc.brand, title: '', end: '', endSub: '' }, t: 0, total: 999 }); // 片名寫在下方說明條，畫面上不再疊標題卡
+    restore();
+    const set = doc.set, era = set?.eras?.find(e => e.id === set.era);
+    return makeShareCard(out, { place: doc.brand.title || doc.title, year: String(era?.year || set?.year || '').match(/\d{4}/)?.[0] || '', era: [set?.name, era?.name, `${doc.shots.length} 鏡・${Math.round(timeline(doc).total)} 秒短片`].filter(Boolean).join('・'), credits: credits(), url: SITE_URL, site: '今昔時空 片場' });
+  });
+  const r = await deliverCard(card, { filename: `${fileBase()}-分享圖.jpg`, title: shareText(doc), url });
+  toast(r === 'shared' ? '已叫出分享選單' : r === 'download' ? '分享圖已下載（1600 × 900）' : r === 'cancel' ? '' : '分享圖產生失敗');
+  window.lastShareCard = { w: card.width, h: card.height, r };
+}
+$('shareScene').onclick = openShare;
+// ── 觀看模式（作品分享頁）：全螢幕播放＋開頭／暫停／結尾的遮罩 ──
+let watchEl = null;
+function showWatch(state) {
+  if (!watching) return;
+  if (!watchEl) {
+    watchEl = document.createElement('div'); watchEl.className = 'st-watch-ui'; watchEl.id = 'watchUI';
+    $('stage').append(watchEl);
+    const bar = document.createElement('div'); bar.className = 'st-watch-bar'; bar.innerHTML = '<i id="watchProg"></i>'; $('stage').append(bar);
+    $('stage').addEventListener('click', e => { if (playing && !e.target.closest('.st-watch-ui')) { stopPlay(); showWatch('pause'); } });
+  }
+  const TL = timeline(doc), title = doc.brand.title || doc.title || '今昔片場作品', edit = location.href.replace(/\?[^#]*/, '');
+  const btn = state === 'end' ? '↻ 再看一次' : state === 'pause' ? '▶ 繼續' : '▶ 播放';
+  watchEl.hidden = false; watchEl.dataset.state = state;
+  watchEl.innerHTML = state === 'empty' ? `<div class="st-watch-card"><h1>這個連結沒有作品</h1><p>可能被截斷了，請向分享的人要完整的連結。</p><div class="st-row"><a class="st-btn primary" href="./studio.html">自己做一支</a></div></div>`
+    : `<div class="st-watch-card">${state === 'start' ? `<p class="kicker">今昔時空・片場作品</p><h1>${esc(title)}</h1>${doc.brand.sub ? `<p class="sub">${esc(doc.brand.sub)}</p>` : ''}<p class="info">${esc(watchInfo(doc, TL.total))}</p>` : ''}
+      <div class="st-row"><button id="wPlay" class="primary big">${btn}</button></div>
+      ${state === 'start' ? '' : `<div class="st-row"><a class="st-btn" href="${esc(edit)}">在片場打開，改一改</a><button id="wShare">分享</button><a class="st-btn" href="./studio.html">我也要做一支</a></div>`}
+      ${state === 'start' ? '<p class="hint">建議開聲音・空白鍵暫停</p>' : ''}</div>`;
+  if ($('wPlay')) $('wPlay').onclick = () => watchToggle();
+  if ($('wShare')) $('wShare').onclick = openShare;
+}
+function watchToggle() {
+  if (!watching || !timeline(doc).total) return;
+  if (playing) { stopPlay(); showWatch('pause'); return; }
+  if (watchEl) watchEl.hidden = true;
+  if (film.t >= timeline(doc).total - 0.05) { film.t = 0; composer.clear(); }
+  playAll();
+}
+function watchProgress(total) { const el = $('watchProg'); if (el) el.style.width = `${total ? Math.min(100, film.t / total * 100) : 0}%`; }
 $('setPick').onclick = openSetPicker;
 $('help').onclick = () => openDialog('操作說明', `<div class="st-prose">
   <h3>搭景</h3><p>點左邊建物庫的卡片放到畫面中央，或把卡片拖進畫面放到指定位置。點畫面上的物件選取，用箭頭移動、切到「旋轉」轉方向；右側「物件」可改樓層、面寬、招牌、路寬等參數。</p>
@@ -1146,6 +1214,7 @@ function openDialog(title, html) { $('dialogTitle').textContent = title; $('dial
 $('dialogClose').onclick = () => $('dialog').close();
 addEventListener('keydown', e => {
   if (e.target.closest('input, select, textarea') || $('dialog').open) return;
+  if (watching) { if (e.key === ' ') { e.preventDefault(); watchToggle(); } return; } // 觀看模式只能播放、暫停
   const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey;
   if (mod && k === 'z') { e.preventDefault(); (e.shiftKey ? $('redo') : $('undo')).click(); }
   else if (mod && k === 'y') { e.preventDefault(); $('redo').click(); }
@@ -1735,6 +1804,10 @@ if (params.get('view') === 'shot') setMode('shot');
 // ?persona=人物id：從臺灣年代衣櫥「在片場用」過來，打開輸出分頁的角色配方
 if (params.get('persona')) { presetPersona(params.get('persona')); showTab('out'); }
 // #s=…：別人分享的搭景
-if (location.hash.startsWith('#s=')) decodeShare(location.hash.slice(3)).then(d => { load(d, '已開啟分享的片場：' + (d.title || '')); frameScene(); }).catch(err => { console.warn(err); toast('分享網址讀不出來，可能被截斷了'); });
+if (location.hash.startsWith('#s=')) decodeShare(location.hash.slice(3)).then(async d => {
+  load(d, watching ? '' : '已開啟分享的片場：' + (d.title || '')); frameScene();
+  if (watching) { setMode('shot'); await filmSeek(0); showWatch('start'); window.watchReady = true; }
+}).catch(err => { console.warn(err); if (watching) showWatch('empty'); else toast('分享網址讀不出來，可能被截斷了'); });
+else if (watching) showWatch('empty');
 loop();
 window.studio = { setVariant, exportCover, get variant() { return { key: variant.key, preview: !!variant.saved }; },  get doc() { return doc; }, bounds: id => { const b = built.get(id); if (!b) return null; const x = new T.Box3().setFromObject(b.holder); return { min: x.min.toArray().map(v => +v.toFixed(2)), max: x.max.toArray().map(v => +v.toFixed(2)) }; }, load, setMode, play, previewAt, addItem, say: runCommand, select, getSoundtrack, exportShotPackage, importScriptShots, openSoundPanel, filmSeek, setFilm, get film() { return film; }, timeline: () => timeline(doc), switchShot, addShot, deleteShot, moveShot, playAll, scene, renderer, assets: ASSETS, get playT() { return playT; }, set playT(v) { playT = v; previewAt(v); } };
