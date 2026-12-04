@@ -76,9 +76,9 @@
     },
     {
       "id": "kikumoto",
-      "name": "小菊",
-      "enName": "Xiaoju",
-      "named": false,
+      "name": "映菊",
+      "enName": "Yingju",
+      "named": true,
       "role": "菊元百貨影片的現代女主角，穿越回老百貨的那個人",
       "who": {
         "zh": "二十出頭的臺灣年輕女子",
@@ -139,9 +139,9 @@
     },
     {
       "id": "aya",
-      "name": "阿雅",
-      "enName": "Aya",
-      "named": false,
+      "name": "素衣",
+      "enName": "Suyi",
+      "named": true,
       "role": "四種造型的女主角：現代、1935 旗袍、日治女學生、和服",
       "who": {
         "zh": "二十歲左右的臺灣年輕女子",
@@ -223,9 +223,9 @@
     },
     {
       "id": "haru",
-      "name": "小晴",
-      "enName": "Xiaoqing",
-      "named": false,
+      "name": "清禾",
+      "enName": "Qinghe",
+      "named": true,
       "role": "多年代妝髮的女主角：清代 1895、日治、1960 民國初期、現代",
       "who": {
         "zh": "二十多歲的臺灣女子",
@@ -299,9 +299,9 @@
     },
     {
       "id": "lin-father",
-      "name": "林先生",
-      "enName": "Mr. Lin",
-      "named": false,
+      "name": "懷遠",
+      "enName": "Huaiyuan",
+      "named": true,
       "group": "1935 一家三口",
       "role": "1935 一家三口的父親",
       "who": {
@@ -341,9 +341,9 @@
     },
     {
       "id": "lin-mother",
-      "name": "林太太",
-      "enName": "Mrs. Lin",
-      "named": false,
+      "name": "靜嫻",
+      "enName": "Jingxian",
+      "named": true,
       "group": "1935 一家三口",
       "role": "1935 一家三口的母親",
       "who": {
@@ -383,9 +383,9 @@
     },
     {
       "id": "lin-baby",
-      "name": "小寶",
-      "enName": "Baby Lin",
-      "named": false,
+      "name": "念安",
+      "enName": "Nian'an",
+      "named": true,
       "group": "1935 一家三口",
       "role": "1935 一家三口的嬰兒，由媽媽抱著",
       "who": {
