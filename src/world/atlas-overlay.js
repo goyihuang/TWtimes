@@ -7,6 +7,7 @@ import { indexScene, scoreScene, normalize } from '../atlas/search.js';
 import { sceneHref, modeOf, MODE_LABEL } from '../shared/registry.js';
 import { loadPlaces, placeHref } from '../shared/places.js';
 import { mountHeritageUI } from './heritage-ui.js';
+import { mountTempleUI } from './temple-ui.js';
 import { loadTaiwanMd, articlesFor, readingHTML } from '../shared/taiwanmd.js';
 import { loadTourIndex, mountTour } from './tour.js';
 import { showCredits, creditsOf } from '../shared/credits.js';
@@ -173,7 +174,7 @@ export async function mountAtlasOverlay(api, { base = document.baseURI, currentI
     $('waNote').textContent = !lens && L?.note || '';
     $('waLensNote').textContent = lens ? L.note : '';
     const lg = $('waLegend'); lg.hidden = !lens; lg.innerHTML = lens ? L.legend.map(x => `<li><i style="background:${x.color}"></i>${esc(x.label)}</li>`).join('') : '';
-    lb.classList.toggle('on', !!L || !!heritage?.on); lb.textContent = L ? (lens ? '圖層・資料' : `圖層・${L.year}`) : '圖層';
+    lb.classList.toggle('on', !!L || !!heritage?.on || !!temples?.on); lb.textContent = L ? (lens ? '圖層・資料' : `圖層・${L.year}`) : '圖層';
     credits(); syncSoon();
   };
   ls.onchange = () => { api.setHistory(ls.value || null, ls.value ? Math.max(+op.value, 0.85) : +op.value); if (ls.value) op.value = api.state.histOp; hs.value = ''; note(); };
@@ -182,16 +183,18 @@ export async function mountAtlasOverlay(api, { base = document.baseURI, currentI
   mo.onchange = () => { api.setModern(mo.checked); syncSoon(); };
 
   // ── 資料圖層（overlays.json）：目前有文化資產；新的 kind 在這裡接 ──
-  let heritage = null;
+  let heritage = null, temples = null;
+  const layerOn = () => { lb.classList.toggle('on', !!api.state.hist || !!heritage?.on || !!temples?.on); credits(); syncSoon(); };
   for (const o of overlays) {
     const box2 = root.querySelector(`[data-overlay="${o.id}"]`);
-    if (o.kind === 'heritage-points') heritage = mountHeritageUI(api, { box: box2, card: $('waCard'), meta: o, scenes: registry.scenes, base, onChange: () => { lb.classList.toggle('on', !!api.state.hist || !!heritage?.on); credits(); syncSoon(); } });
+    if (o.kind === 'heritage-points') heritage = mountHeritageUI(api, { box: box2, card: $('waCard'), meta: o, scenes: registry.scenes, base, onChange: layerOn });
+    if (o.kind === 'temple-points') temples = mountTempleUI(api, { box: box2, card: $('waCard'), meta: o, base, onChange: layerOn });
   }
   // ── 地點今昔檔案：地面點兩下（手機長按）、預覽卡、搜尋、指令都能打開 ──
   const dossier = mountDossier(api, { card: $('waCard'), host: $('waPins'), base, heritage,
     canHist: api.historyLayers.some(l => l.kind !== 'lens'),
     setHist: id => { hs.value = id; hs.onchange(); }, onChange: () => syncSoon() });
-  function credits() { $('waCredits').textContent = [heritage?.credit()].filter(Boolean).join('；'); showCredits(creditsOf(api)); }
+  function credits() { $('waCredits').textContent = [heritage?.credit(), temples?.credit()].filter(Boolean).join('；'); showCredits(creditsOf(api)); }
 
   // ── 鏡頭：預設鏡位（views.json）、自動環繞 ──
   $('waCam').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; const v = views.find(x => x.id === b.dataset.v); api.setOrbit(false); orb.checked = false; api.flyView(v).then(syncSoon); });
@@ -204,7 +207,7 @@ export async function mountAtlasOverlay(api, { base = document.baseURI, currentI
 
   // ── 網址記住畫面：位置、鏡頭、古地圖、圖層篩選、導覽站；分享出去打開就是同一個畫面 ──
   const baseShare = api.shareURL.bind(api);
-  api.shareURL = () => { const u = new URL(baseShare()); heritage?.url(u); tour.url(u); dossier.url(u); return u.href; };
+  api.shareURL = () => { const u = new URL(baseShare()); heritage?.url(u); temples?.url(u); tour.url(u); dossier.url(u); return u.href; };
   let syncT = 0;
   function syncSoon() { clearTimeout(syncT); syncT = setTimeout(() => { try { history.replaceState(history.state, '', api.shareURL()); } catch { } }, 700); }
   api.controls.addEventListener('end', syncSoon);
@@ -291,6 +294,6 @@ export async function mountAtlasOverlay(api, { base = document.baseURI, currentI
   const a2d = $('wa2d');
   const refresh2d = () => { a2d.href = mapHref(api.view(), isLens(api.state.hist) ? null : api.state.hist) + (heritage?.on ? '&her=1' : ''); };
   a2d.addEventListener('pointerenter', refresh2d); a2d.addEventListener('focus', refresh2d); a2d.addEventListener('click', refresh2d);
-  return { openCard, heritage, tour, views, dossier, run: t => { const c = parseCommand(t); if (c) run(c); return c; }, search: t => { q.value = t; search(); return rows.filter(r => r.type === 'local').map(r => r.it.s.id); } };
+  return { openCard, heritage, temples, tour, views, dossier, run: t => { const c = parseCommand(t); if (c) run(c); return c; }, search: t => { q.value = t; search(); return rows.filter(r => r.type === 'local').map(r => r.it.s.id); } };
 }
 export { normalize };

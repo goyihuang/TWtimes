@@ -9,17 +9,18 @@ export async function loadHeritage(base = document.baseURI, src = 'data/heritage
   return { ...doc, items: doc.items.map(toObj) };
 }
 
-export function createHeritageLayer(api, doc) {
+/** 也給寺廟圖層用：opts.colorOf（每點顏色）、opts.filter（篩選函式）、opts.name、opts.size（點大小） */
+export function createHeritageLayer(api, doc, { colorOf = h => catById[h.cat]?.color || '#888', filter: filterFn = filterHeritage, name = 'heritage', size = 9 } = {}) {
   const { scene, camera, frame } = api;
   const all = doc.items, n = all.length;
   const pos = new Float32Array(n * 3), col = new Float32Array(n * 3), vis = new Float32Array(n), sel = new Float32Array(n);
   const world = all.map(h => frame.toWorld(h.lng, h.lat));
   const c = new T.Color();
-  all.forEach((h, i) => { const [x, z] = world[i]; pos.set([x, 0, z], i * 3); c.set(catById[h.cat]?.color || '#888'); col.set([c.r, c.g, c.b], i * 3); vis[i] = 1; });
+  all.forEach((h, i) => { const [x, z] = world[i]; pos.set([x, 0, z], i * 3); c.set(colorOf(h)); col.set([c.r, c.g, c.b], i * 3); vis[i] = 1; });
   const geo = new T.BufferGeometry();
   geo.setAttribute('position', new T.BufferAttribute(pos, 3)); geo.setAttribute('color', new T.BufferAttribute(col, 3));
   geo.setAttribute('aVis', new T.BufferAttribute(vis, 1)); geo.setAttribute('aSel', new T.BufferAttribute(sel, 1));
-  const uSize = { value: 9 * Math.min(2, devicePixelRatio || 1) }, uOp = { value: 1 };
+  const uSize = { value: size * Math.min(2, devicePixelRatio || 1) }, uOp = { value: 1 };
   const mat = new T.ShaderMaterial({
     uniforms: { uSize, uOp }, transparent: true, depthWrite: false,
     vertexShader: `attribute vec3 color; attribute float aVis; attribute float aSel; uniform float uSize; varying vec3 vC; varying float vS;
@@ -30,7 +31,7 @@ export function createHeritageLayer(api, doc) {
         vec3 ring = mix(vec3(1.), vec3(1., .82, .35), vS); vec3 col = r > .68 ? ring : vC;
         gl_FragColor = vec4(col, uOp * (1. - smoothstep(.92, 1., r))); }`,
   });
-  const pts = new T.Points(geo, mat); pts.frustumCulled = false; pts.renderOrder = 25; pts.name = 'heritage'; scene.add(pts);
+  const pts = new T.Points(geo, mat); pts.frustumCulled = false; pts.renderOrder = 25; pts.name = name; scene.add(pts);
 
   // 貼地：每秒重算鏡頭附近（及全臺俯瞰時全部）的高度；地形還沒載到的先放在 0
   let lastLift = 0;
@@ -44,7 +45,7 @@ export function createHeritageLayer(api, doc) {
   // 篩選
   let current = all, filter = {};
   function setFilter(f) {
-    filter = f; current = filterHeritage(all, f); const keep = new Set(current);
+    filter = f; current = filterFn(all, f); const keep = new Set(current);
     all.forEach((h, i) => { vis[i] = keep.has(h) ? 1 : 0; });
     geo.attributes.aVis.needsUpdate = true; return current;
   }
@@ -69,7 +70,8 @@ export function createHeritageLayer(api, doc) {
   canvas.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; });
   canvas.addEventListener('pointerup', e => {
     if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5 || performance.now() - down.t > 600) return;
-    const hits = pick(e.clientX, e.clientY, canvas); if (hits.length) layer.onPick?.(hits, e);
+    if (e.__mapPicked) return;   // 同一次點擊只給一個圖層（寺廟、文化資產疊在一起時先註冊的優先）
+    const hits = pick(e.clientX, e.clientY, canvas); if (hits.length) { e.__mapPicked = true; layer.onPick?.(hits, e); }
   });
   // 游標移到點上變手指
   canvas.addEventListener('pointermove', e => { if (e.buttons || !pts.visible) return; canvas.style.cursor = pick(e.clientX, e.clientY, canvas, 9).length ? 'pointer' : ''; });

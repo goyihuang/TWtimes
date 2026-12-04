@@ -146,7 +146,7 @@ body.touring .wa-card{display:none}
 body.touring .view-caption{opacity:0;transition:opacity .4s}
 @media (max-width:760px){.wt{bottom:70px}.wt-year{font-size:24px}.wt-title{font-size:18px}.wt-text{font-size:12.5px;max-height:6.5em;overflow:auto}.wh-cats{grid-template-columns:1fr}}
 .wa-card p{margin:0 0 4px}.wa-card .yrs{font:italic 12px Georgia;color:#7a5a3a}
-.wa-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.wa-acts a,.wa-acts button{font-size:12px;border:1px solid #b9bfaf;border-radius:3px;padding:3px 8px;background:#fff}
+.wa-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.wa-acts a,.wa-acts button{font-size:12px;border:1px solid #b9bfaf;border-radius:3px;padding:3px 8px;background:#fff;color:#22302c}
 .wa-acts .go{background:var(--rust);color:#fff;border-color:var(--rust);font-weight:700}
 .wa-x{position:absolute;right:4px;top:0;font-size:20px;color:var(--muted)}
 .clean-view .wa{display:none}
@@ -197,3 +197,15 @@ body.touring .view-caption{opacity:0;transition:opacity .4s}
 @keyframes wd-ring{from{transform:scale(.4);opacity:1}to{transform:scale(1.5);opacity:0}}
 @media (prefers-reduced-motion:reduce){.wa-mic.on,.wd-mark i:after{animation:none}}
 @media(max-width:620px){.wa-card.wd-card{left:10px;right:10px;width:auto;max-height:min(52vh,calc(100% - 240px))}.wd-eras{gap:2px}.wd-eras button b{font-size:11px}}
+/* 寺廟圖層＋神明生日日曆（src/world/temple-ui.js） */
+.wt-day{margin:0;font-size:12px;line-height:1.5}.wt-day b{font-family:var(--serif)}
+.wt-hint{margin:0;font-size:12px;color:var(--rust)}
+.wt-fests{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.wt-fests button{all:unset;cursor:pointer;display:flex;gap:8px;font-size:12px;padding:2px 0}.wt-fests button:hover{color:var(--rust)}.wt-fests button[disabled]{cursor:default}
+.wt-fests b{min-width:62px;font:600 12px var(--sans)}
+.wt-rank{margin:0;padding-left:18px;font-size:12px}.wt-rank small{margin-left:6px;opacity:.7}
+.wt-mon{display:flex;align-items:center;gap:10px}.wt-mon h3{margin:0;min-width:48px;text-align:center}
+.wt-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;margin:8px 0}
+.wt-c{position:relative;display:flex;flex-direction:column;align-items:flex-start;min-height:44px;padding:3px 4px;border:1px solid rgba(255,255,255,.16);border-radius:5px;font:11px var(--sans);text-align:left;cursor:pointer;color:inherit;background:color-mix(in srgb,#d2386c calc(var(--k,0)*85%),rgba(255,255,255,.05))}
+.wt-c b{font-weight:600}.wt-c i{font-style:normal;font-size:10px;line-height:1.2;color:#ffd7a8}.wt-c small{position:absolute;right:3px;bottom:2px;font-size:10px;opacity:.75}
+.wt-c.today{outline:2px solid #e0a400}.wt-c.sel{outline:2px solid #fff}.wt-c:hover{border-color:#fff}
