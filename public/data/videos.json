@@ -1,14 +1,14 @@
 {
  "note": "果一ai想 YouTube 頻道的影片，網站影片頁與 3D 景點面板使用。tools/youtube/sync.mjs 每天從頻道 RSS 更新；places 依標題與說明自動比對 scene-registry 的景點名稱與別名，manualPlaces 為人工指定（同步時保留）。",
  "channel": "UCjpi2in-xi2DNlDk2W2xHrQ",
- "updated": "2026-12-02",
+ "updated": "2026-12-03",
  "videos": [
   {
    "id": "rG7U4APdo5w",
    "title": "用AI想像的明治橋／中山橋與台灣神社／圓山大飯店今昔變遷",
    "date": "2026-10-05",
    "seconds": 35,
-   "desc": "用AI想像的明治橋／中山橋與台灣神社／圓山大飯店今昔變遷 #chatgpt #kling #明治橋 #圓山大飯店 #臺灣神社 影像由AI生成，畫面均為模擬而非真實，歷史黑白照在生成後畫面及色彩皆不會與原圖像構圖及現實色彩狀況符合，僅作為想像。 背景音樂是本人（果一）以Suno ai創作配樂。",
+   "desc": "在 3D 裡走一趟百年台灣 👉 https://twtimes.pages.dev 用AI想像的明治橋／中山橋與台灣神社／圓山大飯店今昔變遷 #chatgpt #kling #明治橋 #圓山大飯店 #臺灣神社 影像由AI生成，畫面均為模擬而非真實，歷史黑白照在生成後畫面及色彩皆不會與原圖像構圖及現實色彩狀況符合，僅作為想像。 背景音樂是本人（果一）以Suno ai創作配樂。",
    "kind": "video",
    "places": [
     "yuanshan"
@@ -17,7 +17,7 @@
   },
   {
    "id": "2OEy9TSGG1o",
-   "title": "[舊城]音樂故事MV：台北",
+   "title": "百年前的台北舊城長這樣？AI 還原城內街景｜音樂 MV〈舊城〉",
    "date": "2026-10-05",
    "seconds": 230,
    "manualPlaces": [
@@ -27,7 +27,7 @@
    "places": [
     "taipei-basin"
    ],
-   "desc": "用AI想像的台北舊城記憶，從現代跨回1930。那個年代的記憶仍留到了現代，但是，你妳可有細心觀察到這些美景現在何方？一些美景也已經消失漸漸被遺忘…… #chatgpt #即夢 #seedance2 #suno #台北 影像由AI生成，畫面均為模擬而非真實，歷史黑白照在生成後畫面及色彩皆不會與原圖像構圖及現實色彩狀況符合，僅作為想像。",
+   "desc": "在 3D 裡走一趟百年台灣 👉 https://twtimes.pages.dev 用AI想像的台北舊城記憶，從現代跨回1930。那個年代的記憶仍留到了現代，但是，你妳可有細心觀察到這些美景現在何方？一些美景也已經消失漸漸被遺忘…… #chatgpt #即夢 #seedance2 #suno #台北 影像由AI生成，畫面均為模擬而非真實，歷史黑白照在生成後畫面及色彩皆不會與原圖像構圖及現實色彩狀況符合，僅作為想像。",
    "short": false
   },
   {
@@ -72,18 +72,18 @@
   },
   {
    "id": "hXs-jDCmqk4",
-   "title": "2026年9月18日",
+   "title": "AI 想像的彰化大肚社｜百年前的部落日常 #Shorts",
    "date": "2026-09-18",
-   "desc": "",
+   "desc": "用 AI 想像百年前彰化大肚一帶的部落生活。 在 3D 裡走一趟百年台灣：https://twtimes.pages.dev FB 粉專「果一ai想」：https://www.facebook.com/Goyiai 本片影像為 AI 生成之歷史想像，非真實老照片。 #台灣歷史 #AI影像 #彰化 #今昔",
    "short": true,
    "kind": "short",
    "places": []
   },
   {
    "id": "VAIpJVCAH2I",
-   "title": "2026年9月18日",
+   "title": "AI 奇幻武俠：女劍客大戰魔將｜台灣古城傳說 #Shorts",
    "date": "2026-09-18",
-   "desc": "",
+   "desc": "用 AI 想像的奇幻武俠場面：古城前，女劍客迎戰巨大魔將。 在 3D 裡走一趟百年台灣：https://twtimes.pages.dev FB 粉專「果一ai想」：https://www.facebook.com/Goyiai 本片影像為 AI 生成之想像畫面。 #AI影像 #武俠 #奇幻 #台灣",
    "short": true,
    "kind": "short",
    "places": []
@@ -115,7 +115,7 @@
    "seconds": 181,
    "kind": "video",
    "places": [],
-   "desc": "",
+   "desc": "在 3D 裡走一趟百年台灣 👉 https://twtimes.pages.dev",
    "short": false
   },
   {

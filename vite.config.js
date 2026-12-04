@@ -5,7 +5,7 @@ export default defineConfig({
   build: {
     chunkSizeWarningLimit: 1500,
     rolldownOptions: {
-      input: ['index.html', 'map.html', 'chronicle.html', 'studio.html', 'buildings.html', 'compare.html', 'taichung-1935.html', 'yuanshan.html', 'tainan.html', 'about.html', 'videos.html', 'story.html', 'learn.html', 'terms.html', 'game.html'],
+      input: ['index.html', 'map.html', 'chronicle.html', 'studio.html', 'buildings.html', 'compare.html', 'taichung-1935.html', 'yuanshan.html', 'tainan.html', 'about.html', 'videos.html', 'story.html', 'learn.html', 'terms.html', 'game.html', 'wardrobe.html', 'zukan.html'],
     },
   },
 });

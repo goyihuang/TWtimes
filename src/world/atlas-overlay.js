@@ -7,9 +7,14 @@ import { indexScene, scoreScene, normalize } from '../atlas/search.js';
 import { sceneHref, modeOf, MODE_LABEL } from '../shared/registry.js';
 import { loadPlaces, placeHref } from '../shared/places.js';
 import { mountHeritageUI } from './heritage-ui.js';
+import { mountTempleUI } from './temple-ui.js';
 import { loadTaiwanMd, articlesFor, readingHTML } from '../shared/taiwanmd.js';
 import { loadTourIndex, mountTour } from './tour.js';
 import { showCredits, creditsOf } from '../shared/credits.js';
+import { parseCommand, speechCtor, listenOnce } from '../shared/commands.js';
+import { loadEntries, searchAll, bestPlace, histForYear, setSearchHandler, KINDS } from '../shared/site-search.js';
+import { mountDossier } from './dossier-ui.js';
+import { ISLAND_VIEW } from './start.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -23,7 +28,7 @@ export function mapHref({ lat, lng, d }, hist, sel) {
   return './map.html#' + p.toString();
 }
 
-export async function mountAtlasOverlay(api, { base = document.baseURI, currentId = null } = {}) {
+export async function mountAtlasOverlay(api, { base = document.baseURI, currentId = null, ui = {} } = {}) {
   let tmd = null; loadTaiwanMd(base).then(d => { tmd = d; });                      // Taiwan.md 延伸閱讀（預覽卡用，晚到就下次打開才有）
   const viewer = document.getElementById('stage')?.parentElement; if (!viewer) return null;
   const [registry, places, overlays, views, tours] = await Promise.all([
@@ -44,7 +49,8 @@ export async function mountAtlasOverlay(api, { base = document.baseURI, currentI
 
   const root = document.createElement('div'); root.className = 'wa'; root.innerHTML = `
     <div class="wa-search" role="search">
-      <input id="waQ" type="search" placeholder="搜尋地名、舊名、車站…" autocomplete="off" aria-label="搜尋地景">
+      <input id="waQ" type="search" placeholder="搜尋，或說「飛到臺南驛」" autocomplete="off" aria-label="全站搜尋與地圖指令" title="搜尋地名、建物、年代記、影片；也能下指令：飛到臺南驛、臺北車站的今昔檔案、這裡有什麼、開古地圖 1904、切到晚上、下雨。地面點兩下（手機長按）看那一點的今昔檔案。">
+      ${speechCtor() ? '<button id="waMic" class="wa-mic" type="button" aria-label="用說的（中文語音指令）" title="用說的：飛到臺南驛、這裡有什麼、切到晚上…"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>' : ''}
       <ol id="waRes" class="wa-res" hidden></ol>
     </div>
     <div class="wa-tools">
@@ -79,13 +85,26 @@ export async function mountAtlasOverlay(api, { base = document.baseURI, currentI
   viewer.appendChild(root);
   const $ = id => root.querySelector('#' + id);
 
-  // ── 搜尋 ──
-  const q = $('waQ'), res = $('waRes'); let hits = [], hi = 0;
+  // ── 搜尋（全頁唯一的搜尋框）：地圖上的景點＋全站資料（建物、年代記、服飾、對照、影片）＋規則式指令 ──
+  // 頁首的「搜尋」鈕在這一頁改成聚焦這個框（site-search.js setSearchHandler）
+  const q = $('waQ'), res = $('waRes'); let rows = [], hi = 0, site = [];
+  loadEntries().then(e => { site = e; if (q.value.trim()) search(); });
+  const cmdLabel = c => c.type === 'fly' || c.type === 'dossier' && !c.here ? (() => { const e = findTarget(c.q); return e ? (c.type === 'fly' ? `飛到 ${e.name}` : `${e.name}・地點今昔檔案`) : null; })() : c.label;
+  function findTarget(t) {
+    const loc = items.map(it => ({ it, sc: scoreScene(t, it.idx) * (it.kind === 'scene' ? 1.15 : 1) })).filter(h => h.sc > 0 && Number.isFinite(h.it.s.lat)).sort((a, b) => b.sc - a.sc)[0];
+    if (loc) return { name: loc.it.s.name, lat: loc.it.s.lat, lng: loc.it.s.lng, it: loc.it };
+    const e = bestPlace(site, t); return e ? { name: e.title, lat: e.lat, lng: e.lng } : null;
+  }
   function search() {
     const t = q.value.trim(); if (!t) { res.hidden = true; return; }
-    hits = items.map(it => ({ it, sc: scoreScene(t, it.idx) * (it.kind === 'scene' ? 1.15 : 1) })).filter(h => h.sc > 0).sort((a, b) => b.sc - a.sc).slice(0, 8).map(h => h.it);
-    hi = 0;
-    res.innerHTML = hits.length ? hits.map((it, i) => `<li><button data-i="${i}" ${i === 0 ? 'class="on"' : ''}><b>${esc(it.s.name)}</b><small>${esc(it.s.city || '')}${it.s.district ? '・' + esc(it.s.district) : ''}・${it.kind === 'scene' ? MODE_LABEL[modeOf(it.s)] : '現代街景'}</small></button></li>`).join('') : '<li class="none">找不到符合的地景</li>';
+    const cmd = parseCommand(t), cl = cmd && cmdLabel(cmd);
+    const local = items.map(it => ({ it, sc: scoreScene(t, it.idx) * (it.kind === 'scene' ? 1.15 : 1) })).filter(h => h.sc > 0).sort((a, b) => b.sc - a.sc).slice(0, cmd ? 4 : 7).map(h => ({ type: 'local', it: h.it }));
+    const other = searchAll(site.filter(e => e.kind !== 'scene' && e.kind !== 'place'), t, { per: 2 }).flatMap(g => g.items).slice(0, 4).map(e => ({ type: 'site', e }));
+    rows = [...(cl ? [{ type: 'cmd', cmd, label: cl }] : []), ...local, ...other]; hi = 0;
+    res.innerHTML = rows.length ? rows.map((r, i) => `<li><button data-i="${i}" ${i === 0 ? 'class="on"' : ''}>${r.type === 'cmd' ? `<b>➤ ${esc(r.label)}</b><small>指令・按 Enter 執行</small>`
+      : r.type === 'local' ? `<b>${esc(r.it.s.name)}</b><small>${esc(r.it.s.city || '')}${r.it.s.district ? '・' + esc(r.it.s.district) : ''}・${r.it.kind === 'scene' ? MODE_LABEL[modeOf(r.it.s)] : '現代街景'}</small>`
+      : `<b>${esc(KINDS[r.e.kind].icon)} ${esc(r.e.title)}</b><small>${esc(KINDS[r.e.kind].label)}${r.e.sub ? '・' + esc(r.e.sub) : ''}${Number.isFinite(r.e.lat) ? '・在地圖上看' : ''}</small>`}</button></li>`).join('')
+      : `<li class="none">找不到「${esc(t)}」。試試舊名、年份，或指令「這裡有什麼」</li>`;
     res.hidden = false;
   }
   function pick(it) {
@@ -93,14 +112,52 @@ export async function mountAtlasOverlay(api, { base = document.baseURI, currentI
     if (!Number.isFinite(it.s.lat)) { location.href = sceneHref(it.s); return; }
     api.flyTo(it.s.lat, it.s.lng, 950).then(() => syncSoon()); openCard(it.kind === 'scene' ? it.s : { ...it.s, _place: true });
   }
+  function choose(r) {
+    if (!r) return;
+    if (r.type === 'local') return pick(r.it);
+    res.hidden = true; q.blur();
+    if (r.type === 'cmd') return run(r.cmd);
+    // 全站其他資料：有座標（建物、年代記）就在地圖上打開那一點的今昔檔案，沒有就到那一頁
+    if (Number.isFinite(r.e.lat)) dossier.open({ lat: r.e.lat, lng: r.e.lng }); else location.href = r.e.href;
+  }
+  const say = t => { const s = document.getElementById('status'); if (s) s.textContent = t; };
+  /** 執行指令（只在全臺地圖頁；其他頁 site-search.js 把指令換成連結） */
+  function run(c) {
+    switch (c.type) {
+      case 'fly': { const e = findTarget(c.q); if (!e) return say(`找不到「${c.q}」`); if (e.it) return pick(e.it); api.flyTo(e.lat, e.lng, 950).then(syncSoon); return; }
+      case 'dossier': { if (c.here) { const v = api.view(); return dossier.open({ lat: v.lat, lng: v.lng }, { fly: false }); } const e = findTarget(c.q); if (!e) return say(`找不到「${c.q}」`); return dossier.open({ lat: e.lat, lng: e.lng }); }
+      case 'hist': {
+        if (c.off) { hs.value = ''; hs.onchange(); return; }
+        const L = histForYear(c.year, api.historyLayers.filter(l => l.kind !== 'lens'));
+        if (!L) { const u = new URL(learnHref(location.href), location.href); const H = histForYear(c.year); if (H) { u.searchParams.set('hist', H.id); u.searchParams.set('modern', '0'); } location.href = u.href; return; }
+        hs.value = L.id; hs.onchange(); say(`已疊上 ${L.label}`); return;
+      }
+      case 'hour': api.setHour(c.h); ui.onHour?.(c.h); syncSoon(); return;
+      case 'weather': api.setWeather(c.w); ui.onWeather?.(c.w); syncSoon(); return;
+      case 'heritage': heritage?.setOn(c.on); return;
+      case 'island': api.flyView({ ll: [ISLAND_VIEW.lat, ISLAND_VIEW.lng], ...ISLAND_VIEW.view }).then(syncSoon); return;
+      case 'near': dossier.nearMe(say); return;
+      case 'random': { const pool = items.filter(it => Number.isFinite(it.s.lat)); const it = pool[Math.floor(Math.random() * pool.length)]; if (it) dossier.open({ lat: it.s.lat, lng: it.s.lng }, { d: 1800 }); return; }
+      case 'map2d': refresh2d(); location.href = a2d.href; return;
+      case 'tour': { const t = c.q ? tours.find(x => normalize(x.title).includes(normalize(c.q))) : null; if (t) { card.hidden = true; tour.start(t.id); } else $('waTourBtn').click(); return; }
+    }
+  }
   q.addEventListener('input', search);
   q.addEventListener('keydown', e => {
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); hi = (hi + (e.key === 'ArrowDown' ? 1 : -1) + hits.length) % Math.max(1, hits.length); res.querySelectorAll('button').forEach((b, i) => b.classList.toggle('on', i === hi)); }
-    else if (e.key === 'Enter' && hits[hi]) pick(hits[hi]);
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); hi = (hi + (e.key === 'ArrowDown' ? 1 : -1) + rows.length) % Math.max(1, rows.length); res.querySelectorAll('button').forEach((b, i) => b.classList.toggle('on', i === hi)); }
+    else if (e.key === 'Enter') { e.preventDefault(); choose(rows[hi]); }
     else if (e.key === 'Escape') { res.hidden = true; q.blur(); }
   });
-  res.addEventListener('click', e => { const b = e.target.closest('button[data-i]'); if (b) pick(hits[+b.dataset.i]); });
+  res.addEventListener('click', e => { const b = e.target.closest('button[data-i]'); if (b) choose(rows[+b.dataset.i]); });
   addEventListener('keydown', e => { if (e.key === '/' && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName)) { e.preventDefault(); q.focus(); } });
+  setSearchHandler(() => { q.focus(); q.select(); if (q.value.trim()) search(); return true; });
+  const mic = $('waMic'); let stopMic = null;
+  if (mic) mic.onclick = () => {
+    if (stopMic) { stopMic(); return; }
+    mic.classList.add('on'); q.value = ''; q.placeholder = '請說：飛到臺南驛、這裡有什麼…';
+    stopMic = listenOnce((t, fin) => { q.value = t; search(); if (fin) { const c = parseCommand(t); if (c && rows[0]?.type === 'cmd') choose(rows[0]); } },
+      err => { stopMic = null; mic.classList.remove('on'); q.placeholder = '搜尋，或說「飛到臺南驛」'; if (err && err !== 'no-speech' && err !== 'aborted') say(err === 'not-allowed' ? '沒有麥克風權限' : '語音辨識失敗，改用打字也可以'); });
+  };
 
   // ── 古地圖 ──
   const lb = $('waLayerBtn'), lp = $('waLayer'), hs = $('waHist'), op = $('waOp'), mo = $('waModern');
@@ -117,7 +174,7 @@ export async function mountAtlasOverlay(api, { base = document.baseURI, currentI
     $('waNote').textContent = !lens && L?.note || '';
     $('waLensNote').textContent = lens ? L.note : '';
     const lg = $('waLegend'); lg.hidden = !lens; lg.innerHTML = lens ? L.legend.map(x => `<li><i style="background:${x.color}"></i>${esc(x.label)}</li>`).join('') : '';
-    lb.classList.toggle('on', !!L || !!heritage?.on); lb.textContent = L ? (lens ? '圖層・資料' : `圖層・${L.year}`) : '圖層';
+    lb.classList.toggle('on', !!L || !!heritage?.on || !!temples?.on); lb.textContent = L ? (lens ? '圖層・資料' : `圖層・${L.year}`) : '圖層';
     credits(); syncSoon();
   };
   ls.onchange = () => { api.setHistory(ls.value || null, ls.value ? Math.max(+op.value, 0.85) : +op.value); if (ls.value) op.value = api.state.histOp; hs.value = ''; note(); };
@@ -126,12 +183,18 @@ export async function mountAtlasOverlay(api, { base = document.baseURI, currentI
   mo.onchange = () => { api.setModern(mo.checked); syncSoon(); };
 
   // ── 資料圖層（overlays.json）：目前有文化資產；新的 kind 在這裡接 ──
-  let heritage = null;
+  let heritage = null, temples = null;
+  const layerOn = () => { lb.classList.toggle('on', !!api.state.hist || !!heritage?.on || !!temples?.on); credits(); syncSoon(); };
   for (const o of overlays) {
     const box2 = root.querySelector(`[data-overlay="${o.id}"]`);
-    if (o.kind === 'heritage-points') heritage = mountHeritageUI(api, { box: box2, card: $('waCard'), meta: o, scenes: registry.scenes, base, onChange: () => { lb.classList.toggle('on', !!api.state.hist || !!heritage?.on); credits(); syncSoon(); } });
+    if (o.kind === 'heritage-points') heritage = mountHeritageUI(api, { box: box2, card: $('waCard'), meta: o, scenes: registry.scenes, base, onChange: layerOn });
+    if (o.kind === 'temple-points') temples = mountTempleUI(api, { box: box2, card: $('waCard'), meta: o, base, onChange: layerOn });
   }
-  function credits() { $('waCredits').textContent = [heritage?.credit()].filter(Boolean).join('；'); showCredits(creditsOf(api)); }
+  // ── 地點今昔檔案：地面點兩下（手機長按）、預覽卡、搜尋、指令都能打開 ──
+  const dossier = mountDossier(api, { card: $('waCard'), host: $('waPins'), base, heritage,
+    canHist: api.historyLayers.some(l => l.kind !== 'lens'),
+    setHist: id => { hs.value = id; hs.onchange(); }, onChange: () => syncSoon() });
+  function credits() { $('waCredits').textContent = [heritage?.credit(), temples?.credit()].filter(Boolean).join('；'); showCredits(creditsOf(api)); }
 
   // ── 鏡頭：預設鏡位（views.json）、自動環繞 ──
   $('waCam').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; const v = views.find(x => x.id === b.dataset.v); api.setOrbit(false); orb.checked = false; api.flyView(v).then(syncSoon); });
@@ -144,7 +207,7 @@ export async function mountAtlasOverlay(api, { base = document.baseURI, currentI
 
   // ── 網址記住畫面：位置、鏡頭、古地圖、圖層篩選、導覽站；分享出去打開就是同一個畫面 ──
   const baseShare = api.shareURL.bind(api);
-  api.shareURL = () => { const u = new URL(baseShare()); heritage?.url(u); tour.url(u); return u.href; };
+  api.shareURL = () => { const u = new URL(baseShare()); heritage?.url(u); temples?.url(u); tour.url(u); dossier.url(u); return u.href; };
   let syncT = 0;
   function syncSoon() { clearTimeout(syncT); syncT = setTimeout(() => { try { history.replaceState(history.state, '', api.shareURL()); } catch { } }, 700); }
   api.controls.addEventListener('end', syncSoon);
@@ -220,16 +283,17 @@ export async function mountAtlasOverlay(api, { base = document.baseURI, currentI
       ${s.summary ? `<p>${esc(s.summary.slice(0, 90))}${s.summary.length > 90 ? '…' : ''}</p>` : ''}
       ${readingHTML(tmd, articlesFor(tmd, isPlace ? 'places' : 'scenes', s.id))}
       <div class="wa-acts"><a class="go" href="${esc(href)}">${isPlace || modeOf(s) === 'modern' ? '進入現代街景' : '進入 3D 今昔'} ↗</a>
-      ${s.extra ? `<a href="${esc(new URL(s.extra.href, base).href)}">${esc(s.extra.label)}</a>` : ''}<button class="fly">飛近一點</button><a href="${esc(mapHref({ lat: s.lat, lng: s.lng, d: 950 }, api.state.hist, isPlace ? null : s.id))}">平面地圖</a></div></div>`;
+      ${s.extra ? `<a href="${esc(new URL(s.extra.href, base).href)}">${esc(s.extra.label)}</a>` : ''}<button class="fly">飛近一點</button><button class="dos" title="八時代摘要、附近建物、文化資產、古地圖年代、年代記">今昔檔案</button><a href="${esc(mapHref({ lat: s.lat, lng: s.lng, d: 950 }, api.state.hist, isPlace ? null : s.id))}">平面地圖</a></div></div>`;
     card.hidden = false;
     card.querySelector('.wa-x').onclick = () => { card.hidden = true; };
     card.querySelector('.fly').onclick = () => api.flyTo(s.lat, s.lng, 420);
+    card.querySelector('.dos').onclick = () => dossier.open({ lat: s.lat, lng: s.lng });
   }
 
   // ── 平面地圖連結：帶目前位置與古地圖 ──
   const a2d = $('wa2d');
   const refresh2d = () => { a2d.href = mapHref(api.view(), isLens(api.state.hist) ? null : api.state.hist) + (heritage?.on ? '&her=1' : ''); };
   a2d.addEventListener('pointerenter', refresh2d); a2d.addEventListener('focus', refresh2d); a2d.addEventListener('click', refresh2d);
-  return { openCard, heritage, tour, views, search: t => { q.value = t; search(); return hits.map(h => h.s.id); } };
+  return { openCard, heritage, temples, tour, views, dossier, run: t => { const c = parseCommand(t); if (c) run(c); return c; }, search: t => { q.value = t; search(); return rows.filter(r => r.type === 'local').map(r => r.it.s.id); } };
 }
 export { normalize };

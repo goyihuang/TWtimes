@@ -1,20 +1,21 @@
 // 全站主選單（每一頁頁首同一組 <nav class="site-nav">，樣式 site-nav.css，說明 docs/site-nav.md）。
 // 這裡只做兩件事：標出目前所在的頁面，以及讓連結帶上「正在看的景點」，跨頁跳轉時不用重新找。
-//   3D 街景 → 上次看的 3D 場景（含年代、鏡位）　故事 → 捲動穿越年代的故事頁　全臺地圖 → 飛到這個景點　今昔對照 → 這個景點的對照
+//   3D 街景 → 上次看的 3D 場景（含年代、鏡位）　全臺地圖 → 飛到這個景點　影片 → 這個景點的影片
+//   圖鑑 = 建物、服飾、今昔對照三分頁（分頁列在 zukan.js）；年代記 = 圖文故事（含捲動專題故事 story.html）
 // 純函式 navHrefs 可在 Node 測試（tests/site-nav.test.mjs）。
 
 export const NAV_ITEMS = [
   ['scene', '3D 街景', './'],
   ['world', '全臺地圖', './?place=tw'],
-  ['compare', '今昔對照', './compare.html'],
+  ['zukan', '圖鑑', './zukan.html'],
   ['chronicle', '年代記', './chronicle.html'],
-  ['buildings', '建物', './buildings.html'],
-  ['story', '故事', './story.html'],
   ['studio', '片場', './studio.html'],
   ['videos', '影片', './videos.html'],
 ];
 import { enhanceSite } from './site-ui.js';
 import { isLearnMode } from '../atlas/layers.js';
+import { SITE } from './site-config.js';
+import { mountSiteSearch } from './site-search.js';
 const RECENT_KEY = 'twtimes.recent.v1', LAST3D_KEY = 'twtimes.last3d.v1';
 
 /** 依景點 id 與上次的 3D 網址，算出各連結。sceneId、last3d 都可省略。 */
@@ -23,10 +24,8 @@ export function navHrefs({ sceneId, last3d } = {}) {
   return {
     scene: last3d && /^\?place=(?!tw\b)/.test(last3d) ? './' + last3d : './',
     world: id ? './?place=tw&id=' + id : './?place=tw',
-    compare: id ? './compare.html?scene=' + id : './compare.html',
+    zukan: './zukan.html',
     chronicle: './chronicle.html',
-    buildings: './buildings.html',
-    story: './story.html',
     studio: './studio.html',
     videos: id ? './videos.html?place=' + id : './videos.html',
   };
@@ -56,6 +55,8 @@ export function mountSiteNav({ current, sceneId, keep = [] } = {}) {
     }
   };
   update(sceneId);
+  mountSiteFooter({ current });
+  mountSiteSearch({ keys: !['scene', 'world', 'studio'].includes(current) });
   return { update };
 }
 
@@ -67,4 +68,38 @@ function markLearn(nav) {
   const bar = document.createElement('div'); bar.className = 'learn-bar'; bar.setAttribute('role', 'note');
   bar.innerHTML = `<span>📚 學習區（非商業）：可疊中研院百年歷史地圖（CC BY-NC），本區不放贊助與委託。</span><a href="./learn.html">學習區說明</a><a href="${u.pathname.replace(/^.*\//, './') + u.search + u.hash}">離開學習區</a>`;
   const head = nav.closest('header') || nav.parentElement; head.after(bar);
+}
+
+// ── 全站頁尾：內容頁（圖鑑、年代記、影片、關於…）同一組，底部連到全站其他功能與社群 ──
+// 全螢幕操作頁（3D 街景、全臺地圖、片場）不放；頁面自己已有 <footer> 也不放。純函式 footerLinks 可測試。
+export const FOOTER_SKIP = ['scene', 'world', 'studio'];
+export function footerLinks() {
+  return [
+    ['./?place=tw', '全臺地圖'], ['./map.html', '平面地圖'], ['./zukan.html', '圖鑑'], ['./chronicle.html', '臺灣年代記'],
+    ['./game.html', '時光走讀（小遊戲）'], ['./about.html', '資料年鑑・出處'], ['./learn.html', '學習區（古地圖）'], ['./terms.html', '使用條款與授權'],
+  ];
+}
+export function mountSiteFooter({ current } = {}) {
+  if (FOOTER_SKIP.includes(current) || document.querySelector('footer, .site-foot') || document.body.dataset.noFooter != null) return null;
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const f = document.createElement('footer'); f.className = 'site-foot';
+  const here = location.pathname.replace(/^.*\//, './');
+  f.innerHTML = `<div class="sf-in"><div class="sf-brand"><span class="site-mark" aria-hidden="true">街</span><div><b>${esc(SITE.name)}</b><small>臺灣街景觀測所・同一個鏡位，看百年今昔</small></div></div>
+<nav class="sf-links" aria-label="全站連結">${footerLinks().map(([h, l]) => `<a href="${h}"${h === here ? ' aria-current="page"' : ''}>${esc(l)}</a>`).join('')}</nav>
+<div class="sf-social">${SITE.social.map(x => `<a href="${esc(x.href)}" target="_blank" rel="noopener">${esc(x.short)}</a>`).join('')}<a href="./about.html#support">支持本站</a></div>
+<p class="sf-fine">程式碼 MIT・自製模型與文字 CC BY-NC 4.0・地圖 © OpenStreetMap 貢獻者</p></div>`;
+  document.body.append(f);
+  mountToTop();
+  return f;
+}
+
+/** 長頁面（年代記、衣櫥、影片…）捲過兩個畫面高後，右下角出現「回到頂端」 */
+function mountToTop() {
+  if (document.querySelector('.site-totop')) return;
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'site-totop'; b.hidden = true;
+  b.setAttribute('aria-label', '回到頂端'); b.title = '回到頂端';
+  b.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 19V5m-6 6 6-6 6 6"/></svg>';
+  b.onclick = () => scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  document.body.append(b);
+  let raf = 0; addEventListener('scroll', () => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; b.hidden = scrollY < innerHeight * 2; }); }, { passive: true });
 }

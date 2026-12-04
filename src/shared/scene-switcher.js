@@ -1,6 +1,6 @@
 // 景點切換選單：3D 街景頁上方的景點列＋全螢幕景點目錄。資料全部來自 scene-registry.json。
-// - 景點列：目前景點、上一個／下一個（北到南）、已上線景點捷徑、搜尋、全臺地圖
-// - 臺灣 101 處清單（左側抽屜，依縣市分組）＋隨機抽一處：資料來自 places-101.json
+// - 景點列：目前景點、上一個／下一個（北到南）、隨機、右側「今天」（節氣、節日、今日一處、今日問答：today-panel.js）
+// - 全臺地點清單（左側抽屜：多年代專題＋依縣市分組）＋隨機抽一處：places-101.json＋scene-registry 合成（places.js placeDirectory）
 // - 景點目錄（Ctrl/⌘＋K 或 /）：搜尋（與地圖共用 search.js）、地區／年代／類型／呈現方式篩選、
 //   臺灣小地圖、最近看過；已上線景點進 3D 今昔，其餘有座標的景點直接開 OSM 現代街景
 import './scene-switcher.css';
@@ -9,7 +9,8 @@ import { REGIONS, regionOf, modeOf, MODE_LABEL, sceneHref, worldHref, currentSce
 import './taiwanmd.css';
 import { loadTaiwanMd, articlesFor, readingHTML } from './taiwanmd.js';
 import { mountSiteNav, rememberThreeD } from './site-nav.js';
-import { loadPlaces, groupByCity, placeHref, placeLabel, randomPlace, searchPlaces } from './places.js';
+import { loadPlaces, groupByCity, placeHref, randomPlace, searchPlaces, placeDirectory } from './places.js';
+import { mountTodayPanel } from './today-panel.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -31,8 +32,8 @@ export async function mountSceneSwitcher({ host = document.querySelector('.desti
   let reg;
   try { reg = await fetch(new URL('data/scene-registry.json', document.baseURI)).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }); }
   catch (err) { console.warn('景點資料庫載入失敗，保留原本的城市列', err); return null; }
-  // 101 處清單載入失敗不影響原本的景點列
-  const places = await loadPlaces().then(d => d.places).catch(err => { console.warn('101 處清單載入失敗', err); return []; });
+  // 現代街景清單載入失敗不影響原本的景點列
+  const places = await loadPlaces().then(d => d.places).catch(err => { console.warn('現代街景清單載入失敗', err); return []; });
   const scenes = reg.scenes, ordered = geoOrder(scenes.filter(s => modeOf(s) !== 'card'));
   const entries = scenes.map(scene => ({ scene, fields: indexScene(scene) }));
   const q = new URLSearchParams(location.search);
@@ -53,9 +54,8 @@ export async function mountSceneSwitcher({ host = document.querySelector('.desti
   const stepList = curPlace ? places : ordered, stepHref = curPlace ? placeHref : sceneHref;
   const idx = curPlace ? places.indexOf(curPlace) : cur ? ordered.findIndex(s => s.id === cur.id) : -1;
   const near = (d) => stepList.length ? stepList[(idx + d + stepList.length) % stepList.length] : null;
-  const live = ordered.filter(s => modeOf(s) === 'history3d');
   bar.innerHTML = `${places.length ? `
-    <button class="ss-places" id="plOpen" aria-controls="plDrawer" aria-expanded="false" title="臺灣 ${places.length} 處現代街景清單（依縣市分組）"><span aria-hidden="true">☰</span> <span class="ss-lbl">臺灣 ${places.length}</span></button>` : ''}
+    <button class="ss-places" id="plOpen" aria-controls="plDrawer" aria-expanded="false" title="全臺地點：多年代專題、今昔兩景與現代街景，依縣市分組"><span aria-hidden="true">☰</span> <span class="ss-lbl">全臺地點</span></button>` : ''}
     <button class="ss-current" id="ssOpen" aria-haspopup="dialog" title="開啟景點目錄（Ctrl＋K）">
       <span class="ss-thumb">${me?.thumbnail ? `<img src="${esc(me.thumbnail)}" alt="">` : `<i>${esc((me?.name || '景').slice(0, 1))}</i>`}</span>
       <span class="ss-name"><small>${esc(me ? [me.city, me.district].filter(Boolean).join('・') || '自選座標' : '選擇景點')}${me ? `・${esc(MODE_LABEL[modeOf(me)] || '現代街景')}` : ''}</small><strong>${esc(me?.name || '景點目錄')}</strong></span>
@@ -65,8 +65,8 @@ export async function mountSceneSwitcher({ host = document.querySelector('.desti
       <a class="ss-step" id="ssPrev" href="${esc(near(-1) ? stepHref(near(-1)) : '#')}" title="上一個：${esc(near(-1)?.name || '')}" aria-label="上一個景點">‹</a>
       <a class="ss-step" id="ssNext" href="${esc(near(1) ? stepHref(near(1)) : '#')}" title="下一個：${esc(near(1)?.name || '')}" aria-label="下一個景點">›</a>
     </div>${places.length ? `
-    <button class="ss-random" id="plRandom" title="從臺灣 ${places.length} 處隨機抽一個地方"><span aria-hidden="true">🎲</span> <span class="ss-lbl">隨機</span></button>` : ''}
-    <div class="ss-strip" role="list" aria-label="已上線的 3D 今昔景點">${live.map(s => `<a role="listitem" class="ss-chip ${s.id === cur?.id ? 'on' : ''}" href="${esc(sceneHref(s))}" ${s.id === cur?.id ? 'aria-current="page"' : ''}><img src="${esc(s.thumbnail)}" alt="" loading="lazy"><span>${esc(shortName(s))}</span></a>`).join('')}</div>
+    <button class="ss-random" id="plRandom" title="從全臺地點隨機抽一個地方"><span aria-hidden="true">🎲</span> <span class="ss-lbl">隨機</span></button>` : ''}
+    <div class="ss-today-slot" id="tdSlot"></div>
 `;
   // 全臺地圖（立體為主、可切平面）放在頁首主選單（index.html #navWorld），這裡只更新連結帶上目前景點
   const navWorld = $('navWorld');
@@ -78,6 +78,10 @@ export async function mountSceneSwitcher({ host = document.querySelector('.desti
   if (!onWorld) rememberThreeD();
   mountSiteNav({ current: onWorld ? 'world' : 'scene', sceneId: cur?.id || null, keep: ['world', 'chronicle'] });
   host.before(bar); document.body.classList.add('ss-ready');
+  // 右側「今天」：節氣、節日、今日一處、今日問答（資料載入失敗就不顯示，不影響景點列）
+  const dir = placeDirectory(places, scenes);
+  let todayP = null;
+  mountTodayPanel($('tdSlot'), { items: dir.items, hereId: curPlace?.id || cur?.id || null }).then(p => { todayP = p; }).catch(err => console.warn('今天面板', err));
   // Taiwan.md 延伸閱讀：放在場景面板「重建依據」下方（面板可能比目錄晚掛上，等一下）
   const tmdKey = curPlace ? ['places', curPlace.id] : cur ? ['scenes', cur.id] : null;
   if (tmdKey) loadTaiwanMd().then(d => {
@@ -87,7 +91,6 @@ export async function mountSceneSwitcher({ host = document.querySelector('.desti
       if (!document.querySelector('.sp-read')) ev.insertAdjacentHTML('afterend', `<div class="sp-read">${html}</div>`);
     })();
   });
-  bar.querySelector('.ss-chip.on')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   // 舊街景引擎（臺中、彰化、臺北、高雄）在同一頁換地點時不重新載入：網址變了就同步景點列的目前景點與上一個／下一個
   let shownId = cur?.id || null;
   addEventListener('atlas-change', () => {
@@ -98,16 +101,12 @@ export async function mountSceneSwitcher({ host = document.querySelector('.desti
     if (th) th.innerHTML = now.thumbnail ? `<img src="${esc(now.thumbnail)}" alt="">` : `<i>${esc(now.name.slice(0, 1))}</i>`;
     const nm = bar.querySelector('.ss-current .ss-name');
     if (nm) nm.innerHTML = `<small>${esc([now.city, now.district].filter(Boolean).join('・'))}・${esc(MODE_LABEL[modeOf(now)] || '現代街景')}</small><strong>${esc(now.name)}</strong>`;
-    for (const a of bar.querySelectorAll('.ss-chip')) {
-      const on = a.getAttribute('href') === sceneHref(now);
-      a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
-    }
     const i = ordered.findIndex(x => x.id === now.id);
     if (i >= 0) for (const [id, d] of [['ssPrev', -1], ['ssNext', 1]]) {
       const n = ordered[(i + d + ordered.length) % ordered.length], el = bar.querySelector('#' + id);
       if (n && el) { el.href = sceneHref(n); el.title = (d < 0 ? '上一個：' : '下一個：') + n.name; }
     }
-    bar.querySelector('.ss-chip.on')?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+    todayP?.here(now.id);
     try { localStorage.setItem(RECENT_KEY, JSON.stringify([now.id, ...readRecent().filter(x => x !== now.id)].slice(0, 8))); } catch { }
     mountSiteNav({ current: 'scene', sceneId: now.id, keep: ['world', 'chronicle'] });
     rememberThreeD();
@@ -127,7 +126,7 @@ export async function mountSceneSwitcher({ host = document.querySelector('.desti
       <figure class="ss-mini" aria-label="臺灣景點分布"><svg id="ssMap" viewBox="0 0 ${MINI.w} ${MINI.h}" role="img"></svg><figcaption><i class="d history3d"></i>3D 今昔 <i class="d modern"></i>現代街景（OSM 自動生成）</figcaption></figure>
       <div class="ss-list" id="ssList"></div>
     </div>
-    <p class="ss-foot">現代街景依 OpenStreetMap 即時生成，作為逐步加入歷史年代的底稿。${places.length ? `<a href="#" id="ssToPlaces">☰ 臺灣 ${places.length} 處現代街景清單</a>` : ''}<a href="./?place=tw&ll=23.65,120.95&d=520000&pt=62&hd=0">在全臺地圖上看全部 ↗</a></p>`;
+    <p class="ss-foot">現代街景依 OpenStreetMap 即時生成，作為逐步加入歷史年代的底稿。${places.length ? `<a href="#" id="ssToPlaces">☰ 全臺地點清單</a>` : ''}<a href="./?place=tw&ll=23.65,120.95&d=520000&pt=62&hd=0">在全臺地圖上看全部 ↗</a></p>`;
   document.body.append(dlg);
 
   const st = { q: '', f: {} };
@@ -203,7 +202,7 @@ export async function mountSceneSwitcher({ host = document.querySelector('.desti
     const typing = /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || e.target.isContentEditable;
     if ((e.key === 'k' && (e.ctrlKey || e.metaKey)) || (e.key === '/' && !typing)) { e.preventDefault(); open(); }
   });
-  const drawer = places.length ? mountPlacesDrawer(places, curPlace, scenes) : null;
+  const drawer = places.length ? mountPlacesDrawer(dir, curPlace?.id || cur?.id || null) : null;
   if (drawer) {
     $('plOpen').onclick = () => drawer.toggle();
     $('plRandom').onclick = () => drawer.random();
@@ -213,43 +212,48 @@ export async function mountSceneSwitcher({ host = document.querySelector('.desti
   return { open, current: cur, registry: reg, places };
 }
 
-const shortName = s => s.name.replace(/[・·].*$/, '').replace(/\s.*$/, '');
-
-// ── 臺灣 101 處：左側抽屜清單（依縣市分組、可搜尋、隨機抽一處）──
+// ── 全臺地點：左側抽屜清單（最上面多年代專題，下面依縣市分組；可搜尋、隨機抽一處）──
+// 地點＝現代街景取景點（places-101.json）＋已上線的 3D 今昔景點（scene-registry），由 placeDirectory 合成並分類。
 // 開合狀態記在 localStorage，換地點後維持原狀，像工具軟體的側欄一樣一路開著。
-function mountPlacesDrawer(places, curPlace, scenes) {
-  const live = new Map(scenes.filter(s => modeOf(s) === 'history3d').map(s => [s.id, s]));
+function mountPlacesDrawer(dir, hereId) {
+  const { items, featured } = dir;
   const el = document.createElement('aside');
-  el.className = 'pl-drawer'; el.id = 'plDrawer'; el.setAttribute('aria-label', `臺灣 ${places.length} 處現代街景`);
+  el.className = 'pl-drawer'; el.id = 'plDrawer'; el.setAttribute('aria-label', `全臺地點 ${items.length} 處`);
   el.innerHTML = `
-    <div class="pl-head"><div><small>TAIWAN ${places.length} · MODERN STREETSCAPE</small><strong>臺灣 ${places.length} 處</strong></div><button class="pl-close" id="plClose" aria-label="收合清單">‹</button></div>
-    <div class="pl-tools"><input id="plQ" type="search" placeholder="搜尋地名、別名、縣市…" autocomplete="off" aria-label="搜尋 101 處"><button id="plRand" title="隨機抽一個地方">🎲 隨機抽一處</button></div>
+    <div class="pl-head"><div><small>TAIWAN · ${items.length} PLACES</small><strong>全臺地點<b>${items.length}</b></strong></div><button class="pl-close" id="plClose" aria-label="收合清單">‹</button></div>
+    <div class="pl-tools"><input id="plQ" type="search" placeholder="搜尋地名、別名、縣市…" autocomplete="off" aria-label="搜尋全臺地點"><button id="plRand" title="隨機抽一個地方">🎲 隨機抽一處</button></div>
     <div class="pl-list" id="plList"></div>
-    <p class="pl-foot">點一下就依 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> 生成現代 3D 街景（約 1 公里見方）。<b class="pl-h">今昔</b> 表示另有 3D 今昔場景。</p>`;
+    <p class="pl-foot"><b class="pl-tag t-multi">專題</b> 多年代專題：同一個地方三個年代以上的精緻 3D 場景　<b class="pl-tag t-pair">今昔</b> 今昔兩景：過去與現在<br>沒標記的是現代街景，點一下依 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> 生成約 1 公里見方的 3D 街景。</p>`;
   document.body.append(el);
   const list = el.querySelector('#plList'), input = el.querySelector('#plQ');
+  const here = items.find(i => i.id === hereId) || null;
+  const tag = i => i.tier === 'multi' ? `<b class="pl-tag t-multi" title="多年代專題：${i.eras} 個年代">專題 ${i.eras}</b>` : i.tier === 'pair' ? '<b class="pl-tag t-pair" title="今昔兩景：過去與現在">今昔</b>' : '';
+  const row = i => {
+    const on = i.id === hereId;
+    return `<li><a class="pl-item ${on ? 'here' : ''}" href="${esc(i.href)}" data-id="${esc(i.id)}" ${on ? 'aria-current="page"' : ''} title="${esc(i.title)}">${tag(i)}<span>${esc(i.name)}</span><em>${esc(i.kind)}</em></a>${i.modern ? `<a class="pl-h" href="${esc(i.modern)}" title="${esc(i.name)}：今天的 3D 現代街景">現代</a>` : ''}</li>`;
+  };
   function render() {
-    const res = searchPlaces(places, input.value), q = input.value.trim();
-    list.innerHTML = res.length ? groupByCity(res).map(({ city, list: ps }) => `
-      <details ${q || !curPlace || curPlace.city === city || ps.length < 5 ? 'open' : ''}><summary>${esc(city)}<small>${ps.length}</small></summary><ul>${ps.map(p => {
-        const here = p.id === curPlace?.id, h = live.get(p.id);
-        return `<li><a class="pl-item ${here ? 'here' : ''}" href="${esc(placeHref(p))}" data-id="${esc(p.id)}" ${here ? 'aria-current="page"' : ''}><span>${esc(placeLabel(p))}</span><em>${esc(p.kind || '')}</em></a>${h ? `<a class="pl-h" href="${esc(h.entry)}" title="${esc(h.name)}：3D 今昔場景">今昔</a>` : ''}</li>`;
-      }).join('')}</ul></details>`).join('') : '<p class="pl-empty">沒有符合的地點</p>';
+    const q = input.value.trim(), res = searchPlaces(items, input.value);
+    const feat = q ? [] : featured;
+    list.innerHTML = (feat.length ? `<section class="pl-feat" aria-label="多年代專題"><h3>多年代專題<small>同一個地方，好幾個年代</small></h3><div class="pl-feat-grid">${feat.map(i => `
+      <a class="pl-card ${i.id === hereId ? 'here' : ''}" href="${esc(i.href)}" title="${esc(i.title)}"><span class="pl-card-pic">${i.thumb ? `<img src="${esc(i.thumb)}" alt="" loading="lazy">` : ''}<b>${i.eras} 個年代</b></span><span>${esc(i.name)}</span></a>`).join('')}</div></section>` : '')
+      + (res.length ? groupByCity(res).map(({ city, list: ps }) => `
+      <details ${q || !here || here.city === city || ps.length < 5 ? 'open' : ''}><summary>${esc(city)}<small>${ps.length}</small></summary><ul>${ps.map(row).join('')}</ul></details>`).join('') : '<p class="pl-empty">沒有符合的地點</p>');
   }
   function toggle(force) {
     const open = force ?? !document.body.classList.contains('pl-open');
     document.body.classList.toggle('pl-open', open);
     document.getElementById('plOpen')?.setAttribute('aria-expanded', String(open));
     try { localStorage.setItem(DRAWER_KEY, open ? '1' : '0'); } catch { }
-    if (open) { if (!list.firstChild) render(); list.querySelector('.here')?.scrollIntoView({ block: 'center' }); }
+    if (open) { if (!list.firstChild) render(); list.querySelector('.pl-item.here')?.scrollIntoView({ block: 'center' }); }
   }
-  function random() { const p = randomPlace(places, curPlace?.id); if (p) location.assign(placeHref(p)); }
+  function random() { const p = randomPlace(items, hereId); if (p) location.assign(p.href); }
   input.oninput = render;
   input.onkeydown = e => { if (e.key === 'Enter') { const a = list.querySelector('.pl-item'); if (a) location.assign(a.href); } if (e.key === 'Escape') toggle(false); };
   el.querySelector('#plClose').onclick = () => toggle(false);
   el.querySelector('#plRand').onclick = random;
   let stored = null; try { stored = localStorage.getItem(DRAWER_KEY); } catch { }
-  // 第一次來到 101 清單的地點、且螢幕夠寬時預設展開
-  if (stored === '1' || (stored === null && curPlace && innerWidth >= 1100)) toggle(true);
+  // 第一次來到清單上的地點、且螢幕夠寬時預設展開
+  if (stored === '1' || (stored === null && here && innerWidth >= 1100)) toggle(true);
   return { toggle, random, render };
 }

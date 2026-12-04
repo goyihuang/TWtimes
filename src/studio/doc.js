@@ -5,12 +5,15 @@
 //   記憶體裡 doc.shot 永遠指向 doc.shots[doc.active]（同一個物件），舊程式照用 doc.shot；存檔與分享網址只寫 shots。
 //   v1 檔（只有 shot）讀入時自動變成只有一鏡的 shots。
 // 剪輯（edit.js）：每鏡 in／out（裁頭尾）、trans（進場轉場 { kind, dur }）；全片字幕 subs:[{ id, t0, t1, text, style }]。
+// 片頭片尾卡、浮水印、副版設定（reel.js）：brand:{ title, sub, titleSec, end, endSub, endSec, mark, safe, reframe, coverT }。
 // set（選填）：場景底景，整個 3D 景點（某年代）當拍攝場地，見 normalizeSet 與 set-scene.js。
 import { normalizeTrans, normalizeSubs } from './edit.js';
+import { normalizeAudio, AUDIO_DEFAULT } from './audio.js';
+import { normalizeBrand } from './reel.js';
 export const FORMAT = 'twtimes-studio', VERSION = 2;
 export const WEATHERS = { clear: '晴', cloudy: '陰', rain: '雨', fog: '霧', dust: '揚塵' };
 export const ENV_DEFAULT = { hour: 15.5, weather: 'clear', fog: 0, lut: 'none', lutAmt: 1, grain: 0.15, vignette: 0.3, ground: 'dirt', groundSize: 240, lights: true, autoStreet: true };
-export const SHOT_DEFAULT = { aspect: '2.39', focal: 35, fstop: 0, focus: 0, ease: 'smooth', lapseTo: null, keys: [], cam: { pos: [0, 1.6, 30], target: [0, 4, 0], focal: 35, roll: 0 } };
+export const SHOT_DEFAULT = { aspect: '16:9', focal: 35, fstop: 0, focus: 0, ease: 'smooth', lapseTo: null, keys: [], cam: { pos: [0, 1.6, 30], target: [0, 4, 0], focal: 35, roll: 0 } };
 
 const num = (v, d, a = -Infinity, b = Infinity) => { const n = Number(v); return Number.isFinite(n) ? Math.min(b, Math.max(a, n)) : d; };
 const vec = (v, d) => Array.isArray(v) && v.length === d.length && v.every(Number.isFinite) ? v.map(Number) : [...d];
@@ -25,7 +28,7 @@ export const newShot = (base = SHOT_DEFAULT, n = 1) => ({ in: 0, out: null, tran
 
 export function emptyDoc(title = '未命名片場') {
   const shot = newShot(SHOT_DEFAULT, 1);
-  return { format: FORMAT, version: VERSION, title, env: { ...ENV_DEFAULT }, items: [], shots: [shot], active: 0, shot, subs: [], set: null };
+  return { format: FORMAT, version: VERSION, title, env: { ...ENV_DEFAULT }, items: [], shots: [shot], active: 0, shot, subs: [], audio: { ...AUDIO_DEFAULT }, brand: normalizeBrand(), set: null };
 }
 
 /** 讓 doc.shot 與 doc.shots[doc.active] 指向同一個物件（復原、指令搭景、範本換掉 shot 之後呼叫） */
@@ -55,6 +58,8 @@ export function normalize(raw, knownAsset = () => true) {
   d.shots = rawShots.map((s, i) => { const n = normalizeShot(s, i + 1); if (ids.has(n.id)) n.id = 's' + newId().slice(1); ids.add(n.id); return n; });
   d.active = act; d.shot = d.shots[act];
   d.subs = normalizeSubs(raw.subs);
+  d.audio = normalizeAudio(raw.audio);
+  d.brand = normalizeBrand(raw.brand);
   d.set = normalizeSet(raw.set);
   return { doc: d, dropped: dropped.filter(Boolean) };
 }
@@ -64,7 +69,8 @@ export function normalizeShot(s, n = 1) {
   s = s && typeof s === 'object' ? s : {};
   const str = (x, m) => typeof x === 'string' ? x.slice(0, m) : '';
   return { ...SHOT_DEFAULT, id: typeof s.id === 'string' && /^[\w-]{1,24}$/.test(s.id) ? s.id : 's' + newId().slice(1), name: str(s.name, 30).trim() || `鏡頭 ${n}`, note: str(s.note, 200),
-    look: normalizeLook(s.look),
+    look: normalizeLook(s.look), move: typeof s.move === 'string' && /^[a-zA-Z]{2,16}$/.test(s.move) ? s.move : null,
+    build: s.build === true, cast: (Array.isArray(s.cast) ? s.cast : []).filter(c => typeof c === 'string' && /^[\w-]{1,40}$/.test(c)).slice(0, 4),
     in: num(s.in, 0, 0, 3600), out: s.out == null || s.out === '' ? null : num(s.out, null, 0, 3600), trans: normalizeTrans(s.trans),
     aspect: typeof s.aspect === 'string' ? s.aspect : SHOT_DEFAULT.aspect, focal: num(s.focal, 35, 8, 600), fstop: num(s.fstop, 0, 0, 32), focus: num(s.focus, 0, 0, 2000), ease: s.ease === 'linear' ? 'linear' : 'smooth', lapseTo: s.lapseTo == null || s.lapseTo === '' ? null : num(s.lapseTo, null, 0, 24),
     keys: (Array.isArray(s.keys) ? s.keys : []).filter(k => k && Array.isArray(k.pos) && Array.isArray(k.target)).map(k => ({ t: num(k.t, 0, 0, 3600), pos: vec(k.pos, [0, 0, 0]), target: vec(k.target, [0, 0, 0]), focal: num(k.focal, 35, 8, 600), roll: num(k.roll, 0, -90, 90) })),

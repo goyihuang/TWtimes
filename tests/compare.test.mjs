@@ -1,7 +1,7 @@
 // 今昔對照（compare.html）資料檢查：public/data/compare.json 的年代、鏡位、影像與 3D 網址對應。
 import { readFileSync, existsSync } from 'node:fs';
 import assert from 'node:assert/strict';
-import { threeURL, imagePath, fromThree, compareURL } from '../src/compare/links.js';
+import { threeURL, imagePath, fromThree, compareURL, hasReal } from '../src/compare/links.js';
 import { ERAS as TAINAN } from '../src/tainan/eras.js';
 import { ERAS as ANPING } from '../src/anping/eras.js';
 import { ERAS as YUANSHAN } from '../src/yuanshan/eras.js';
@@ -56,6 +56,18 @@ q = new URL(fromThree(scenes, 'station', '1930', 0), 'https://x/').searchParams;
 assert.equal(q.get('right'), '1930'); assert.notEqual(q.get('left'), '1930');
 assert.equal(fromThree(scenes, 'tw', 'x', 0), null);
 assert.equal(compareURL(tn, { left: '1920', right: '2026' }), './compare.html?scene=tainan-station&left=1920&right=2026');
+// 寫實圖（AI 生成、對齊 3D 鏡位）：檔案存在、只在 look=real 時使用，景點要有 AI 出處說明
+for (const s of scenes.filter(hasReal)) {
+  assert.ok(s.realCredit && /AI/.test(s.realCredit), s.id + ' 寫實圖要標 AI 生成');
+  for (const e of s.eras) for (const [ang, f] of Object.entries(e.real || {})) {
+    assert.ok(existsSync('public/' + f), '缺寫實圖 ' + f);
+    const a = s.angles.find(x => x.id === ang); assert.ok(a, s.id + ' 寫實圖鏡位不存在：' + ang);
+    assert.equal(imagePath(s, e, a, 'real'), f); assert.notEqual(imagePath(s, e, a), f, '預設（3D）不用寫實圖');
+  }
+}
+assert.ok(hasReal(tn), '臺南驛前有寫實圖');
+assert.equal(imagePath(tn, tn.eras.find(e => e.id === '1936'), tn.angles.find(a => a.id === 'aerial'), 'real'), 'compare/tainan-station/1936-aerial.jpg', '沒有寫實圖的格子（空拍）退回 3D');
+assert.ok(readFileSync('tools/compare/real-align.json', 'utf8').includes('tainan-station'));
 // 舊網址 taipei.html 轉過來
 assert.match(readFileSync('public/taipei.html', 'utf8'), /compare\.html\?/);
 console.log(`compare：${scenes.length} 處、${images} 格影像 OK`);

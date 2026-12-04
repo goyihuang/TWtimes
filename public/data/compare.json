@@ -217,27 +217,44 @@
    "eras": [
     {
      "id": "1920",
-     "scene": "1920"
+     "scene": "1920",
+     "real": {
+      "front": "compare/tainan-station/real/1920-front.jpg"
+     },
+     "realYear": 1912
     },
     {
      "id": "1936",
-     "scene": "1936"
+     "scene": "1936",
+     "real": {
+      "front": "compare/tainan-station/real/1936-front.jpg"
+     }
     },
     {
      "id": "1970",
-     "scene": "1970"
+     "scene": "1970",
+     "real": {
+      "front": "compare/tainan-station/real/1970-front.jpg"
+     }
     },
     {
      "id": "2019",
-     "scene": "2019"
+     "scene": "2019",
+     "real": {
+      "front": "compare/tainan-station/real/2019-front.jpg"
+     }
     },
     {
      "id": "2026",
-     "scene": "2026"
+     "scene": "2026",
+     "real": {
+      "front": "compare/tainan-station/real/2026-front.jpg"
+     }
     }
    ],
    "left": "1936",
-   "right": "2026"
+   "right": "2026",
+   "realCredit": "AI 生成畫面（可靈 Kling），果一ai想 依史料原創，構圖依本站 3D 數位重建對齊；不是老照片"
   },
   {
    "id": "anping-zeelandia",

@@ -10,8 +10,10 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { ASSETS, assetById, paramsOf, centerOnGround } from '../studio/catalog.js';
 import { loadLegacy } from '../studio/legacy.js';
 import { mountSiteNav } from '../shared/site-nav.js';
+import { mountZukanTabs, markSeen } from '../shared/zukan.js';
 import { validate, filterBuildings, sortBuildings, SORTS, facets, linksFor, sizeText, qualityCheck, passed, GRADES } from './library.js';
 import { mountShortcuts } from '../shared/shortcuts.js';
+import { objectSolids, findFloatSink, describe } from '../shared/scene-qa.js';
 mountShortcuts('buildings');
 
 const $ = id => document.getElementById(id);
@@ -19,7 +21,8 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const q0 = new URLSearchParams(location.search);
 const THUMB_MODE = q0.get('thumbs') === '1';
 
-mountSiteNav({ current: 'buildings' });
+mountSiteNav({ current: 'zukan' });
+mountZukanTabs('buildings');
 const [data, periods, thumbIndex, chronScenes] = await Promise.all([
   fetch('./data/buildings.json').then(r => r.json()),
   fetch('./data/scene-registry.json').then(r => r.json()).then(r => r.taxonomy.periods).catch(() => []),
@@ -82,7 +85,9 @@ async function buildVersion(b, vi) {
   obj.updateMatrixWorld(true);
   const box = new T.Box3().setFromObject(obj), size = box.getSize(new T.Vector3());
   let tris = 0; obj.traverse(o => { if (o.isMesh && o.geometry) { const g = o.geometry; tris += (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); } });
-  const stats = { size: [size.x, size.z, size.y], minY: box.min.y, tris: Math.round(tris), bytes: a.glb ? await glbBytes(a.glb) : null };
+  // 零件浮空／陷入：零件彼此碰到就連成一團，整團離地才算浮空（掛在牆上的招牌、架在柱上的屋頂都不算）。src/shared/scene-qa.js
+  const parts = objectSolids(obj, T, { label: b.name }), floats = findFloatSink(parts, { sink: 0.3 }).map(describe);
+  const stats = { size: [size.x, size.z, size.y], minY: box.min.y, tris: Math.round(tris), bytes: a.glb ? await glbBytes(a.glb) : null, parts: parts.length, floats };
   return { obj, stats, box };
 }
 
@@ -176,7 +181,7 @@ function route() {
   openBuilding(b, vi);
 }
 function openBuilding(b, vi) {
-  const first = cur.b !== b; cur.b = b; cur.vi = vi;
+  const first = cur.b !== b; cur.b = b; cur.vi = vi; markSeen('buildings', b.id);
   document.title = `${b.name}｜建物檢視器｜今昔街影`;
   $('dCity').textContent = b.city; $('dName').textContent = b.name; $('dTitle').textContent = b.name; $('dEn').textContent = (b.nameEn || '').toUpperCase();
   $('dMeta').innerHTML = `${esc(b.city)}${b.district ? '・' + esc(b.district) : ''}<span>${esc(b.type)}</span><span class="st-${esc(b.status)}">${esc(b.status)}</span><span class="grade g${b.grade}" title="${esc(GRADES[b.grade])}">可信度 ${b.grade}</span>`;
@@ -273,6 +278,15 @@ if (THUMB_MODE) {
     } catch (e) { console.error(b.id, e); out.push({ id: b.id, error: String(e) }); }
   }
   window.__thumbs = out;
+} else if (q0.get('qa') === 'parts') {
+  // tools/qa/buildings-parts.mjs：逐棟逐年代量零件浮空／陷入，結果放 window.__partsQa
+  await loadLegacy(); three();
+  const out = [];
+  for (const b of ALL) for (let vi = 0; vi < b.versions.length; vi++) {
+    try { const { stats } = await buildVersion(b, vi); out.push({ id: b.id, v: b.versions[vi].year, asset: b.versions[vi].asset, parts: stats.parts, floats: stats.floats }); }
+    catch (e) { out.push({ id: b.id, v: b.versions[vi].year, error: String(e) }); }
+  }
+  window.__partsQa = out;
 } else {
   initList();
   route();

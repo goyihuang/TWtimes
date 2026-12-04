@@ -24,4 +24,16 @@
 1. 在新頁面 header 放 `<!-- site-nav --><!-- /site-nav -->`，head 加 `<link rel="stylesheet" href="./src/shared/site-nav.css">`。
 2. 新項目：改 `NAV_ITEMS`、`tools/site/nav-html.mjs` 的圖示與說明，以及 `PAGES`。
 3. `node tools/site/nav-html.mjs`，再 `npm test`。
-4. 頁面 JS 呼叫 `mountSiteNav({ current: '項目 id', sceneId })`。
+4. 頁面 JS 呼叫 `mountSiteNav({ current: '項目 id', sceneId })`：同時掛上全站搜尋鈕、內容頁頁尾與回到頂端，不用另外寫。
+5. 頁面有自己的 Ctrl＋K 或 K 快捷鍵：在 `site-nav.js` 把 current 加進不綁鍵盤的清單（目前 scene、world、studio）。
+6. 新資料要能被全站搜尋找到：在 `src/shared/site-search.js` 的 `buildEntries` 加一段（標題、說明、連結、搜尋欄位與權重），`KINDS` 加類別名稱，`loadEntries` 加檔名；`tests/site-search.test.mjs` 會檢查每一類都至少有一筆、連結沒有 undefined。
+
+## 手機底部分頁列與全站頁尾（2026-12-04）
+
+- **手機（≤640 px）**：主選單改成畫面底部的六欄分頁列（圖示在上、字在下），頁首只留品牌與本頁工具。全部只用 CSS（`site-nav.css`），HTML 不變。
+  - `--site-tabbar` 是分頁列高度（含 iPhone 安全區），`body` 自動留出底部空間；貼底的 toast 已往上讓。新頁面有貼底元件時用 `bottom: calc(var(--site-tabbar) + 14px)`。
+  - 祖先若有 `backdrop-filter`／`transform`，`position:fixed` 會失效，手機上一律拿掉（`body *:has(.site-nav)`）。
+  - 主選單項目數改了，要一起改 `repeat(6,1fr)`（`tests/site-nav.test.mjs` 會檢查）。
+  - 橫拿手機（高度 ≤430 px）不顯示分頁列，讓 3D 畫面滿版。
+- **全站頁尾**：`mountSiteNav` 會自動在內容頁（圖鑑、建物、服飾、對照、年代記、故事、影片、關於、條款、學習區）底部加一組頁尾（`mountSiteFooter`）。3D 街景、全臺地圖、片場等全螢幕操作頁不放；頁面已有 `<footer>` 或 `<body data-no-footer>` 也不放。連結清單在 `footerLinks()`。
+- 全臺地圖（平面）頁的瀏覽方式「圖鑑」改名「清單」，避免和主選單的「圖鑑」撞名。

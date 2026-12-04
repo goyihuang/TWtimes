@@ -1,0 +1,11 @@
+{
+  "id": "mazu",
+  "name": "媽祖生",
+  "en": "MAZU FESTIVAL",
+  "about": "農曆三月廿三天上聖母聖誕前後：各地遶境進香，街上掛起紅燈籠，廣場搭起燈籠架。",
+  "dates": { "calendar": "chinese", "from": [3, 19], "to": [3, 23] },
+  "props": [
+    { "type": "garland", "anchor": "eaves", "every": 1.8, "colors": ["#c8102e", "#e0a400"], "sag": 0.35 },
+    { "type": "canopy", "anchor": "plaza", "radius": 7, "height": 6.5, "arms": 8, "every": 1.8, "colors": ["#c8102e", "#e0a400", "#f6efe0"] }
+  ]
+}
