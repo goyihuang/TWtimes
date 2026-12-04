@@ -5,7 +5,7 @@ import { ERAS as YUANSHAN_ERAS } from '../yuanshan/eras.js';
 // 各 3D 街景引擎在網址上選年代的參數。新場景若用別的參數，在這裡加一行。
 //  year：public/era-scene.js 的年代場景資料檔（臺中驛、臺北城門）；era：其他引擎。
 export const ERA_PARAM = {
-  station: 'year', taipei: 'year', beimen: 'year', dongmen: 'year', nanmen: 'year', xiaonanmen: 'year', ximen: 'year',
+  station: 'year', taipei: 'year', beimen: 'year', dongmen: 'year', nanmen: 'year', xiaonanmen: 'year', ximen: 'year', dadaocheng: 'year',
   tainan: 'era', anping: 'era', yuanshan: 'era',
   // 舊版 app.js 的昔／今兩態場景
   river: 'era', market: 'era', changhua: 'era', roundhouse: 'era', kaohsiung: 'era',

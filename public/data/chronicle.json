@@ -15,7 +15,7 @@
   ],
   "themes": ["史前文化", "原住民族", "大航海時代", "港口", "城門城牆", "河湖地形", "臺灣鐵道百年", "消失的神社", "百貨與商業", "公共建築", "城市改造"],
   "placeNames": {
-    "beimen": "北門・承恩門", "dongmen": "東門・景福門", "nanmen": "南門・麗正門", "xiaonanmen": "小南門・重熙門", "ximen": "西門原址"
+    "beimen": "北門・承恩門", "dongmen": "東門・景福門", "nanmen": "南門・麗正門", "xiaonanmen": "小南門・重熙門", "ximen": "西門原址", "dadaocheng": "大稻埕・迪化街"
   },
   "stories": [
     {
@@ -234,6 +234,14 @@
         { "place": "roundhouse", "era": "past" },
         { "place": "changhua", "era": "past", "label": "看同時期的彰化驛" }
       ]
+    },
+    {
+      "id": "dadaocheng-1930", "year": 1930, "yearLabel": "1930 年代", "title": "永樂町的南北貨街",
+      "scene": "dadaocheng",
+      "place": { "name": "臺北 大稻埕", "city": "臺北市", "ll": [25.0556, 121.51] },
+      "themes": ["百貨與商業", "港口"],
+      "text": "大稻埕靠淡水河航運起家，到了昭和初年，永樂町通（今迪化街）兩側是紅磚與洗石子立面的長條街屋，南北貨、布匹、茶葉、中藥材在這裡集散。霞海城隍廟的城隍祭是全臺北最熱鬧的祭典，隔壁的永樂市場是大稻埕最大的公設市場，巷內的永樂座上演歌仔戲與新劇。",
+      "go": [{ "place": "dadaocheng", "era": "1930" }, { "place": "dadaocheng", "era": "today" }]
     },
     {
       "id": "green-river", "year": 1930, "yearLabel": "1930 年代", "title": "綠川・新盛橋與第一市場",

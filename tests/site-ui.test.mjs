@@ -13,13 +13,13 @@ for (const f of ['index.html', 'map.html', 'chronicle.html', 'compare.html', 'st
 // 地點定位小檔要和五份城市圖資一致（改圖資後要重跑 node tools/maps/legacy-landmarks.mjs）
 assert.equal(readFileSync('public/legacy-landmarks.js', 'utf8'), render(collect()), 'public/legacy-landmarks.js 過期：請執行 node tools/maps/legacy-landmarks.mjs');
 const list = collect();
-assert.equal(list.length, 12, 'app.js 的 12 個地點都要有定位點');
+assert.equal(list.length, 13, 'app.js 的 13 個地點都要有定位點');
 assert.deepEqual(list.map(l => l.code).filter(Boolean).slice(0, 5), ['station', 'miyahara', 'plaza', 'changhua', 'roundhouse']);
 
 // index.html：城市圖資不在開場清單裡，由 loadLegacyCity 依目前城市補上；舊臺北站前圖不再下載
 const idx = readFileSync('index.html', 'utf8');
 const all = idx.match(/const all=(.*?),light=/)[1];
-for (const f of ['changhua-map.js', 'kaohsiung-map.js', 'taipeicity-map.js', 'taipei-map.js']) assert.ok(!all.includes(f), `開場不應載 ${f}`);
+for (const f of ['changhua-map.js', 'kaohsiung-map.js', 'taipeicity-map.js', 'taipei-map.js', 'dadaocheng-map.js']) assert.ok(!all.includes(f), `開場不應載 ${f}`);
 assert.ok(all.includes('legacy-landmarks.js') && all.includes('...CITY_FILES[city]'));
 assert.ok(idx.includes('window.loadLegacyCity='));
 const app = readFileSync('public/app.js', 'utf8');

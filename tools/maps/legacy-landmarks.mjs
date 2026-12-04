@@ -4,8 +4,8 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import vm from 'node:vm';
 
-// 順序要和 app.js 的 places 對得上（臺中 3、彰化 2、臺北車站 1、高雄 1、臺北府城 5）
-export const ORDER = [['GEODATA', 'geodata.js'], ['CHANGHUA', 'changhua-map.js'], ['TAIPEI', 'taipei-map.js'], ['KAOHSIUNG', 'kaohsiung-map.js'], ['TAIPEICITY', 'taipeicity-map.js']];
+// 順序要和 app.js 的 places 對得上（臺中 3、彰化 2、臺北車站 1、高雄 1、臺北府城 5、大稻埕 1）
+export const ORDER = [['GEODATA', 'geodata.js'], ['CHANGHUA', 'changhua-map.js'], ['TAIPEI', 'taipei-map.js'], ['KAOHSIUNG', 'kaohsiung-map.js'], ['TAIPEICITY', 'taipeicity-map.js'], ['DADAOCHENG', 'dadaocheng-map.js']];
 
 export function collect(read = (f) => readFileSync(new URL('../../public/' + f, import.meta.url), 'utf8')) {
   const ctx = { window: {} };

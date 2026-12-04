@@ -20,7 +20,7 @@ const eraFile = f => ids(read(`eras/${f}.json`).eras.filter(e => !e.goto));
 const ERAS_OF = {
   station: eraFile('taichung-station'),
   ...Object.fromEntries(['taipei', 'beimen', 'dongmen', 'nanmen', 'xiaonanmen', 'ximen'].map(k => [k, eraFile('taipei-walls')])),
-  tainan: ids(TAINAN), anping: ids(ANPING), yuanshan: ids(YUANSHAN),
+  tainan: ids(TAINAN), anping: ids(ANPING), yuanshan: ids(YUANSHAN), dadaocheng: eraFile('dadaocheng'),
   ...Object.fromEntries(['river', 'market', 'changhua', 'roundhouse', 'kaohsiung'].map(k => [k, ['past', 'now']])),
 };
 // 舊版 app.js 的地點 key 都要存在

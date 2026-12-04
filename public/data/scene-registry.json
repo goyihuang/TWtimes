@@ -85,6 +85,17 @@
       "entry": "./?place=taipei", "extra": { "label": "五代今昔對照", "href": "compare.html?scene=taipei-station" }, "status": "live", "confidence": "B"
     },
     {
+      "id": "dadaocheng", "name": "大稻埕・迪化街", "nameEn": "Dadaocheng · Dihua Street", "aliases": ["大稻埕", "迪化街", "永樂町", "永樂町通", "永樂市場", "霞海城隍廟", "城隍廟", "永樂座", "貴德街", "延平北路", "太平町", "島都物語"],
+      "city": "臺北市", "district": "大同區", "lat": 25.05527, "lng": 121.51, "coordSource": "OSM（public/dadaocheng-map.js，霞海城隍廟一帶）",
+      "types": ["市場", "宗教建築", "河川水岸"], "themes": ["百貨與商業"], "buildingStatus": "現存", "tags": ["日治", "老街", "南北貨", "茶行", "城隍廟", "永樂座"],
+      "eras": [{ "year": "1930", "period": "japanese" }, { "year": "今", "period": "modern" }], "eraFile": "dadaocheng",
+      "thumbnail": "thumbs/dadaocheng.jpg",
+      "summary": "同一條迪化街走過一百年：1930 年代的永樂町通兩側是紅磚、洗石子立面的長條街屋，霞海城隍廟、永樂市場與巷內的永樂座都在這一段，街西不遠就是淡水河岸；今天街屋尺度大致保留，市場改建成永樂布業商場，河岸被堤防隔開。街道配置參考《島都物語》的永樂町還原。",
+      "sources": [{ "label": "OpenStreetMap", "url": "https://www.openstreetmap.org/#map=18/25.0553/121.5100" }],
+      "license": "街道 © OpenStreetMap contributors（ODbL）",
+      "entry": "./?place=dadaocheng", "status": "live", "confidence": "C"
+    },
+    {
       "id": "taipei-basin", "name": "臺北盆地與府城", "nameEn": "Taipei Basin · Lake, Walled City, Metropolis", "aliases": ["臺北盆地三時代", "臺北湖", "台北湖", "康熙臺北湖", "臺北府城", "台北城", "清代臺北城", "五城門", "北門", "承恩門", "東門", "景福門", "南門", "麗正門", "小南門", "重熙門", "西門", "寶成門", "三線道", "忠孝橋引道", "北門廣場", "艋舺", "大稻埕"],
       "city": "臺北市", "district": "中正區", "lat": 25.058, "lng": 121.508, "coordSource": "盆地中心概略位置",
       "types": ["城堡古蹟", "河川水岸"], "themes": ["城門城牆"], "buildingStatus": "已改建", "tags": ["清代", "城門", "湖泊", "地形"],

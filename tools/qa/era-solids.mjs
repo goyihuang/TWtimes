@@ -24,7 +24,7 @@ function sandbox() {
   win.streetTexture = () => new THREE.Texture();
   win.XMLHttpRequest = class { open(m, u) { this.u = u; } send() { try { this.responseText = read(this.u); this.status = 200; } catch { this.status = 404; } } };
   vm.createContext(win);
-  for (const f of ['era-scene.js', 'taipei-station.js', 'landmark.js', 'elevated-station.js', 'taipeicity-map.js', 'taipei-generations.js']) {
+  for (const f of ['era-scene.js', 'taipei-station.js', 'landmark.js', 'elevated-station.js', 'taipeicity-map.js', 'taipei-generations.js', 'dadaocheng-map.js', 'shophouse.js']) {
     try { vm.runInContext(read(f), win, { filename: f }); } catch (e) { /* 缺檔或用到不支援的瀏覽器功能：該型別略過 */ }
   }
   return win;
@@ -88,6 +88,11 @@ export async function eraSceneSolids(id) {
         const s = it.scale ?? 1, w = (b.max[0] - b.min[0]) * s, d = (b.max[2] - b.min[2]) * s, cx = (b.max[0] + b.min[0]) / 2 * s, cz = (b.max[2] + b.min[2]) / 2 * s;
         const c = Math.cos(it.yaw || 0), sn = Math.sin(it.yaw || 0);
         solids.push({ id: key, label: lab, owner: key, type: it.type, name: it.name || it.url, hull: rectHull([it.at[0] + cx * c + cz * sn, it.at[1] - cx * sn + cz * c], w, d, it.yaw || 0), y0: (it.y || 0) + b.min[1] * s, y1: (it.y || 0) + b.max[1] * s });
+        continue;
+      }
+      if (it.type === 'shophouses') {
+        // 立面店屋：一棟一件（輪廓凸包，高度依樓層＋山頭）；同一個 owner
+        it.list.forEach((b, i) => solids.push({ id: `${key}.${i}`, label: lab + ' 店屋', owner: 'town:' + gname, type: it.type, hull: hull2d(b.p), y0: 0, y1: 3.85 + ((b.floors || 2) - 1) * 3.5 + 1.5 }));
         continue;
       }
       if (TOWN.has(it.type)) {
