@@ -16,6 +16,8 @@ import { AU, atmo, palette, WEATHER_ATMO, makeClouds } from './atmo.js';
 import { createHistory } from './history.js';
 import { buildEpochs, epochMix, clearRects, loadEpochModels } from './epochs.js';
 import { createFlyer } from './fly.js';
+import { createPilot, cameraPose, makeCraft, poseCraft, PixelShader, AIRFRAMES, VIEWS } from './flight.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { sky as skyAt, todayTW, doyOf, dateOfDoy, fmtMD } from './astro.js';
 import { createNightSky } from './sky.js';
 import { createForest } from './forest.js';
@@ -368,6 +370,50 @@ export async function createWorld(canvas, ui = {}, place, epochs = null) {
     if (f || s) dirty = true;
   }
 
+  // ── 空拍模式（flight.js；儀表與按鍵在 flight-ui.js）──
+  const flight = { pilot: null, craft: null, view: 'chase', input: {}, pose: null, pixel: false };
+  const pixelPass = new ShaderPass(PixelShader); pixelPass.enabled = false; post.composer.addPass(pixelPass);
+  function setPixel(on) { flight.pixel = !!on; pixelPass.enabled = flight.pixel; dirty = true; }
+  function enterFlight(kind = 'plane') {
+    if (!AIRFRAMES[kind]) kind = 'plane';
+    exitWalk(); flyer?.stop(); controls.autoRotate = false; state.orbit = false; ui.onOrbit?.(false);
+    if (flight.pilot) exitFlight(true);
+    const t = controls.target, d = new T.Vector3().subVectors(t, camera.position), yaw0 = Math.atan2(d.x, d.z);
+    const g = heightAt(t.x, t.z), camAlt = camera.position.y - heightAt(camera.position.x, camera.position.z);
+    // 從目前焦點後方起飛：飛機離地 160–1500 m、空拍機 40–300 m（從全臺俯瞰進來時也不會在太空）
+    const alt = kind === 'plane' ? clamp(camAlt * 0.5, 160, 1500) : clamp(camAlt * 0.3, 40, 300), back = kind === 'plane' ? alt * 1.2 : alt * 0.8;
+    const x = t.x - Math.sin(yaw0) * back, z = t.z - Math.cos(yaw0) * back;
+    flight.pilot = createPilot({ kind, x, z, y: Math.max(g, heightAt(x, z)) + alt, yaw: yaw0, heightAt });
+    flight.view = VIEWS[kind][0][0];
+    flight.craft = makeCraft(kind); scene.add(flight.craft);
+    controls.enabled = false; state.flight = kind; setFocal(kind === 'plane' ? 24 : 20);
+    ui.onFlight?.(kind); dirty = true;
+  }
+  function exitFlight(silent) {
+    if (!flight.pilot) return;
+    const p = flight.pilot, f = p.forward(); scene.remove(flight.craft); flight.craft.traverse(o => { o.geometry?.dispose(); o.material?.dispose?.(); }); flight.craft = null; flight.pilot = null;
+    state.flight = null; camera.up.set(0, 1, 0);
+    // 回到環繞：焦點放在前方地面
+    const dist = clamp(p.agl() * 1.6, 120, 6000), tx = p.pos.x + Math.sin(p.yaw) * dist * 0.6, tz = p.pos.z + Math.cos(p.yaw) * dist * 0.6;
+    controls.target.set(tx, heightAt(tx, tz), tz); camera.position.copy(p.pos).addScaledVector(f, -8); camera.position.y += 10;
+    controls.enabled = true; controls.update(); setFocal(28);
+    if (!silent) ui.onFlight?.(null); dirty = true;
+  }
+  const _up = new T.Vector3(), _f = new T.Vector3();
+  function flightStep(dt) {
+    const p = flight.pilot; p.step(dt, flight.input); flight.input.look = 0;
+    flight.craft.userData.spin?.(dt); poseCraft(flight.craft, p);
+    const pose = flight.pose = cameraPose(p, flight.view, flight.pose || undefined);
+    const cg = heightAt(pose.pos.x, pose.pos.z) + 2; if (pose.pos.y < cg) pose.pos.y = cg;
+    camera.position.copy(pose.pos); camera.up.set(0, 1, 0); camera.lookAt(pose.look);
+    if (pose.roll) { _f.subVectors(pose.look, pose.pos).normalize(); _up.set(0, 1, 0).applyAxisAngle(_f, -pose.roll); camera.up.copy(_up); camera.lookAt(pose.look); }
+    flight.craft.visible = pose.showCraft;
+    // 焦點（霧、陰影、圖磚優先順序用）放在前方地面
+    const ahead = clamp(p.agl() * 1.2, 80, 4000), tx = p.pos.x + Math.sin(p.yaw) * ahead, tz = p.pos.z + Math.cos(p.yaw) * ahead;
+    controls.target.set(tx, heightAt(tx, tz), tz);
+    dirty = true;
+  }
+
   // ── 中心標記（景點名稱）──
   const pin = new T.Group(); scene.add(pin);
   if (place.name) {
@@ -379,14 +425,14 @@ export async function createWorld(canvas, ui = {}, place, epochs = null) {
   }
 
   // ── 渲染 ──
-  function resize() { const { width, height } = canvas.getBoundingClientRect(); if (!width || !height) return; renderer.setSize(width, height, false); post.setSize(width, height, renderer.getPixelRatio()); camera.aspect = width / height; camera.updateProjectionMatrix(); }
+  function resize() { const { width, height } = canvas.getBoundingClientRect(); if (!width || !height) return; renderer.setSize(width, height, false); post.setSize(width, height, renderer.getPixelRatio()); pixelPass.uniforms.uRes.value.set(width * renderer.getPixelRatio(), height * renderer.getPixelRatio()); pixelPass.uniforms.uBlock.value = Math.max(2, Math.round(3.5 * renderer.getPixelRatio())); camera.aspect = width / height; camera.updateProjectionMatrix(); }
   new ResizeObserver(resize).observe(canvas); resize();
   controls.addEventListener('change', () => { dirty = true; });
   let nightSky = null;
   const clock = new T.Clock(); let time = 0, lastUpdate = 0, statusIdle = null;
   function frameLoop() {
     const dt = Math.min(0.05, clock.getDelta()); time += dt;
-    if (state.walk) walkStep(dt); else {
+    if (flight.pilot) flightStep(dt); else if (state.walk) walkStep(dt); else {
       controls.update();
       // 焦點貼地、鏡頭不鑽進地面
       const gy = heightAt(controls.target.x, controls.target.z); if (Math.abs(controls.target.y - gy) > 0.5) { const d = gy - controls.target.y; controls.target.y += d * 0.25; camera.position.y += d * 0.25; }
@@ -451,7 +497,7 @@ export async function createWorld(canvas, ui = {}, place, epochs = null) {
     if (epochs) { u.searchParams.set('epochs', epochs.id); u.searchParams.set('era', epochs.eras[state.era].id); }
     u.searchParams.set('d', Math.round(dist)); u.searchParams.set('hd', Math.round(heading())); u.searchParams.set('pt', Math.round(pt));
     S('t', state.hour, DEFAULT_HOUR); S('w', state.weather, 'clear'); S('mm', state.mm, 28); S('seed', state.seed, 1); S('hs', state.heightScale, 1); S('rs', state.roadScale, 1); S('ex', state.exaggeration, 1);
-    S('pop', state.pop ? '1' : '0', '1'); S('clay', state.clay ? '1' : '0', '0'); S('trees', state.trees ? '1' : '0', '1'); S('labels', state.labels ? '1' : '0', '1'); S('walk', state.walk ? '1' : '0', '0');
+    S('pop', state.pop ? '1' : '0', '1'); S('clay', state.clay ? '1' : '0', '0'); S('trees', state.trees ? '1' : '0', '1'); S('labels', state.labels ? '1' : '0', '1'); S('walk', state.walk ? '1' : '0', '0'); S('fly', state.flight || '', '');
     S('orbit', state.orbit ? '1' : '0', '0'); S('date', state.date, todayTW()); S('cs', String(state.cs), '0'); S('hist', state.hist || '', ''); S('hop', state.hist ? state.histOp.toFixed(2) : '0.85', '0.85'); S('modern', state.modern ? '1' : '0', '1');
     u.searchParams.delete('shot'); u.searchParams.delete('cam');
     return u.href;
@@ -586,7 +632,13 @@ export async function createWorld(canvas, ui = {}, place, epochs = null) {
     setHistoryOpacity(op) { state.histOp = op; hist.setOpacity(op); },
     setModern(on) { state.modern = on; for (const t of tiles.values()) t.group?.traverse(o => { if (o.name === 'buildings' || o.name === 'roads') o.visible = on; }); },
     view() { const [lng, lat] = frame.toLngLat(controls.target.x, controls.target.z), d = camera.position.distanceTo(controls.target); return { lat, lng, d, hd: heading() }; },
-    toggleWalk() { state.walk ? exitWalk() : enterWalk(); return state.walk; },
+    toggleWalk() { if (flight.pilot) exitFlight(); state.walk ? exitWalk() : enterWalk(); return state.walk; },
+    // 空拍模式：enter('plane'|'drone')、exit()、input（每幀由儀表填）、pilot、view、像素風
+    flight: {
+      enter: enterFlight, exit: () => exitFlight(), get on() { return !!flight.pilot; }, get pilot() { return flight.pilot; }, get input() { return flight.input; },
+      get view() { return flight.view; }, setView(v) { if (flight.pilot && VIEWS[flight.pilot.kind].some(([k]) => k === v)) flight.view = v; },
+      get pixel() { return flight.pixel; }, setPixel, toLngLat: (x, z) => frame.toLngLat(x, z), toWorld: (lng, lat) => frame.toWorld(lng, lat),
+    },
     // 鏡頭：飛行、目前鏡位（經緯度）、自動環繞
     flyView, stopFly: () => flyer.stop(), setOrbit, setSpin: setOrbit, get spin() { return !!state.orbit; },
     cameraView() { const v = curView(), [lng, lat] = frame.toLngLat(v.x, v.z); return { ll: [lat, lng], d: v.d, pt: v.pt, hd: v.hd }; },
