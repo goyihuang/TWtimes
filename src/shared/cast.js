@@ -37,10 +37,11 @@ const periodName = (wardrobe, id, lang) => {
  * 主角配方：一段可接在鏡頭提示詞後的人物描述。
  * opts.past：場景在舊年代（主角有 traveler 設定、又穿自己的現代造型時，加上「穿越者」那句）。
  */
-export function leadRecipe(cast, wardrobe, leadId, lookId, lang = 'zh', { past = false } = {}) {
+export function leadRecipe(cast, wardrobe, leadId, lookId, lang = 'zh', { past = false, year = '' } = {}) {
   const lead = leadById(cast, leadId); if (!lead) return '';
   const L = o => o?.[lang] || '';
   lookId ||= lead.looks[0].id;
+  if (lookId === 'auto') { lookId = autoLook(wardrobe, lead, year); if (year !== '' && year != null) past = isPast(year); }
   let hair = L(lead.hair), outfit = '', era = '', suffix = '';
   if (lookId.startsWith(WARDROBE_LOOK)) {
     const p = wardrobe?.personas?.find(x => x.id === lookId.slice(WARDROBE_LOOK.length));
@@ -68,6 +69,23 @@ export function leadRecipe(cast, wardrobe, leadId, lookId, lang = 'zh', { past =
   return bits.join('，') + '。' + [travel ? L(lead.traveler) : '', L(cast.consistency), suffix].filter(Boolean).join('，') + '。';
 }
 
+/** 年份落在衣櫥哪一格（1945–1960s 算到 1969；1970– 算今天） */
+export function periodOfYear(wardrobe, year) {
+  const y = parseInt(year, 10); if (!Number.isFinite(y)) return '';
+  for (const g of wardrobe?.periods || []) {
+    const m = /^(\d{4})–(\d{4})?(s)?/.exec(g.years || ''); if (!m) continue;
+    const a = +m[1], b = !m[2] ? Infinity : m[3] ? +m[2] + 10 : +m[2]; // 區間 [a, b)：1937 算戰時、1960s 算到 1969
+    if (y >= a && y < b) return g.id;
+  }
+  return '';
+}
+
+/** 「依場景年代自動換裝」：照 eraLooks 對到那個年代的造型；沒有對應或不知道年份，用第一個自己的造型 */
+export function autoLook(wardrobe, lead, year) {
+  const fallback = lead.looks.find(k => !k.auto)?.id;
+  return lead.eraLooks?.[periodOfYear(wardrobe, year)] || fallback;
+}
+
 /** 片場每鏡下拉選單用：每位主角的自己造型＋建議衣櫥服裝 */
 export function leadChoices(cast, wardrobe) {
   return (cast?.leads || []).map(l => ({
@@ -90,9 +108,14 @@ export function validateCast(cast, wardrobe) {
     if (!l.ref) errs.push(`${l.id} 缺參考圖`);
     if (!Array.isArray(l.looks) || !l.looks.length) errs.push(`${l.id} 沒有造型`);
     for (const k of l.looks || []) {
+      if (k.auto) { if (!l.eraLooks) errs.push(`${l.id} 自動換裝缺 eraLooks`); continue; }
       if (!k.outfit?.zh || !k.outfit?.en || !k.label) errs.push(`${l.id}/${k.id} 缺服裝或名稱`);
       if (k.period && k.period !== 'today' && !periods.has(k.period)) errs.push(`${l.id}/${k.id} 年代格 ${k.period} 不存在`);
       if (leadRef(l.id, k.id).length > 40) errs.push(`${l.id}/${k.id} 代號太長`);
+    }
+    for (const [per, v] of Object.entries(l.eraLooks || {})) {
+      if (!periods.has(per)) errs.push(`${l.id} eraLooks 年代格 ${per} 不存在`);
+      if (v.startsWith(WARDROBE_LOOK) ? !pids.has(v.slice(WARDROBE_LOOK.length)) : !l.looks.some(k => k.id === v && !k.auto)) errs.push(`${l.id} eraLooks ${per} 對到不存在的造型 ${v}`);
     }
     for (const w of l.wardrobe || []) {
       if (!pids.has(w)) errs.push(`${l.id} 衣櫥人物 ${w} 不存在`);

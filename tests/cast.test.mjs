@@ -1,7 +1,7 @@
 // 影片固定主角（public/data/cast.json、src/shared/cast.js）＋片場角色配方
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync, statSync } from 'node:fs';
-import { validateCast, leadRecipe, leadRef, parseLeadRef, looksOf, leadChoices, isPast } from '../src/shared/cast.js';
+import { validateCast, leadRecipe, leadRef, parseLeadRef, looksOf, leadChoices, isPast, periodOfYear, autoLook } from '../src/shared/cast.js';
 
 const wardrobe = JSON.parse(readFileSync('public/data/wardrobe.json', 'utf8'));
 const cast = JSON.parse(readFileSync('public/data/cast.json', 'utf8'));
@@ -14,9 +14,18 @@ for (const l of cast.leads) for (const f of [l.ref, ...(l.refs || []), ...l.look
   assert.ok(statSync('public/' + f).size < 150_000, `public/${f} 太大`);
 }
 
-// 小臺：主要女主角、穿越者，預設造型是現代制服
+// 小臺：主要女主角，預設「依場景年代自動換裝」，也保留穿越版（現代制服）
 const xt = cast.leads[0];
-assert.equal(xt.id, 'xiaotai'); assert.equal(xt.looks[0].id, 'uniform'); assert.ok(xt.traveler);
+assert.equal(xt.id, 'xiaotai'); assert.equal(xt.looks[0].id, 'auto'); assert.ok(xt.looks.some(k => k.id === 'uniform')); assert.ok(xt.traveler);
+assert.equal(periodOfYear(wardrobe, '1937'), 'jp-war'); assert.equal(periodOfYear(wardrobe, '1965'), 'postwar'); assert.equal(periodOfYear(wardrobe, '2026'), 'today'); assert.equal(periodOfYear(wardrobe, ''), '');
+assert.equal(autoLook(wardrobe, xt, '1936'), 'w-schoolgirl-sailor');
+assert.equal(autoLook(wardrobe, xt, '1955'), 'w-postwar-schoolgirl');
+assert.equal(autoLook(wardrobe, xt, '2026'), 'uniform');
+assert.equal(autoLook(wardrobe, xt, '1650'), 'uniform', '沒有對應年代的學生服就穿越版');
+const a36 = leadRecipe(cast, wardrobe, 'xiaotai', 'auto', 'zh', { year: '1936' });
+assert.ok(a36.includes('水手服') && a36.includes('鵝蛋臉') && !a36.includes('穿越'));
+assert.ok(leadRecipe(cast, wardrobe, 'xiaotai', 'auto', 'zh', { year: '1650' }).includes('穿越'), '荷西時期退回穿越版');
+assert.ok(!leadRecipe(cast, wardrobe, 'xiaotai', 'auto', 'zh', { year: '2026' }).includes('穿越'));
 const now = leadRecipe(cast, wardrobe, 'xiaotai', 'uniform', 'zh');
 assert.ok(now.startsWith('小臺（十七歲臺灣女高中生）') && now.includes('深藍百褶短裙') && now.includes('同一張臉'));
 assert.ok(!now.includes('穿越'), '現代場景不加穿越句');

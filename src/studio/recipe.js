@@ -41,7 +41,7 @@ export async function mountRecipe(host, cam, toast) {
     <div id="rc_lead" style="display:none">
       <figure class="st-castref"><a id="rc_refa" target="_blank" rel="noopener"><img id="rc_ref" alt="" loading="lazy"></a><figcaption id="rc_role"></figcaption></figure>
       <label class="st-f"><span>造型</span><select id="rc_look"></select></label>
-      <label class="st-f check" id="rc_pastl"><span>場景在舊年代（她是穿越者，仍穿現代制服）</span><input type="checkbox" id="rc_past"></label>
+      <label class="st-f check" id="rc_pastl"><span>場景在舊年代（穿越版：仍穿現代制服）</span><input type="checkbox" id="rc_past"></label>
     </div>
     <label class="st-f check"><span>接上目前鏡頭（景別、焦段、比例）</span><input type="checkbox" id="rc_cam" checked></label>
     <textarea id="rc_out" class="st-recipe" rows="6" readonly aria-label="角色配方"></textarea>
@@ -56,19 +56,18 @@ export async function mountRecipe(host, cam, toast) {
     $('rc_look').innerHTML = grp('own', '自己的造型') + grp('suggest', '換穿年代衣櫥（建議）') + grp('wardrobe', '換穿年代衣櫥（其他）');
     $('rc_ref').src = l.ref; $('rc_refa').href = l.ref; $('rc_ref').alt = l.name + ' 角色設定圖';
     $('rc_role').textContent = l.role;
-    $('rc_pastl').style.display = l.traveler ? '' : 'none';
+    const pastVis = () => { $('rc_pastl').style.display = l.traveler && looks.find(k => k.id === $('rc_look').value)?.period === 'today' ? '' : 'none'; }; pastVis(); $('rc_look').onchange = () => { put(LOOK_KEY + '.' + l.id, $('rc_look').value); pastVis(); show(); };
     const y = parseInt(cam()?.year, 10); if (l.traveler && Number.isFinite(y)) $('rc_past').checked = y < 1970;
   };
   const text = (lang) => {
     const c = $('rc_cam').checked ? cam() : {}, camOpts = { lang, shot: lang === 'en' ? SIZE_EN[c.size] : c.size, focal: c.focal, aspect: c.aspect };
     const l = leadOf();
-    if (l) { const who = leadRecipe(cast, data, l.id, $('rc_look').value, lang, { past: $('rc_past').checked }); return who ? withCam(camLine(camOpts), who, lang) : ''; }
+    if (l) { const who = leadRecipe(cast, data, l.id, $('rc_look').value, lang, { past: $('rc_past').checked, year: cam()?.year ?? '' }); return who ? withCam(camLine(camOpts), who, lang) : ''; }
     const p = data.personas.find(x => x.id === $('rc_who').value); if (!p) return '';
     return shotPrompt(data, p, camOpts);
   };
   const show = () => { $('rc_out').value = text('zh') ? text('zh') + '\n\n' + text('en') : ''; };
   $('rc_who').onchange = () => { put(KEY, $('rc_who').value); fillLead(); show(); };
-  $('rc_look').onchange = () => { const l = leadOf(); if (l) put(LOOK_KEY + '.' + l.id, $('rc_look').value); show(); };
   $('rc_past').onchange = show;
   $('rc_cam').onchange = show;
   const copy = lang => async () => { const t = text(lang); if (!t) { toast('先選一位人物'); return; } try { await navigator.clipboard.writeText(t); toast('已複製角色配方'); } catch { $('rc_out').select(); toast('請按 Ctrl＋C 複製'); } };

@@ -915,7 +915,7 @@ const castOptions = cur => {
 };
 const castOf = sh => !wardrobe ? [] : (sh.cast || []).map(id => {
   const r = parseLeadRef(id);
-  if (r) { if (!cast) return null; const past = isPast(shotEra(doc, sh).year); const zh = leadRecipe(cast, wardrobe, r.lead, r.look, 'zh', { past }); return zh ? { zh, en: leadRecipe(cast, wardrobe, r.lead, r.look, 'en', { past }) } : null; }
+  if (r) { if (!cast) return null; const year = shotEra(doc, sh).year, o = { past: isPast(year), year }; const zh = leadRecipe(cast, wardrobe, r.lead, r.look, 'zh', o); return zh ? { zh, en: leadRecipe(cast, wardrobe, r.lead, r.look, 'en', o) } : null; }
   const p = wardrobe.personas.find(x => x.id === id); return p ? { zh: personaRecipe(wardrobe, p, 'zh'), en: personaRecipe(wardrobe, p, 'en') } : null;
 }).filter(Boolean);
 /** 這一鏡的 AI 影片提示詞（中英各一份，點一下複製） */
