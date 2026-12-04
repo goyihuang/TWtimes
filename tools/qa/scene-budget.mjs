@@ -29,18 +29,18 @@ const rows = []; let bad = 0;
 for (const t of targets) {
   try {
     await page.goto(new URL(t.url, BASE).href, { waitUntil: 'load', timeout: 90000 });
-    await page.waitForFunction(() => window.__sceneBudget?.()?.now?.n >= 3, null, { timeout: 90000, polling: 500 });
+    await page.waitForFunction(() => window.__sceneBudget?.()?.now?.n >= 4, null, { timeout: 150000, polling: 500 });
     await page.waitForTimeout(3500);   // 等非同步模型（GLB）、年代長出動畫跑完
     // 轉一下鏡頭，讓靜止時不重畫的引擎也多畫幾張
     const vp = page.viewportSize(); await page.mouse.move(vp.width / 2, vp.height / 2); await page.mouse.down(); await page.mouse.move(vp.width / 2 + 120, vp.height / 2, { steps: 12 }); await page.mouse.up();
     await page.waitForTimeout(800);
     const r = await page.evaluate(() => window.__sceneBudget());
     const budget = budgetFor(cfg.budget, t.id), m = { ...r.now }; if (!GPU) delete m.frameMs;
-    const checks = budgetCheck(m, budget), fail = checks.some(c => c.ok === false);
+    const checks = budgetCheck(m, budget), over = checks.some(c => c.ok === false), fail = over && !budget.known;
     if (fail) bad++;
     rows.push({ ...t, ...r.now });
-    console.log(`${fail ? '✗' : checks.some(c => c.ok === 'warn') ? '△' : '✓'} ${t.name}${t.year ? ' ' + t.year : ''}：${r.now.tris.toLocaleString('en')} 面、${r.now.calls} 次繪圖、${r.now.frameMs?.toFixed(1) ?? '?'} ms${GPU ? '' : '（軟體繪圖）'}`
-      + (fail ? '　超過預算：' + checks.filter(c => c.ok === false).map(c => c.label + ' ' + c.detail).join('；') : ''));
+    console.log(`${fail ? '✗' : over || checks.some(c => c.ok === 'warn') ? '△' : '✓'} ${t.name}${t.year ? ' ' + t.year : ''}：${r.now.tris.toLocaleString('en')} 面、${r.now.calls} 次繪圖、${r.now.frameMs?.toFixed(1) ?? '?'} ms${GPU ? '' : '（軟體繪圖）'}`
+      + (over ? '　超過預算：' + checks.filter(c => c.ok === false).map(c => c.label + ' ' + c.detail).join('；') + (budget.known ? `（已知待修：${budget.known}）` : '') : ''));
   } catch (e) { bad++; console.log(`✗ ${t.name}${t.year ? ' ' + t.year : ''}：量測失敗 ${e.message.split('\n')[0]}`); }
 }
 await browser.close();

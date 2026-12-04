@@ -84,6 +84,7 @@ console.log(`scene-qa：${eraFiles().length} 份年代場景、共 ${total.toLoc
 // 每張量測（frame-probe）：三角面計數與摘要；?qa=1 入口
 const { triCount, summarize } = await import('../src/shared/frame-probe.js');
 assert.equal(triCount(4, 300), 100); assert.equal(triCount(5, 10), 8); assert.equal(triCount(1, 100), 0, '線段不算面'); assert.equal(triCount(4, 36, 50), 600, 'InstancedMesh 乘上分身數');
-assert.deepEqual(summarize([{ tris: 5, calls: 2, ms: 20 }, { tris: 9, calls: 1, ms: 40 }, { tris: 7, calls: 3, ms: 30 }]), { tris: 9, calls: 3, frameMs: 30, n: 3 });
+assert.deepEqual(summarize([{ tris: 5, calls: 2, ms: 20 }, { tris: 9, calls: 1, ms: 40 }, { tris: 7, calls: 3, ms: 30 }], { warmup: 0 }), { tris: 9, calls: 3, frameMs: 30, n: 3 });
+assert.equal(summarize([{ tris: 9e7, calls: 900, ms: 9000 }, { tris: 9e7, calls: 900, ms: 900 }, { tris: 5, calls: 2, ms: 20 }]).tris, 5, '載入時的前兩張不算');
 assert.match(readFileSync(new URL('../index.html', import.meta.url), 'utf8'), /has\('qa'\)\)import\('\.\/src\/shared\/scene-budget\.js'\)/, '3D 頁 ?qa=1 掛上效能預算');
 console.log('scene-qa 量測 ok');

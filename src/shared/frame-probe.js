@@ -39,8 +39,9 @@ export function installFrameProbe(win = globalThis) {
 }
 
 /** 最近幾張的摘要：面數、繪圖次數取最大（最重的那張），毫秒取中位數 */
-export function summarize(frames, { last = 60 } = {}) {
-  const fs = frames.slice(-last); if (!fs.length) return null;
+export function summarize(frames, { last = 60, warmup = 2 } = {}) {
+  // 前兩張常是載入時的預編譯、環境貼圖、陰影初始化（一張裡畫了好幾次），不算
+  const fs = frames.slice(frames.length > warmup ? warmup : 0).slice(-last); if (!fs.length) return null;
   const ms = fs.map(f => f.ms).filter(x => x != null && x < 1000).sort((a, b) => a - b);
   return { tris: Math.max(...fs.map(f => f.tris)), calls: Math.max(...fs.map(f => f.calls)), frameMs: ms.length ? ms[ms.length >> 1] : null, n: fs.length };
 }
