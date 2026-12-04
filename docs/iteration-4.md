@@ -28,3 +28,10 @@
 
 ![全站搜尋](iteration-4/r2-全站搜尋.jpg)
 ![3D 頁底部提示](iteration-4/r2-3D頁底部提示.jpg)
+
+## 第三輪：3D 街景效能與擴充性
+
+- **3D 繪圖節流**（`src/shared/render-governor.js`，docs/performance.md）：五個獨立引擎共用。畫布捲出畫面就暫停（手機測試：往下捲 2.5 秒省下約 90 張不必要的繪圖）；連續卡頓自動降解析度、順了再升回；錄短片時不動。
+- **擴充性**：新增一頁只要呼叫 `mountSiteNav`，搜尋鈕、頁尾、回到頂端自動掛上；新資料接全站搜尋的步驟寫在 docs/site-nav.md；新 3D 引擎接節流一行。測試 `tests/render-governor.test.mjs`、`tests/site-search.test.mjs`。
+
+![五個引擎](iteration-4/r3-五個引擎接上節流後.jpg)

@@ -2,6 +2,7 @@
 // 地形：AWS Terrain Tiles（Terrarium）；建物、道路、水域、土地覆蓋、地名：OpenStreetMap 經 OpenMapTiles 切片（OpenFreeMap 提供）。
 // 每張圖磚在背景執行緒（tile-worker.js）下載與生成，主執行緒只組 three.js 物件。場景 API 同 docs/scene-contract.md。
 import * as T from 'three';
+import { governRenderer } from '../shared/render-governor.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { Post } from '../yuanshan/post.js';
@@ -560,6 +561,7 @@ export async function createWorld(canvas, ui = {}, place, epochs = null) {
   const setOrbit = on => { controls.autoRotate = !!on && !state.walk; state.orbit = controls.autoRotate; ui.onOrbit?.(state.orbit); dirty = true; };
   canvas.addEventListener('pointerdown', () => { if (state.orbit) setOrbit(false); });
   if (q.get('orbit') === '1') setOrbit(true);
+  governRenderer(renderer, { resize });
   renderer.setAnimationLoop(frameLoop);
   setTimeout(() => pruneTileCache().then(n => n && console.info(`圖磚快取：清掉 ${n} 筆過期或超量項目`)), 8000);
   updateEvidence(); setInterval(() => { if (!document.hidden) updateEvidence(); }, 4000);

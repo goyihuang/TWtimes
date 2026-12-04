@@ -1,6 +1,7 @@
 // 現代街景引擎：任何有座標的地點，依 OpenStreetMap 自動生成可操作的 3D 街區。
 // 作為「先有現代底稿，再逐步加入歷史年代」的基礎；場景 API 與臺南相同（docs/scene-contract.md）。
 import * as T from 'three';
+import { governRenderer } from '../shared/render-governor.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { Post } from '../yuanshan/post.js';
@@ -215,6 +216,7 @@ export async function createStreetscape(canvas, ui = {}, place) {
   if (cam.length === 6 && cam.every(Number.isFinite)) { camera.position.set(cam[0], cam[1], cam[2]); controls.target.set(cam[3], cam[4], cam[5]); controls.update(); }
   if (Number(q.get('mm')) >= 14 && Number(q.get('mm')) <= 135) setFocal(Number(q.get('mm')));
   if (q.get('walk') === '1') enterWalk();
+  governRenderer(renderer, { resize });
   renderer.setAnimationLoop(frame);
   if (q.has('debug')) window.__streetscape = { street: () => street, camera, controls, state, renderer };   // 測試用
   const s = street.stats;

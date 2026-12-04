@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { governRenderer } from '../shared/render-governor.js';
 import { showProgress } from '../shared/loading.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import './tags.css';
@@ -119,7 +120,7 @@ class App {
     this.renderer.compile(this.scene, this.camera);
     this.clock = new THREE.Clock(); this.t = 0; this.frames = 0; this.slow = 0;
     if (params.get('test') === '1') { this.step = (n = 1, dt = 0.1) => { for (let i = 0; i < n; i++) { this.clock.getDelta = () => dt; this.frame(); } return this.frames; }; }
-    else this.renderer.setAnimationLoop(() => this.frame());
+    else { governRenderer(this.renderer, { adapt: false }); this.renderer.setAnimationLoop(() => this.frame()); }
     window.__yuanshan = this;
   }
 

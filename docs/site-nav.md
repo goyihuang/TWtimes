@@ -24,7 +24,9 @@
 1. 在新頁面 header 放 `<!-- site-nav --><!-- /site-nav -->`，head 加 `<link rel="stylesheet" href="./src/shared/site-nav.css">`。
 2. 新項目：改 `NAV_ITEMS`、`tools/site/nav-html.mjs` 的圖示與說明，以及 `PAGES`。
 3. `node tools/site/nav-html.mjs`，再 `npm test`。
-4. 頁面 JS 呼叫 `mountSiteNav({ current: '項目 id', sceneId })`。
+4. 頁面 JS 呼叫 `mountSiteNav({ current: '項目 id', sceneId })`：同時掛上全站搜尋鈕、內容頁頁尾與回到頂端，不用另外寫。
+5. 頁面有自己的 Ctrl＋K 或 K 快捷鍵：在 `site-nav.js` 把 current 加進不綁鍵盤的清單（目前 scene、world、studio）。
+6. 新資料要能被全站搜尋找到：在 `src/shared/site-search.js` 的 `buildEntries` 加一段（標題、說明、連結、搜尋欄位與權重），`KINDS` 加類別名稱，`loadEntries` 加檔名；`tests/site-search.test.mjs` 會檢查每一類都至少有一筆、連結沒有 undefined。
 
 ## 手機底部分頁列與全站頁尾（2026-12-04）
 
