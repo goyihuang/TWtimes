@@ -13,7 +13,7 @@ assert(q('台南驛前').startsWith('tainan-station'), 'fuzzy 台南驛前: ' + 
 assert(q('', { city: ['臺南市'], status: ['live'] }).split(',').sort().join() === 'anping-zeelandia,tainan-station', 'filters AND: ' + q('', { city: ['臺南市'], status: ['live'] }));
 assert(q('熱蘭遮').startsWith('anping-zeelandia') && q('安平古堡').startsWith('anping-zeelandia'), 'anping aliases');
 assert(q('', { period: ['dutch'] }) === 'anping-zeelandia', 'period dutch');
-assert(q('', { type: ['神社', '市場'] }).split(',').length === 2, 'filters OR in group: ' + q('', { type: ['神社', '市場'] }));
+assert(q('', { type: ['神社', '市場'] }).split(',').length === 3, 'filters OR in group: ' + q('', { type: ['神社', '市場'] }));
 assert(q('', { period: ['qing'] }).includes('taipei-station'), 'period qing');
 assert(q('xyzzy') === '', 'no result');
 // 資料庫完整性：必要欄位、id 唯一、上線場景必有入口與座標、座標在臺灣範圍內

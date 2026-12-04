@@ -138,3 +138,19 @@ app.js 用舊版 three（`public/three.min.js`，r160），所以另外放了同
 - 府城 1966／1977／1986 也收起今日 OSM（`hideOsm`），改用 cap 版本，保留當年已有的樓房、壓低之後的超高樓。
 - 收起 OSM 時只收有建物的網格（`buildingRanges.length`），道路不再跟著消失。
 - 閃爍：近裁切面依鏡頭高度拉遠（app.js render、src/shared/depth.js 的 fitNear），貼圖異向過濾改 16；府城地圖站前廣場沒標高度的出入口、棚架改 3.6–5 m（`PLAZAS`）。
+
+## 大稻埕・永樂町（2026-12-04）
+
+使用者說「大稻埕可以重現 1930 地景，像永樂座、永樂市場、城隍廟和迪化街」，街道配置參考使用者原創作品《島都物語》（1920–30 年代永樂町還原，個人作品可用）。第一期：1930 與今日兩個年代，一個入口 `./?place=dadaocheng`。
+
+- 地圖：`public/dadaocheng-map.js`（`window.DADAOCHENG`，城市 `dadaocheng`），由 `tools/maps/dadaocheng-map.mjs` 從 `tools/maps/dadaocheng-osm.txt`（OSM 摘錄，ODbL）產生。原點同臺北府城地圖，所以座標在 z≈-1400～-2200。
+  - 昔世界去掉戰後的環河道路、堤外道路與河裡的路；沿 1930 年代既有街道排連棟街屋（迪化街進深 26–36 m）。陳天來故居、辜宅、新芳春沿用 OSM 輪廓。
+  - 今世界迪化街精緻段（南京西路到民生西路）臨街 30 m 的 OSM 建物不擠出，由年代場景的立面店屋代替，昔今同一套街屋。
+  - 共用設定在 `tools/maps/dadaocheng-osm.mjs`：迪化街中心線 `DIHUA`、精緻段 `FOCUS`、地標 `SITES`、1930 河岸 `BANK`（示意 C）。
+- 年代：`public/data/eras/dadaocheng.json`，由 `tools/eras/dadaocheng.mjs` 產生。新圖項：
+  - `shophouses`：呼叫 `shophouse.js` 的 `makeShopHouse`（加了 `config.front` 指定臨街邊），建完依材質合併成幾個網格。
+  - `temple`：閩南式單殿（紅瓦兩坡、燕尾脊、簷廊柱），霞海城隍廟用 OSM 輪廓中心、正面朝迪化街。
+  - `hall`：大棚建築（兩坡頂＋越屋頂），永樂市場、永樂座。
+- 永樂座位置：迪化街一段 46 巷內（約 25.0549N、121.5091E，B）；外觀示意 C。永樂市場 1908 年原建築外觀未查到可靠資料，兩棟大棚為示意。
+- 大稻埕離地圖原點 1.6 km，超過天空穹頂半徑（1450 m）：`app.js` render 讓穹頂跟著鏡頭水平移動。頂端城市按鈕沒有大稻埕，`app.js` 對沒有按鈕的城市略過。
+- 之後：1923 城隍祭（《島都物語》）、1945 大空襲（《妖都異人不見天》）年代；依老照片補永樂市場、永樂座外觀；淡水河碼頭與戎克船細節。

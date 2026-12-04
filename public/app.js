@@ -12,7 +12,8 @@ const places=[
  {city:'taipei',name:['東門・景福門','東門・景福門'],district:'景福門與中山南路',en:'EAST GATE',key:'dongmen',camera:[551.2,22,291.3],walk:[529.8,262.8],look:[491.8,7,242.2],era:1900,thumb:'scene-taipei'},
  {city:'taipei',name:['南門・麗正門','南門・麗正門'],district:'麗正門與愛國西路',en:'SOUTH GATE',key:'nanmen',camera:[182.6,22,741],walk:[208.2,716.4],look:[224,7,676.2],era:1900,thumb:'scene-taipei'},
  {city:'taipei',name:['小南門・重熙門','小南門・重熙門'],district:'重熙門與延平南路',en:'LITTLE SOUTH GATE',key:'xiaonanmen',camera:[-534.1,22,527.5],walk:[-502.3,511.4],look:[-475.5,7,477.6],era:1900,thumb:'scene-taipei'},
- {city:'taipei',name:['西門・寶成門','西門原址'],district:'寶成門原址（中華路衡陽路口）',en:'WEST GATE',key:'ximen',camera:[-489,22,-150.3],walk:[-467.6,-121.8],look:[-429.6,7,-101.3],era:1900,thumb:'scene-taipei'}
+ {city:'taipei',name:['西門・寶成門','西門原址'],district:'寶成門原址（中華路衡陽路口）',en:'WEST GATE',key:'ximen',camera:[-489,22,-150.3],walk:[-467.6,-121.8],look:[-429.6,7,-101.3],era:1900,thumb:'scene-taipei'},
+ {city:'dadaocheng',name:['大稻埕・永樂町','大稻埕・迪化街'],district:'迪化街、永樂市場與霞海城隍廟',en:'DADAOCHENG',key:'dadaocheng',camera:[-291,12,-1694],walk:[-289,-1680],look:[-278,5,-1602],era:1930}
 ];
 let index=0,modern=true,walking=false,wide=false,dirty=true,renderer,scene,camera,sun,worlds=[],mapState,drag,focus={x:0,y:5,z:0},distance=60,theta=0,elevation=.24,heading=0,pitch=0,eye={x:0,z:0},toastTimer,photos=[],ready=false;
 let arcadeLens=false,entranceLens=false,plazaLens=true, crowdTime=0, crowdMoving=!matchMedia('(prefers-reduced-motion: reduce)').matches, stageVisible=true;
@@ -57,7 +58,9 @@ const cities={
   changhua:{get map(){return window.CHANGHUA},title:'彰化鐵道街區',name:'彰化',en:'CHANGHUA'},
   // 臺北：府城街區地圖（含車站與五城門），年代由 public/data/eras/taipei-walls.json 提供；舊站前地圖 window.TAIPEI 與五代站房切換已併入
   taipei:{get map(){return window.TAIPEICITY},title:'臺北府城與車站',name:'臺北',en:'TAIPEI'},
-  kaohsiung:{get map(){return window.KAOHSIUNG},title:'高雄站前',name:'高雄',en:'KAOHSIUNG'}
+  kaohsiung:{get map(){return window.KAOHSIUNG},title:'高雄站前',name:'高雄',en:'KAOHSIUNG'},
+  // 大稻埕：迪化街、延平北路、貴德街（tools/maps/dadaocheng-map.mjs），年代由 public/data/eras/dadaocheng.json 提供
+  dadaocheng:{get map(){return window.DADAOCHENG},title:'大稻埕',name:'大稻埕',en:'DADAOCHENG'}
 };
 const activeMap=()=>cities[cityOf(index)].map;
 const cityTitle=()=>cities[cityOf(index)].title;
@@ -143,7 +146,8 @@ $('tpGeneration').onchange=e=>changeTaipei(Number(e.target.value));
 const bookmarks=Object.fromEntries(Object.keys(cities).map(c=>[c,Math.max(0,places.findIndex(p=>(p.city||'taichung')===c))]));
 function browsePlace(i){if(!ready)return;if(window.atlasWorkshop?.active())$('browseTab').click();choose(i)}
 for(const city of Object.keys(cities)){
-  $(city+'City').onclick=()=>browsePlace(bookmarks[city]);
+  // 頂端城市按鈕只有臺中、彰化、臺北、臺南、高雄；大稻埕等沒有按鈕的城市從景點目錄進入
+  if($(city+'City'))$(city+'City').onclick=()=>browsePlace(bookmarks[city]);
   const group=document.createElement('optgroup');group.label=cities[city].name;
   places.forEach((p,i)=>{if(cityOf(i)===city)group.append(new Option(p.district,i))});
   $('destination').append(group);
@@ -166,7 +170,7 @@ function aimStation(pos,aim){
   distance=Math.hypot(dx,dy,dz);theta=Math.atan2(dx,dz);elevation=Math.asin(dy/distance);
   eye={x:pos[0],z:pos[2]};heading=Math.atan2(-dx,-dz);pitch=.07;dirty=true;
 };
-const drawer=$('dialog'), stage=$('stage'),mini=$('mini'), held=new Set(), landmarks=window.LEGACY_LANDMARKS||['GEODATA','CHANGHUA','TAIPEI','KAOHSIUNG','TAIPEICITY'].flatMap(k=>window[k]?.landmarks||[]);   // legacy-landmarks.js：城市圖資按需載入，地點位置先用小檔
+const drawer=$('dialog'), stage=$('stage'),mini=$('mini'), held=new Set(), landmarks=window.LEGACY_LANDMARKS||['GEODATA','CHANGHUA','TAIPEI','KAOHSIUNG','TAIPEICITY','DADAOCHENG'].flatMap(k=>window[k]?.landmarks||[]);   // legacy-landmarks.js：城市圖資按需載入，地點位置先用小檔
 const esc=s=>String(s).replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]));
 try{photos=JSON.parse(localStorage.getItem('street-atlas-photos-v1')||'[]').filter(p=>typeof p.image==='string'&&p.image.startsWith('data:image/jpeg;base64,'))}catch{}
 $('count').textContent=photos.length;
@@ -195,7 +199,7 @@ if(isTaipei()){const r=tpActive();$('tpGeneration').value=String(modern?5:tpPast
  $('tpPreview').alt=r.name+(n===1?'棚口老照片':'站前情境重建圖');
  $('tpCompare').href='compare.html?scene=taipei-station&left='+(modern?tpPast:n)+'&right=5';
 }
-for(const key of Object.keys(cities))$(key+'City').setAttribute('aria-pressed',String(key===city));
+for(const key of Object.keys(cities))$(key+'City')?.setAttribute('aria-pressed',String(key===city||key==='taipei'&&city==='dadaocheng'));
 $('destination').value=String(index);$('taipeiLenses').hidden=city!=='kaohsiung';$('tpWide').textContent=city==='kaohsiung'?'俯瞰站區':'站區全景';$('tpClose').textContent=city==='kaohsiung'?'近看帝冠站房':'近看本年代站房';$('old').querySelector('span').textContent=pastLabel();$('viewName').textContent=placeTitle();$('stationLenses').hidden=index!==0;$('plazaView').setAttribute('aria-pressed',String(plazaLens&&!entranceLens));$('entranceView').setAttribute('aria-pressed',String(entranceLens));$('heritageView').setAttribute('aria-pressed',String(!plazaLens&&!arcadeLens));$('arcadeView').setAttribute('aria-pressed',String(arcadeLens));$('arcadeStudy').hidden=!arcadeLens;$('viewYear').textContent=isTc()?(tcEra===TC.length-1&&TC[tcEra].world===1?'Present day':TC[tcEra].id):modern?'Present day':isTaipei()?tpActive().period:pastYear()+'s';$('viewEnglish').textContent=index===0&&modern&&plazaLens?'TAICHUNG STATION':place.en;$('old').setAttribute('aria-pressed',String(!modern));$('now').setAttribute('aria-pressed',String(modern));$('modelInfo').textContent=modern?'當代圖資 · 依地圖與影像重建':pastLabel()+'意象 · 依照片與現代街廓重建';$('places').innerHTML=places.map((p,i)=>cityOf(i)!==cityOf(index)?'':'<button class="place '+(i===index?'active':'')+'" aria-pressed="'+(i===index)+'" data-index="'+i+'"><span class="place-thumb" style="background-image:url('+ (p.thumb||(p.key==='roundhouse'?'scene-roundhouse':'archive-'+p.key))+'.jpg)"></span><span><strong>'+p.district+'</strong><small>'+p.en+'</small></span><span class="goto">'+(i===index?'●':'›')+'</span></button>').join('');$('places').querySelectorAll('button').forEach(b=>b.onclick=()=>choose(+b.dataset.index));if(landmarks[index])$('coord').textContent=landmarks[index].lat.toFixed(3)+'° N / '+landmarks[index].lon.toFixed(3)+'° E';if(isTaipei()){const r=tpActive();$('coord').textContent='約 '+(25.04775-r.z/111320).toFixed(3)+'° N / '+(121.517+r.x/100850).toFixed(3)+'° E'}$('orbitBtn').classList.toggle('on',!walking);$('walkBtn').classList.toggle('on',walking);$('orbitBtn').setAttribute('aria-pressed',String(!walking));$('walkBtn').setAttribute('aria-pressed',String(walking));$('walkControls').hidden=!walking;window.atlasWorkshop?.updateCaption();window.dispatchEvent(new Event('atlas-change'))}
 
 function choose(i){
@@ -265,7 +269,8 @@ function sky(){const cv=document.createElement('canvas');cv.width=2048;cv.height
  const tx=new THREE.TextureLoader().load('textures/taichu-sky.jpg',()=>{dirty=true});
  tx.colorSpace=THREE.SRGBColorSpace;tx.wrapS=THREE.RepeatWrapping;tx.repeat.y=.525;tx.offset.set(-.27,.475);const dome=new THREE.SphereGeometry(1450,96,48),uv=dome.attributes.uv;for(let i=0;i<uv.count;i++)uv.setY(i,Math.max(0,(uv.getY(i)-.475)/.525));const s=new THREE.Mesh(dome,new THREE.MeshBasicMaterial({map:tx,side:THREE.BackSide,fog:false}));s.name="skyBackdrop";s.userData.skies={taichung:tx,changhua:chSky};s.position.y=0;scene.add(s);scene.background=new THREE.Color('#becfca')}
 function resize(){if(!renderer)return;let w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();dirty=true}
-function render(refreshMap=true){if(!renderer||!ready)return;const lensFov=lensMM?2*Math.atan(12/lensMM)*180/Math.PI:0;if(walking){camera.position.set(eye.x,1.75,eye.z);camera.lookAt(eye.x+Math.sin(heading)*Math.cos(pitch),1.75+Math.sin(pitch),eye.z+Math.cos(heading)*Math.cos(pitch))}else{const plaza=(index===0&&plazaLens||cityOf(index)!=='taichung')&&!window.atlasWorkshop?.active();camera.fov=plaza?THREE.MathUtils.radToDeg(2*Math.atan(Math.tan(THREE.MathUtils.degToRad(22))*Math.max(1,1.85/camera.aspect))):44;const fit=plaza?distance:distance*Math.max(1,1.32/camera.aspect);camera.position.set(focus.x+fit*Math.cos(elevation)*Math.sin(theta),focus.y+fit*Math.sin(elevation),focus.z+fit*Math.cos(elevation)*Math.cos(theta));camera.lookAt(focus.x,focus.y,focus.z)}if(lensFov)camera.fov=lensFov;camera.near=walking?.3:Math.min(8,Math.max(.3,camera.position.y*.04));camera.updateProjectionMatrix();let fx=walking?eye.x:focus.x,fz=walking?eye.z:focus.z;const light=climate.on?climate.offset:(window.atlasWorkshop?.light()||[-95,160,-70]);if(climate.rain)climate.rain.position.set(fx,0,fz);sun.position.set(fx+light[0],light[1],fz+light[2]);sun.target.position.set(fx,0,fz);renderer.render(scene,camera);if(refreshMap)paintMap();dirty=false}
+let skyDome=null;   // 天空穹頂跟著鏡頭水平移動：大稻埕離地圖原點約 1.6 km，超過穹頂半徑 1450 m 會從外面看到球
+function render(refreshMap=true){if(!renderer||!ready)return;const lensFov=lensMM?2*Math.atan(12/lensMM)*180/Math.PI:0;if(walking){camera.position.set(eye.x,1.75,eye.z);camera.lookAt(eye.x+Math.sin(heading)*Math.cos(pitch),1.75+Math.sin(pitch),eye.z+Math.cos(heading)*Math.cos(pitch))}else{const plaza=(index===0&&plazaLens||cityOf(index)!=='taichung')&&!window.atlasWorkshop?.active();camera.fov=plaza?THREE.MathUtils.radToDeg(2*Math.atan(Math.tan(THREE.MathUtils.degToRad(22))*Math.max(1,1.85/camera.aspect))):44;const fit=plaza?distance:distance*Math.max(1,1.32/camera.aspect);camera.position.set(focus.x+fit*Math.cos(elevation)*Math.sin(theta),focus.y+fit*Math.sin(elevation),focus.z+fit*Math.cos(elevation)*Math.cos(theta));camera.lookAt(focus.x,focus.y,focus.z)}if(lensFov)camera.fov=lensFov;camera.near=walking?.3:Math.min(8,Math.max(.3,camera.position.y*.04));camera.updateProjectionMatrix();let fx=walking?eye.x:focus.x,fz=walking?eye.z:focus.z;const light=climate.on?climate.offset:(window.atlasWorkshop?.light()||[-95,160,-70]);if(climate.rain)climate.rain.position.set(fx,0,fz);(skyDome||=scene.getObjectByName('skyBackdrop'))?.position.set(fx,0,fz);sun.position.set(fx+light[0],light[1],fz+light[2]);sun.target.position.set(fx,0,fz);renderer.render(scene,camera);if(refreshMap)paintMap();dirty=false}
 let lastT=0,lastDraw=-Infinity,spin=false;
 function frame(t){
   const dt=Math.min(.08,(t-lastT)/1000);lastT=t;

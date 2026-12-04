@@ -191,7 +191,7 @@
     const trim=modern?'#d2cab3':'#e2cd9f', frame=modern?'#c5cdbe':'#72543f';
     const metal=modern?'#526261':'#655b47', glass=modern?'#698a88':'#627369';
     const baseH=3.85, storey=modern?3.15:3.5, height=baseH+(floors-1)*storey;
-    const edges=p.map((a,i)=>edge(a,p[(i+1)%p.length])), front=edges[streetEdge(building,edges)];
+    const edges=p.map((a,i)=>edge(a,p[(i+1)%p.length])), front=edges[Number.isInteger(config.front)&&edges[config.front]?config.front:streetEdge(building,edges)];   // config.front：指定臨街邊（年代場景的大量街屋，省掉找街邊）
     const mid=front.at(front.width/2,0);
     group.userData.front={x:mid[0],z:mid[2],nx:front.nx,nz:front.nz,width:front.width,height};
     group.userData.buildingId=id;

@@ -10,6 +10,8 @@
     { id: 'taipei-walls', place: 'beimen', also: ['dongmen', 'nanmen', 'xiaonanmen', 'ximen'], geo: 'TAIPEICITY' },
     // 同一張地圖的第二條時間軸：只列年代（groupsFrom），群組由上一筆建；臺北車站五代站房（2026-11-30 與府城分開）
     { id: 'taipei-station', place: 'taipei', geo: 'TAIPEICITY' },
+    // 大稻埕・永樂町 1930 → 今日迪化街（2026-12-04，參考使用者原創《島都物語》的街道還原）
+    { id: 'dadaocheng', place: 'dadaocheng', geo: 'DADAOCHENG' },
   ];
   const loaded = window.eraScenes = {};   // place key → 資料
 
@@ -266,6 +268,67 @@
           o.position.set(x, hgt * .94, z); o.scale.setScalar(.11); o.updateMatrix(); head.setMatrixAt(i, o.matrix);
         });
         body.castShadow = legs.castShadow = head.castShadow = true; g.add(body, legs, head);
+      },
+      // 立面店屋（shophouse.js）：list [{ p: 四邊形（第 0 邊臨街）, floors, finish: brick|tile|plaster, arcade, sign, balcony }]，modern 今世界配色。
+      // 一棟一個 Group 太多 draw call：建完依材質合併成幾個網格（招牌各自一張貼圖，不合併）
+      shophouses(g, it) {
+        if (!window.makeShopHouse) return;
+        const merged = new Map();   // 招牌材質各棟獨立，自成一組
+        it.list.forEach((b, i) => {
+          const h = window.makeShopHouse(T, { id: (it.seed || 'sh') + i, points: b.p }, { floors: b.floors || 2, finish: b.finish, arcade: b.arcade ?? 0, sign: b.sign || '', balcony: !!b.balcony, front: 0 }, !!it.modern);
+          h.traverse(o => {
+            if (!o.isMesh) return;
+            if (!merged.has(o.material)) merged.set(o.material, []);
+            merged.get(o.material).push(o.geometry);
+          });
+        });
+        for (const [m, list] of merged) {
+          const names = ['position', 'normal', 'color', 'uv'].filter(k => list.every(x => x.attributes[k])), arr = {};
+          for (const k of names) { const size = list[0].attributes[k].itemSize, total = list.reduce((a, x) => a + x.attributes[k].array.length, 0), A = new Float32Array(total); let o = 0; for (const x of list) { A.set(x.attributes[k].array, o); o += x.attributes[k].array.length; } arr[k] = new T.Float32BufferAttribute(A, size); }
+          const geo = new T.BufferGeometry(); for (const k of names) geo.setAttribute(k, arr[k]); geo.computeBoundingSphere();
+          const mesh = new T.Mesh(geo, m); mesh.castShadow = mesh.receiveShadow = true; mesh.name = 'eraShophouses'; g.add(mesh);
+          list.forEach(x => x.dispose());
+        }
+      },
+      // 廟（閩南式，單殿）：at、size [寬, 深]、yaw（正面朝本地 −z）、h 牆高；紅瓦兩坡頂＋燕尾脊、前簷廊柱
+      temple(g, it) {
+        const [x, z] = it.at, [w, d] = it.size, yaw = it.yaw || 0, h = it.h ?? 4.6, rh = it.rh ?? Math.min(3.6, w * .3);
+        const o = new T.Group(); o.position.set(x, 0, z); o.rotation.y = yaw; g.add(o);
+        const wallM = mat(it.wall || { color: '#b5664a', tex: 'brick', roughness: .9 }), roofM = mat(it.roof || { color: '#9c3a2a', roughness: .8, double: true }), ridgeM = mat(it.ridge || '#7a2a20'), woodM = mat('#5a2a20'), stoneM = mat('#bdb7aa');
+        box(o, stoneM, 0, .2, 0, w + 1.2, .4, d + 1.2);
+        box(o, wallM, 0, h / 2 + .4, d * .08, w, h, d * .84);
+        for (const s of [-1, 1]) for (let k = 0; k < 2; k++) cyl(o, woodM, s * (w / 2 - .5 - k * (w / 2 - 1.6)), h / 2 + .4, -d / 2 + .6, .22, h);
+        box(o, mat('#3a2620'), 0, h * .45 + .4, -d * .34 + .02, w * .36, h * .8, .15);
+        // 兩坡頂：屋脊與正面平行（沿寬度 x），前後兩坡；燕尾脊在左右兩端往上翹
+        const eave = h + .4, ov = .9, W = w / 2 + ov, D = d * .42 + ov, cz = d * .08, ridgeY = eave + rh;
+        const geo = new T.BufferGeometry(), P = [];
+        const quad = (a, b, c, e) => P.push(...a, ...b, ...c, ...a, ...c, ...e);
+        quad([-W, eave, cz - D], [W, eave, cz - D], [W, ridgeY, cz], [-W, ridgeY, cz]);
+        quad([W, eave, cz + D], [-W, eave, cz + D], [-W, ridgeY, cz], [W, ridgeY, cz]);
+        geo.setAttribute('position', new T.Float32BufferAttribute(P, 3)); geo.computeVertexNormals();
+        const roof = new T.Mesh(geo, roofM); roof.castShadow = roof.receiveShadow = true; o.add(roof);
+        box(o, ridgeM, 0, ridgeY + .25, cz, W * 2 - 1.6, .5, .5);
+        for (const s of [-1, 1]) { const t = box(o, ridgeM, s * (W - .6), ridgeY + .75, cz, 2.4, .3, .35); t.rotation.z = -s * .45; }
+        if (it.text) B.sign(o, { text: it.text, at: [0, -d * .34 - .1], y: eave - 1.4, h: 2.2, yaw: 0, color: '#1e2a2a', ink: '#e8c46a' });
+      },
+      // 大棚建築（市場、倉庫）：at、size [寬, 深, 牆高]、yaw；兩坡頂沿長邊，頂上一條通風高窗（越屋頂）
+      hall(g, it) {
+        const [x, z] = it.at, [w, d, h] = it.size, yaw = it.yaw || 0, rh = it.rh ?? w * .22;
+        const o = new T.Group(); o.position.set(x, 0, z); o.rotation.y = yaw; g.add(o);
+        const wm = facade(it.wall || '#b7735a', it.kind || 'win').clone(); wm.side = T.DoubleSide;
+        const body = new T.Mesh(geos.box, wm); body.position.set(0, h / 2, 0); body.scale.set(w, h, d); body.castShadow = body.receiveShadow = true; o.add(body);
+        const roofM = mat(it.roof || { color: '#6d6158', roughness: .85, double: true });
+        const gable = (W, D, y, R, m) => {
+          const P = [], half = W / 2, quad = (a, b, c, e) => P.push(...a, ...b, ...c, ...a, ...c, ...e);
+          quad([-half, y, -D / 2], [0, y + R, -D / 2], [0, y + R, D / 2], [-half, y, D / 2]);
+          quad([half, y, D / 2], [0, y + R, D / 2], [0, y + R, -D / 2], [half, y, -D / 2]);
+          P.push(-half, y, -D / 2, half, y, -D / 2, 0, y + R, -D / 2, half, y, D / 2, -half, y, D / 2, 0, y + R, D / 2);
+          const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(P, 3)); geo.computeVertexNormals();
+          const r = new T.Mesh(geo, m); r.castShadow = r.receiveShadow = true; o.add(r);
+        };
+        gable(w + 1.4, d + 1.4, h, rh, roofM);
+        if (it.clerestory !== false) { box(o, wm, 0, h + rh * .78, 0, w * .3, 1.4, d * .9); gable(w * .38, d * .92, h + rh * .78 + .7, rh * .32, roofM); }
+        if (it.text) B.sign(o, { text: it.text, at: [0, -d / 2 - .3], y: h - 1.2, h: 2.6, yaw: 0, color: it.signColor || '#2a2420', ink: '#efe3c4' });
       },
       // 重複：offsets（[[dx, dz], …]）或 step＋count 沿直線、ring 沿橢圓排列，item 可為單一圖項或陣列
       repeat(g, it) {
