@@ -10,6 +10,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { ASSETS, assetById, paramsOf, centerOnGround } from '../studio/catalog.js';
 import { loadLegacy } from '../studio/legacy.js';
 import { mountSiteNav } from '../shared/site-nav.js';
+import { mountZukanTabs, markSeen } from '../shared/zukan.js';
 import { validate, filterBuildings, sortBuildings, SORTS, facets, linksFor, sizeText, qualityCheck, passed, GRADES } from './library.js';
 import { mountShortcuts } from '../shared/shortcuts.js';
 mountShortcuts('buildings');
@@ -19,7 +20,8 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const q0 = new URLSearchParams(location.search);
 const THUMB_MODE = q0.get('thumbs') === '1';
 
-mountSiteNav({ current: 'buildings' });
+mountSiteNav({ current: 'zukan' });
+mountZukanTabs('buildings');
 const [data, periods, thumbIndex, chronScenes] = await Promise.all([
   fetch('./data/buildings.json').then(r => r.json()),
   fetch('./data/scene-registry.json').then(r => r.json()).then(r => r.taxonomy.periods).catch(() => []),
@@ -176,7 +178,7 @@ function route() {
   openBuilding(b, vi);
 }
 function openBuilding(b, vi) {
-  const first = cur.b !== b; cur.b = b; cur.vi = vi;
+  const first = cur.b !== b; cur.b = b; cur.vi = vi; markSeen('buildings', b.id);
   document.title = `${b.name}｜建物檢視器｜今昔街影`;
   $('dCity').textContent = b.city; $('dName').textContent = b.name; $('dTitle').textContent = b.name; $('dEn').textContent = (b.nameEn || '').toUpperCase();
   $('dMeta').innerHTML = `${esc(b.city)}${b.district ? '・' + esc(b.district) : ''}<span>${esc(b.type)}</span><span class="st-${esc(b.status)}">${esc(b.status)}</span><span class="grade g${b.grade}" title="${esc(GRADES[b.grade])}">可信度 ${b.grade}</span>`;

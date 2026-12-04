@@ -3,6 +3,7 @@
 import { threeURL, imagePath } from './links.js';
 import { eraTexts } from './eras.js';
 import { mountSiteNav, recentScene } from '../shared/site-nav.js';
+import { mountZukanTabs, markSeen } from '../shared/zukan.js';
 
 const $ = id => document.getElementById(id);
 const q = new URLSearchParams(location.search);
@@ -10,7 +11,8 @@ const { scenes } = await (await fetch('data/compare.json')).json();
 // 沒指定景點時，開最近在 3D 看過的那一處
 let scene = scenes.find(s => s.id === q.get('scene')) || scenes.find(s => s.place === q.get('place')) || scenes.find(s => s.id === recentScene()) || scenes[0];
 let texts = {}, left, right, angle, mode = ['pair', 'all'].includes(q.get('mode')) ? q.get('mode') : 'wipe', revision = 0;
-const nav = mountSiteNav({ current: 'compare', sceneId: scene.id });
+const nav = mountSiteNav({ current: 'zukan', sceneId: scene.id });
+const tabs = mountZukanTabs('compare', { sceneId: scene.id });
 const slider = $('split'), canvas = $('canvas'), status = $('status');
 
 for (const s of scenes) $('scene').add(new Option(s.title, s.id));
@@ -20,7 +22,7 @@ const has = (e, a) => !!imagePath(scene, e, a);
 const label = e => { const t = texts[e.id] || {}; return [t.year || e.year || e.id, t.short || t.name].filter(Boolean).join('　'); };
 
 async function openScene(s, init = {}) {
-  scene = s; $('scene').value = s.id;
+  scene = s; $('scene').value = s.id; markSeen('compare', s.id); tabs?.update(s.id);
   texts = await eraTexts(s).catch(() => ({}));
   for (const side of ['left', 'right']) $(side).replaceChildren(...s.eras.map(e => new Option(label(e), e.id)));
   $('angle').replaceChildren(...s.angles.map(a => new Option(a.name, a.id)));
