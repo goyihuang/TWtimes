@@ -8,14 +8,14 @@
 import { glowTexture, makeFirework } from './wonder-kit.js';
 import { eraYear, activeAt, isNight } from './wonders.js';
 import { makeRng } from './seed.js';
+import { lunarOfYMD } from './lunar.js';
 
 const reduced = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-/** 某天（臺灣時間）的農曆月日；閏月回傳 leap: true */
+/** 某天（臺灣時間）的農曆月日；閏月回傳 leap: true（初一用自算的朔校正 Intl，見 lunar.js） */
 export function lunarMD(date) {
-  const parts = new Intl.DateTimeFormat('en-u-ca-chinese', { timeZone: 'Asia/Taipei', month: 'numeric', day: 'numeric' }).formatToParts(date);
-  const m = parts.find(p => p.type === 'month')?.value || '', d = +parts.find(p => p.type === 'day')?.value;
-  return { month: parseInt(m, 10), day: d, leap: /bis/.test(m) };
+  const { month, day, leap } = lunarOfYMD(new Date(date.getTime() + 8 * 3600e3).toISOString().slice(0, 10));
+  return { month, day, leap };
 }
 export function solarMD(date) {
   const t = new Date(date.getTime() + 8 * 3600e3); return { month: t.getUTCMonth() + 1, day: t.getUTCDate(), leap: false };

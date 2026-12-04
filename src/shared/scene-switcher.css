@@ -12,10 +12,6 @@
 .ss-steps{display:flex;gap:3px;flex:none}
 .ss-step{display:grid;place-items:center;width:30px;height:48px;border:1px solid #bbc3b4;border-radius:3px;color:#405443;font-size:20px;background:transparent}
 .ss-step:hover{background:#fffaf0;border-color:var(--ink)}
-.ss-strip{flex:1;min-width:0;display:flex;gap:5px;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#b8beac transparent;padding:2px 1px;mask-image:linear-gradient(90deg,#000 92%,transparent)}
-.ss-chip{display:flex;align-items:center;gap:6px;flex:none;height:40px;padding:3px 10px 3px 3px;border:1px solid #c8ccbd;border-radius:3px;color:#405443;font-size:13px;background:#f8f5e6;white-space:nowrap}
-.ss-chip img{width:40px;height:32px;object-fit:cover;border-radius:2px;filter:sepia(.3)}
-.ss-chip:hover{border-color:var(--ink);background:#fffdf5}.ss-chip.on{background:var(--ink);color:var(--white);border-color:var(--ink)}
 .ss-search,.ss-map{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border-radius:3px;font:600 13px var(--sans);cursor:pointer;white-space:nowrap}
 .ss-search{border:1px solid #9fac98;background:#fffdf5;color:var(--ink)}.ss-search span{font-weight:400;color:var(--muted);font-size:12px}
 .ss-map{background:var(--ink);color:var(--white);border:1px solid var(--ink)}.ss-map:hover{background:#1d3129}
@@ -25,10 +21,9 @@
 .pl-open .ss-places{background:var(--ink);color:var(--white);border-color:var(--ink)}
 @media(max-width:900px){.ss-search span{display:none}}
 @media(max-width:620px){
-  .ss-bar{flex-wrap:wrap;gap:6px}.ss-current{flex:1 1 0;min-width:0;max-width:none;min-height:44px}.ss-name strong{font-size:15px}.ss-strip{order:5;flex-basis:100%;mask-image:linear-gradient(90deg,#000 88%,transparent)}
+  .ss-bar{flex-wrap:wrap;gap:6px}.ss-current{flex:1 1 0;min-width:0;max-width:none;min-height:44px}.ss-name strong{font-size:15px}
   .ss-steps{display:none}.ss-thumb{width:44px;height:34px}
   .ss-places,.ss-random{min-height:44px;padding:0 12px}.ss-lbl{display:none}.ss-places span,.ss-random span{font-size:17px}
-  .ss-chip{height:34px;font-size:12.5px}.ss-chip img{width:34px;height:26px}
 }
 
 /* 景點目錄 */

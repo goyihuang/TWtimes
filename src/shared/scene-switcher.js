@@ -1,5 +1,5 @@
 // 景點切換選單：3D 街景頁上方的景點列＋全螢幕景點目錄。資料全部來自 scene-registry.json。
-// - 景點列：目前景點、上一個／下一個（北到南）、已上線景點捷徑、搜尋、全臺地圖
+// - 景點列：目前景點、上一個／下一個（北到南）、隨機、右側「今天」（節氣、節日、今日一處、今日問答：today-panel.js）
 // - 全臺地點清單（左側抽屜：多年代專題＋依縣市分組）＋隨機抽一處：places-101.json＋scene-registry 合成（places.js placeDirectory）
 // - 景點目錄（Ctrl/⌘＋K 或 /）：搜尋（與地圖共用 search.js）、地區／年代／類型／呈現方式篩選、
 //   臺灣小地圖、最近看過；已上線景點進 3D 今昔，其餘有座標的景點直接開 OSM 現代街景
@@ -10,6 +10,7 @@ import './taiwanmd.css';
 import { loadTaiwanMd, articlesFor, readingHTML } from './taiwanmd.js';
 import { mountSiteNav, rememberThreeD } from './site-nav.js';
 import { loadPlaces, groupByCity, placeHref, randomPlace, searchPlaces, placeDirectory } from './places.js';
+import { mountTodayPanel } from './today-panel.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -53,7 +54,6 @@ export async function mountSceneSwitcher({ host = document.querySelector('.desti
   const stepList = curPlace ? places : ordered, stepHref = curPlace ? placeHref : sceneHref;
   const idx = curPlace ? places.indexOf(curPlace) : cur ? ordered.findIndex(s => s.id === cur.id) : -1;
   const near = (d) => stepList.length ? stepList[(idx + d + stepList.length) % stepList.length] : null;
-  const live = ordered.filter(s => modeOf(s) === 'history3d');
   bar.innerHTML = `${places.length ? `
     <button class="ss-places" id="plOpen" aria-controls="plDrawer" aria-expanded="false" title="全臺地點：多年代專題、今昔兩景與現代街景，依縣市分組"><span aria-hidden="true">☰</span> <span class="ss-lbl">全臺地點</span></button>` : ''}
     <button class="ss-current" id="ssOpen" aria-haspopup="dialog" title="開啟景點目錄（Ctrl＋K）">
@@ -66,7 +66,7 @@ export async function mountSceneSwitcher({ host = document.querySelector('.desti
       <a class="ss-step" id="ssNext" href="${esc(near(1) ? stepHref(near(1)) : '#')}" title="下一個：${esc(near(1)?.name || '')}" aria-label="下一個景點">›</a>
     </div>${places.length ? `
     <button class="ss-random" id="plRandom" title="從全臺地點隨機抽一個地方"><span aria-hidden="true">🎲</span> <span class="ss-lbl">隨機</span></button>` : ''}
-    <div class="ss-strip" role="list" aria-label="已上線的 3D 今昔景點">${live.map(s => `<a role="listitem" class="ss-chip ${s.id === cur?.id ? 'on' : ''}" href="${esc(sceneHref(s))}" ${s.id === cur?.id ? 'aria-current="page"' : ''}><img src="${esc(s.thumbnail)}" alt="" loading="lazy"><span>${esc(shortName(s))}</span></a>`).join('')}</div>
+    <div class="ss-today-slot" id="tdSlot"></div>
 `;
   // 全臺地圖（立體為主、可切平面）放在頁首主選單（index.html #navWorld），這裡只更新連結帶上目前景點
   const navWorld = $('navWorld');
@@ -78,6 +78,10 @@ export async function mountSceneSwitcher({ host = document.querySelector('.desti
   if (!onWorld) rememberThreeD();
   mountSiteNav({ current: onWorld ? 'world' : 'scene', sceneId: cur?.id || null, keep: ['world', 'chronicle'] });
   host.before(bar); document.body.classList.add('ss-ready');
+  // 右側「今天」：節氣、節日、今日一處、今日問答（資料載入失敗就不顯示，不影響景點列）
+  const dir = placeDirectory(places, scenes);
+  let todayP = null;
+  mountTodayPanel($('tdSlot'), { items: dir.items, hereId: curPlace?.id || cur?.id || null }).then(p => { todayP = p; }).catch(err => console.warn('今天面板', err));
   // Taiwan.md 延伸閱讀：放在場景面板「重建依據」下方（面板可能比目錄晚掛上，等一下）
   const tmdKey = curPlace ? ['places', curPlace.id] : cur ? ['scenes', cur.id] : null;
   if (tmdKey) loadTaiwanMd().then(d => {
@@ -87,7 +91,6 @@ export async function mountSceneSwitcher({ host = document.querySelector('.desti
       if (!document.querySelector('.sp-read')) ev.insertAdjacentHTML('afterend', `<div class="sp-read">${html}</div>`);
     })();
   });
-  bar.querySelector('.ss-chip.on')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   // 舊街景引擎（臺中、彰化、臺北、高雄）在同一頁換地點時不重新載入：網址變了就同步景點列的目前景點與上一個／下一個
   let shownId = cur?.id || null;
   addEventListener('atlas-change', () => {
@@ -98,16 +101,12 @@ export async function mountSceneSwitcher({ host = document.querySelector('.desti
     if (th) th.innerHTML = now.thumbnail ? `<img src="${esc(now.thumbnail)}" alt="">` : `<i>${esc(now.name.slice(0, 1))}</i>`;
     const nm = bar.querySelector('.ss-current .ss-name');
     if (nm) nm.innerHTML = `<small>${esc([now.city, now.district].filter(Boolean).join('・'))}・${esc(MODE_LABEL[modeOf(now)] || '現代街景')}</small><strong>${esc(now.name)}</strong>`;
-    for (const a of bar.querySelectorAll('.ss-chip')) {
-      const on = a.getAttribute('href') === sceneHref(now);
-      a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
-    }
     const i = ordered.findIndex(x => x.id === now.id);
     if (i >= 0) for (const [id, d] of [['ssPrev', -1], ['ssNext', 1]]) {
       const n = ordered[(i + d + ordered.length) % ordered.length], el = bar.querySelector('#' + id);
       if (n && el) { el.href = sceneHref(n); el.title = (d < 0 ? '上一個：' : '下一個：') + n.name; }
     }
-    bar.querySelector('.ss-chip.on')?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+    todayP?.here(now.id);
     try { localStorage.setItem(RECENT_KEY, JSON.stringify([now.id, ...readRecent().filter(x => x !== now.id)].slice(0, 8))); } catch { }
     mountSiteNav({ current: 'scene', sceneId: now.id, keep: ['world', 'chronicle'] });
     rememberThreeD();
@@ -203,7 +202,7 @@ export async function mountSceneSwitcher({ host = document.querySelector('.desti
     const typing = /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || e.target.isContentEditable;
     if ((e.key === 'k' && (e.ctrlKey || e.metaKey)) || (e.key === '/' && !typing)) { e.preventDefault(); open(); }
   });
-  const drawer = places.length ? mountPlacesDrawer(placeDirectory(places, scenes), curPlace?.id || cur?.id || null) : null;
+  const drawer = places.length ? mountPlacesDrawer(dir, curPlace?.id || cur?.id || null) : null;
   if (drawer) {
     $('plOpen').onclick = () => drawer.toggle();
     $('plRandom').onclick = () => drawer.random();
@@ -212,8 +211,6 @@ export async function mountSceneSwitcher({ host = document.querySelector('.desti
   window.__switcher = { open, close: () => dlg.close(), scenes, current: cur, places, currentPlace: curPlace, drawer };
   return { open, current: cur, registry: reg, places };
 }
-
-const shortName = s => s.name.replace(/[・·].*$/, '').replace(/\s.*$/, '');
 
 // ── 全臺地點：左側抽屜清單（最上面多年代專題，下面依縣市分組；可搜尋、隨機抽一處）──
 // 地點＝現代街景取景點（places-101.json）＋已上線的 3D 今昔景點（scene-registry），由 placeDirectory 合成並分類。
