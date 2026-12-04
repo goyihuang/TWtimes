@@ -43,6 +43,8 @@ if (E?.places?.length) {
 }
 panel.bind(api);
 el('loading').hidden = true;
+// 雷達小地圖（左下角，整座島＋景點；src/shared/radar.js）
+import('../shared/radar.js').then(m => m.radarForWorld(api)).catch(err => console.warn('雷達小地圖載入失敗', err));
 // 全臺地圖整合：搜尋、景點標記、古地圖貼地形、切換平面地圖（時代層頁面有自己的時間軸，不掛）
 if (!epochs) import('./atlas-overlay.js').then(m => m.mountAtlasOverlay(api, { currentId: place.id, ui: panel.ui })).then(o => { window.worldAtlas = o; }).catch(err => console.warn('全臺地圖工具列載入失敗', err));
 el('sourceBtn').onclick = () => openDialog('TAIWAN IN 3D', '全臺立體地景：資料來源', `<div class="prose">

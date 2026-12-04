@@ -110,3 +110,17 @@ body.city-loading #stage::after,body.city-loading .stage::after{content:"載入�
 .spx-btn{padding:.45em .9em;border-radius:999px;border:1px solid #a34730;background:#a34730;color:#fffdf5;font:650 13px/1.2 var(--sans,sans-serif);cursor:pointer}
 .spx-btn:disabled{opacity:.6}.spx-ghost{background:transparent;color:var(--ink,#253d35);border-color:var(--rule,#c8cab9)}
 .spx-msg{margin:6px 0 0;min-height:1em;color:#a34730}.spx-packs{margin:8px 0 0;padding-left:1.2em}.spx-packs small{display:block;color:var(--muted,#6b7a72)}
+
+/* ── 離線快取（src/shared/offline.js）：斷線提示條、頁尾「離線存檔」 ── */
+.tw-offline-bar{position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:60;margin:0;padding:7px 14px;border-radius:999px;background:#253d35;color:#fffdf5;font-size:12.5px;box-shadow:var(--lift);max-width:min(560px,92vw);text-align:center;animation:ui-fade-in var(--dur-3) var(--ease-out) both}
+.tw-offline{position:relative;display:inline-block;margin-left:10px;font-size:12px}
+.tw-offline summary{cursor:pointer;list-style:none;text-decoration:underline;text-underline-offset:3px}
+.tw-offline summary::-webkit-details-marker{display:none}
+.tw-offline-pop{position:absolute;bottom:calc(100% + 8px);left:0;z-index:30;width:min(320px,86vw);padding:12px 14px;border:1px solid #c8cab9;border-radius:8px;background:#fffdf5;color:#253d35;box-shadow:var(--lift);font:13px/1.65 var(--sans,system-ui);letter-spacing:0;text-align:left}
+.tw-offline-pop p{margin:0 0 8px}
+.tw-offline-btns{display:flex;gap:8px;flex-wrap:wrap}
+.tw-offline-btns button{padding:6px 11px;border:1px solid #a34730;border-radius:5px;background:#a34730;color:#fffaf3;font-size:12.5px}
+.tw-offline-btns button+button{background:transparent;color:#a34730}
+.tw-offline-status:empty{display:none}
+.tw-offline-status{margin-top:8px!important;color:#58695c;font-size:12px}
+@media (max-width:620px){.tw-offline-pop{left:auto;right:-20px}}
