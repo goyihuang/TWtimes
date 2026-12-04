@@ -225,11 +225,17 @@
     },
     {
      "id": "1936",
-     "scene": "1936"
+     "scene": "1936",
+     "real": {
+      "front": "compare/tainan-station/real/1936-front.jpg"
+     }
     },
     {
      "id": "1970",
-     "scene": "1970"
+     "scene": "1970",
+     "real": {
+      "front": "compare/tainan-station/real/1970-front.jpg"
+     }
     },
     {
      "id": "2019",
