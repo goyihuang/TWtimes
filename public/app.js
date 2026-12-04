@@ -281,7 +281,7 @@ function frame(t){
     if(window.eraGrow?.active){window.eraGrow.update(dt);dirty=true}
     if(spin&&!walking){theta+=dt*.12;dirty=true}
     if(dirty||(crowdMoving&&t-lastDraw>=50)){
-      worlds[Number(modern)].userData.people.update(crowdTime);
+      worlds[Number(modern)].userData.people.update(crowdTime);window.eraSceneTick?.(crowdTime);
       render(dirty);lastDraw=t;
     }
   }

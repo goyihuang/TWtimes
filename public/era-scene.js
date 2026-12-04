@@ -28,6 +28,24 @@
     return entry.def;
   }
 
+  // ── 水面：可平鋪的波紋法線圖（整數頻率正弦波疊加），全場共用一張，隨行人動畫時間平移 ──
+  let waterTex = null;
+  function waterNormals(T) {
+    if (waterTex) return waterTex;
+    const N = 128, H = new Float32Array(N * N), waves = []; let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    for (let k = 0; k < 28; k++) { const f = 1 + Math.floor(rnd() * (k < 8 ? 3 : 10)), a = rnd() * Math.PI * 2; waves.push([Math.round(Math.cos(a) * f), Math.round(Math.sin(a) * f), rnd() * 6.28, 1 / (f * .9 + .6)]); }
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { let h = 0; for (const [fx, fy, ph, amp] of waves) h += Math.sin((fx * i + fy * j) / N * Math.PI * 2 + ph) * amp; H[j * N + i] = h; }
+    const d = new Uint8Array(N * N * 4);
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      const hx = H[j * N + (i + 1) % N] - H[j * N + (i - 1 + N) % N], hy = H[((j + 1) % N) * N + i] - H[((j - 1 + N) % N) * N + i], l = Math.hypot(hx * .9, hy * .9, 1), k = (j * N + i) * 4;
+      d[k] = (-hx * .9 / l * .5 + .5) * 255; d[k + 1] = (-hy * .9 / l * .5 + .5) * 255; d[k + 2] = (1 / l * .5 + .5) * 255; d[k + 3] = 255;
+    }
+    waterTex = new T.DataTexture(d, N, N); waterTex.wrapS = waterTex.wrapT = T.RepeatWrapping; waterTex.magFilter = T.LinearFilter; waterTex.minFilter = T.LinearMipmapLinearFilter; waterTex.generateMipmaps = true; waterTex.needsUpdate = true;
+    return waterTex;
+  }
+  // app.js 每次畫行人動畫時呼叫：水波緩緩流動（關掉動態時水面靜止）
+  window.eraSceneTick = t => { if (waterTex) waterTex.offset.set(t * .035, t * .021); };
+
   // ── 共用建構器 ──
   function kit(T, def) {
     const mats = new Map(), geos = { box: new T.BoxGeometry(1, 1, 1), ball: new T.SphereGeometry(1, 12, 9), cyl: new T.CylinderGeometry(1, 1, 1, 14) };
@@ -40,6 +58,8 @@
       const k = JSON.stringify(o); if (mats.has(k)) return mats.get(k);
       const m = new T.MeshStandardMaterial({ color: o.color || '#ffffff', roughness: o.roughness ?? .85, metalness: o.metalness ?? .03 });
       if (o.tex) m.map = tex(o.tex, ...(o.repeat || [1, 1]));
+      // waves：水面波紋（法線圖＋低粗糙度，太陽在波紋上反光）；值是波紋起伏強度
+      if (o.waves) { m.normalMap = waterNormals(T); m.normalScale = new T.Vector2(o.waves, o.waves); }
       if (o.opacity !== undefined) { m.transparent = true; m.opacity = o.opacity; }
       if (o.depthWrite === false) m.depthWrite = false;
       if (o.double) m.side = T.DoubleSide;

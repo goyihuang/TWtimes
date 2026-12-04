@@ -80,6 +80,25 @@ const CANAL_BRIDGES = (() => {
 })();
 // 河道上某個 z 的中線 x 與走向
 const canalAt = z => { for (let i = 0; i < CANAL.length - 1; i++) { const a = CANAL[i], b = CANAL[i + 1]; if (z <= a[1] && z >= b[1]) { const t = (z - a[1]) / (b[1] - a[1]); return [r2(a[0] + t * (b[0] - a[0])), z, r2(Math.atan2(b[0] - a[0], b[1] - a[1]) * 1000) / 1000]; } } };
+// 石砌岸壁：沿河道兩側的矮牆（水面在牆頂下約 0.7 m），巷口石板橋處留缺口
+const polyLen = P => P.slice(1).reduce((a, q, i) => a + Math.hypot(q[0] - P[i][0], q[1] - P[i][1]), 0);
+function subLine(P, s0, s1) {   // 折線上沿線長 s0 到 s1 的一段
+  const out = []; let acc = 0;
+  for (let i = 0; i < P.length - 1; i++) {
+    const a = P[i], b = P[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]), at = t => [r2(a[0] + (b[0] - a[0]) * t), r2(a[1] + (b[1] - a[1]) * t)];
+    if (acc + l >= s0 && acc <= s1) { if (!out.length) out.push(at(Math.max(0, (s0 - acc) / l))); if (acc + l <= s1) out.push(b.map(r2)); else { out.push(at((s1 - acc) / l)); break; } }
+    acc += l;
+  }
+  return out;
+}
+const CANAL_WALLS = [1, -1].flatMap(side => {
+  const P = offsetLine(CANAL, side * (CANAL_W / 2 + .35)), L = polyLen(P);
+  const gaps = CANAL_BRIDGES.map(b => { const s = project(b.at, P).s, h = b.w / 2 + 1.4; return [s - h, s + h]; }).sort((a, b) => a[0] - b[0]);
+  const runs = []; let s0 = 0;
+  for (const [a, b] of gaps) { if (a - s0 > 1.5) runs.push([s0, a]); s0 = Math.max(s0, b); }
+  if (L - s0 > 1.5) runs.push([s0, L]);
+  return runs.map(([a, b]) => ({ type: 'wall', points: subLine(P, a, b), h: .95, w: .7, mat: '@canalwall', cap: '@stone', crenel: false }));
+});
 const TEA_BOATS = [[-1432, 3], [-1467, 2], [-1505, 3], [-1543, 2]].map(([z, n]) => [...canalAt(z), n]);
 const TAISHO = ['#2b2f35', '#e6e0d0', '#4d5b66', '#7a6650', '#c9c2b0', '#3a4a3c', '#3c4a6a'], MODERN = ['#1f2326', '#f2f2ee', '#3d5a80', '#b23a3a', '#8aa0b0', '#e0b84c', '#4f6b4f', '#7c7c84'];
 const along = (s, side, o) => { const p = pointAt(s); return [r2(p.x + p.vx * side * o), r2(p.z + p.vz * side * o)]; };
@@ -135,9 +154,9 @@ const groups = {
     { type: 'strip', points: BANK, w: 3, y: .26, mat: '@quay' },
     { type: 'strip', points: offsetLine(CANAL, CANAL_W / 2 + 2.6), w: 3.4, y: .17, mat: '@dirt', period: 6 },
     { type: 'strip', points: offsetLine(CANAL, -CANAL_W / 2 - 2.6), w: 3.4, y: .17, mat: '@dirt', period: 6 },
-    { type: 'strip', points: CANAL, w: CANAL_W + 1.8, y: .2, mat: '@quay' },
-    { type: 'strip', points: CANAL, w: CANAL_W, y: .23, mat: '@canal', period: 8 },
-    ...CANAL_BRIDGES.map(b => ({ type: 'box', at: b.at, y: .3, size: [b.w, .6, CANAL_W + 3], mat: '@stone', yaw: b.yaw })),
+    { type: 'strip', points: CANAL, w: CANAL_W + .6, y: .23, mat: '@canal', period: 7 },
+    { type: 'merged', items: CANAL_WALLS },
+    ...CANAL_BRIDGES.map(b => ({ type: 'box', at: b.at, y: .5, size: [b.w, 1, CANAL_W + 3.4], mat: '@stone', yaw: b.yaw })),
     // 運茶小舟：河道當年用小舟把茶葉運到河岸的茶行與碼頭（使用者說明）；船上堆茶箱
     ...TEA_BOATS.flatMap(([x, z, yaw, n]) => [
       { type: 'box', at: [x, z], y: .4, size: [1.4, .35, 5], mat: '@boat', yaw },
@@ -201,8 +220,9 @@ const out = {
   frame: { x: 0, y: 0, z: 0, yaw: 0 },
   materials: {
     teabox: { color: '#9b7a4e', roughness: .9 },
-    canal: { color: '#4d5f52', roughness: .2, metalness: .05, lift: 5 },
-    water: { color: '#5f7d78', roughness: .15, metalness: .05, lift: 4 }, quay: { color: '#9d968a', tex: 'concrete', roughness: .95, lift: 4 },
+    canal: { color: '#2f4a46', roughness: .12, metalness: .25, waves: .7, lift: 5 },
+    canalwall: { color: '#7d776c', tex: 'concrete', roughness: .95 },
+    water: { color: '#4b6b68', roughness: .12, metalness: .2, waves: .5, lift: 4 }, quay: { color: '#9d968a', tex: 'concrete', roughness: .95, lift: 4 },
     dirt: { color: '#c2af92', tex: 'gravel', roughness: .95, lift: 3 }, boat: { color: '#5a4636', roughness: .9 }, stucco: { color: '#e4dac6', roughness: .9 },
     stone: { color: '#cfc8b8', tex: 'concrete', roughness: .95 }, gutter: { color: '#5e584e', roughness: .9, lift: 5 }, sack: { color: '#cbb994', roughness: .95 }, brickgrey: { color: '#9a8a7a', tex: 'brick', roughness: .95 }, tank: { color: '#8a7f70', roughness: .7, metalness: .2 },
   },
