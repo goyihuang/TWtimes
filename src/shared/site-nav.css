@@ -96,3 +96,14 @@
 .site-totop[hidden]{display:none}.site-totop:hover{background:#a34730}
 .site-totop svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .sse-q input::-webkit-search-cancel-button{display:none}
+/* 全站搜尋：指令列、每筆的「今昔檔案」捷徑、語音按鈕（place-dossier.js、commands.js） */
+.sse-row{display:flex;align-items:stretch;gap:4px}.sse-row>a:first-child{flex:1;min-width:0}
+.sse-list a.sse-dos{flex:none;align-self:center;padding:4px 9px;border:1px solid #d6d2c2;border-radius:999px;font-size:12px;color:#a34730;white-space:nowrap}
+.sse-list a.sse-dos:hover,.sse-list a.sse-dos:focus-visible{border-color:#a34730;background:#fbeee6}
+.sse-cmd h3{color:#a34730}
+.sse-cmdh{display:block;margin-top:14px}
+.sse-mic{flex:none;display:grid;place-items:center;width:32px;height:32px;border:1px solid #d6d2c2;border-radius:50%;background:none;cursor:pointer;color:#253d35}
+.sse-mic svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.sse-mic.on{background:#a34730;border-color:#a34730;color:#fff;animation:sse-pulse 1.2s ease-in-out infinite}
+@keyframes sse-pulse{50%{box-shadow:0 0 0 6px rgba(163,71,48,.18)}}
+@media (prefers-reduced-motion:reduce){.sse-mic.on{animation:none}}
