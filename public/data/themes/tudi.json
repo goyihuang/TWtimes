@@ -1,0 +1,10 @@
+{
+  "id": "tudi",
+  "name": "土地公生",
+  "en": "TUDI GONG",
+  "about": "農曆二月初二福德正神聖誕（頭牙）：街角土地公廟前掛起黃紅燈籠串。",
+  "dates": { "calendar": "chinese", "from": [2, 1], "to": [2, 2] },
+  "props": [
+    { "type": "garland", "anchor": "eaves", "every": 2.4, "colors": ["#e0a400", "#c8102e"], "sag": 0.3 }
+  ]
+}
