@@ -15,6 +15,7 @@ export const NAV_ITEMS = [
 import { enhanceSite } from './site-ui.js';
 import { isLearnMode } from '../atlas/layers.js';
 import { SITE } from './site-config.js';
+import { mountSiteSearch } from './site-search.js';
 const RECENT_KEY = 'twtimes.recent.v1', LAST3D_KEY = 'twtimes.last3d.v1';
 
 /** 依景點 id 與上次的 3D 網址，算出各連結。sceneId、last3d 都可省略。 */
@@ -55,6 +56,7 @@ export function mountSiteNav({ current, sceneId, keep = [] } = {}) {
   };
   update(sceneId);
   mountSiteFooter({ current });
+  mountSiteSearch({ keys: !['scene', 'world', 'studio'].includes(current) });
   return { update };
 }
 
@@ -87,5 +89,17 @@ export function mountSiteFooter({ current } = {}) {
 <div class="sf-social">${SITE.social.map(x => `<a href="${esc(x.href)}" target="_blank" rel="noopener">${esc(x.short)}</a>`).join('')}<a href="./about.html#support">支持本站</a></div>
 <p class="sf-fine">程式碼 MIT・自製模型與文字 CC BY-NC 4.0・地圖 © OpenStreetMap 貢獻者</p></div>`;
   document.body.append(f);
+  mountToTop();
   return f;
+}
+
+/** 長頁面（年代記、衣櫥、影片…）捲過兩個畫面高後，右下角出現「回到頂端」 */
+function mountToTop() {
+  if (document.querySelector('.site-totop')) return;
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'site-totop'; b.hidden = true;
+  b.setAttribute('aria-label', '回到頂端'); b.title = '回到頂端';
+  b.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 19V5m-6 6 6-6 6 6"/></svg>';
+  b.onclick = () => scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  document.body.append(b);
+  let raf = 0; addEventListener('scroll', () => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; b.hidden = scrollY < innerHeight * 2; }); }, { passive: true });
 }
