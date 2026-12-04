@@ -1,5 +1,6 @@
 // 臺南驛前：五年代立體街景引擎（Three.js）。UI 由 platform.js 接到首頁共用框架。
 import * as T from 'three';
+import { governRenderer } from '../shared/render-governor.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Sky } from 'three/addons/objects/Sky.js';
@@ -255,6 +256,7 @@ export async function createTainan(canvas, ui = {}) {
     cloudTex.offset.x += dt * 0.0015;
     post.composer.render(dt);
   }
+  governRenderer(renderer, { resize });
   renderer.setAnimationLoop(frame);
 
   // ── 拍攝、今昔並排、分享 ──

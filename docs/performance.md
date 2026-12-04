@@ -22,3 +22,13 @@
 - `npm run build` 先跑 `scripts/pull-osm.mjs`：在 Cloudflare 建置（`CF_PAGES=1`）時，從 GitHub Pages 那份（`https://goyihuang.github.io/TWtimes/data/osm/<id>.json`）拉過來。只收格式版本正確的街區檔，抓不到的略過，不會讓建置失敗。其他地方建置不會跑（要手動跑：`npm run pull-osm`）。
 - 每天的 YouTube 同步會推一個 commit 到 main，Cloudflare 跟著重建，街區也就跟著更新。
 - 即時查詢 Overpass 時，一台伺服器最多等 30 秒就換下一台（原本 75 秒）；進度（「向 OpenStreetMap 下載街廓…」）也寫在畫面中央，手機上看得到。
+
+## 3D 繪圖節流（2026-12-04，`src/shared/render-governor.js`）
+
+臺南、安平、圓山、現代街景、全臺地圖五個獨立引擎在 `renderer.setAnimationLoop` 之前呼叫 `governRenderer(renderer, { resize })`：
+
+- **看不到就暫停**：畫布捲出視窗（含 200 px 緩衝）就不畫；全螢幕時永遠畫。手機上往下捲看說明時不再全速算圖。舊引擎（app.js）原本就有 `stageVisible`。
+- **自動解析度**：每 90 張算一次平均；超過 38 ms 降一階像素比（0.25，最低 0.75），低於 20 ms 連續四個區間才升回一階，不超過引擎原本設定。調整後呼叫場景自己的 `resize()`，後製一起更新。
+- 不調整的情況：錄短片中（`body.clip-recording`）、網址帶 `?q=`、自動化測試（`navigator.webdriver`，品質關卡截圖才穩定）。圓山自己已有同樣的降解析度，只接暫停（`adapt:false`）。
+- 除錯：主控台 `__renderGovernor` 看 `ratio`、`avgMs`、`paused`。
+- 新引擎：建好 renderer、寫好 resize 之後呼叫一次即可；`tests/render-governor.test.mjs` 會檢查五個引擎都有接。

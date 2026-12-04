@@ -1,5 +1,6 @@
 // 安平・大員：四年代立體街景引擎（Three.js）。光影、天氣、轉場、漫步與分享沿用臺南引擎的做法（docs/art-direction.md 第 3 節）。
 import * as T from 'three';
+import { governRenderer } from '../shared/render-governor.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { Post } from '../yuanshan/post.js';
@@ -152,6 +153,7 @@ export async function createAnping(canvas, ui = {}) {
     cloudTex.offset.x += dt * 0.0015;
     post.composer.render(dt);
   }
+  governRenderer(renderer, { resize });
   renderer.setAnimationLoop(frame);
 
   function snapshot() { grow.finish(); post.composer.render(0); const c = document.createElement('canvas'); c.width = canvas.width; c.height = canvas.height; c.getContext('2d').drawImage(canvas, 0, 0); return c; }

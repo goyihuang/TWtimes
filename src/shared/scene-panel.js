@@ -103,7 +103,7 @@ export function mountScenePanel({ title, en, story = '', host = el('scenePanel')
       const e = api.eras[i]; if (!e) return;
       timeline.setEra(i); storyMode?.setEra(i);
       const set = (id, v) => { const n = el(id); if (n && v != null) n.textContent = v; };
-      if (!api.keepCaption) { set('viewYear', e.year); set('viewName', e.name); set('viewEnglish', e.en || en); set('modelInfo', e.story); }
+      if (!api.keepCaption) { set('viewYear', e.year); set('viewName', e.name); set('viewEnglish', e.en || en); set('modelInfo', `${e.year}・${e.name}（第 ${i + 1}／${api.eras.length} 個年代）　${matchMedia('(hover: hover)').matches ? '拖曳時間軸或按 [ ] 切換年代' : '拖曳下方時間軸切換年代'}`); }
       set('story', e.story);
       renderEvidence(e);
       studio?.refresh(); refreshCompare();
