@@ -29,7 +29,7 @@ html{-webkit-tap-highlight-color:transparent;scroll-behavior:smooth}
 .site-nav a:hover::before{transform:scaleX(1)}
 .site-nav a[aria-current]::before{display:none}
 @media (max-width:1240px){.site-nav a::before{left:8px;right:8px}}
-@media (max-width:640px){.site-nav a::before{left:7px;right:7px}}
+@media (max-width:640px){.site-nav a::before{display:none}}
 
 /* ── 按鈕：按下有回饋、鍵盤焦點清楚 ── */
 button,.pill,[role="button"],a.ss-chip,a.ss-step{touch-action:manipulation}
