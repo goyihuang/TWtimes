@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "caveat": "回頭補拍的舊步驟是「當時的程式＋今天的 OSM 街區資料」，和當時網站上看到的可能略有不同（例如 OSM 後來補了標籤）。從現在起每次升級當下就拍，就是當時的真實樣子。",
+  "about": "建造日誌：地標從 OSM 方塊一步步升級的紀錄。每個地標固定幾個機位（shots），每次升級（steps）用同一組機位拍照，存在 public/build-log/<地標>/<步驟>-<機位>.jpg。拍照：tools/build-log/capture.mjs（可回到 git 舊版本補拍）。說明 docs/build-log.md。",
+  "landmarks": [
+    {
+      "id": "taipei-101",
+      "name": "台北 101",
+      "city": "臺北市",
+      "place": "taipei-101",
+      "building": "taipei-101",
+      "r": 300,
+      "shots": [
+        { "id": "hero", "name": "斜側全身", "cam": [-470, 150, 560, 28, 235, 29], "mm": 28, "t": 15.5 },
+        { "id": "aerial", "name": "空拍鳥瞰", "cam": [-640, 470, 380, 28, 205, 29], "mm": 20, "t": 15.5 },
+        { "id": "street", "name": "天橋仰望", "cam": [-300, 6, 98, 28, 200, 29], "mm": 16, "t": 15.5 }
+      ],
+      "steps": [
+        {
+          "id": "s1-box", "date": "2026-12-01", "ref": "051b304", "pr": 55, "grade": "C",
+          "title": "一個大方塊",
+          "note": "現代街景直接依 OpenStreetMap 外框蓋樓：101 的外框標了 508 公尺，被畫成一整根大方塊，分件全被蓋住。"
+        },
+        {
+          "id": "s2-colour", "date": "2026-12-02", "ref": "2b1455b", "pr": 56, "grade": "C",
+          "title": "配色對了，還是方塊",
+          "note": "借鏡 rokehan：平屋頂用 OSM 屋頂色、分件繼承外框顏色、壓低天空反射，牆面不再偏藍白；造型仍是外框大方塊。"
+        },
+        {
+          "id": "s3-parts", "date": "2026-12-02", "ref": "22bdd47", "pr": 57, "grade": "C",
+          "title": "照 OSM 分件疊出塔身",
+          "note": "分件疊滿外框時外框只當基座，塔尖（man_made=tower）當分件畫。當時 OSM 預載檔把 101 拉成 508 公尺大方塊，這步修掉了；但今天的 OSM 資料塔身已標成貼地分件，用今天的資料回頭重拍，畫面和上一步一樣。OSM 的塔身本來就只是一根 0→386 公尺的柱子。",
+          "sameAs": "s2-colour"
+        },
+        {
+          "id": "s4-model", "date": "2026-12-02", "ref": "f920540", "pr": 58, "grade": "B",
+          "title": "程序化 101：八節塔身＋如意古錢",
+          "note": "src/landmarks 加程序化模型：基座斜收、8 節倒梯形塔節（花開節節高升）、四面如意古錢、塔尖，位置對齊 OSM 塔身分件。"
+        },
+        {
+          "id": "s5-now", "date": "2026-12-04", "ref": "ec982b8", "grade": "B",
+          "title": "現況（地面、街景與雷達小地圖更新後）",
+          "note": "同一個模型，之後全站的街景配色、行道樹、地面調整都會反映在這張；新的升級接在後面。"
+        }
+      ]
+    }
+  ],
+  "backlog": {
+    "about": "還是 OSM 方塊（或只有 OSM 分件）的地標，依「辨識度 × 有沒有可靠尺寸資料 × 是否在年代系列裡」排優先順序，「優先」先做。做法：先補 OSM 標籤，不夠像再加 src/landmarks/registry.js 一筆或走 Blender 精模。",
+    "items": [
+      { "place": "taipei-station", "name": "臺北車站（現站）", "tier": 1, "why": "車站系列與臺北車站五代都會用到；現站方正大屋頂在 OSM 只有一個盒子，四角攢尖小屋頂是辨識重點" },
+      { "place": "taipei-presidential", "name": "總統府中央塔樓細部", "tier": 1, "why": "已有程序化模型；總督府年代系列（1919／1945／介壽館／今）要以它為基準做年代層" },
+      { "place": "kaohsiung-85", "name": "高雄 85 大樓", "tier": 1, "why": "「高」字造型、中空大門，和 101 同級的天際線地標，OSM 有高度可對位" },
+      { "place": "taipei-sys", "name": "國父紀念館", "tier": 1, "why": "黃色翹角大屋頂，可沿用 palaceHall 宮殿式建造器加參數" },
+      { "place": "taipei-longshan", "name": "艋舺龍山寺", "tier": 1, "why": "廟宇燕尾脊目前只有通用示意，三川殿／正殿配置有大量公開照片" },
+      { "place": "tainan-chihkan", "name": "赤崁樓", "tier": 1, "why": "臺南系列核心，海神廟／文昌閣兩座重簷樓閣可用 kit 屋頂零件" },
+      { "place": "taichung-opera", "name": "臺中國家歌劇院", "tier": 2, "why": "曲牆洞穴造型，方塊最不像；需要新的曲面建造器" },
+      { "place": "kaohsiung-weiwuying", "name": "衛武營", "tier": 2, "why": "大片流線屋頂，同上需要曲面建造器" },
+      { "place": "taipei-xingtian", "name": "行天宮", "tier": 2, "why": "廟宇，可共用龍山寺做出來的廟宇建造器" },
+      { "place": "tainan-confucius", "name": "臺南孔廟", "tier": 2, "why": "大成殿重簷歇山，可沿用 palaceHall" },
+      { "place": "newtaipei-fort-santo-domingo", "name": "紅毛城", "tier": 2, "why": "方正紅磚堡，比例對了就很像，工作量小" },
+      { "place": "kaohsiung-station", "name": "高雄車站（帝冠式舊站）", "tier": 2, "why": "車站系列候選，帝冠式屋頂" },
+      { "place": "hsinchu-station", "name": "新竹車站", "tier": 2, "why": "車站系列候選，巴洛克山牆＋鐘塔；片場已有說話搭景試作" },
+      { "place": "taichung-tunghai", "name": "路思義教堂", "tier": 3, "why": "雙曲面薄殼，造型簡單但要新零件" },
+      { "place": "changhua-baguashan", "name": "八卦山大佛", "tier": 3, "why": "雕像類，適合 Blender 精模而不是程序化" },
+      { "place": "taipei-npm", "name": "國立故宮博物院", "tier": 3, "why": "宮殿式，可沿用 palaceHall" },
+      { "place": "taipei-martyrs", "name": "國民革命忠烈祠", "tier": 3, "why": "宮殿式，可沿用 palaceHall" },
+      { "place": "penghu-bridge", "name": "澎湖跨海大橋", "tier": 3, "why": "橋梁類，需要橋的建造器" }
+    ]
+  }
+}

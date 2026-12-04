@@ -1,0 +1,151 @@
+{
+ "taipei-101": {
+  "s1-box/hero": {
+   "file": "build-log/taipei-101/s1-box-hero.jpg",
+   "sha": "051b304",
+   "tris": 47728,
+   "calls": 34,
+   "buildings": 300,
+   "landmarks": [],
+   "at": "2026-12-04"
+  },
+  "s1-box/aerial": {
+   "file": "build-log/taipei-101/s1-box-aerial.jpg",
+   "sha": "051b304",
+   "tris": 47728,
+   "calls": 34,
+   "buildings": 300,
+   "landmarks": [],
+   "at": "2026-12-04"
+  },
+  "s1-box/street": {
+   "file": "build-log/taipei-101/s1-box-street.jpg",
+   "sha": "051b304",
+   "tris": 47718,
+   "calls": 33,
+   "buildings": 300,
+   "landmarks": [],
+   "at": "2026-12-04"
+  },
+  "s2-colour/hero": {
+   "file": "build-log/taipei-101/s2-colour-hero.jpg",
+   "sha": "2b1455b",
+   "tris": 47336,
+   "calls": 34,
+   "buildings": 300,
+   "landmarks": [],
+   "at": "2026-12-04"
+  },
+  "s2-colour/aerial": {
+   "file": "build-log/taipei-101/s2-colour-aerial.jpg",
+   "sha": "2b1455b",
+   "tris": 47336,
+   "calls": 34,
+   "buildings": 300,
+   "landmarks": [],
+   "at": "2026-12-04"
+  },
+  "s2-colour/street": {
+   "file": "build-log/taipei-101/s2-colour-street.jpg",
+   "sha": "2b1455b",
+   "tris": 47326,
+   "calls": 33,
+   "buildings": 300,
+   "landmarks": [],
+   "at": "2026-12-04"
+  },
+  "s3-parts/hero": {
+   "file": "build-log/taipei-101/s3-parts-hero.jpg",
+   "sha": "22bdd47",
+   "tris": 47336,
+   "calls": 34,
+   "buildings": 300,
+   "landmarks": [],
+   "at": "2026-12-04"
+  },
+  "s3-parts/aerial": {
+   "file": "build-log/taipei-101/s3-parts-aerial.jpg",
+   "sha": "22bdd47",
+   "tris": 47336,
+   "calls": 34,
+   "buildings": 300,
+   "landmarks": [],
+   "at": "2026-12-04"
+  },
+  "s3-parts/street": {
+   "file": "build-log/taipei-101/s3-parts-street.jpg",
+   "sha": "22bdd47",
+   "tris": 47326,
+   "calls": 33,
+   "buildings": 300,
+   "landmarks": [],
+   "at": "2026-12-04"
+  },
+  "s4-model/hero": {
+   "file": "build-log/taipei-101/s4-model-hero.jpg",
+   "sha": "f920540",
+   "tris": 47192,
+   "calls": 43,
+   "buildings": 289,
+   "landmarks": [
+    "taipei-101"
+   ],
+   "at": "2026-12-04"
+  },
+  "s4-model/aerial": {
+   "file": "build-log/taipei-101/s4-model-aerial.jpg",
+   "sha": "f920540",
+   "tris": 47192,
+   "calls": 43,
+   "buildings": 289,
+   "landmarks": [
+    "taipei-101"
+   ],
+   "at": "2026-12-04"
+  },
+  "s4-model/street": {
+   "file": "build-log/taipei-101/s4-model-street.jpg",
+   "sha": "f920540",
+   "tris": 47182,
+   "calls": 42,
+   "buildings": 289,
+   "landmarks": [
+    "taipei-101"
+   ],
+   "at": "2026-12-04"
+  },
+  "s5-now/hero": {
+   "file": "build-log/taipei-101/s5-now-hero.jpg",
+   "sha": "work",
+   "tris": 47192,
+   "calls": 43,
+   "buildings": 289,
+   "landmarks": [
+    "taipei-101"
+   ],
+   "at": "2026-12-04"
+  },
+  "s5-now/aerial": {
+   "file": "build-log/taipei-101/s5-now-aerial.jpg",
+   "sha": "work",
+   "tris": 47192,
+   "calls": 43,
+   "buildings": 289,
+   "landmarks": [
+    "taipei-101"
+   ],
+   "at": "2026-12-04"
+  },
+  "s5-now/street": {
+   "file": "build-log/taipei-101/s5-now-street.jpg",
+   "sha": "work",
+   "tris": 47182,
+   "calls": 42,
+   "buildings": 289,
+   "landmarks": [
+    "taipei-101"
+   ],
+   "at": "2026-12-04"
+  }
+ }
+}
