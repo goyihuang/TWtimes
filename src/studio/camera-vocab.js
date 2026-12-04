@@ -71,7 +71,7 @@ export function inferMove(shot) {
 }
 
 /** 這一鏡的年代與年份（各鏡 look.era 優先，再看場景底景） */
-function eraOf(doc, sh) {
+export function eraOf(doc, sh) {
   const set = doc.set; if (!set) return { year: '', name: '' };
   const id = sh.look?.era ?? set.era, e = (set.eras || []).find(x => String(x.id) === String(id));
   return { year: yearOf(e?.year) || yearOf(set.year), name: e?.name || set.eraName || '' };

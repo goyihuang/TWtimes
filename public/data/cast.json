@@ -1,0 +1,422 @@
+{
+  "version": 1,
+  "updated": "2026-12-04",
+  "title": "影片固定主角",
+  "summary": "果一影片裡反覆出現的主角：固定長相（臉、髮色、身形）＋各自的造型，也可以換上臺灣年代衣櫥任一年代的服裝。片場角色配方、每鏡 AI 提示詞、可靈角色共用這一份。",
+  "credit": "角色設定圖為果一以 AI 生成的原創角色，著作權屬果一，僅供本站片場參考，請勿轉作他用。",
+  "consistency": {
+    "zh": "同一張臉、同一個人，五官與髮色和參考圖一致",
+    "en": "same face and identity as the reference sheet, consistent facial features and hair color"
+  },
+  "leads": [
+    {
+      "id": "xiaotai",
+      "name": "小臺",
+      "enName": "Xiaotai",
+      "named": true,
+      "role": "主要女主角：依場景年代換上那個年代的學生服（日治水手服、戰後白衣黑裙…）；也保留「穿越版」，在舊年代仍穿現代制服",
+      "series": [
+        "station-series",
+        "main"
+      ],
+      "who": {
+        "zh": "十七歲臺灣女高中生",
+        "en": "17-year-old Taiwanese high school girl"
+      },
+      "face": {
+        "zh": "鵝蛋臉、白皙皮膚、眼神沉靜、自然淡妝、身形纖細",
+        "en": "oval face, fair skin, calm gentle eyes, natural light makeup, slender build"
+      },
+      "hair": {
+        "zh": "深棕色齊下巴鮑伯短髮、齊瀏海",
+        "en": "dark brown chin-length straight bob with blunt bangs"
+      },
+      "ref": "cast/xiaotai-sheet.jpg",
+      "palette": [
+        "#f4f4f2",
+        "#2b3350",
+        "#9fb3d6"
+      ],
+      "looks": [
+        {
+          "id": "auto",
+          "label": "依場景年代自動換裝（建議）",
+          "auto": true
+        },
+        {
+          "id": "uniform",
+          "label": "現代制服（穿越版）",
+          "period": "today",
+          "outfit": {
+            "zh": "白色短袖制服襯衫、淺藍色領結、深藍百褶短裙、白短襪、白色帆布鞋",
+            "en": "white short-sleeved school shirt with a light blue bow tie, navy pleated skirt, white ankle socks, white canvas sneakers"
+          }
+        }
+      ],
+      "wardrobe": [
+        "girl-student-1912",
+        "schoolgirl-sailor",
+        "war-schoolgirl",
+        "postwar-schoolgirl",
+        "hokkien-girl"
+      ],
+      "traveler": {
+        "zh": "她是從現代穿越過去的人，在舊年代裡仍穿現代制服，周圍的人和街景都符合那個年代",
+        "en": "she is a time traveler from the present day, still wearing her modern school uniform while everyone and everything around her belongs to that era"
+      },
+      "eraLooks": {
+        "qing-early": "w-hokkien-girl",
+        "qing-late": "w-hokkien-girl",
+        "jp-early": "w-girl-student-1912",
+        "jp-modern": "w-schoolgirl-sailor",
+        "jp-war": "w-war-schoolgirl",
+        "postwar": "w-postwar-schoolgirl",
+        "today": "uniform"
+      }
+    },
+    {
+      "id": "kikumoto",
+      "name": "映菊",
+      "enName": "Yingju",
+      "named": true,
+      "role": "菊元百貨影片的現代女主角，穿越回老百貨的那個人",
+      "who": {
+        "zh": "二十出頭的臺灣年輕女子",
+        "en": "Taiwanese young woman in her early twenties"
+      },
+      "face": {
+        "zh": "圓潤小臉、白皙皮膚、雙頰自然紅暈、笑容甜、眼睛圓亮",
+        "en": "soft round face, fair skin, natural rosy cheeks, sweet smile, bright round eyes"
+      },
+      "hair": {
+        "zh": "黑色長直髮、空氣瀏海",
+        "en": "long straight black hair with wispy bangs"
+      },
+      "ref": "cast/kikumoto-today.jpg",
+      "refs": [
+        "cast/kikumoto-face.jpg"
+      ],
+      "palette": [
+        "#f6f5f0",
+        "#6f93b8",
+        "#ffffff"
+      ],
+      "looks": [
+        {
+          "id": "today",
+          "label": "現代（白 T 牛仔褲）",
+          "period": "today",
+          "hair": {
+            "zh": "黑色長髮綁高馬尾",
+            "en": "long black hair in a high ponytail"
+          },
+          "outfit": {
+            "zh": "白色短袖 T 恤、反折淺藍高腰直筒牛仔褲、白色休閒鞋",
+            "en": "plain white short-sleeved T-shirt, light blue high-waisted straight jeans with rolled cuffs, white sneakers"
+          },
+          "ref": "cast/kikumoto-today.jpg"
+        },
+        {
+          "id": "1920s",
+          "label": "日治文明新裝",
+          "period": "jp-modern",
+          "hair": {
+            "zh": "黑髮低盤髻、細碎瀏海",
+            "en": "black hair in a low bun with soft wispy bangs"
+          },
+          "outfit": {
+            "zh": "米白提花立領大襟短衫、寬袖、盤扣，深咖啡長百褶裙、白長襪、黑色瑪莉珍鞋，戴長項鍊與垂墜耳環",
+            "en": "ivory jacquard high-collared dajin blouse with wide sleeves and frog buttons, long dark brown pleated skirt, white stockings, black Mary Jane shoes, long pendant necklace and drop earrings"
+          },
+          "ref": "cast/kikumoto-1920s.jpg"
+        }
+      ],
+      "wardrobe": [
+        "modern-girl",
+        "schoolgirl-sailor",
+        "postwar-schoolgirl"
+      ]
+    },
+    {
+      "id": "aya",
+      "name": "素衣",
+      "enName": "Suyi",
+      "named": true,
+      "role": "四種造型的女主角：現代、1935 旗袍、日治女學生、和服",
+      "who": {
+        "zh": "二十歲左右的臺灣年輕女子",
+        "en": "Taiwanese young woman around twenty"
+      },
+      "face": {
+        "zh": "小巧鵝蛋臉、白皙皮膚、濃黑眉、溫柔微笑",
+        "en": "delicate oval face, fair skin, dark defined brows, gentle smile"
+      },
+      "hair": {
+        "zh": "黑色及肩捲度長髮",
+        "en": "shoulder-length black hair with a soft wave"
+      },
+      "ref": "cast/fourlooks-sheet.jpg",
+      "palette": [
+        "#efe8dc",
+        "#c9b89f",
+        "#9aa79a"
+      ],
+      "looks": [
+        {
+          "id": "today",
+          "label": "A 現代造型",
+          "period": "today",
+          "hair": {
+            "zh": "黑髮鬆綁中馬尾",
+            "en": "black hair in a loose mid ponytail"
+          },
+          "outfit": {
+            "zh": "米白蕾絲領長袖襯衫、咖啡皮帶、米色打褶西裝褲、裸色高跟鞋、斜背皮包、細手錶",
+            "en": "cream long-sleeved blouse with a lace collar, brown leather belt, beige pleated trousers, nude heels, brown shoulder bag, slim wristwatch"
+          }
+        },
+        {
+          "id": "qipao-1935",
+          "label": "B 1935 旗袍",
+          "period": "jp-modern",
+          "hair": {
+            "zh": "手推波浪低髻",
+            "en": "finger-waved hair in a low chignon"
+          },
+          "outfit": {
+            "zh": "灰綠底淡粉花紋織錦長旗袍、短袖、盤扣、側開衩，裸色高跟鞋、手拿包",
+            "en": "grey-green brocade ankle-length qipao with pale floral pattern, short sleeves, frog buttons and side slit, nude heels, small clutch"
+          }
+        },
+        {
+          "id": "schoolgirl",
+          "label": "C 日治女學生",
+          "period": "jp-modern",
+          "hair": {
+            "zh": "雙麻花辮",
+            "en": "two long braids"
+          },
+          "outfit": {
+            "zh": "米白水手領長袖上衣、深藍領帶結、胸前校徽，深藍長百褶裙、白短襪、咖啡色樂福鞋，手抱書本",
+            "en": "cream long-sleeved sailor-collar blouse with a navy ribbon tie and school badge, long navy pleated skirt, white socks, brown loafers, holding a book"
+          }
+        },
+        {
+          "id": "kimono",
+          "label": "D 和服",
+          "period": "jp-modern",
+          "hair": {
+            "zh": "盤髮、珍珠髮飾",
+            "en": "hair pinned up with a pearl hair ornament"
+          },
+          "outfit": {
+            "zh": "淡灰綠底小花和服、淺桃色腰帶、白足袋、草履",
+            "en": "pale sage-green kimono with small floral pattern, light peach obi, white tabi socks and zori sandals"
+          }
+        }
+      ],
+      "wardrobe": [
+        "girl-student-1912",
+        "war-schoolgirl",
+        "teacher-qipao"
+      ]
+    },
+    {
+      "id": "haru",
+      "name": "清禾",
+      "enName": "Qinghe",
+      "named": true,
+      "role": "多年代妝髮的女主角：清代 1895、日治、1960 民國初期、現代",
+      "who": {
+        "zh": "二十多歲的臺灣女子",
+        "en": "Taiwanese woman in her mid twenties"
+      },
+      "face": {
+        "zh": "清秀瓜子臉、白皙皮膚、眼神沉穩、氣質知性",
+        "en": "refined slim face, fair skin, steady thoughtful eyes, intelligent graceful air"
+      },
+      "hair": {
+        "zh": "黑色及胸長直髮、中分",
+        "en": "chest-length straight black hair with a center part"
+      },
+      "ref": "cast/eras-sheet.jpg",
+      "palette": [
+        "#3a3530",
+        "#e9e3d8",
+        "#1c1c1c"
+      ],
+      "looks": [
+        {
+          "id": "1960",
+          "label": "1960 豹紋洋裝（主視圖）",
+          "period": "postwar",
+          "outfit": {
+            "zh": "豹紋長袖排扣及膝洋裝、米白內搭、黑色長筒靴",
+            "en": "leopard-print long-sleeved button-front knee-length coat dress over a cream top, black knee-high boots"
+          }
+        },
+        {
+          "id": "qing-1895",
+          "label": "清代 1895",
+          "period": "qing-late",
+          "hair": {
+            "zh": "傳統低盤髮",
+            "en": "traditional low bun"
+          },
+          "outfit": {
+            "zh": "灰藍立領大襟衫、盤扣、深青長裙，樸素內斂",
+            "en": "grey-blue high-collared dajin blouse with frog buttons, long dark teal skirt, plain and modest"
+          }
+        },
+        {
+          "id": "taisho",
+          "label": "日治 1900–1945",
+          "period": "jp-modern",
+          "hair": {
+            "zh": "整齊波浪低髻",
+            "en": "neat waved low chignon"
+          },
+          "outfit": {
+            "zh": "米白高領細褶 blouse、深藍長裙",
+            "en": "cream high-necked pintucked blouse, long navy skirt"
+          }
+        },
+        {
+          "id": "today",
+          "label": "現代",
+          "period": "today",
+          "outfit": {
+            "zh": "米白長袖襯衫、深咖啡皮帶、米色寬褲",
+            "en": "cream long-sleeved shirt, dark brown belt, beige wide-leg trousers"
+          }
+        }
+      ],
+      "wardrobe": [
+        "hokkien-girl",
+        "modern-girl",
+        "teacher-qipao"
+      ]
+    },
+    {
+      "id": "lin-father",
+      "name": "懷遠",
+      "enName": "Huaiyuan",
+      "named": true,
+      "group": "1935 一家三口",
+      "role": "1935 一家三口的父親",
+      "who": {
+        "zh": "二十多歲的臺灣男子",
+        "en": "Taiwanese man in his late twenties"
+      },
+      "face": {
+        "zh": "輪廓分明、濃眉、眼神溫和、身形修長挺拔",
+        "en": "defined features, thick brows, warm eyes, tall upright build"
+      },
+      "hair": {
+        "zh": "黑髮側分油頭",
+        "en": "side-parted slicked-back black hair"
+      },
+      "ref": "cast/family-1935.jpg",
+      "palette": [
+        "#9c8a72",
+        "#7e6d58",
+        "#5a3a24"
+      ],
+      "looks": [
+        {
+          "id": "1935",
+          "label": "1935 三件式西裝",
+          "period": "jp-modern",
+          "outfit": {
+            "zh": "淺咖啡粗呢三件式西裝、白襯衫、斜紋領帶、胸袋方巾、咖啡色皮鞋",
+            "en": "light brown tweed three-piece suit, white shirt, patterned tie, pocket square, brown leather oxfords"
+          }
+        }
+      ],
+      "wardrobe": [
+        "suit-gentleman",
+        "kokumin-man",
+        "zhongshan-clerk"
+      ]
+    },
+    {
+      "id": "lin-mother",
+      "name": "靜嫻",
+      "enName": "Jingxian",
+      "named": true,
+      "group": "1935 一家三口",
+      "role": "1935 一家三口的母親",
+      "who": {
+        "zh": "二十多歲的臺灣女子",
+        "en": "Taiwanese woman in her mid twenties"
+      },
+      "face": {
+        "zh": "鵝蛋臉、白皙皮膚、紅唇、溫婉笑容",
+        "en": "oval face, fair skin, red lips, warm gentle smile"
+      },
+      "hair": {
+        "zh": "黑色燙捲短髮",
+        "en": "short black permed curls"
+      },
+      "ref": "cast/family-1935.jpg",
+      "palette": [
+        "#b9b7a2",
+        "#d9cdb8",
+        "#c8b8a0"
+      ],
+      "looks": [
+        {
+          "id": "1935",
+          "label": "1935 長旗袍",
+          "period": "jp-modern",
+          "outfit": {
+            "zh": "淡灰綠底花卉刺繡長旗袍、短袖、側開衩、珍珠耳環、金手鍊、米色高跟鞋",
+            "en": "pale grey-green ankle-length qipao with embroidered flowers, short sleeves and side slit, pearl earrings, gold bracelet, beige heels"
+          }
+        }
+      ],
+      "wardrobe": [
+        "modern-girl",
+        "wartime-grandma",
+        "teacher-qipao"
+      ]
+    },
+    {
+      "id": "lin-baby",
+      "name": "念安",
+      "enName": "Nian'an",
+      "named": true,
+      "group": "1935 一家三口",
+      "role": "1935 一家三口的嬰兒，由媽媽抱著",
+      "who": {
+        "zh": "一歲左右的臺灣男嬰",
+        "en": "Taiwanese baby boy about one year old"
+      },
+      "face": {
+        "zh": "圓臉、大眼、胖嘟嘟",
+        "en": "round chubby face, big eyes"
+      },
+      "hair": {
+        "zh": "黑色短髮",
+        "en": "short black hair"
+      },
+      "ref": "cast/family-1935.jpg",
+      "palette": [
+        "#efe6d6",
+        "#d8c8b0"
+      ],
+      "looks": [
+        {
+          "id": "1935",
+          "label": "1935 米白連身衣",
+          "period": "jp-modern",
+          "outfit": {
+            "zh": "米白短袖針織連身衣、米色小布鞋，被母親抱在懷裡",
+            "en": "cream short-sleeved knit romper and beige baby booties, held in his mother's arms"
+          }
+        }
+      ],
+      "wardrobe": []
+    }
+  ]
+}
