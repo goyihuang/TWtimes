@@ -31,3 +31,11 @@
   .site-nav a{min-height:36px;padding:0 7px;font-size:12.5px;letter-spacing:0}
   .site-nav a[aria-current]:after{left:7px;right:7px}
 }
+
+/* 圖鑑分頁列（建物、服飾、今昔對照與圖鑑首頁共用，src/shared/zukan.js 掛在頁首下方） */
+.zk-tabs{display:flex;align-items:center;gap:4px;padding:6px max(clamp(14px,4vw,64px),calc((100vw - 1340px) / 2 + clamp(14px,4vw,64px)));background:#efe9da;border-bottom:1px solid rgba(37,61,53,.14);font:650 13.5px/1 "Microsoft JhengHei","PingFang TC","Noto Sans TC",Arial,sans-serif;overflow-x:auto;scrollbar-width:none;position:relative;z-index:5}
+.zk-tabs::-webkit-scrollbar{display:none}
+.zk-tabs-t{margin-right:8px;color:#a34730;font:700 12px/1 Georgia,"Noto Serif TC",serif;letter-spacing:.2em;white-space:nowrap}
+.zk-tabs a{padding:7px 13px;border-radius:999px;color:#253d35;text-decoration:none;white-space:nowrap}
+.zk-tabs a:hover{background:rgba(163,71,48,.08);color:#a34730}
+.zk-tabs a[aria-current]{background:#253d35;color:#fffdf5}
