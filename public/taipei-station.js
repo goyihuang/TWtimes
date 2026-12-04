@@ -68,7 +68,7 @@ window.addTaipeiStation=function(T,group,modern,generation=modern?5:3){
       surface([s*9.6,5.13,12.8],[s*9.6,5.13,-20.8],[0,9.28,-20.8],[0,9.28,12.8],'slate',12,4,'#b3ac94');
     }
     for(let i=0;i<11;i++){
-      const x=5.2+(i%3)*1.13,z=5-Math.floor(i/3)*1.05,y=.76+(i===10?.56:0);
+      const k=i===10?4:i,x=5.2+(k%3)*1.13,z=5-Math.floor(k/3)*1.05,y=.76+(i===10?.58:0);// 第 11 箱疊在第 5 箱上（原本浮在空地上方，場景品質關卡 2026-12-04）
       block(x,y+.3,z,.97,.58,.8,'#947a54');
       for(const dx of [-.38,.38])block(x+dx,y+.3,z+.41,.075,.57,.04,wood);
       block(x,y+.61,z,.98,.045,.81,'#af956a');
@@ -190,7 +190,7 @@ window.addTaipeiStation=function(T,group,modern,generation=modern?5:3){
     building.position.set(11.5,0,3.6);building.rotation.y=-.187;
     // Recessed lower colonnade and a continuous projecting upper window band.
     block(0,6.0,0,141,12,108,stone);block(0,17.6,0,149,9.8,117,glass);
-    block(0,12.1,0,155,1.0,122,stone);block(0,22.8,0,155,1.1,124,trim);
+    block(0,12.1,0,155,1.0,122,stone);block(0,23.05,0,155,1.6,124,trim);// 頂緣補高到屋瓦底（原本屋頂懸空 0.45 m，場景品質關卡 2026-12-04）
     for(let side of [-1,1]){
       for(let x=-69;x<=70;x+=4.65){
         block(x,5.9,side*59.1,.88,11.8,1.25,stone);

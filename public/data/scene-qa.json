@@ -1,0 +1,48 @@
+{
+  "note": "場景品質關卡設定（說明 docs/scene-qa.md）。budget：每個景點一張畫面的面數、繪圖次數、每張毫秒上限，tools/qa/scene-budget.mjs 量測、?qa=1 在畫面上即時顯示。eras：年代場景（public/data/eras）穿插／浮空／陷入檢查的例外：allow 是刻意相疊、underground／hanging 是刻意埋地／懸空、known 是已知待修（不擋，列在報告裡）。樣式比對 solid 的 label（群組·圖項型別:名稱），* 為萬用字元。 budget.scenes.<id>.known：已知超標、待修（量測工具列為△不擋）。",
+  "budget": {
+    "default": {
+      "tris": 1500000,
+      "calls": 1500,
+      "frameMs": 33
+    },
+    "scenes": {
+      "yuanshan": {
+        "known": "2026-12-04 量到一張畫面約 3,250 萬面（全站其他景點都在 55 萬以下）：森林 17,515 棵、每棵 500 面的實體樹，主畫面＋陰影共畫 4 次。待改用共用看板樹（src/shared/impostor-trees.js）或遠處減面，修好後刪掉這行"
+      }
+    }
+  },
+  "eras": {
+    "taipei-walls": {
+      "allow": [
+        {
+          "a": "*·wall",
+          "b": "*·model:tpe-gate-*",
+          "why": "城門本來就嵌在城牆裡"
+        },
+        {
+          "a": "ramp·box",
+          "b": "ramp·box",
+          "why": "忠孝橋引道每段橋面、護欄、橋墩刻意重疊接縫，轉彎處才不會裂開"
+        }
+      ],
+      "underground": [
+        "ramp·box"
+      ]
+    },
+    "taichung-station": {
+      "known": [
+        {
+          "a": "1960·building",
+          "b": "1960·building",
+          "why": "站前西側七棟弧形連棟（寬 6.6 m、間距約 4.5 m）互相插進 2–3 m，從廣場看是連續立面；要不要改成不重疊，等目視"
+        },
+        {
+          "a": "1960·fountain",
+          "b": "1960·fountain",
+          "why": "圓環五座六角噴水池池緣互相交疊約 0.5 m，要對照 1960 年代照片確認是不是連成一組"
+        }
+      ]
+    }
+  }
+}
