@@ -23,12 +23,14 @@ const THUMB_MODE = q0.get('thumbs') === '1';
 
 mountSiteNav({ current: 'zukan' });
 mountZukanTabs('buildings');
-const [data, periods, thumbIndex, chronScenes] = await Promise.all([
+const [data, periods, thumbIndex, chronScenes, buildLogIds] = await Promise.all([
   fetch('./data/buildings.json').then(r => r.json()),
   fetch('./data/scene-registry.json').then(r => r.json()).then(r => r.taxonomy.periods).catch(() => []),
   fetch('./thumbs/buildings/index.json').then(r => r.ok ? r.json() : {}).catch(() => ({})),
   // 年代記有這個景點的故事才給連結
   fetch('./data/chronicle.json').then(r => r.text()).then(t => new Set([...t.matchAll(/"scene":\s*"([a-z0-9-]+)"/g)].map(m => m[1]))).catch(() => new Set()),
+  // 建造日誌有這棟的升級紀錄才給連結（建物 id → 日誌 id）
+  fetch('./data/build-log.json').then(r => r.json()).then(l => new Map(l.landmarks.filter(x => x.building).map(x => [x.building, x.id]))).catch(() => new Map()),
 ]);
 const problems = validate(data, id => !!assetById[id]);
 if (problems.length) console.warn('buildings.json：', problems);
@@ -200,7 +202,8 @@ function renderLinks() {
   const a = (href, label, cls = '') => href ? `<a class="${cls}" href="${href}">${label}</a>` : '';
   const modernOnly = /place=osm/.test(L.street || ''); // 還沒有年代場景：先開現址的現代街景
   $('dLinks').innerHTML = a(L.street, modernOnly ? '看現址 3D 街景（現代）' : `進 3D 街景・${v.year}`, 'primary') + a(L.studio, '帶進片場') + a(L.compare, '今昔對照')
-    + a(chronScenes.has(b.scene) ? L.chronicle : null, '年代記') + a(L.map, '在全臺地圖上');
+    + a(chronScenes.has(b.scene) ? L.chronicle : null, '年代記') + a(L.map, '在全臺地圖上')
+    + a(buildLogIds.has(b.id) ? './buildlog.html?id=' + encodeURIComponent(buildLogIds.get(b.id)) : null, '建造日誌（升級歷程）');
   const asset = assetById[v.asset];
   $('dNote').textContent = (asset?.note || '') + (v.params ? `（片場參數：${Object.entries(v.params).map(([k, x]) => `${asset?.params?.[k]?.label || k} ${x}`).join('、')}）` : '');
 }

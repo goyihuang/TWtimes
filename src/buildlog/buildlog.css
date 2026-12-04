@@ -1,0 +1,49 @@
+/* 建造日誌（buildlog.html） */
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans)}
+.bl-head{display:flex;align-items:center;gap:16px;padding:8px 16px;border-bottom:1px solid var(--rule);background:var(--paper);position:sticky;top:0;z-index:5}
+.bl-main{max-width:1180px;margin:0 auto;padding:20px 16px 60px}
+.bl-kicker{margin:0;font:600 11px/1.4 var(--sans);letter-spacing:.14em;color:var(--rust)}
+.bl-intro h1{font:700 34px/1.2 var(--serif);margin:4px 0 8px}
+.bl-intro p{max-width:760px;line-height:1.7;margin:6px 0}
+.bl-caveat{font-size:13px;color:var(--muted)}
+.bl-log{margin:28px 0;padding:16px;background:var(--white);border:1px solid var(--rule);border-radius:var(--radius)}
+.bl-log-head{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.bl-log-head h2{font:700 24px/1.2 var(--serif);margin:2px 0 0}
+.bl-shots{display:flex;gap:4px;flex-wrap:wrap}
+.bl-shots button,.bl-controls button,.bl-controls a,.bl-controls select{font:13px var(--sans);padding:5px 10px;border:1px solid var(--rule);background:var(--paper);color:var(--ink);border-radius:var(--radius);cursor:pointer;text-decoration:none}
+.bl-shots [aria-selected=true],.bl-controls [aria-pressed=true]{background:var(--ink);color:var(--white);border-color:var(--ink)}
+.bl-compare{--x:50%;position:relative;aspect-ratio:16/9;overflow:hidden;background:#dfe3e0;border-radius:var(--radius);cursor:ew-resize;touch-action:none;user-select:none}
+.bl-compare img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.bl-clip{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--x)) 0 0)}
+.bl-wipe .bl-clip,.bl-wipe .bl-handle{transition:clip-path 1.6s ease-in-out,left 1.6s ease-in-out}
+.bl-handle{position:absolute;top:0;bottom:0;left:var(--x);width:2px;margin-left:-1px;background:var(--white);box-shadow:0 0 6px rgba(0,0,0,.4)}
+.bl-handle span{position:absolute;top:50%;left:50%;width:30px;height:30px;margin:-15px;border-radius:50%;background:var(--white);box-shadow:0 1px 6px rgba(0,0,0,.35)}
+.bl-handle span::before{content:'‹ ›';position:absolute;inset:0;text-align:center;line-height:30px;font-weight:700;color:var(--ink)}
+.bl-tag{position:absolute;bottom:10px;margin:0;padding:4px 8px;font-size:12px;color:#fff;background:rgba(29,49,41,.78);border-radius:var(--radius);max-width:44%}
+.bl-tag-a{left:10px}.bl-tag-b{right:10px;text-align:right}
+.bl-compare:focus-visible{outline:3px solid var(--gold)}
+.bl-controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.bl-controls label{display:flex;gap:4px;align-items:center;font-size:13px;color:var(--muted)}
+.bl-controls select{max-width:240px}
+.bl-steps{list-style:none;padding:0;margin:12px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.bl-steps li{border:1px solid var(--rule);border-radius:var(--radius);padding:8px;background:var(--paper)}
+.bl-steps li.on{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold) inset}
+.bl-steps li.was{border-style:dashed}
+.bl-steps button{all:unset;cursor:pointer;display:block}
+.bl-steps img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:2px;display:block;background:#dfe3e0}
+.bl-date{display:block;font-size:11px;color:var(--muted);margin-top:6px}
+.bl-steps b{font:700 14px/1.35 var(--serif)}
+.bl-steps p{font-size:12.5px;line-height:1.55;margin:6px 0 0;color:var(--ink)}
+.bl-steps em{color:var(--rust);font-style:normal}
+.bl-meta{display:flex;gap:8px;flex-wrap:wrap;color:var(--muted)}
+.bl-grade{padding:0 5px;border-radius:2px;color:#fff}
+.g-A{background:var(--conf-a)}.g-B{background:var(--conf-b)}.g-C{background:var(--conf-c)}
+.bl-backlog{margin-top:36px}
+.bl-backlog h2{font:700 22px/1.2 var(--serif)}
+.bl-backlog h3{font-size:15px;margin:16px 0 6px;color:var(--rust)}
+.bl-backlog ul{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:6px 18px}
+.bl-backlog li{display:flex;flex-direction:column;padding:6px 0;border-bottom:1px solid var(--rule);font-size:13px}
+.bl-backlog li a{font-weight:700;color:var(--ink)}
+.bl-backlog li span{color:var(--muted);line-height:1.5}
+.bl-foot{margin-top:30px;font-size:12px;color:var(--muted)}
+@media (max-width:640px){.bl-intro h1{font-size:26px}.bl-tag{font-size:11px}.bl-head{position:static}}
