@@ -3,6 +3,8 @@
 // 全部在瀏覽器裡跑、不需伺服器；進度存在這台裝置（localStorage）。
 import { hitSpot, validateLevel, taskList, today, loadSave, markDone, streak, score, eraLabel } from './logic.js';
 import { award, loadStamps } from '../shared/stamps.js';
+import { registerOffline } from '../shared/offline.js';
+registerOffline({ dev: !!import.meta.env?.DEV });   // 離線也能玩（public/sw.js）
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, k => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[k]));
