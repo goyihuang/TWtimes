@@ -3,6 +3,7 @@
 // 轉場拿「上一鏡最後一格」的定格畫面（cut）蓋在這一鏡上面合成；網點溶解、光圈借用 pixel-transition.js 的圖樣。
 import { revealed } from '../shared/pixel-transition.js';
 import { cardsAt, safeInsets, normalizeBrand, SAFE_ZONES, SITE_URL } from './reel.js';
+import { pixelate, pixelBlock } from './build.js';
 
 const ease = p => p * p * (3 - 2 * p);
 // 免費版輸出一定蓋網址浮水印（tier.js）；片場依通行證設定，支持者才看 brand.mark
@@ -11,7 +12,7 @@ export const setForcedMark = v => { forcedMark = !!v; };
 
 /** 建一個合成器：{ frame(g, W, H, src, state), cut(), clear() } */
 export function createComposer() {
-  const prev = document.createElement('canvas'), held = document.createElement('canvas'), tmp = document.createElement('canvas'), mask = document.createElement('canvas');
+  const pix = document.createElement('canvas'), prev = document.createElement('canvas'), held = document.createElement('canvas'), tmp = document.createElement('canvas'), mask = document.createElement('canvas');
   let hasPrev = false, hasHeld = false;
   const fit = (c, W, H) => { if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } };
   return {
@@ -22,14 +23,18 @@ export function createComposer() {
     /**
      * 畫一格。src：3D 畫布（或 null 表示 g 上已經畫好）；state：{ fx, subs, credits(g,W,H), brand（片頭片尾卡／浮水印）, t, total（全片時間） }
      */
-    frame(g, W, H, src, { fx = null, subs = [], credits = null, freezeLook = true, brand = null, t = 0, total = 0 } = {}) {
+    frame(g, W, H, src, { fx = null, subs = [], credits = null, freezeLook = true, brand = null, t = 0, total = 0, counter = null } = {}) {
       if (src) g.drawImage(src, 0, 0, W, H);
+      // 像素風：每格多數決顏色，放大不平滑（文字、字幕之後才畫，保持清楚）
+      const blk = brand && fx?.kind !== 'freeze' ? pixelBlock(normalizeBrand(brand).pixel, W, H) : 0;
+      if (blk) { const im = g.getImageData(0, 0, W, H), p = pixelate(im.data, W, H, blk); fit(pix, p.w, p.h); pix.getContext('2d').putImageData(new ImageData(p.data, p.w, p.h), 0, 0); g.save(); g.imageSmoothingEnabled = false; g.drawImage(pix, 0, 0, p.w * blk, p.h * blk); g.restore(); }
       // 記下乾淨的這一格，給下一次換鏡當定格畫面（定格期間不覆蓋）
       if (fx?.kind !== 'freeze') { fit(prev, W, H); prev.getContext('2d').drawImage(g.canvas, 0, 0, W, H); hasPrev = true; }
       if (fx) drawFx(g, W, H, fx, freezeLook);
       const ins = safeInsets(W, H, brand);
       if (brand) { const c = cardsAt(brand, t, total); if (c.title) drawTitleCard(g, W, H, brand, c.title, ins); if (c.end) drawEndCard(g, W, H, brand, c.end, ins); }
       for (const s of subs) drawSub(g, W, H, s, ins);
+      if (counter) drawCounter(g, W, H, counter, ins);
       if (forcedMark || (brand && normalizeBrand(brand).mark)) drawWatermark(g, W, H, ins);
       credits?.(g, W, H);
     },
@@ -168,5 +173,16 @@ export function drawSafeZones(g, W, H, key) {
   g.strokeRect(l, t, W - l - r, H - t - bt);
   g.setLineDash([]); g.fillStyle = 'rgba(255,235,235,.9)'; g.font = `600 ${Math.round(W * 0.03)}px ${SANS}`; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.fillText(`${SAFE_ZONES[key][0]} 安全區外（會被介面蓋住）`, W / 2, t / 2, W * 0.9);
+  g.restore();
+}
+
+/** 建造計數器：右上角大數字（安全區內），數字與「長完的建物」同一份時間表 */
+export function drawCounter(g, W, H, { value, label = '件建物', alpha = 1 }, ins) {
+  const S = Math.min(W, H), fs = Math.round(S * 0.11), fs2 = Math.round(S * 0.032);
+  const x = W * (1 - Math.max(0.05, ins.right + 0.02)), y = H * Math.max(0.06, ins.top + 0.01);
+  g.save(); g.globalAlpha = Math.max(0, Math.min(1, alpha)); g.textAlign = 'right'; g.textBaseline = 'top';
+  g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = fs * 0.25;
+  g.font = `700 ${fs}px ${SERIF}`; g.fillStyle = '#fffaf0'; g.fillText(Number(value || 0).toLocaleString('en-US'), x, y);
+  g.font = `600 ${fs2}px ${SANS}`; g.fillStyle = '#d1ab68'; g.fillText(label, x, y + fs * 1.05);
   g.restore();
 }

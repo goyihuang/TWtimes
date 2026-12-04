@@ -32,6 +32,9 @@ import { canFrameRender, virtualClock, openEncoder, frameCount, probeClip } from
 import { mountSiteNav } from '../shared/site-nav.js';
 import { stampCredits, stampGLB, creditLine } from '../shared/credits.js';
 import { mountRecipe, presetPersona } from './recipe.js';
+import { recipe as personaRecipe } from '../shared/wardrobe.js';
+import { createEraGrow } from '../shared/era-grow.js';
+import { buildProgress, buildSchedule, countAt, buildHits, fiveActs, pacingCheck, PIXEL_LEVELS } from './build.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -171,6 +174,7 @@ function syncAuto() {
 // ── 場景底景：整個 3D 景點（某年代、節日換裝）當拍攝場地（set-scene.js） ──
 let setLoaded = '', setBusy = null, setMats = [], setNightAt = -1, setGot = null;
 function clearSet() {
+  if (grow.active) grow.finish(); buildCache = null;
   setRoot.traverse(o => { if (o.isMesh) o.geometry?.dispose(); });
   setRoot.clear(); setLoaded = ''; setMats = []; setNightAt = -1; setGot = null;
   env.ground.visible = true; grid.visible = true;
@@ -603,6 +607,8 @@ function renderCamPanel() {
   host.innerHTML = `<div class="st-sec"><span class="kicker">VIRTUAL CAMERA・第 ${doc.active + 1} / ${doc.shots.length} 鏡</span><h3>CAM A</h3>
     <label class="st-f"><span>鏡頭名稱</span><input id="c_name" type="text" maxlength="30" value="${esc(s.name)}"></label>
     <label class="st-f"><span>分鏡說明</span><textarea id="c_note" rows="2" maxlength="200" placeholder="這一鏡要拍什麼（給自己看，也會寫進分鏡表與 AI 提示詞）">${esc(s.note || '')}</textarea></label>
+    <label class="st-f check"><span>建造鏡（建物從地面長出來＋計數器）</span><input type="checkbox" id="c_build" ${s.build ? 'checked' : ''}></label>
+    <label class="st-f"><span>這一鏡的人物</span><select id="c_cast"><option value="">不指定</option>${castOptions(s.cast?.[0])}</select></label>
     <div class="st-row"><button id="c_prompt" title="依這一鏡的地點、年代、時刻天氣、運鏡、焦距寫好中英文提示詞，貼到可靈、Veo 等 AI 影片工具">✦ 複製 AI 影片提示詞</button></div>
     <div class="st-row st-trim"><label class="st-f"><span>入點（秒）</span><input id="c_in" type="number" step="0.1" min="0" value="${clipRange(s)[0]}"></label><label class="st-f"><span>出點（秒）</span><input id="c_out" type="number" step="0.1" min="0" value="${clipRange(s)[1]}"></label><button id="c_tr" title="從上一鏡切進來的方式">轉場：${s.trans ? esc(TRANSITIONS[s.trans.kind][0]) : '硬切'}</button></div>
     <label class="st-f"><span>畫幅（全片一致）</span><select id="c_aspect">${Object.entries(ASPECTS).map(([k, [n]]) => `<option value="${k}" ${k === s.aspect ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
@@ -613,6 +619,8 @@ function renderCamPanel() {
     <label class="st-f range"><span>對焦距離</span><output id="c_focus_o">${s.focus ? s.focus + ' m' : '自動（注視點）'}</output><input id="c_focus" type="range" min="0" max="150" step="0.5" value="${s.focus}"></label>
     <div class="st-row"><button id="c_fromEdit" title="把攝影機放到編輯視角目前的位置">攝影機移到編輯視角</button><button id="c_look">透過鏡頭看</button></div>
     <p class="st-note" id="c_read"></p></div>
+    <div class="st-sec"><h4>建造短片 <small>五幕模板</small></h4><p class="st-note">一鍵排好五鏡：俯視＋標題 → 建物一棟棟長出來、計數器爬升 → 縮時點燈 → 空拍俯衝 → 結尾真數字。用目前的場景底景與物件，會取代現有分鏡（可復原）。</p>
+    <button id="c_acts" class="primary">✦ 用這個場景排五幕建造短片</button></div>
     <div class="st-sec"><h4>一鍵運鏡</h4><p class="st-note">點一下就繞著「主體」算出整段鏡頭並播放（會取代現有影格）。</p>
     <label class="st-f"><span>主體</span><select id="m_subj">${[['target', '鏡頭注視點'], ['sel', '選取的物件'], ['view', '編輯視角中心']].map(([k, n]) => `<option value="${k}" ${k === moveOpt.subj ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
     <p class="st-group">空拍</p><div class="st-movegrid">${Object.entries(DRONES).map(([k, [n, d]]) => `<button data-drone="${k}" title="${esc(d)}"><i class="mv-${k}" aria-hidden="true"></i>${esc(n)}</button>`).join('')}</div>
@@ -632,6 +640,10 @@ function renderCamPanel() {
   $('c_name').onchange = e => { doc.shot.name = e.target.value.trim().slice(0, 30) || `鏡頭 ${doc.active + 1}`; commit({ rebuild: false }); renderStrip(); };
   $('c_note').onchange = e => { doc.shot.note = e.target.value.slice(0, 200); commit({ rebuild: false }); };
   $('c_prompt').onclick = () => openPrompt(doc.active);
+  $('c_build').onchange = e => { doc.shot.build = e.target.checked; buildCache = null; commit({ rebuild: false }); renderStrip(); if (e.target.checked) { setMode('shot'); playT = 0; if (doc.shot.keys.length >= 2) play(); else toast('建造鏡要有運鏡：先套一個「一鍵運鏡」'); } };
+  $('c_cast').onchange = e => { doc.shot.cast = e.target.value ? [e.target.value] : []; commit({ rebuild: false }); };
+  if (!wardrobe) loadWardrobe().then(() => { if ($('c_cast')) $('c_cast').innerHTML = '<option value="">不指定</option>' + castOptions(doc.shot.cast?.[0]); });
+  $('c_acts').onclick = makeFiveActs;
   $('c_focal').oninput = e => { live.focal = +e.target.value; $('c_focal_o').textContent = live.focal + ' mm'; updateCamReadouts(); };
   $('c_focal').onchange = () => { liveToDoc(); commit({ rebuild: false }); };
   host.querySelectorAll('[data-lens]').forEach(b => b.onclick = () => { live.focal = +b.dataset.lens; $('c_focal').value = live.focal; $('c_focal_o').textContent = live.focal + ' mm'; liveToDoc(); commit({ rebuild: false }); updateCamReadouts(); });
@@ -718,6 +730,7 @@ function renderOutPanel() {
     <label class="st-f check"><span>錄進聲音（全片）</span><input type="checkbox" id="r_audio" ${doc.audio.on ? 'checked' : ''}></label>
     <label class="st-f"><span>錄哪些鏡頭</span><select id="r_which"><option value="all">全片（照剪輯：${timeline(doc).segs.length} 鏡、${timeline(doc).total.toFixed(1)} 秒，含轉場與字幕）</option><option value="one">只錄目前這一鏡（第 ${doc.active + 1} 鏡原始鏡頭）</option></select></label>
     ${exactOk ? `<label class="st-f"><span>錄影方式</span><select id="r_mode"><option value="30">逐格算圖 30 fps（不掉格）</option><option value="24">逐格算圖 24 fps（電影）</option><option value="60">逐格算圖 60 fps</option><option value="rt">即時錄影</option></select></label>` : ''}
+    <div class="st-row"><button id="r_pace" title="開頭、每 3 秒、計數器、結尾數字">拍前節奏檢查</button></div>
     <div class="st-row"><button id="r_shot" class="primary">拍一張（PNG）</button><button id="r_rec" class="primary" ${ok ? '' : 'disabled title="這個瀏覽器不支援錄影"'}>錄製鏡頭（影片）</button></div>
     <p class="st-note">全片會照下方剪輯時間軸：各鏡裁好的片段、轉場、字幕，各鏡用自己的時刻、天氣、年代；沒有兩格以上影格的鏡頭會跳過。錄影會從第 0 秒播到最後一格，錄下 CAM A 的畫面（含調色、景深）。逐格算圖是一格一格算好再編成 MP4，電腦慢也不掉格，只是要等比較久；即時錄影則是電腦越快越順。</p></div>
     <div class="st-sec st-tier"><h4>${tier === 'supporter' ? '★ 支持者輸出' : '輸出等級：免費'}</h4><div id="r_tier"></div></div>
@@ -732,6 +745,7 @@ function renderOutPanel() {
     <label class="st-f"><span>片頭副標</span><input id="b_sub" maxlength="60" placeholder="例：一百年前的車站前" value="${esc(doc.brand.sub)}"></label>
     <label class="st-f"><span>片尾字</span><input id="b_end" maxlength="40" placeholder="例：你家門口一百年前長什麼樣？" value="${esc(doc.brand.end)}"></label>
     <label class="st-f"><span>片尾小字</span><input id="b_endSub" maxlength="60" value="${esc(doc.brand.endSub)}"></label>
+    <label class="st-f"><span>像素風</span><select id="b_pixel">${Object.entries(PIXEL_LEVELS).map(([k, n]) => `<option value="${k}" ${+k === doc.brand.pixel ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
     <label class="st-f check"><span>左上角浮水印（今昔時空網址）${TIERS[tier].markLocked ? '<small>　免費版固定蓋上，★ 支持者可關</small>' : ''}</span><input type="checkbox" id="b_mark" ${doc.brand.mark || TIERS[tier].markLocked ? 'checked' : ''} ${TIERS[tier].markLocked ? 'disabled' : ''}></label>
     <div class="st-row"><button id="r_cover" title="目前全片時間的畫面＋片頭標題，給 YouTube／FB 封面">封面圖（PNG）</button></div>
     <p class="st-note">片頭標題在開頭 ${doc.brand.titleSec} 秒、片尾卡在最後 ${doc.brand.endSec} 秒，疊在畫面上，不加長影片。沒填字就不出現。封面圖用目前剪輯列上的時間點，主版、副版各拍一張。</p></div>
@@ -751,13 +765,15 @@ function renderOutPanel() {
   $('r_safe').onchange = e => { doc.brand.safe = e.target.value; saveBrand(); drawNow(); };
   $('r_safeOn').onchange = e => { variant.safe = e.target.checked; drawNow(); };
   for (const k of ['title', 'sub', 'end', 'endSub']) $('b_' + k).oninput = e => { doc.brand[k] = e.target.value; saveBrand(); drawNow(); };
+  $('b_pixel').onchange = e => { doc.brand.pixel = +e.target.value; saveBrand(); if (doc.brand.pixel && !film.on) { setFilm(true); filmSeek(film.t); } drawNow(); };
+  $('r_pace').onclick = openPacing;
   $('b_mark').onchange = e => { doc.brand.mark = e.target.checked; saveBrand(); drawNow(); };
   $('r_cover').onclick = exportCover;
   $('r_res').onchange = upd; upd();
   mountSupporterBox($('r_tier'), { compact: true, onChange: applyTier });
   $('r_shot').onclick = () => snapshot(); $('r_rec').onclick = () => recorder ? recorder.stop() : record();
   $('r_prompt').onclick = () => openPrompt(doc.active);
-  $('r_prompts').onclick = () => { const order = timeline(doc).segs.map(g => g.k); download(new Blob([filmPrompts(doc, order.length ? order : null)], { type: 'text/plain;charset=utf-8' }), fileBase() + '-AI提示詞.txt'); toast('全片提示詞已下載'); };
+  $('r_prompts').onclick = async () => { await loadWardrobe(); const order = timeline(doc).segs.map(g => g.k); download(new Blob([filmPrompts(doc, order.length ? order : null, castOf)], { type: 'text/plain;charset=utf-8' }), fileBase() + '-AI提示詞.txt'); toast('全片提示詞已下載'); };
   $('r_vocab').onclick = () => download(new Blob([JSON.stringify(vocabJSON(), null, 1)], { type: 'application/json' }), 'twtimes-camera-vocab.json');
   $('r_glb').onclick = exportGLB; $('r_pkg').onclick = exportShotPackage; $('r_pkgIn').onclick = () => $('fileInput').click(); $('r_chan').onclick = () => exportTrack('chan'); $('r_json').onclick = () => exportTrack('json');
   // 角色配方（臺灣年代衣櫥）：目前鏡頭的景別、焦段、比例＋人物服裝 → AI 影片提示詞
@@ -798,9 +814,95 @@ async function exportCover() {
     out.toBlob(b => { download(b, `${fileBase()}${variantTag()}-封面-${W}x${H}.png`); toast(`封面圖已下載（${W} × ${H}）`); window.lastCover = { W, H }; }, 'image/png');
   });
 }
+// ── 建造鏡（build.js＋era-grow.js）：底景與物件照波紋從地面長出來；計數器、落地聲讀同一份時間表 ──
+const grow = createEraGrow(T);
+let buildCache = null, buildState = { on: false, count: 0, total: 0 };
+/** 建造鏡的建物清單與時間表（依場景、物件、鏡頭注視點、長度快取） */
+function buildInfo(sh = doc.shot) {
+  const K = sortKeys(sh.keys || []), tg = (K[0] || sh.cam).target, [a, b] = clipRange(sh), len = b - a;
+  const key = [setLoaded, doc.items.length, tg.map(v => Math.round(v)).join(','), len].join('|');
+  if (buildCache?.key === key) return buildCache;
+  const roots = [setRoot, itemsRoot].filter(r => r.children.length), grows = [], center = new T.Vector3(tg[0], 0, tg[2]), pts = [], box = new T.Box3(), tmp = new T.Box3(), m4 = new T.Matrix4(), v = new T.Vector3();
+  for (const r of roots) { r.updateMatrixWorld(true); box.expandByObject(r); r.traverse(o => {
+    if (!o.isMesh || !o.visible || !o.geometry) return;
+    if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+    if (o.isInstancedMesh) { grows.push(o); const hy = o.geometry.boundingBox.max.y - o.geometry.boundingBox.min.y; for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m4); m4.premultiply(o.matrixWorld); v.setFromMatrixScale(m4); if (hy * v.y < 2.5) continue; v.setFromMatrixPosition(m4); pts.push([v.x, v.z]); } return; }
+    tmp.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); const sz = tmp.getSize(v);
+    const area = sz.x * sz.z;
+    if (sz.y < 0.5 && tmp.min.y < 0.5) return; // 貼地的地面、道路：不跟著長，一直都在
+    grows.push(o); // 合併成一大塊的街屋（一層一塊）也跟著長（著色器逐點算），但只把單棟算進計數
+    if (sz.y >= 2.5 && area <= 6000 && sz.y <= 400) pts.push([(tmp.min.x + tmp.max.x) / 2, (tmp.min.z + tmp.max.z) / 2]); // 太矮的小物件跟著長，但不算一棟
+  }); }
+  const R = box.isEmpty() ? 300 : Math.max(60, Math.min(600, 0.5 * Math.max(...[[box.min.x, box.min.z], [box.max.x, box.min.z], [box.min.x, box.max.z], [box.max.x, box.max.z]].map(([x, z]) => Math.hypot(x - center.x, z - center.z)))));
+  const schedule = buildSchedule(pts.map(([x, z]) => Math.hypot(x - center.x, z - center.z)), R, len);
+  return (buildCache = { key, roots: grows, center, R, schedule, in: a, len });
+}
+function applyBuild(active) {
+  const on = active && doc.shot.build && doc.shot.keys.length >= 2;
+  if (!on) { if (grow.active) grow.finish(); buildState = { on: false, count: 0, total: 0 }; return; }
+  const B = buildInfo(); if (!B.roots.length) return;
+  const local = Math.max(0, playT - B.in), k = buildProgress(local, B.len);
+  grow.scrub(null, B.roots, B.center, k, { radius: B.R, ground: 0, seconds: 1 });
+  buildState = { on: true, count: countAt(B.schedule, local), total: B.schedule.length };
+}
+const counterNow = () => buildState.on && buildState.total ? { value: buildState.count, label: '件建物' } : null;
+/** 全片音軌：每個建造鏡的落地聲（全片時間） */
+function buildSoundHits(TL) {
+  const out = [];
+  for (const g of TL.segs) { const sh = doc.shots[g.k]; if (!sh.build) continue; const B = buildInfo(sh); for (const h of buildHits(B.schedule)) out.push({ kind: 'drop', t: g.start + h.t, gain: h.gain }); }
+  return out;
+}
+function pacingRows() {
+  const TL = timeline(doc), schedules = {};
+  for (const g of TL.segs) if (doc.shots[g.k].build) schedules[g.k] = buildInfo(doc.shots[g.k]).schedule;
+  const moving = sh => { const K = sh.keys || []; if (K.length < 2) return false; const a = K[0], b = K[K.length - 1]; return Math.hypot(...[0, 1, 2].map(i => b.pos[i] - a.pos[i])) > 0.3 || Math.abs((b.focal || 35) - (a.focal || 35)) > 2 || sh.lapseTo != null || Math.hypot(...[0, 1, 2].map(i => b.target[i] - a.target[i])) > 0.5; };
+  return pacingCheck(doc, TL, { schedules, moving });
+}
+function openPacing() {
+  const rows = pacingRows();
+  openDialog('拍前節奏檢查', `<div class="st-prose"><ul class="st-check">${rows.map(r => `<li class="${r.pass === true ? 'ok' : r.pass === false ? 'bad' : 'info'}">${r.pass === true ? '✓' : r.pass === false ? '✗' : 'ⓘ'} ${esc(r.text)}</li>`).join('') || '<li class="info">還沒有可以播的鏡頭</li>'}</ul><p class="st-note">規則借鏡 manifest：開頭 1.5 秒內要有動作、大約每 3 秒要有新東西、計數器不要停太久、結尾數字要是真資料。</p></div>`);
+  window.lastPacing = rows;
+}
+/** 五幕建造短片：用目前底景與物件排好五鏡、片頭片尾、字幕 */
+async function makeFiveActs() {
+  if (!setRoot.children.length && !doc.items.length) { toast('先放物件或選一個場景底景'); return; }
+  stopPlay(); setFilm(false); if (variant.saved) setVariant('main');
+  const { c } = subjectCenter(), box = new T.Box3(); for (const r of [setRoot, itemsRoot]) if (r.children.length) box.expandByObject(r);
+  const size = box.isEmpty() ? new T.Vector3(120, 20, 120) : box.getSize(new T.Vector3()), radius = Math.round(Math.min(220, Math.max(40, Math.max(size.x, size.z) * 0.35)));
+  const yr = doc.set ? (doc.set.eras?.find(e => e.id === doc.set.era)?.year || doc.set.year) : '';
+  // 先用一個假的建造鏡量出真的建物數
+  const probe = { keys: makeDrone('orbitRise', { center: c.toArray(), focal: 24 }, { seconds: 8, radius, height: radius * 0.55 }), in: 0, out: null, cam: doc.shot.cam };
+  buildCache = null; const count = buildInfo(probe).schedule.length; buildCache = null;
+  const plan = fiveActs({ place: doc.set?.name || doc.title, year: yr, count, hour: doc.env.hour, now: 2025 });
+  const base = doc.shot, aspect = base.aspect, era = doc.set?.era ?? null;
+  doc.shots = plan.shots.map((a, i) => {
+    const sh = newShot({ ...base, keys: [], lapseTo: a.lapseTo ?? null, move: a.drone || a.move, build: a.build, cast: [], trans: a.trans, fstop: 0 }, i + 1);
+    sh.name = a.name; sh.note = a.note; sh.aspect = aspect; sh.in = 0; sh.out = null; sh.trans = a.trans;
+    sh.look = { ...lookOf(doc.env, doc.set), ...a.look, era };
+    sh.keys = a.drone ? makeDrone(a.drone, { center: c.toArray(), from: live.pos.toArray(), focal: 24 }, { seconds: a.sec, radius: a.drone === 'dive' ? radius * 0.9 : radius, height: radius * 0.55 })
+      : makeMove(a.move, { pos: [c.x + radius * 0.55, c.y + 6, c.z + radius * 0.55], target: c.toArray(), focal: 28, roll: 0 }, { seconds: a.sec, dist: 8 });
+    sh.ease = a.drone ? 'linear' : 'smooth'; sh.cam = { ...sh.keys[0] }; delete sh.cam.t;
+    return sh;
+  });
+  // 匹配剪接的鏡頭：構圖接上一鏡最後一格（建造完的全貌直接開始縮時）
+  for (let i = 1; i < doc.shots.length; i++) if (doc.shots[i].trans?.kind === 'match') { const sh = doc.shots[i]; sh.keys = matchKeys(doc.shots[i - 1], sh, (x, t) => sampleShot(x.keys, t, x.ease)); sh.cam = { ...sh.keys[0] }; delete sh.cam.t; }
+  doc.active = 0; doc.shot = doc.shots[0];
+  Object.assign(doc.brand, plan.brand); doc.subs = plan.subs.map((x, i) => ({ id: 'a' + i, ...x }));
+  thumbsOf.clear(); buildCache = null; commit({ rebuild: false }); await switchShot(0);
+  renderAllPanels(); renderStrip(); renderEditBar();
+  composer.clear(); film.t = 0; setFilm(true); filmSeek(0);
+  toast(`已排好五幕建造短片：${count} 件建物、全長 ${timeline(doc).total.toFixed(1)} 秒，按「▶▶ 全片」看`, 5200);
+  window.lastFiveActs = { count, total: timeline(doc).total };
+}
+// ── 角色（臺灣年代衣櫥 wardrobe.json）：每鏡可指定人物，寫進 AI 提示詞 ──
+let wardrobe = null, wardrobeP = null;
+const loadWardrobe = () => wardrobeP ||= fetch('data/wardrobe.json').then(r => r.json()).then(d => (wardrobe = d)).catch(() => null);
+const castOptions = cur => wardrobe ? wardrobe.periods.filter(g => wardrobe.personas.some(p => p.period === g.id)).map(g => `<optgroup label="${esc(g.no + ' ' + g.name)}">${wardrobe.personas.filter(p => p.period === g.id).map(p => `<option value="${esc(p.id)}" ${p.id === cur ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</optgroup>`).join('') : (cur ? `<option value="${esc(cur)}" selected>${esc(cur)}</option>` : '');
+const castOf = sh => !wardrobe ? [] : (sh.cast || []).map(id => wardrobe.personas.find(p => p.id === id)).filter(Boolean).map(p => ({ zh: personaRecipe(wardrobe, p, 'zh'), en: personaRecipe(wardrobe, p, 'en') }));
 /** 這一鏡的 AI 影片提示詞（中英各一份，點一下複製） */
-function openPrompt(k) {
-  liveToDoc(); const p = shotPrompt(doc, k); if (!p) return;
+async function openPrompt(k) {
+  if (doc.shots[k]?.cast?.length) await loadWardrobe();
+  liveToDoc(); const p = shotPrompt(doc, k, { cast: castOf(doc.shots[k]) }); if (!p) return;
   openDialog(`第 ${k + 1} 鏡「${doc.shots[k].name}」AI 影片提示詞`, `<div class="st-prose st-prompt">
     <p class="st-note">運鏡：<b>${esc(CAMERA_MOVES[p.move].zh)}</b>（${esc(CAMERA_MOVES[p.move].en)}）・${esc(p.size)}・${p.seconds} 秒。${doc.shots[k].move ? '' : '運鏡是從關鍵影格推測的，用「一鍵運鏡」套用會更準。'}</p>
     <label class="st-f"><span>English（可靈、Veo、Seedance、Sora）</span><textarea id="pr_en" rows="7" readonly>${esc(p.en)}</textarea></label>
@@ -823,8 +925,8 @@ function withOutputSize(fn) {
 }
 function frameToCanvas(out, W, H) {
   const g = out.getContext('2d'), cr = $('r_credit')?.checked !== false ? () => stampCredits(out, credits()) : null;
-  if (recorder?.film) composer.frame(g, W, H, canvas, { fx: film.fx, subs: subsAt(doc.subs, film.t), credits: cr, brand: doc.brand, t: film.t, total: recorder.total ?? timeline(doc).total });
-  else composer.frame(g, W, H, canvas, { credits: cr, brand: doc.brand.mark ? { ...doc.brand, title: '', end: '', endSub: '' } : null });
+  if (recorder?.film) composer.frame(g, W, H, canvas, { fx: film.fx, subs: subsAt(doc.subs, film.t), credits: cr, brand: doc.brand, t: film.t, total: recorder.total ?? timeline(doc).total, counter: counterNow() });
+  else composer.frame(g, W, H, canvas, { credits: cr, brand: { ...doc.brand, title: '', end: '', endSub: '' }, counter: counterNow() });
 }
 function snapshot() {
   withOutputSize((W, H, restore) => {
@@ -947,7 +1049,7 @@ const animated = () => { const out = []; itemsRoot.traverse(o => { if (o.userDat
 let anim = [], animAt = 0;
 function setEditorVisible(v) { editorGroup.visible = v; itemsRoot.traverse(o => { if (o.isSprite && o.userData.editorOnly) o.visible = v; }); }
 function renderFrame(now, forceShot = false) {
-  syncSetNight();
+  syncSetNight(); applyBuild(mode === 'shot' || forceShot);
   const focus = mode === 'edit' && !forceShot ? editCtl.target : live.target;
   env.tick(mode === 'edit' && !forceShot ? editorCam : shotCam, focus, now);
   applyShotCam();
@@ -1325,7 +1427,7 @@ function drawFilmFx() {
   const c = $('filmFx'), dpr = Math.min(1.5, devicePixelRatio || 1), w = Math.max(2, Math.round(box.w * dpr)), h = Math.max(2, Math.round(box.h * dpr));
   if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
   Object.assign(c.style, { left: box.x + 'px', top: box.y + 'px', width: box.w + 'px', height: box.h + 'px' });
-  const g = c.getContext('2d'); composer.frame(g, w, h, canvas, { fx: film.fx, subs: subsAt(doc.subs, film.t), brand: doc.brand, t: film.t, total: timeline(doc).total });
+  const g = c.getContext('2d'); composer.frame(g, w, h, canvas, { fx: film.fx, subs: subsAt(doc.subs, film.t), brand: doc.brand, t: film.t, total: timeline(doc).total, counter: counterNow() });
   if (variant.safe && w < h) drawSafeZones(g, w, h, doc.brand.safe);
 }
 
@@ -1422,7 +1524,7 @@ async function musicBuffer() {
 }
 /** 整部片的音軌（同樣的剪輯與聲音設定只算一次） */
 async function getSoundtrack() {
-  const plan = soundPlan(doc, timeline(doc)), key = JSON.stringify([plan, doc.audio]);
+  const TLs = timeline(doc), plan = soundPlan(doc, TLs, { extraHits: buildSoundHits(TLs) }), key = JSON.stringify([plan, doc.audio]);
   if (filmAudio.key === key && filmAudio.buf) return filmAudio.buf;
   if (filmAudio.busy?.key === key) return filmAudio.busy.p;
   const p = (async () => { const mbuf = await musicBuffer().catch(() => null); return renderSoundtrack(plan, { amb: doc.audio.amb, sfx: doc.audio.sfx, music: mbuf ? { ...MUSIC_DEFAULT, ...doc.audio.music, buffer: mbuf } : null }); })();
@@ -1494,6 +1596,7 @@ async function checkClip(blob, { seconds, frames, stopped, sound, shots, W, H })
   if (W < 1280 && H < 1280) rows.push({ pass: null, text: `這是 ${W} × ${H} 草稿；節奏確定後改 1920 px 輸出正片` });
   const TL = timeline(doc), long = TL.segs.filter(g => g.len > 8 && !doc.subs.some(s => s.t0 < g.start + g.len && s.t1 > g.start));
   if (long.length) rows.push({ pass: null, text: `節奏提醒：${long.map(g => '第 ' + (g.k + 1) + ' 鏡').join('、')} 超過 8 秒又沒有字幕，短影音觀眾可能滑走` });
+  for (const r of pacingRows()) rows.push(r);
   window.lastStudioCheck = { rows, info };
   openDialog('成品檢查', `<div class="st-prose"><ul class="st-check">${rows.map(r => `<li class="${r.pass === true ? 'ok' : r.pass === false ? 'bad' : 'info'}">${r.pass === true ? '✓' : r.pass === false ? '✗' : 'ⓘ'} ${esc(r.text)}</li>`).join('')}</ul>
     <div class="st-contact">${shots.map(s => `<figure><img src="${s.url}" alt=""><figcaption>${esc(s.label)}</figcaption></figure>`).join('')}</div></div>`);

@@ -13,7 +13,7 @@ export const BEDS = {
   crowd: ['人聲', '街上有人的年代場景'], traffic: ['車流', '現代'], market: ['市集叫賣', '清代、日治白天熱鬧時'],
 };
 /** 音效：[名稱, 說明] */
-export const HITS = { bell: ['人力車鈴', '日治街上'], horn: ['火車汽笛', '場景有車站或鐵軌'], whoosh: ['甩鏡風聲', '甩鏡轉場'], shutter: ['快門', '定格轉場'], boom: ['低鳴', '黑場轉場'], chime: ['鈴音', '白閃轉場'], blip: ['像素音', '網點溶解、像素化、光圈轉場'], scooter: ['機車', '現代街上'] };
+export const HITS = { bell: ['人力車鈴', '日治街上'], horn: ['火車汽笛', '場景有車站或鐵軌'], whoosh: ['甩鏡風聲', '甩鏡轉場'], shutter: ['快門', '定格轉場'], boom: ['低鳴', '黑場轉場'], chime: ['鈴音', '白閃轉場'], blip: ['像素音', '網點溶解、像素化、光圈轉場'], scooter: ['機車', '現代街上'], drop: ['落地聲', '建造鏡每棟建物長完'] };
 
 const num = (v, d, a, b) => { const n = Number(v); return Number.isFinite(n) ? Math.min(b, Math.max(a, n)) : d; };
 export function normalizeAudio(a) {
@@ -54,7 +54,7 @@ const hash = s => { let h = 2166136261; for (const c of String(s)) h = Math.imul
  * 全片聲音計畫。tl＝edit.js timeline(doc)。回傳 { total, beds:[{ kind, t0, t1, gain }], hits:[{ kind, t, gain }], duck:[[t0,t1]] }
  * 每段的環境音床各自淡入淡出（跨鏡 0.4 秒交叉）；人力車鈴、機車、汽笛依年代與場景隨機（固定種子）散落。
  */
-export function soundPlan(doc, tl) {
+export function soundPlan(doc, tl, { extraHits = [] } = {}) {
   const beds = [], hits = [], set = doc.set, items = doc.items || [];
   const station = items.some(i => /station|taichung-\d|tainan-19|keelung|rail/.test(i.asset)) || /station|tainan|taipei|keelung|kaohsiung|changhua/.test(set?.src || '');
   for (const g of tl.segs) {
@@ -76,6 +76,7 @@ export function soundPlan(doc, tl) {
     else if (tr === 'white') hits.push({ kind: 'chime', t: Math.max(0, g.start - 0.1), gain: 0.5 });
     else if (tr === 'dither' || tr === 'pixel' || tr === 'iris') hits.push({ kind: 'blip', t: g.start, gain: 0.45 });
   }
+  hits.push(...extraHits.map(h => ({ kind: h.kind || 'drop', t: +(+h.t).toFixed(3), gain: h.gain ?? 0.4 })));
   hits.sort((a, b) => a.t - b.t);
   // 底部字幕（旁白、對白）時配樂壓低
   const duck = (doc.subs || []).filter(s => s.style === 'bottom').map(s => [s.t0, s.t1]);
@@ -191,6 +192,7 @@ function hit(ctx, N, { kind, t, gain }, out, R) {
   else if (kind === 'shutter') { burst(t, 0.03, 3000, 1, 0.9); burst(t + 0.07, 0.05, 1800, 1, 0.7); }
   else if (kind === 'boom') { const o = tone(70, t, 1.6, 'sine', 0.5); o.frequency.setValueAtTime(90, t); o.frequency.exponentialRampToValueAtTime(42, t + 1.4); }
   else if (kind === 'chime') { [1568, 2093, 2637].forEach((f, j) => tone(f, t + j * 0.06, 1.2, 'sine', 0.12)); }
+  else if (kind === 'drop') { tone(880 + Math.round(gain * 400), t, 0.18, 'triangle', 0.09); tone(1760, t + 0.01, 0.08, 'sine', 0.03); }
   else if (kind === 'blip') { [523, 659, 784, 1047].forEach((f, j) => tone(f, t + j * 0.07, 0.12, 'square', 0.05)); }
 }
 
