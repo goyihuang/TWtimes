@@ -8,8 +8,13 @@ export function threeURL(scene, era, angle) {
   return './?' + q;
 }
 
-// 這一格的影像：資料檔指定（館藏照片、情境圖），否則用拍攝工具的 3D 畫面
-export function imagePath(scene, era, angle) {
+// 寫實圖（AI 生成，已對齊 3D 同鏡位，tools/compare/align_real.py）：這個景點有沒有、這一格有沒有
+export const hasReal = scene => scene.eras.some(e => e.real && Object.keys(e.real).length);
+export const realPath = (era, angle) => era.real?.[angle.id] || null;
+
+// 這一格的影像：look='real' 且有寫實圖就用寫實圖；否則資料檔指定（館藏照片、情境圖），再否則用拍攝工具的 3D 畫面
+export function imagePath(scene, era, angle, look) {
+  if (look === 'real' && realPath(era, angle)) return realPath(era, angle);
   if (era.img?.[angle.id]) return era.img[angle.id];
   if (angle.fallback && era.img?.[angle.fallback]) return era.img[angle.fallback];   // 例：只有第三代有站場全景，其他代用鳥瞰
   if (angle.render === false) return null;
@@ -17,10 +22,10 @@ export function imagePath(scene, era, angle) {
 }
 
 // 對照頁網址
-export function compareURL(scene, { left, right, angle, mode } = {}) {
+export function compareURL(scene, { left, right, angle, mode, look } = {}) {
   const q = new URLSearchParams({ scene: scene.id });
   if (left) q.set('left', left); if (right) q.set('right', right);
-  if (angle) q.set('angle', angle); if (mode) q.set('mode', mode);
+  if (angle) q.set('angle', angle); if (mode) q.set('mode', mode); if (look) q.set('look', look);
   return './compare.html?' + q;
 }
 

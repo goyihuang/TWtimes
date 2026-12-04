@@ -1,0 +1,12 @@
+{
+  "note": "今昔對照「寫實」圖（AI 生成，如可靈）對齊 3D 同鏡位的設定。座標以 960×540 為準：three＝3D 畫面上的錨點、src＝原圖上的同一點；width＝同一段建物立面在兩張圖的寬度（算縮放）。執行 python3 tools/compare/align_real.py <原圖資料夾> 產生 public/compare/<scene>/real/<era>-<angle>.jpg。原圖不進 repo（放在 project files series/）。",
+  "scenes": {
+    "tainan-station": {
+      "front": {
+        "1920": { "file": "w-1912.png", "year": 1912, "three": [467, 238], "src": [468, 248], "width": [490, 503] },
+        "2019": { "file": "w-2019.png", "three": [480, 203], "src": [480, 208], "width": [435, 422] },
+        "2026": { "file": "w-2026.png", "three": [480, 350], "src": [480, 383], "width": [465, 452] }
+      }
+    }
+  }
+}
