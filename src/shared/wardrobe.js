@@ -24,14 +24,21 @@ export function recipe(data, p, lang = 'zh', { withSuffix = true } = {}) {
   return bits.join('，') + (tail ? `，${tail}。` : '。');
 }
 
-/** 片場用：把鏡頭語言（景別、焦段、畫面比例）和角色配方接成一句完整提示詞 */
-export function shotPrompt(data, p, { lang = 'zh', shot = '', focal = 0, aspect = '' } = {}) {
+/** 鏡頭語言（景別、焦段、畫面比例）一句；角色配方與固定主角共用 */
+export function camLine({ lang = 'zh', shot = '', focal = 0, aspect = '' } = {}) {
   if (aspect && !String(aspect).includes(':')) aspect += ':1'; // 片場的 2.39 → 2.39:1
-  const cam = lang === 'en'
+  return lang === 'en'
     ? [shot, focal ? `${Math.round(focal)}mm lens` : '', aspect ? `${aspect} frame` : ''].filter(Boolean).join(', ')
     : [shot, focal ? `${Math.round(focal)}mm 鏡頭` : '', aspect ? `${aspect} 畫面` : ''].filter(Boolean).join('，');
-  const who = recipe(data, p, lang);
-  return cam ? (lang === 'en' ? `${cam}. ${who}` : `${cam}。${who}`) : who;
+}
+
+/** 鏡頭句＋人物句接成完整提示詞 */
+export const withCam = (cam, who, lang) => cam ? (lang === 'en' ? `${cam}. ${who}` : `${cam}。${who}`) : who;
+
+/** 片場用：把鏡頭語言（景別、焦段、畫面比例）和角色配方接成一句完整提示詞 */
+export function shotPrompt(data, p, opts = {}) {
+  const lang = opts.lang || 'zh';
+  return withCam(camLine({ ...opts, lang }), recipe(data, p, lang), lang);
 }
 
 /** 每格的人物，依年代格順序；只回傳已開放（沒有 status: soon）的格 */

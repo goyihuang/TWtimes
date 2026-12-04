@@ -1,9 +1,10 @@
 // 「今天」面板：放在 3D 頁景點列右側。節氣、節日、今日一處、今日問答（蓋節氣章）。
 // 計算都在 today.js（純函式）；資料 public/data/today.json；紀錄只存在這個瀏覽器。
 import './today.css';
-import { ymdTW, termOf, lunarOf, lunarLabel, festivalsOn, nextFestival, dailyPick, dailyQuiz, loadToday, markToday, streak, termStampId } from './today.js';
+import { ymdTW, addDays, termOf, lunarOf, lunarLabel, festivalsOn, nextFestival, dailyPick, dailyQuiz, loadToday, markToday, streak, termStampId } from './today.js';
 import { award, loadStamps } from './stamps.js';
 import { loadThemes, themeForDate } from './themes.js';
+import { BIRTHDAYS } from './temples.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const WEEK = '日一二三四五六';
@@ -22,6 +23,10 @@ export async function mountTodayPanel(slot, { items = [], hereId = null, now = n
   const lunar = lunarLabel(lunarOf(ymd));
   const todayFests = festivalsOn(data.festivals, ymd), upcoming = todayFests.length ? null : nextFestival(data.festivals, ymd);
   const pick = dailyPick(items.filter(i => i.href), ymd), quiz = dailyQuiz(data, ymd);
+  // 神明生日：今天的通行聖誕，或 30 天內下一個（點了到全臺地圖只亮那天過生日的廟）
+  const bdOn = d => { const l = lunarOf(d); return l.leap ? [] : BIRTHDAYS.filter(b => b.md[0] === l.month && b.md[1] === l.day); };
+  let bd = null;
+  for (let i = 0; i <= 30 && !bd; i++) { const d = addDays(ymd, i), hit = bdOn(d); if (hit.length) { const l = lunarOf(d); bd = { days: i, ymd: d, names: hit.map(b => b.name), md: `${l.month}-${l.day}` }; } }
   const theme = themeForDate(await loadThemes().catch(() => []), now);
 
   const btn = document.createElement('button');
@@ -51,6 +56,8 @@ export async function mountTodayPanel(slot, { items = [], hereId = null, now = n
         <p class="td-sub">再 ${term.days} 天是「${esc(tNext)}」</p></div></section>
       <section class="td-fest">${todayFests.length ? todayFests.map(f => `<h4>🏮 今天是${esc(f.name)}</h4><p>${esc(f.note)}</p>`).join('')
         : upcoming ? `<h4>下一個節日：${esc(upcoming.fest.name)}</h4><p>${md(upcoming.ymd)}，再 ${upcoming.days} 天。${esc(upcoming.fest.note)}</p>` : '<p>近兩個月沒有節日。</p>'}
+        ${bd ? `<p class="td-gods">${bd.days ? `神明生日・再 ${bd.days} 天（${md(bd.ymd)}）` : '🙏 今天神明生日'}：${esc(bd.names.join('、'))}
+          <a href="./?place=tw&tp=1&td=${bd.days ? bd.md : 'today'}">在全臺地圖看${bd.days ? '那天' : '今天'}過生日的廟 →</a></p>` : ''}
         ${theme ? `<p class="td-theme">「${esc(theme.name)}」期間，臺中驛、臺南驛前、安平的 3D 場景會換上節日裝飾。</p>` : ''}</section>
       <section class="td-tasks"><h4>今日小任務 <small>每天換，同一天大家都一樣</small></h4>
         ${pick ? `<div class="td-task ${rec.visit ? 'done' : ''}"><i aria-hidden="true">${rec.visit ? '✓' : '1'}</i>

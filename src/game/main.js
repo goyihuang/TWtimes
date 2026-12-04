@@ -3,6 +3,9 @@
 // 全部在瀏覽器裡跑、不需伺服器；進度存在這台裝置（localStorage）。
 import { hitSpot, validateLevel, taskList, today, loadSave, markDone, streak, score, eraLabel } from './logic.js';
 import { award, loadStamps } from '../shared/stamps.js';
+import { registerOffline } from '../shared/offline.js';
+import { initCompanions, homeHTML, bindHome, decorateDiff, onTaskDone } from './companions.js';
+registerOffline({ dev: !!import.meta.env?.DEV });   // 離線也能玩（public/sw.js）
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, k => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[k]));
@@ -25,6 +28,7 @@ function complete(task) {
   const daily = T.task && T.task.id === task ? T.luck : null;
   const fresh = markDone(task, { daily });
   award(stampId(task), D.place);
+  if (fresh) onTaskDone();
   if (daily) toast('今日任務完成！連續 ' + streak(loadSave().days) + ' 天');
   return fresh;
 }
@@ -42,6 +46,7 @@ function renderHome() {
   </section>
   ${g ? `<section class="g-guide"><b class="g-ava" aria-hidden="true">${esc(g.seal)}</b><div><small>${esc(g.era)}・${esc(g.role)}${g.fictional ? '（虛構人物）' : ''}</small><strong>${esc(g.name)}</strong><p>${esc(g.lines[T.line % g.lines.length])}</p></div></section>` : ''}
   ${T.task ? `<button class="g-today ${done(T.task.id) && loadSave().days[T.luck] ? 'ok' : ''}" data-task="${esc(T.task.type)}:${esc(T.task.id)}"><span>今日任務</span><strong>${esc(T.task.title)}</strong><em>${loadSave().days[T.luck] ? '已完成 ✓' : '開始 →'}</em></button>` : ''}
+  ${homeHTML()}
   <h2 class="g-h">任務</h2>
   <div class="g-tasks">${tasks.map(t => `<button class="g-task ${done(t.id) ? 'ok' : ''}" data-task="${esc(t.type)}:${esc(t.id)}"><b class="g-seal ${done(t.id) ? 'on' : ''}">${esc(seals[t.id] || '印')}</b><span>${esc(t.title)}</span><i>${done(t.id) ? '✓' : '→'}</i></button>`).join('')}</div>
   <h2 class="g-h">印章帖</h2>
@@ -53,6 +58,7 @@ function renderHome() {
   <p class="g-foot">畫面是依史料與照片重建的 3D 場景，部分為示意，每一處都標了可信度。<a href="./terms.html">條款與授權</a></p>`;
   for (const b of document.querySelectorAll('[data-task]')) b.onclick = () => { const [type, id] = b.dataset.task.split(':'); start(type, id); };
   $('#gCard').onclick = openCard;
+  bindHome($('#gHome'));
 }
 
 function start(type, id) {
@@ -73,6 +79,7 @@ function playDiff(df) {
   <p class="g-say" id="gSay" role="status">找到一處，這裡會說明它的來歷。</p>
   <ol class="g-list" id="gList"></ol>`;
   $('.g-back').onclick = () => { show('gHome'); renderHome(); };
+  decorateDiff($('#gPic'), df.id);
   const pic = $('#gPic'), old = $('#gOld'), era = $('#gEra'), peek = $('#gPeek');
   const on = v => { old.classList.toggle('on', v); era.textContent = eraLabel(v ? df.from : df.to); peek.classList.toggle('on', v); };
   peek.addEventListener('pointerdown', e => { e.preventDefault(); on(true); });
@@ -214,6 +221,7 @@ async function boot() {
   const [lv, wd] = await Promise.all([fetch(`data/game/${LEVEL}.json`).then(r => r.json()), fetch('data/wonders.json').then(r => r.json()).catch(() => ({}))]);
   const err = validateLevel(lv); if (err.length) console.warn('[game] 關卡資料有問題：', err);
   D = lv; T = today(D); wonderStamps = wd.places?.[D.place]?.stamps || [];
+  await initCompanions({ toast, rerender: () => { if (!$('#gHome').hidden) renderHome(); } });
   show('gHome'); renderHome();
   // 從 3D 場景回來時更新章
   addEventListener('pageshow', () => { if (!$('#gHome').hidden) renderHome(); });

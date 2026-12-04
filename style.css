@@ -146,7 +146,7 @@ body.touring .wa-card{display:none}
 body.touring .view-caption{opacity:0;transition:opacity .4s}
 @media (max-width:760px){.wt{bottom:70px}.wt-year{font-size:24px}.wt-title{font-size:18px}.wt-text{font-size:12.5px;max-height:6.5em;overflow:auto}.wh-cats{grid-template-columns:1fr}}
 .wa-card p{margin:0 0 4px}.wa-card .yrs{font:italic 12px Georgia;color:#7a5a3a}
-.wa-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.wa-acts a,.wa-acts button{font-size:12px;border:1px solid #b9bfaf;border-radius:3px;padding:3px 8px;background:#fff}
+.wa-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.wa-acts a,.wa-acts button{font-size:12px;border:1px solid #b9bfaf;border-radius:3px;padding:3px 8px;background:#fff;color:#22302c}
 .wa-acts .go{background:var(--rust);color:#fff;border-color:var(--rust);font-weight:700}
 .wa-x{position:absolute;right:4px;top:0;font-size:20px;color:var(--muted)}
 .clean-view .wa{display:none}
@@ -167,3 +167,45 @@ body.touring .view-caption{opacity:0;transition:opacity .4s}
   .viewer-actions{gap:4px}.viewer-actions button{width:auto;min-width:29px;padding:0 6px;white-space:nowrap;font-size:13px}
   .view-caption{right:130px}.view-caption h2{font-size:20px;line-height:1.25;letter-spacing:1px}
 }
+/* 地點今昔檔案（src/world/dossier-ui.js）＋搜尋框語音鈕 */
+.wa-search{--mic:0px}.wa-search:has(.wa-mic){--mic:34px}.wa-search input{padding-right:calc(10px + var(--mic))}
+.wa-mic{position:absolute;right:4px;top:4px;width:30px;height:30px;display:grid;place-items:center;border-radius:50%;color:var(--ink)}
+.wa-mic svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.wa-mic:hover{background:#e8ecdf}.wa-mic.on{background:var(--rust);color:#fff;animation:wa-pulse 1.2s ease-in-out infinite}
+@keyframes wa-pulse{50%{box-shadow:0 0 0 6px #a3473030}}
+.wa-card.wd-card{width:min(380px,calc(100% - 38px));max-height:min(calc(100% - 190px),640px);min-height:180px;overflow:auto;overscroll-behavior:contain;padding:12px 12px 10px}
+.wd{flex:1;min-width:0}.wd h3{margin:2px 0 1px}.wd-area{color:var(--muted);font-size:11.5px}
+.wd-eras{list-style:none;margin:8px 0 6px;padding:0;display:grid;grid-template-columns:repeat(8,1fr);gap:3px}
+.wd-eras button{width:100%;display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 0 4px;border:1px solid #d6d8ca;border-radius:4px;background:#fffdf6;font-size:11px;line-height:1.2;color:var(--ink)}
+.wd-eras button b{font:700 12px var(--serif);letter-spacing:0}.wd-eras button span{font:600 11px Georgia;color:var(--rust)}
+.wd-eras button.none{opacity:.55}.wd-eras button:hover{border-color:var(--rust)}
+.wd-eras button.on{background:#5d4a2e;border-color:#5d4a2e;color:#fff4dc;opacity:1}.wd-eras button.on span{color:#f2c46d}
+.wd-era{background:#f6f0e2;border-radius:4px;padding:6px 8px;margin-bottom:6px}.wd-era p{margin:0}
+.wd-first{font-size:12px;margin:4px 0 6px!important}.wd-first a{color:var(--rust)}.wd-first b{font-family:Georgia}
+.wd-secs{display:flex;flex-direction:column;gap:6px;border-top:1px solid #d6d8ca;padding-top:6px}
+.wd-sec>b{display:flex;align-items:baseline;gap:6px;font:700 12.5px var(--serif);letter-spacing:1px;margin-bottom:1px}.wd-sec>b small{font:500 10.5px var(--sans);letter-spacing:0;color:var(--muted)}
+.wd-items{list-style:none;margin:0;padding:0}
+.wd-items a{display:flex;align-items:baseline;gap:6px;padding:3px 4px;border-radius:3px;color:var(--ink);text-decoration:none;font-size:12.5px}
+.wd-items a:hover{background:#efe8da}.wd-items a>span{flex:1;min-width:0}.wd-items a i{font-style:normal;color:var(--rust);margin-right:5px;font-size:10px}
+.wd-items a .wh-dot{vertical-align:-1px}.wd-items .wd-h span{color:#5a5a50}.wd-items small{flex:none;color:var(--muted);font-size:10.5px;white-space:nowrap}
+.wd-cats{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:11px;color:var(--muted);margin:0 0 2px!important}.wd-cats .wh-dot{margin-right:3px;vertical-align:-1px}
+.wd-chips{display:flex;flex-wrap:wrap;gap:4px}.wd-chips span,.wd-chips button{font:12px Georgia;padding:1px 7px;border:1px solid #d6d8ca;border-radius:999px;background:#fffdf6}
+.wd-chips button:hover{border-color:var(--rust);color:var(--rust)}
+.wd-mark{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none}
+.wd-mark i{position:absolute;left:-9px;top:-9px;width:18px;height:18px;border-radius:50%;border:3px solid #f2c46d;background:#a34730;box-shadow:0 0 0 2px #fff8,0 0 14px #f2c46d}
+.wd-mark i:after{content:"";position:absolute;inset:-10px;border-radius:50%;border:2px solid #f2c46d;animation:wd-ring 1.8s ease-out infinite}
+@keyframes wd-ring{from{transform:scale(.4);opacity:1}to{transform:scale(1.5);opacity:0}}
+@media (prefers-reduced-motion:reduce){.wa-mic.on,.wd-mark i:after{animation:none}}
+@media(max-width:620px){.wa-card.wd-card{left:10px;right:10px;width:auto;max-height:min(52vh,calc(100% - 240px))}.wd-eras{gap:2px}.wd-eras button b{font-size:11px}}
+/* 寺廟圖層＋神明生日日曆（src/world/temple-ui.js） */
+.wt-day{margin:0;font-size:12px;line-height:1.5}.wt-day b{font-family:var(--serif)}
+.wt-hint{margin:0;font-size:12px;color:var(--rust)}
+.wt-fests{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.wt-fests button{all:unset;cursor:pointer;display:flex;gap:8px;font-size:12px;padding:2px 0}.wt-fests button:hover{color:var(--rust)}.wt-fests button[disabled]{cursor:default}
+.wt-fests b{min-width:62px;font:600 12px var(--sans)}
+.wt-rank{margin:0;padding-left:18px;font-size:12px}.wt-rank small{margin-left:6px;opacity:.7}
+.wt-mon{display:flex;align-items:center;gap:10px}.wt-mon h3{margin:0;min-width:48px;text-align:center}
+.wt-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;margin:8px 0}
+.wt-c{position:relative;display:flex;flex-direction:column;align-items:flex-start;min-height:44px;padding:3px 4px;border:1px solid rgba(255,255,255,.16);border-radius:5px;font:11px var(--sans);text-align:left;cursor:pointer;color:inherit;background:color-mix(in srgb,#d2386c calc(var(--k,0)*85%),rgba(255,255,255,.05))}
+.wt-c b{font-weight:600}.wt-c i{font-style:normal;font-size:10px;line-height:1.2;color:#ffd7a8}.wt-c small{position:absolute;right:3px;bottom:2px;font-size:10px;opacity:.75}
+.wt-c.today{outline:2px solid #e0a400}.wt-c.sel{outline:2px solid #fff}.wt-c:hover{border-color:#fff}

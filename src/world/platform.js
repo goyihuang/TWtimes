@@ -43,10 +43,12 @@ if (E?.places?.length) {
 }
 panel.bind(api);
 el('loading').hidden = true;
+// 雷達小地圖（左下角，整座島＋景點；src/shared/radar.js）
+import('../shared/radar.js').then(m => m.radarForWorld(api)).catch(err => console.warn('雷達小地圖載入失敗', err));
 // 全臺地圖整合：搜尋、景點標記、古地圖貼地形、切換平面地圖（時代層頁面有自己的時間軸，不掛）
 // 空拍模式：小飛機／空拍機飛越全臺、拍照打卡（flight.js、flight-ui.js）
 import('./flight-ui.js').then(m => { window.worldFlight = m.mountFlightUI(api); }).catch(err => console.warn('空拍模式載入失敗', err));
-if (!epochs) import('./atlas-overlay.js').then(m => m.mountAtlasOverlay(api, { currentId: place.id })).then(o => { window.worldAtlas = o; }).catch(err => console.warn('全臺地圖工具列載入失敗', err));
+if (!epochs) import('./atlas-overlay.js').then(m => m.mountAtlasOverlay(api, { currentId: place.id, ui: panel.ui })).then(o => { window.worldAtlas = o; }).catch(err => console.warn('全臺地圖工具列載入失敗', err));
 el('sourceBtn').onclick = () => openDialog('TAIWAN IN 3D', '全臺立體地景：資料來源', `<div class="prose">
 <p>道路、建物外框與樓高、水域、土地覆蓋、地名：© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>（ODbL），經 <a href="https://openmaptiles.org/" target="_blank" rel="noreferrer">OpenMapTiles</a> 架構切片、由 <a href="${SOURCES.vector.home}" target="_blank" rel="noreferrer">OpenFreeMap</a> 免費提供。</p>
 <p>地形：<a href="${SOURCES.terrain.home}" target="_blank" rel="noreferrer">${esc(SOURCES.terrain.name)}</a>，${esc(SOURCES.terrain.attribution)}。</p>
