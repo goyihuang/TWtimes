@@ -1,7 +1,7 @@
 // 全臺 101 處現代街景清單（public/data/places-101.json）與 src/shared/places.js 的測試
 import fs from 'fs';
 import { REGIONS } from '../src/shared/registry.js';
-import { CITY_ORDER, groupByCity, placeHref, placeLabel, randomPlace, searchPlaces } from '../src/shared/places.js';
+import { CITY_ORDER, groupByCity, placeHref, placeLabel, randomPlace, searchPlaces, placeDirectory, tierOf, sceneShort } from '../src/shared/places.js';
 const read = f => JSON.parse(fs.readFileSync(new URL(`../public/data/${f}`, import.meta.url)));
 const { places, ...meta } = read('places-101.json'), reg = read('scene-registry.json');
 const assert = (c, m) => { if (!c) { console.error('FAIL', m); process.exitCode = 1 } else console.log('ok', m) };
@@ -46,3 +46,19 @@ assert(searchPlaces(places, '台北101').some(p => p.id === 'taipei-101'), '搜�
 assert(searchPlaces(places, '紅樓').some(p => p.id === 'taipei-ximending'), '搜尋別名「紅樓」→ 西門町');
 assert(searchPlaces(places, '臺南 老街').every(p => p.city === '臺南市'), '多詞搜尋「臺南 老街」');
 assert(searchPlaces(places, '').length === 101, '空白搜尋回傳全部');
+
+// 全臺地點：101 處現代街景＋已上線 3D 今昔景點合成一份，分三類
+const dir = placeDirectory(places, reg.scenes);
+const live = reg.scenes.filter(s => s.status === 'live' && s.entry);
+assert(new Set(dir.items.map(i => i.id)).size === dir.items.length, '全臺地點 id 不重複');
+assert(live.every(s => dir.items.some(i => i.id === s.id && i.href === s.entry)), '每個已上線 3D 景點都在選單裡，點下去進 3D 場景');
+assert(dir.items.length === places.length + live.filter(s => !places.some(p => p.id === s.id)).length, `總數 = 現代街景＋另做的 3D 景點（${dir.items.length}）`);
+assert(dir.featured.length && dir.featured.every(i => i.tier === 'multi' && i.eras >= 3 && i.thumb), '多年代專題：3 個年代以上、有小圖');
+assert(['taichung-station', 'tainan-station', 'anping-zeelandia', 'taipei-basin'].every(id => dir.featured.some(i => i.id === id)), '臺中驛、臺南驛前、安平、臺北城都在多年代專題');
+assert(dir.items.find(i => i.id === 'changhua-station').tier === 'pair', '彰化驛是今昔兩景');
+assert(dir.items.find(i => i.id === 'taipei-ximending').tier === 'modern' && dir.items.find(i => i.id === 'taipei-ximending').href === placeHref(xm), '西門町是現代街景');
+assert(dir.items.find(i => i.id === 'tainan-station').modern === './?place=osm&id=tainan-station', '3D 景點旁保留現代街景捷徑');
+assert(tierOf({ status: 'draft', eras: [1, 2, 3] }) === 'modern', '未上線的不算專題');
+assert(sceneShort('臺南驛前・百年府城門戶') === '臺南驛前' && sceneShort('圓山・劍潭 四時代') === '圓山・劍潭', '景點短名');
+assert(searchPlaces(dir.items, '熱蘭遮').some(i => i.id === 'anping-zeelandia'), '搜尋 3D 景點全名');
+assert(searchPlaces(dir.items, '臺南車站').some(i => i.id === 'tainan-station'), '搜尋原本的現代街景名稱也找得到');
