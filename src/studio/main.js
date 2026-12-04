@@ -671,7 +671,7 @@ function renderEnvPanel() {
     ${S ? `<p class="st-note"><b>${esc(S.name)}</b>${S.year ? '・' + esc(S.year) + ' ' + esc(S.eraName || '') : ''}${S.theme ? '・節日換裝' : ''}</p>
       ${S.eras?.length > 1 ? `<div class="st-chips" id="setEras">${S.eras.map(x => `<button data-era="${esc(x.id)}" aria-pressed="${x.id === S.era}" title="${esc(x.name)}">${esc(x.year)}</button>`).join('')}</div>` : ''}
       <div class="st-row"><button id="setPick2">換景點…</button><button id="setOff" class="danger">移除底景</button></div>`
-    : `<p class="st-note">把網站上的 3D 景點（臺中驛、臺南驛前、安平、臺北車站、101 處現代街景…）整個搬進來當拍攝場地。</p><button id="setPick2" class="primary">選一個 3D 景點…</button>`}</div>
+    : `<p class="st-note">把網站上的 3D 景點（臺中驛、臺南驛前、安平、臺北車站、全臺各地現代街景…）整個搬進來當拍攝場地。</p><button id="setPick2" class="primary">選一個 3D 景點…</button>`}</div>
     <div class="st-sec"><span class="kicker">LIGHT & WEATHER</span><h3>環境</h3>
     <label class="st-f range"><span>時刻</span><output id="e_hour_o">${hh(e.hour)}</output><input id="e_hour" type="range" min="0" max="24" step="0.05" value="${e.hour}"></label>
     <div class="st-lenses">${[[6.3, '清晨'], [9, '上午'], [12, '正午'], [16.3, '斜陽'], [17.9, '黃昏'], [18.6, '藍調'], [21, '夜']].map(([h, n]) => `<button data-hour="${h}">${n}</button>`).join('')}</div>
