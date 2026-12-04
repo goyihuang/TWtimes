@@ -2,6 +2,8 @@
 //  1. 主選單與景點列的連結：滑過（或手指按下）就先預先抓下一頁，點下去幾乎立刻換頁。
 //     只「預先下載」(prefetch)，不預先執行 3D 頁，避免背景吃顯示卡。省流量模式不做。
 //  2. 圖片載入完成才淡入，不會一格一格跳出來。
+//  3. 離線快取（public/sw.js＋src/shared/offline.js，docs/offline.md）：註冊 Service Worker、斷線提示、頁尾「離線存檔」。
+import { registerOffline } from './offline.js';
 
 const saveData = () => navigator.connection?.saveData || /2g/.test(navigator.connection?.effectiveType || '');
 
@@ -45,5 +47,5 @@ function fadeImages() {
 let done = false;
 export function enhanceSite() {
   if (done || typeof document === 'undefined') return; done = true;
-  speculate(); fadeImages();
+  speculate(); fadeImages(); registerOffline({ dev: !!import.meta.env?.DEV });
 }

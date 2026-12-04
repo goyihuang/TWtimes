@@ -29,6 +29,8 @@ if (!place || !Number.isFinite(place.lat)) {
   } catch (err) { showLoadError(name + '現代街景', err); throw err; }
   window.streetscape = api;
   panel.bind(api);
+  // 雷達小地圖（左下角，跟著鏡頭轉；src/shared/radar.js）
+  import('../shared/radar.js').then(m => m.radarForStreet(api, place)).catch(err => console.warn('雷達小地圖載入失敗', err));
   const mapHref = place.id ? `./map.html#sel=${encodeURIComponent(place.id)}` : `./map.html#v=${place.lat.toFixed(4)},${place.lng.toFixed(4)},17.00`;
   el('sourceBtn').onclick = () => openDialog('MODERN STREETSCAPE', `${esc(name)}：資料來源`, `<div class="prose"><p>道路、建物外框、鐵道、水域與綠地：© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>（ODbL），${esc(api.data.how)}${api.data.fetched ? '，資料日期 ' + esc(api.data.fetched) : ''}。</p><p>建物高度：有 OSM 高度或樓層者照用，其餘依用途與面積推估；立面窗格、店面招牌、鐵窗、頂樓水塔、行道樹與路燈為程序化示意，不代表實景。</p><p>這是現代底稿：之後依 <code>docs/source-cards.md</code> 整理史料，再把歷史年代加進同一個座標。</p><p><a href="${mapHref}">在全臺地圖上查看這裡 ↗</a></p></div>`);
   el('help').onclick = () => openDialog('CAMERA', '現代街景操作', '<div class="prose"><p>拖曳旋轉、右鍵平移、滾輪縮放；「漫步」以人眼高度走在街上。右側「片場參數」可調推估樓高、路寬與範圍，「白模檢視」方便看量體，「匯出 GLB」可把街廓帶進 Blender 搭景。複製場景網址會記住所有參數與鏡頭。</p></div>');
