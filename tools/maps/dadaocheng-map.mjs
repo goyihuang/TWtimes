@@ -52,7 +52,7 @@ for (const [re, density, [d0, d1], [h0, h1]] of STREETS) for (const road of past
     for (const side of [-1, 1]) for (let t = 1.5; t < Ls - 1.5;) {
       const w = 4.5 + hash(++n) * 1.5; let d = d0 + hash(n + 5) * (d1 - d0), o = off;
       // 精緻段：臨街 20 m 交給立面店屋，這裡只蓋後段
-      if (dihua && acc + t > FOCUS.from && acc + t < FOCUS.to) { o = off + 20.3; d = Math.max(6, d - 20); }
+      if (dihua && acc + t > FOCUS.from && acc + t < FOCUS.to) { o = off + 19.3; d = Math.max(6, d - 19); }
       const p0 = [ax + ux * t + vx * side * o, az + uz * t + vz * side * o], p1 = [p0[0] + ux * w, p0[1] + uz * w];
       const p2 = [p1[0] + vx * side * d, p1[1] + vz * side * d], p3 = [p0[0] + vx * side * d, p0[1] + vz * side * d];
       const Q = [p0, p1, p2, p3].map(q => q.map(r2));
@@ -60,7 +60,7 @@ for (const [re, density, [d0, d1], [h0, h1]] of STREETS) for (const road of past
       if (hash(n + 3) > density) continue;
       if (avoid.some(a => Q.some(q => inPoly(q, a.P)) || a.P.some(q => inPoly(q, Q)) || Q.some(q => a.P.some(z => Math.hypot(z[0] - q[0], z[1] - q[1]) < a.pad)))) continue;
       // 其他街的街屋不可伸進迪化街精緻段的臨街 25 m（那裡是立面店屋）
-      if (!dihua && Q.some(q => { const pr = project(q, DIHUA); return pr.d < 25.5 && pr.s > FOCUS.from - 6 && pr.s < FOCUS.to + 6; })) continue;
+      if (!dihua && Q.some(q => { const pr = project(q, DIHUA); return pr.d < 26 && pr.s > FOCUS.from - 6 && pr.s < FOCUS.to + 6; })) continue;
       if (Q.some(inRiver) || nearOtherRoad(Q, road) || clash(Q)) continue;
       const h = r2(h0 + hash(n + 7) * (h1 - h0));
       pastBuildings.push({ id: 'ddh' + n, name: '', type: 'house', height: h, points: Q }); index(Q);

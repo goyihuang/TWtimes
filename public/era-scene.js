@@ -275,7 +275,7 @@
         if (!window.makeShopHouse) return;
         const merged = new Map();   // 招牌材質各棟獨立，自成一組
         it.list.forEach((b, i) => {
-          const h = window.makeShopHouse(T, { id: (it.seed || 'sh') + i, points: b.p }, { floors: b.floors || 2, finish: b.finish, arcade: b.arcade ?? 0, sign: b.sign || '', balcony: !!b.balcony, front: 0 }, !!it.modern);
+          const h = window.makeShopHouse(T, { id: (it.seed || 'sh') + i, points: b.p }, { floors: b.floors || 2, finish: b.finish, arcade: b.arcade ?? 0, sign: b.sign || '', balcony: !!b.balcony, front: 0, parapet: b.parapet, parapetColor: b.parapetColor, awning: b.awning }, !!it.modern);
           h.traverse(o => {
             if (!o.isMesh) return;
             if (!merged.has(o.material)) merged.set(o.material, []);
@@ -290,26 +290,53 @@
           list.forEach(x => x.dispose());
         }
       },
-      // 廟（閩南式，單殿）：at、size [寬, 深]、yaw（正面朝本地 −z）、h 牆高；紅瓦兩坡頂＋燕尾脊、前簷廊柱
+      // 廟（閩南式，依霞海城隍廟）：at、size [寬, 深]（主殿）、yaw（正面朝本地 −z）；前拜殿＋後正殿兩落燕尾脊（後落較高），
+      // side（−1／1）在一側加偏殿與過水廊，屋脊中央塔形脊飾、兩端雙龍（積木示意）
       temple(g, it) {
-        const [x, z] = it.at, [w, d] = it.size, yaw = it.yaw || 0, h = it.h ?? 4.6, rh = it.rh ?? Math.min(3.6, w * .3);
+        const [x, z] = it.at, [w, d] = it.size, yaw = it.yaw || 0;
         const o = new T.Group(); o.position.set(x, 0, z); o.rotation.y = yaw; g.add(o);
-        const wallM = mat(it.wall || { color: '#b5664a', tex: 'brick', roughness: .9 }), roofM = mat(it.roof || { color: '#9c3a2a', roughness: .8, double: true }), ridgeM = mat(it.ridge || '#7a2a20'), woodM = mat('#5a2a20'), stoneM = mat('#bdb7aa');
-        box(o, stoneM, 0, .2, 0, w + 1.2, .4, d + 1.2);
-        box(o, wallM, 0, h / 2 + .4, d * .08, w, h, d * .84);
-        for (const s of [-1, 1]) for (let k = 0; k < 2; k++) cyl(o, woodM, s * (w / 2 - .5 - k * (w / 2 - 1.6)), h / 2 + .4, -d / 2 + .6, .22, h);
-        box(o, mat('#3a2620'), 0, h * .45 + .4, -d * .34 + .02, w * .36, h * .8, .15);
-        // 兩坡頂：屋脊與正面平行（沿寬度 x），前後兩坡；燕尾脊在左右兩端往上翹
-        const eave = h + .4, ov = .9, W = w / 2 + ov, D = d * .42 + ov, cz = d * .08, ridgeY = eave + rh;
-        const geo = new T.BufferGeometry(), P = [];
-        const quad = (a, b, c, e) => P.push(...a, ...b, ...c, ...a, ...c, ...e);
-        quad([-W, eave, cz - D], [W, eave, cz - D], [W, ridgeY, cz], [-W, ridgeY, cz]);
-        quad([W, eave, cz + D], [-W, eave, cz + D], [-W, ridgeY, cz], [W, ridgeY, cz]);
-        geo.setAttribute('position', new T.Float32BufferAttribute(P, 3)); geo.computeVertexNormals();
-        const roof = new T.Mesh(geo, roofM); roof.castShadow = roof.receiveShadow = true; o.add(roof);
-        box(o, ridgeM, 0, ridgeY + .25, cz, W * 2 - 1.6, .5, .5);
-        for (const s of [-1, 1]) { const t = box(o, ridgeM, s * (W - .6), ridgeY + .75, cz, 2.4, .3, .35); t.rotation.z = -s * .45; }
-        if (it.text) B.sign(o, { text: it.text, at: [0, -d * .34 - .1], y: eave - 1.4, h: 2.2, yaw: 0, color: '#1e2a2a', ink: '#e8c46a' });
+        const wallM = mat(it.wall || { color: '#a9483a', tex: 'brick', roughness: .9 }), roofM = mat(it.roof || { color: '#b8553a', roughness: .8, double: true }), ridgeM = mat(it.ridge || '#8c3b2c'),
+          trimM = mat('#d8c48a'), dragonM = mat('#4f7f62'), woodM = mat('#6a2a22'), darkM = mat('#2a1c18'), stoneM = mat('#bdb7aa');
+        // 兩坡頂（屋脊沿 x），r 是兩端起翹
+        function roof(x0, x1, z0, z1, eave, rh, ov = .6) {
+          const W0 = x0 - ov, W1 = x1 + ov, Zf = z0 - ov, Zb = z1 + ov, zm = (z0 + z1) / 2, top = eave + rh, P = [];
+          const quad = (a, b, c, e) => P.push(...a, ...b, ...c, ...a, ...c, ...e);
+          quad([W0, eave, Zf], [W1, eave, Zf], [W1, top, zm], [W0, top, zm]); quad([W1, eave, Zb], [W0, eave, Zb], [W0, top, zm], [W1, top, zm]);
+          const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(P, 3)); geo.computeVertexNormals();
+          const r = new T.Mesh(geo, roofM); r.castShadow = r.receiveShadow = true; o.add(r);
+          return { W0, W1, zm, top };
+        }
+        // 燕尾脊：中段略彎、兩端往上翹出屋面
+        function ridge(R, big) {
+          const L = R.W1 - R.W0, cx = (R.W0 + R.W1) / 2;
+          box(o, ridgeM, cx, R.top + .35, R.zm, L * .7, .5, .45); box(o, trimM, cx, R.top + .62, R.zm, L * .66, .08, .5);
+          for (const s of [-1, 1]) {
+            const a = box(o, ridgeM, cx + s * L * .38, R.top + .55, R.zm, L * .16, .42, .4); a.rotation.z = s * .22;
+            const t = box(o, ridgeM, cx + s * (L / 2 + .2), R.top + 1.05, R.zm, 1.6, .26, .3); t.rotation.z = s * .7;
+            if (big) { const dg = box(o, dragonM, cx + s * L * .2, R.top + 1.15, R.zm, 1.1, .5, .22); dg.rotation.z = -s * .35; }
+          }
+          if (big) { cyl(o, mat('#c9a44a'), cx, R.top + 1.3, R.zm, .22, 1.6); box(o, mat('#c9a44a'), cx, R.top + 2.2, R.zm, .18, .5, .18); }
+        }
+        const H = it.h ?? 4.2, front = -d / 2;
+        box(o, stoneM, 0, .15, 0, w + .8, .3, d + .8);
+        // 前拜殿：開敞正面（深色門扇三開間、紅柱、燈籠）
+        box(o, wallM, -w / 2 + .45, H / 2 + .3, front + 3, .9, H, 6); box(o, wallM, w / 2 - .45, H / 2 + .3, front + 3, .9, H, 6);
+        box(o, darkM, 0, H / 2 + .3, front + 1.6, w - 1.8, H, .2);
+        for (const u of [-1, 1]) cyl(o, woodM, u * w * .2, H / 2 + .3, front + .5, .18, H);
+        for (let k = -2; k <= 2; k++) { cyl(o, mat('#c8402e'), k * w * .17, H - .4, front + .3, .22, .45); }
+        const R1 = roof(-w / 2, w / 2, front, front + 6, H + .3, 2.2); ridge(R1, true);
+        // 後正殿：較高、較寬
+        box(o, wallM, 0, (H + 1) / 2 + .3, front + 6 + (d - 6) / 2, w, H + 1, d - 6);
+        const R2 = roof(-w / 2 - .3, w / 2 + .3, front + 6, d / 2, H + 1.3, 2.8); ridge(R2, true);
+        if (it.text) B.sign(o, { text: it.text, at: [0, front + .15], y: H - .9, h: 2.2, yaw: 0, color: '#1e2a2a', ink: '#e8c46a' });
+        // 偏殿與過水廊
+        if (it.side) {
+          const s = it.side, sw = it.sideW ?? 5, sx = s * (w / 2 + sw / 2 + .2);
+          box(o, mat('#e6ddcc'), sx, (H - .5) / 2, front + d * .425, sw, H - .5, d * .85);
+          box(o, darkM, sx, 1.3, front - .05, sw * .55, 2.6, .1);
+          const R3 = roof(sx - sw / 2, sx + sw / 2, front, front + d * .85, H - .5, 1.6, .4); box(o, ridgeM, sx, R3.top + .2, R3.zm, sw * .9, .35, .3);
+          if (it.sideText) box(o, mat('#9a1f1a'), sx, H + 1.1, front - .25, sw + 2, 1.2, .2);
+        }
       },
       // 大棚建築（市場、倉庫）：at、size [寬, 深, 牆高]、yaw；兩坡頂沿長邊，頂上一條通風高窗（越屋頂）
       hall(g, it) {
@@ -329,6 +356,44 @@
         gable(w + 1.4, d + 1.4, h, rh, roofM);
         if (it.clerestory !== false) { box(o, wm, 0, h + rh * .78, 0, w * .3, 1.4, d * .9); gable(w * .38, d * .92, h + rh * .78 + .7, rh * .32, roofM); }
         if (it.text) B.sign(o, { text: it.text, at: [0, -d / 2 - .3], y: h - 1.2, h: 2.6, yaw: 0, color: it.signColor || '#2a2420', ink: '#efe3c4' });
+      },
+      // 攤販：at、yaw、size [寬, 深]、canvas 帆布色；四根竹竿、木桌、斜搭的帆布頂
+      stall(g, it) {
+        const [x, z] = it.at, [w, d] = it.size || [2.6, 1.8], o = new T.Group(); o.position.set(x, 0, z); o.rotation.y = it.yaw || 0; g.add(o);
+        const pole = mat('#7a6446'), wood = mat('#6b5238'), cloth = mat({ color: it.canvas || '#d9ccad', roughness: .95, double: true });
+        for (const [sx, sz, h] of [[-1, -1, 2.5], [1, -1, 2.5], [-1, 1, 2.1], [1, 1, 2.1]]) cyl(o, pole, sx * w / 2, h / 2, sz * d / 2, .04, h);
+        box(o, wood, 0, .78, 0, w * .9, .08, d * .7); box(o, wood, 0, .4, 0, w * .86, .7, .08);
+        const c = box(o, cloth, 0, 2.38, 0, w + .5, .03, d + .5); c.rotation.x = .2;
+        if (it.goods !== false) for (let i = 0; i < 3; i++) box(o, mat(['#b88a4a', '#8a6a3a', '#c9b07a'][i]), (i - 1) * w * .28, .9, 0, w * .22, .18, d * .4);
+      },
+      // 電線桿：沿 points 每 step 公尺一根（木桿＋橫擔），桿間拉三條電線（細長方塊）
+      poles(g, it) {
+        const P = it.points, step = it.step ?? 30, h = it.h ?? 8, pm = mat('#5a4a3a'), wm = mat('#2b2b2b'), spots = [];
+        for (let i = 0; i < P.length - 1; i++) { const [ax, az] = P[i], [bx, bz] = P[i + 1], l = Math.hypot(bx - ax, bz - az); for (let t = (i ? 0 : 2); t < l; t += step) spots.push([ax + (bx - ax) * t / l, az + (bz - az) * t / l, Math.atan2(-(bz - az), bx - ax)]); }
+        spots.forEach(([x, z, yaw], k) => {
+          cyl(g, pm, x, h / 2, z, .13, h); box(g, pm, x, h - .5, z, .14, .12, 1.8, yaw);
+          const n = spots[k + 1]; if (!n) return;
+          const L = Math.hypot(n[0] - x, n[1] - z), ya = Math.atan2(-(n[1] - z), n[0] - x);
+          for (const o of [-.75, 0, .75]) { const ox = -Math.sin(ya) * o, oz = -Math.cos(ya) * o; box(g, wm, (x + n[0]) / 2 + ox, h - .4, (z + n[1]) / 2 + oz, L, .025, .025, ya); }
+        });
+      },
+      // 合併：items 裡的圖項先蓋在暫存群組，再依材質合併成一個網格（攤販、電線桿這類很多小方塊的東西，省 draw call）
+      merged(g, it) {
+        const tmp = new T.Group(); for (const sub of it.items) add(tmp, sub); tmp.updateMatrixWorld(true);
+        const by = new Map(), keep = [];
+        tmp.traverse(o => { if (!o.isMesh) return; if (o.isInstancedMesh || Array.isArray(o.material)) { keep.push(o); return; } if (!by.has(o.material)) by.set(o.material, []); by.get(o.material).push(o); });
+        for (const [m, list] of by) {
+          const pos = [], nor = [];
+          for (const o of list) {
+            const geo = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry, P = geo.attributes.position, N = geo.attributes.normal, nm = new T.Matrix3().getNormalMatrix(o.matrixWorld), v = new T.Vector3();
+            for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld); pos.push(v.x, v.y, v.z); if (N) { v.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); nor.push(v.x, v.y, v.z); } }
+            if (geo !== o.geometry) geo.dispose();
+          }
+          const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+          if (nor.length === pos.length) geo.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); else geo.computeVertexNormals();
+          const mesh = new T.Mesh(geo, m); mesh.castShadow = mesh.receiveShadow = true; mesh.name = 'eraMerged'; g.add(mesh);
+        }
+        for (const o of keep) { o.updateMatrixWorld(true); o.matrix.copy(o.matrixWorld); o.matrix.decompose(o.position, o.quaternion, o.scale); g.add(o); }
       },
       // 重複：offsets（[[dx, dz], …]）或 step＋count 沿直線、ring 沿橢圓排列，item 可為單一圖項或陣列
       repeat(g, it) {

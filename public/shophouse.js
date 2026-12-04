@@ -291,7 +291,7 @@
       }
       // Sloping striped fabric and the stitched, vertical valance.
       const shadeWidth=b-a, stripeCount=modern?10:8;
-      for(let s=0;s<stripeCount;s++){
+      if(config.awning!==false)for(let s=0;s<stripeCount;s++){
         const l=a+shadeWidth*s/stripeCount,r=a+shadeWidth*(s+1)/stripeCount;
         const tone=s%2===0?'#ddcdb0':(modern?['#527a74','#9e6255','#708071','#a77e50']:['#786447','#937458','#687468','#a17d58'])[variant];
         details.quad(front.at(l,3.24,.06),front.at(r,3.24,.06),front.at(r,2.95,.93),front.at(l,2.95,.93),tone);
@@ -339,7 +339,28 @@
       if(height>baseH+.08)block(details,front,u-.1,u+.1,baseH,height-.08,.005,.17,trim);
       if(!modern)block(details,front,u-.15,u+.15,height-.25,height+.35,-.04,.25,fascia);
     }
-    if(!modern){
+    // config.parapet：女兒牆樣式。flat 平女兒牆、balustrade 欄杆、crest 中央山頭（大稻埕巴洛克）；不給就是舊的三角山牆
+    const parapet=config.parapet, pc=config.parapetColor||trim;
+    if(parapet){
+      const W=front.width,top=height+.08;
+      if(parapet==='balustrade'){
+        block(details,front,0,W,top,top+.22,-.1,.2,pc);
+        for(let u=.35;u<W-.2;u+=.32)block(details,front,u-.06,u+.06,top+.22,top+.82,-.02,.12,pc);
+        block(details,front,0,W,top+.82,top+.98,-.12,.22,pc);
+        for(const u of [.2,W-.2])block(details,front,u-.2,u+.2,top,top+1.15,-.12,.24,pc);
+      }else{
+        block(details,front,0,W,top,top+1.05,-.1,.2,pc);
+        block(details,front,0,W,top+1.05,top+1.2,-.14,.26,fascia);
+        for(const u of [.22,W-.22])block(details,front,u-.22,u+.22,top,top+1.45,-.12,.26,pc);
+      }
+      if(parapet==='crest'){
+        const c=W/2,w=Math.min(W*.34,2.2);
+        block(details,front,c-w,c+w,top+1.05,top+2.0,-.08,.22,pc);
+        block(details,front,c-w*.55,c+w*.55,top+2.0,top+2.5,-.08,.22,pc);
+        arch(details,front,c,top+1.15,Math.min(w*.6,.95),.24,fascia);
+        block(details,front,c-w-.05,c+w+.05,top+1.95,top+2.08,-.1,.27,fascia);
+      }
+    }else if(!modern){
       const centre=front.width/2,w=Math.min(front.width*.38,3);
       details.tri(front.at(centre-w,height+.1,.12),front.at(centre+w,height+.1,.12),front.at(centre,height+1.45,.12),trim,[0,0,1,0,.5,1]);
       details.tri(front.at(centre-w*.67,height+.21,.13),front.at(centre+w*.67,height+.21,.13),front.at(centre,height+1.06,.13),fascia,[0,0,1,0,.5,1]);

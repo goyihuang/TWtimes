@@ -53,7 +53,7 @@ export const SITES = {
 // 1930 年代不存在的路：環河快速道路、環河北路、堤外道路（戰後堤防與河濱新生地）
 export const POSTWAR_ROAD = /環河|堤外|忠孝橋|匝道/;
 export const WIDTH = { trunk: 18, primary: 14, secondary: 12, tertiary: 8, unclassified: 6, residential: 6, living_street: 5, pedestrian: 6, service: 4, trunk_link: 8 };
-export const roadWidth = r => r.name === '迪化街一段' ? 8 : WIDTH[r.type] || 4;
+export const roadWidth = r => r.name === '迪化街一段' ? 10 : WIDTH[r.type] || 4;
 // 1930 年代淡水河岸（示意 C）：貴德街（港町）西側是碼頭與河岸，戰後才築堤、填出環河道路。由南往北
 export const BANK = [[-500, -1180], [-505, -1300], [-490, -1400], [-487, -1560], [-484, -1745], [-455, -1800], [-448, -1950], [-445, -2150], [-440, -2400]];
 // 點在河岸線西側（河裡）
