@@ -1,0 +1,47 @@
+name: 更新全臺寺廟圖層
+
+# 從內政部全國宗教資訊系統開放資料下載寺廟（含座標、主祀神祇）與慶（祭）典，
+# 整理成 public/data/temples/tw-temples.json。資料有變才提交，提交到 main 後觸發部署。
+# 觸發：整理程式改了、每週一次、或到 Actions 手動執行。
+on:
+  push:
+    branches: [main, 'claude/**']
+    paths:
+      - scripts/fetch-temples.mjs
+      - src/shared/temples.js
+      - .github/workflows/bake-temples.yml
+  schedule:
+    - cron: '23 19 * * 2' # 每週三臺灣時間凌晨 3:23
+  workflow_dispatch:
+
+permissions:
+  contents: write # 提交更新後的資料檔
+  actions: write # 觸發部署
+
+concurrency:
+  group: temples-bake-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  bake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/fetch-temples.mjs
+      - id: commit
+        run: |
+          if [ -z "$(git status --porcelain -- public/data/temples)" ]; then echo "changed=0" >> "$GITHUB_OUTPUT"; echo "資料沒有變動"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/data/temples
+          git commit -m "更新全臺寺廟圖層（文化資產局開放資料）"
+          git push
+          echo "changed=1" >> "$GITHUB_OUTPUT"
+      - if: steps.commit.outputs.changed == '1' && github.ref == 'refs/heads/main'
+        run: gh workflow run deploy.yml --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}
