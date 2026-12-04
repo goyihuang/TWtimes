@@ -8,7 +8,7 @@
 | ② | 3D 站房模型逐年代置換、周邊街景修正 | 場景程式（例：`src/tainan/`）、`tools/blender/` | 手工建模＋OSM |
 | ③ | 平面配置圖（各年代站房、月臺、軌道、廣場、道路的相對位置） | 同①的 `plan` 鏡位＋影片裡的標註版 | 3D 場景「正上方配置圖」鏡位 |
 | ④ | 故事文案（每年代一段＋重建依據與可信度） | 年代資料（`eras.js` 或 `public/data/eras/*.json`）、故事頁 `story.html?id=<場景>` | 改年代資料 |
-| ⑤ | 影片：捲動故事頁影片＋直式 Reel（9:16） | `public/story/<場景>/`、Reel 成品放 project files `series/<集>/` | `tools/story/render-flight.mjs`、ffmpeg 合成 |
+| ⑤ | 影片：捲動故事頁影片＋16:9 主版本（網站、FB、YouTube）＋9:16 直式版（IG、限動、Reels） | `public/story/<場景>/`、Reel 成品放 project files `series/<集>/` | `tools/story/render-flight.mjs`、ffmpeg 合成 |
 | ⑥ | FB 貼文文案 | project files `series/<集>/FB貼文草稿.md` | 草稿給使用者確認後才發 |
 
 **連結方向**：FB 貼文 → 故事頁（`twtimes.pages.dev/story.html?id=<場景>`）→ 3D 各年代、今昔對照、YouTube 影片。影片結尾卡寫網址；故事頁的影片區自動列出同景點的 YouTube 影片（`videos.json` 的 scene 欄位）。
@@ -24,9 +24,9 @@
    - 歷史街廓：只在主要道路兩側示意密度，標 C；有古地圖或航照再升級。
 5. **拍對照圖**：`npm run build && npx vite preview --port 4173 &`，`node tools/compare/shoot.mjs <場景> --force`。三個鏡位：站前正面、空拍、正上方配置圖。
 6. **故事頁**：`public/data/stories.json` 加一筆（`series: "stations"`、`episode`）；`tools/story/flights.json` 加航線；`node tools/story/render-flight.mjs <場景>` 算出捲動影片。
-7. **Reel**：`node tools/series/reel.mjs <場景>`（9:16、每年代一段、年代字卡、配置圖段落、結尾網址卡）。配樂用使用者自己的 Suno 曲（訂閱期間生成可商用）；要生成新曲或 AI 影片片段前先估點數、經使用者同意。
+7. **影片**：`node tools/series/reel.mjs <場景>` 出 16:9 主版本（預設），加 `--aspect 9:16` 出直式版（每年代一段、年代字卡、配置圖段落、結尾網址卡）。配樂用使用者自己的 Suno 曲（訂閱期間生成可商用）；要生成新曲或 AI 影片片段前先估點數、經使用者同意。
 7b. **可靈高品質版（選用，要扣點）**：3D 算圖當參考幀，讓 AI 影片構圖與年代正確。
-   - 每個年代從 3D 拍一張 9:16「站前正面」（`tools/compare/shoot.mjs` 或 Reel 的第一格），站房、廣場、街廓位置都對。
+   - 每個年代從 3D 拍一張 16:9「站前正面」（直式版另拍 9:16）（`tools/compare/shoot.mjs` 或 Reel 的第一格），站房、廣場、街廓位置都對。
    - 可靈圖生圖把 3D 畫面轉成寫實照片風（保留構圖，加年代人物、車輛；人物服裝用年代衣櫥的角色配方詞表，跨集一致）。
    - 可靈圖生影片：相鄰兩年代當首幀、尾幀，生成年代轉場片段；或單幀做 5 秒街頭生活。
    - 成片：可靈片段為主，3D 配置圖段與結尾網址卡沿用 `reel.mjs`。片尾註明「AI 生成畫面，構圖依 3D 數位重建」。
@@ -40,6 +40,10 @@
 | 集 | 車站 | 狀態 | 備註 |
 |---|---|---|---|
 | 0 | 臺中驛 | 已發 Reel（2026-12-03，1.5 萬觀看） | AI 影像＋3D 結尾；系列前導 |
-| 1 | 臺南驛 | 製作中 | 1920／1936／1970／2019／2026 五年代 |
+| 1 | 臺南驛 | 已發（12-04 FB 直式 Reel＋橫式版、YouTube UEpuJg9VJvk） | 五年代；可靈 16:9＋9:16 各 260 點 |
 | 候選 | 彰化站、屏東站 | 觀眾留言點名（12-03） | 彰化已有 3D 場景（含扇形車庫）；屏東需新建 |
 | 候選 | 高雄、臺北、基隆、新竹 | 3D 場景或模型已有 | 基隆 1908 站房模型尚未接網頁 |
+
+## 固定主角
+
+果一ai想影片的主要女主角「小臺」可出現在各集，長相與各年代造型照 project files `future/影片固定主角-cast.json`（`public/data/cast.json`）；在不同年代有合適的年代服裝就換，另有穿越版（全程現代制服）可選。
