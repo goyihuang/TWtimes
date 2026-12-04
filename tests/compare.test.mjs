@@ -66,7 +66,7 @@ for (const s of scenes.filter(hasReal)) {
   }
 }
 assert.ok(hasReal(tn), '臺南驛前有寫實圖');
-assert.equal(imagePath(tn, tn.eras.find(e => e.id === '1936'), tn.angles[0], 'real'), 'compare/tainan-station/1936-front.jpg', '沒有寫實圖的年代退回 3D');
+assert.equal(imagePath(tn, tn.eras.find(e => e.id === '1936'), tn.angles.find(a => a.id === 'aerial'), 'real'), 'compare/tainan-station/1936-aerial.jpg', '沒有寫實圖的格子（空拍）退回 3D');
 assert.ok(readFileSync('tools/compare/real-align.json', 'utf8').includes('tainan-station'));
 // 舊網址 taipei.html 轉過來
 assert.match(readFileSync('public/taipei.html', 'utf8'), /compare\.html\?/);
