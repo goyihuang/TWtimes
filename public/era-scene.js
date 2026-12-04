@@ -217,6 +217,7 @@
       // 用目前街區地圖（例：TAIPEICITY）的 OSM 輪廓蓋「降層」的舊街屋：center/r 範圍、面積上下限、高度區間 h、skip 矩形 [x0,z0,x1,z1]、part [第幾份, 共幾份] 分色；
       // split [面寬, 進深]：超過 maxArea 的今日大樓輪廓切成小街屋（不給就略過）
       osmtown(g, it) {
+        const lineDist = (c, L) => Math.min(...L.slice(1).map((b, i) => { const a = L[i], dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((c[0] - a[0]) * dx + (c[1] - a[1]) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(c[0] - a[0] - t * dx, c[1] - a[1] - t * dz); }));
         const map = window[it.map || 'TAIPEICITY']; if (!map) return;
         const hs = n => ((Math.sin(n * 12.9898) * 43758.5453) % 1 + 1) % 1, [k, of] = it.part || [0, 1], list = [];
         map.buildings.forEach((b, i) => {
@@ -226,6 +227,8 @@
           const A = Math.abs(P.reduce((a, q, j) => { const r = P[(j + 1) % P.length]; return a + q[0] * r[1] - r[0] * q[1]; }, 0) / 2);
           if (A < (it.minArea ?? 0)) return;
           if ((it.skip || []).some(([x0, z0, x1, z1]) => c[0] > x0 && c[0] < x1 && c[1] > z0 && c[1] < z1)) return;
+          // avoid：[{ points, w }] 沿線 w 寬的帶狀範圍（例：高架引道）不蓋，輪廓任一角或中心進到帶內就略過（場景品質關卡抓到街屋穿過忠孝橋引道）
+          if ((it.avoid || []).some(a => [c, ...P].some(q => lineDist(q, a.points) < a.w / 2))) return;
           const hgt = n => it.cap ? Math.min(it.cap, b.height || 10) : it.h[0] + hs(n) * (it.h[1] - it.h[0]);   // cap：用 OSM 實際樓高，但不超過該年代上限
           if (A > (it.maxArea ?? 1e9)) {
             // 今日的大樓輪廓：有 split 就切成舊式小街屋（沿最長邊排成 面寬×進深 的格子，只留落在輪廓內的格），沒有就略過
@@ -273,6 +276,8 @@
     };
     const shiftPt = (p, dx, dz) => [p[0] + dx, p[1] + dz];
     function shift(it, dx, dz) {
+      // 巢狀 repeat：位移要加到裡面每一件（offsets／step 是相對位移，不能只複製）。2026-12-04 場景品質關卡抓到臺中驛 2015 的四座拱門全疊在站房中心
+      if (it.type === 'repeat') return { ...it, item: [].concat(it.item).map(s => shift(s, dx, dz)) };
       const o = { ...it };
       if (o.at) o.at = shiftPt(o.at, dx, dz);
       if (o.points && typeof o.points !== 'string') o.points = o.points.map(p => shiftPt(p, dx, dz));

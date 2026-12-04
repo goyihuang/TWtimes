@@ -74,7 +74,7 @@ export function linksFor(b, vi = 0) {
 export const sizeText = s => s ? s.map(n => (n >= 10 ? Math.round(n) : Math.round(n * 10) / 10)).join(' × ') + ' m' : '';
 
 /**
- * 品質關卡：新建物進街景前要過的檢核。stats 由瀏覽器量測：{ size:[w,d,h], minY, tris, meshes, bytes? }
+ * 品質關卡：新建物進街景前要過的檢核。stats 由瀏覽器量測：{ size:[w,d,h], minY, tris, meshes, bytes?, parts?, floats?:[說明] }
  * 回傳 [{ ok: true|false|'warn', label, detail }]
  */
 export function qualityCheck(b, stats) {
@@ -90,6 +90,8 @@ export function qualityCheck(b, stats) {
     const t = stats.tris;
     add(t < 150000 ? true : t < 400000 ? 'warn' : false, '面數', t.toLocaleString('en') + ' 三角面' + (t >= 150000 ? '（街景同時放多棟會掉幀）' : ''));
     if (stats.bytes != null) add(stats.bytes < 3e6 ? true : 'warn', '檔案大小', (stats.bytes / 1e6).toFixed(2) + ' MB');
+    // 零件浮空／陷入（src/shared/scene-qa.js；瀏覽器量測才有）：先列為提醒，模型修好後再改成擋下
+    if (stats.floats) add(stats.floats.length ? 'warn' : true, '零件浮空／陷入', stats.floats.length ? stats.floats.slice(0, 3).join('；') + (stats.floats.length > 3 ? ` 等 ${stats.floats.length} 處` : '') : `${stats.parts ?? '?'} 個零件都接在一起`);
   }
   add(b.versions.some(v => v.street) ? true : 'warn', '街景入口', b.versions.some(v => v.street) ? '已有' : '還沒有 3D 街景');
   return out;
