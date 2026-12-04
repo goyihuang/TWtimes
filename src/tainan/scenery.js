@@ -6,6 +6,10 @@ import { rng, merge, tex, canvasTex, facadeTextures, groundTexture, signTexture,
 import { distToRoads } from './osm.js';
 import { wallFor } from '../streetscape/build.js';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { createCrowd } from '../shared/crowd.js';
+import { vehicleShape } from '../streetscape/traffic.js';
+import { makeRickshaw } from '../shared/wonder-kit.js';
+import { tainanLanes, laneAt } from './lanes.js';
 
 const ISLAND = { x: 5, z: 88, rx: 33, rz: 39 };          // 站前圓環（北門路環道內側）
 const inIsland = (x, z, pad = 0) => ((x - ISLAND.x) / (ISLAND.rx + pad)) ** 2 + ((z - ISLAND.z) / (ISLAND.rz + pad)) ** 2 < 1;
@@ -48,9 +52,6 @@ function palmGeo() {
     }
   }
   return merge(parts);
-}
-function personGeo() {
-  return merge([cylG(0.16, 0.2, 0.62, 0, 0.82, 0, 0xffffff, 8), cylG(0.07, 0.08, 0.82, -0.09, 0, 0, 0x2f2d2a, 6), cylG(0.07, 0.08, 0.82, 0.09, 0, 0, 0x2f2d2a, 6), paint(new T.SphereGeometry(0.12, 10, 8).translate(0, 1.58, 0), 0xc69a76)]);
 }
 // 車輛（長軸 +x）
 function vehicleGeo(kind, c) {
@@ -350,45 +351,76 @@ function buildWorks(g, r) {
   g.add(shade(new T.Mesh(mach, std({ vertexColors: true, roughness: 0.6 })).translateX(-40).translateZ(-40)));
 }
 
-// ── 車流（沿圓環與北門路循環）──
+// ── 車流（圓環、北門路、站前廣場）──
+// 靠右行駛：北門路往東（+x）的車走南側車道（z 較大）、圓環逆時針繞；車頭方向取行進方向（前後兩點差），不再倒退走。
+// 每條車道一個循環，前後車用 IDM 跟車（加減速、保持車距），站前斑馬線有行人號誌會停車。
+// 現代車種沿用現代街景的車型（src/streetscape/traffic.js），人力車與現代街景的小互動共用積木模型。
+function bake(group) {   // 把 Object3D 群組烘成一個頂點色幾何（材質顏色 → 頂點色）
+  const parts = []; group.updateMatrixWorld(true);
+  group.traverse(o => { if (!o.isMesh) return; let g = o.geometry.clone().applyMatrix4(o.matrixWorld); if (g.index) g = g.toNonIndexed(); for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k); g.clearGroups(); parts.push(paint(g, o.material.color.getHex())); });
+  return merge(parts);
+}
+const toX = g => { g.rotateY(Math.PI / 2); return g; };   // +z 車頭 → +x 車頭
+const VEH = {   // 長度（跟車距離用）、速度 m/s
+  rickshaw: [3.0, 2.6], bike: [1.7, 4.2], oldcar: [3.9, 7.5], oldbus: [7.2, 6.5], bus: [11, 8.5], scooter: [1.8, 9.5], car: [4.7, 11], taxi: [4.7, 11],
+};
+function vehicleParts(kind, c) {
+  if (kind === 'car' || kind === 'bus' || kind === 'scooter' || kind === 'taxi') { const v = vehicleShape(kind === 'car' ? 'sedan' : kind); return { body: toX(v.body), lights: toX(merge([v.head, v.tail])), tint: true }; }
+  if (kind === 'rickshaw') return { body: toX(bake(makeRickshaw(T))), tint: false };
+  return { body: vehicleGeo(kind, c), tint: true };
+}
 function buildTraffic(g, era, r, movers) {
-  const types = { rickshaw: [['rickshaw', 0x2b2521, 10]], early: [['bike', 0x3f4b55, 10], ['oldcar', 0x1d1f1f, 3], ['oldbus', 0x5a6e5c, 1], ['rickshaw', 0x2b2521, 4]], postwar: [['bus', 0xd9c9a2, 3], ['scooter', 0x9a3b2e, 14], ['car', 0x2f4f6f, 6], ['bike', 0x3f4b55, 8], ['car', 0xd8d1bf, 3]], modern: [['bus', 0xf0f0ec, 3], ['scooter', 0x777b7f, 24], ['car', 0xf0f0f0, 7], ['car', 0x2a2f33, 7], ['car', 0xf2c21c, 4], ['car', 0x8c1f22, 3]] }[era.traffic];
-  const ring = t => [ISLAND.x + Math.cos(t) * (ISLAND.rx + 6.5), ISLAND.z + Math.sin(t) * (ISLAND.rz + 6.5), Math.atan2(Math.cos(t) * (ISLAND.rz + 6.5), -Math.sin(t) * (ISLAND.rx + 6.5)) + Math.PI];
-  const street = (dir, lane) => t => { const L = 560, x = ((t * 40) % L + L) % L - L / 2; return [dir > 0 ? x : -x, lane, dir > 0 ? Math.PI * 0 : Math.PI]; };
+  const types = { rickshaw: [['rickshaw', 0x2b2521, 10]], early: [['bike', 0x3f4b55, 10], ['oldcar', 0x1d1f1f, 3], ['oldbus', 0x5a6e5c, 1], ['rickshaw', 0x2b2521, 4]], postwar: [['bus', 0xd9c9a2, 3], ['scooter', 0x9a3b2e, 14], ['car', 0x2f4f6f, 6], ['bike', 0x3f4b55, 8], ['car', 0xd8d1bf, 3]], modern: [['bus', 0xf0f0ec, 3], ['scooter', 0x777b7f, 24], ['car', 0xf0f0f0, 7], ['car', 0x2a2f33, 7], ['taxi', 0xf2c21c, 4], ['car', 0x8c1f22, 3]] }[era.traffic];
+  const lanes = tainanLanes(era), all = [];
   for (const [kind, color, n] of types) {
-    const geo = vehicleGeo(kind, 0xffffff), cols = [], list = [];
+    const P = vehicleParts(kind, 0xffffff), list = [];
     for (let i = 0; i < n; i++) {
-      const pathKind = era.plaza === 'roundabout' ? (r() < 0.45 ? 'ring' : 'street') : (r() < 0.25 ? 'plaza' : 'street');
-      const speed = (kind === 'rickshaw' ? 0.06 : kind === 'bike' ? 0.09 : kind === 'scooter' ? 0.2 : 0.16) * (0.8 + r() * 0.4);
-      const lane = [36.2, 39.4, 43.0, 45.8][(r() * 4) | 0], dir = lane < 41 ? 1 : -1;
-      list.push({ path: pathKind === 'ring' ? ring : pathKind === 'plaza' ? (t => [-4 + Math.cos(t) * 30, 32 + Math.sin(t) * 6, Math.atan2(Math.cos(t) * 6, -Math.sin(t) * 30) + Math.PI]) : street(dir, lane), t: r() * 100, speed: pathKind === 'street' ? speed * 3 : speed });
-      const c = new T.Color(color).offsetHSL(0, 0, (r() - 0.5) * 0.08); cols.push(c);
+      const ln = lanes[lanes.length - 1].id !== 'plaza' && r() < 0.45 ? lanes[lanes.length - 1] : lanes[lanes.length - 1].id === 'plaza' && r() < 0.25 ? lanes[lanes.length - 1] : lanes[(r() * (lanes.length - 1)) | 0];
+      const [len, v0] = VEH[kind] || [4, 8], slow = ln.id === 'ring' ? 0.7 : ln.id === 'plaza' ? 0.45 : 1;
+      list.push({ kind, ln, u: r() * ln.loop.len, v: 0, v0: v0 * slow * (0.85 + r() * 0.3), L: len, i });
     }
-    const mesh = new T.InstancedMesh(geo, std({ vertexColors: true, roughness: 0.45, metalness: kind === 'car' || kind === 'bus' ? 0.35 : 0.1 }), n);
-    cols.forEach((c, i) => mesh.setColorAt(i, c)); mesh.castShadow = true; mesh.receiveShadow = true; g.add(mesh);
-    const m = new T.Matrix4();
-    movers.push(dt => { list.forEach((v, i) => { v.t += dt * v.speed; const [x, z, a] = v.path(v.t); mesh.setMatrixAt(i, m.compose(new T.Vector3(x, 0.05, z), new T.Quaternion().setFromEuler(new T.Euler(0, a, 0)), new T.Vector3(1, 1, 1))); }); mesh.instanceMatrix.needsUpdate = true; });
-    movers[movers.length - 1](0);
+    const body = new T.InstancedMesh(P.body, std({ vertexColors: true, roughness: 0.42, metalness: kind === 'car' || kind === 'bus' || kind === 'taxi' ? 0.25 : 0.1 }), n);
+    list.forEach((v, i) => body.setColorAt(i, P.tint ? new T.Color(color).offsetHSL(0, 0, (r() - 0.5) * 0.08) : new T.Color(0xffffff)));
+    body.castShadow = true; body.receiveShadow = true; g.add(body);
+    const lights = P.lights ? new T.InstancedMesh(P.lights, new T.MeshBasicMaterial({ vertexColors: true }), n) : null; if (lights) g.add(lights);
+    for (const v of list) { v.body = body; v.lights = lights; all.push(v); }
   }
+  // 站前斑馬線（柏油路年代）：車子紅燈停在線前
+  if (era.roads === 'asphalt') { const zb = []; for (let z = 35; z < 47.4; z += 0.9) zb.push(boxG(4, 0.012, 0.45, 0, 0.075, z, 0xf2f2ee)); g.add(shade(new T.Mesh(merge(zb), std({ vertexColors: true, roughness: 0.7 })), false)); }
+  // 起始位置拉開，避免疊在一起
+  for (const ln of lanes) { const vs = all.filter(v => v.ln === ln).sort((a, b) => a.u - b.u); let last = -Infinity; for (const v of vs) { if (v.u - last < v.L + 4) v.u = last + v.L + 4; last = v.u; } }
+  const m = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), pos = new T.Vector3(), one = new T.Vector3(1, 1, 1);
+  let clock = r() * 40;
+  const step = (dt) => {
+    clock += dt;
+    const red = (clock % 40) > 28;   // 站前斑馬線：40 秒一輪，行人綠燈 12 秒
+    for (const ln of lanes) {
+      const vs = all.filter(v => v.ln === ln).sort((a, b) => a.u - b.u), Lp = ln.loop.len;
+      for (let k = 0; k < vs.length; k++) {
+        const v = vs[k], lead = vs[(k + 1) % vs.length];
+        let gap = vs.length > 1 ? ((lead.u - v.u) % Lp + Lp) % Lp - (lead.L + v.L) / 2 : Infinity, dv = vs.length > 1 ? v.v - lead.v : 0;
+        if (ln.stopAt && red) { const uu = ((v.u % Lp) + Lp) % Lp, d = ln.stopAt - uu - v.L / 2 - 1; if (d > -0.5 && d < gap) { gap = Math.max(0.1, d); dv = v.v; } }
+        const sStar = 2 + Math.max(0, v.v * 1.2 + v.v * dv / (2 * Math.sqrt(1.6 * 2.4)));
+        const acc = 1.6 * (1 - (v.v / v.v0) ** 4 - (gap === Infinity ? 0 : (sStar / Math.max(gap, 0.1)) ** 2));
+        v.acc = acc; v.v = Math.max(0, v.v + acc * dt); v.u += v.v * dt;
+      }
+    }
+    for (const v of all) {
+      const [x, z, a] = laneAt(v.ln, v.u), pitch = Math.max(-0.02, Math.min(0.015, (v.acc || 0) * 0.006));
+      v.pitch = (v.pitch || 0) + (pitch - (v.pitch || 0)) * Math.min(1, dt * 6);
+      m.compose(pos.set(x, 0.05, z), q.setFromEuler(e.set(0, a, v.pitch, 'YXZ')), one);   // 模型車頭 +x：繞 z 轉，負值＝煞車點頭
+      v.body.setMatrixAt(v.i, m); if (v.lights) v.lights.setMatrixAt(v.i, m);
+    }
+    for (const v of all) { v.body.instanceMatrix.needsUpdate = true; if (v.lights) v.lights.instanceMatrix.needsUpdate = true; }
+  };
+  for (let t = 0; t < 20; t += 0.1) step(0.1);   // 先跑 20 秒，車距自然
+  movers.push(dt => step(Math.min(dt || 0, 0.1)));
 }
 
-// ── 行人（站前廣場、月臺、人行道）──
+// ── 行人（站前廣場、月臺）：共用會走路的人形（src/shared/crowd.js），衣服依年代配色（衣櫥資料）──
 function buildPeople(g, era, r, movers) {
-  const pal = { '1920': [0xe8e4d8, 0x2c3b4f, 0x1f1f1f, 0xd9d0bb, 0x40525e], '1936': [0xeeeae0, 0x2d3a48, 0x262626, 0xc9b994, 0x5d5446], '1970': [0xf0ece2, 0x4a6074, 0x7b4b3a, 0xd5c48f, 0x30373b], '2019': [0x2b2f33, 0xe9e9e4, 0x5a7fa3, 0xb84a3c, 0xd6c6a2, 0x3d5a4b], '2026': [0x2b2f33, 0xe9e9e4, 0x5a7fa3, 0xb84a3c, 0xd6c6a2, 0x6b7d8f] }[era.id];
-  const n = era.year < 1950 ? 90 : 140, list = [], geo = personGeo(), cols = [];
-  const zones = [[-48, 42, 22, 40, 0], [-35, 30, -30, -22, 0.9]]; if (!era.rail) zones[1] = [-40, 40, 23, 26, 0];
-  for (let i = 0; i < n; i++) {
-    const zn = i < n * 0.78 ? zones[0] : zones[1], x = zn[0] + r() * (zn[1] - zn[0]), z = zn[2] + r() * (zn[3] - zn[2]);
-    list.push({ x, z, y: zn[4], a: r() * Math.PI * 2, v: r() < 0.6 ? 0.8 + r() * 0.6 : 0, zn, s: 0.92 + r() * 0.16 }); cols.push(new T.Color(pal[(r() * pal.length) | 0]));
-  }
-  const mesh = new T.InstancedMesh(geo, std({ vertexColors: true, roughness: 0.85 }), n); cols.forEach((c, i) => mesh.setColorAt(i, c)); mesh.castShadow = true; g.add(mesh);
-  const m = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler();
-  movers.push((dt) => {
-    list.forEach((p, i) => {
-      if (p.v) { p.x += Math.sin(p.a) * p.v * dt; p.z += Math.cos(p.a) * p.v * dt; if (p.x < p.zn[0] || p.x > p.zn[1] || p.z < p.zn[2] || p.z > p.zn[3]) { p.a += Math.PI + (Math.random() - 0.5); p.x = Math.min(p.zn[1], Math.max(p.zn[0], p.x)); p.z = Math.min(p.zn[3], Math.max(p.zn[2], p.z)); } }
-      mesh.setMatrixAt(i, m.compose(new T.Vector3(p.x, p.y, p.z), q.setFromEuler(e.set(0, p.a, 0)), new T.Vector3(p.s, p.s, p.s)));
-    });
-    mesh.instanceMatrix.needsUpdate = true;
-  });
-  movers[movers.length - 1](0);
+  const n = era.year < 1950 ? 90 : 140;
+  const zones = [{ x0: -48, x1: 42, z0: 22, z1: 33.5, y: 0 }, era.rail ? { x0: -35, x1: 30, z0: -30, z1: -22, y: 0.9 } : { x0: -40, x1: 40, z0: 23, z1: 26, y: 0 }];
+  const crowd = createCrowd({ zones: [zones[0], zones[0], zones[0], zones[1]], count: n, seed: Number(era.year), era: era.id === '2019' || era.id === '2026' ? 'now' : era.id, idle: 0.3 });
+  g.add(crowd.group); movers.push(dt => crowd.update(dt));
 }
