@@ -5,6 +5,7 @@ import { threeURL, imagePath, fromThree, compareURL, hasReal } from '../src/comp
 import { ERAS as TAINAN } from '../src/tainan/eras.js';
 import { ERAS as ANPING } from '../src/anping/eras.js';
 import { ERAS as YUANSHAN } from '../src/yuanshan/eras.js';
+import { ERAS as CHANGHUA } from '../src/changhua/eras.js';
 import { DATA as LEGACY } from '../src/shared/legacy-eras.js';
 
 const { scenes } = JSON.parse(readFileSync('public/data/compare.json', 'utf8'));
@@ -21,7 +22,7 @@ for (const s of scenes) {
   assert.ok(eraIds.includes(s.left) && eraIds.includes(s.right) && s.left !== s.right, s.id + ' left/right 不在年代清單');
   // 年代對得上 3D 場景自己的年代資料
   const src = s.text;
-  const known = src === 'tainan' ? TAINAN.map(e => e.id) : src === 'anping' ? ANPING.map(e => e.id) : src === 'yuanshan' ? YUANSHAN.map(e => e.id)
+  const known = src === 'tainan' ? TAINAN.map(e => e.id) : src === 'anping' ? ANPING.map(e => e.id) : src === 'yuanshan' ? YUANSHAN.map(e => e.id) : src === 'changhua' ? CHANGHUA.map(e => e.id)
     : src === 'legacy' ? Object.keys(LEGACY[s.place] || {}) : src === 'taipei-generations' ? null
     : src.startsWith('era:') ? JSON.parse(readFileSync(`public/data/eras/${src.slice(4)}.json`, 'utf8')).eras.map(e => e.id) : assert.fail(s.id + ' 未知的 text 來源 ' + src);
   if (known) for (const e of s.eras) assert.ok(known.includes(e.scene), `${s.id} 年代 ${e.id} 的 scene「${e.scene}」不在 3D 年代資料裡`);

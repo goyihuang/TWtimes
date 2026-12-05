@@ -422,68 +422,89 @@
    "title": "彰化車站",
    "en": "CHANGHUA STATION",
    "place": "changhua",
-   "text": "legacy",
+   "text": "changhua",
    "eraParam": "era",
    "angles": [
     {
-     "id": "start",
-     "name": "起始鏡位",
+     "id": "front",
+     "name": "站前正面",
      "shot": 0
     },
     {
-     "id": "bird",
-     "name": "鳥瞰",
-     "shot": 1
+     "id": "aerial",
+     "name": "空拍",
+     "shot": 7
+    },
+    {
+     "id": "plan",
+     "name": "正上方配置圖",
+     "shot": 8
     }
    ],
    "eras": [
     {
-     "id": "past",
-     "scene": "past",
-     "year": "1930 年代"
+     "id": "1905",
+     "scene": "1905"
     },
     {
-     "id": "now",
-     "scene": "now",
-     "year": "當代"
+     "id": "1935",
+     "scene": "1935"
+    },
+    {
+     "id": "1959",
+     "scene": "1959"
+    },
+    {
+     "id": "2019",
+     "scene": "2019"
+    },
+    {
+     "id": "2026",
+     "scene": "2026"
     }
    ],
-   "left": "past",
-   "right": "now"
+   "left": "1935",
+   "right": "2026"
   },
   {
    "id": "changhua-roundhouse",
    "title": "彰化扇形車庫",
    "en": "CHANGHUA ROUNDHOUSE",
-   "place": "roundhouse",
-   "text": "legacy",
+   "place": "changhua",
+   "text": "changhua",
    "eraParam": "era",
    "angles": [
     {
-     "id": "start",
-     "name": "起始鏡位",
-     "shot": 0
+     "id": "front",
+     "name": "車庫正面",
+     "shot": 4
     },
     {
      "id": "bird",
      "name": "鳥瞰",
-     "shot": 1
+     "shot": 6
     }
    ],
    "eras": [
     {
-     "id": "past",
-     "scene": "past",
-     "year": "1930 年代"
+     "id": "1935",
+     "scene": "1935"
     },
     {
-     "id": "now",
-     "scene": "now",
-     "year": "當代"
+     "id": "1959",
+     "scene": "1959"
+    },
+    {
+     "id": "2019",
+     "scene": "2019"
+    },
+    {
+     "id": "2026",
+     "scene": "2026"
     }
    ],
-   "left": "past",
-   "right": "now"
+   "left": "1935",
+   "right": "2026"
   },
   {
    "id": "kaohsiung-station",

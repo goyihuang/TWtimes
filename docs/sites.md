@@ -13,10 +13,13 @@
 - `src/sites/index.js`：登記表 `SITES`（id、地點 id、場景、年代資料、依據）。
 - `src/sites/tainan-station-geo.js`：站房原點、方位、外框、模型檔名（純資料，Node 測試可用）。
 - `src/sites/tainan-station.js`：依年代穿衣（原本在 `src/tainan/main.js`，搬出來共用）。
+- `src/sites/block-kit.js`：積木工具（盒、柱、斜屋頂、四坡、馬薩、看板），程式直接拼出建物，不用 GLB。
+- `src/sites/changhua-station*.js`：彰化站三代站房（1905 木造、1918 唐破風、1959 現站＋2019／2026 外觀）。
+- `src/sites/changhua-roundhouse.js`：扇形車庫 12 股道、轉車臺、機車頭停放；`rolling-stock.js` 蒸汽／柴電機車與客車。
 
 ## 新增一個地點
 
-1. 做好模型（Blender 腳本 → `public/models/*.glb`）。
+1. 做好模型（Blender 腳本 → `public/models/*.glb`），或用 `block-kit.js` 寫程式建物，模組匯出 `buildSite(年代, hooks)`，`loadSiteModel` 會直接呼叫。
 2. 寫 `<id>-geo.js`（ORIGIN、ANGLE、FOOTPRINT、MODELS、worldPose）與穿衣函式。
 3. 在 `SITES` 加一筆 → `npm test`（`tests/sites.test.mjs` 會檢查模型檔、位置一致、街景取代 OSM）。
 

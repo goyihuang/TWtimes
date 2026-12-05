@@ -6,9 +6,9 @@ import { ERAS as YUANSHAN_ERAS } from '../yuanshan/eras.js';
 //  year：public/era-scene.js 的年代場景資料檔（臺中驛、臺北城門）；era：其他引擎。
 export const ERA_PARAM = {
   station: 'year', taipei: 'year', beimen: 'year', dongmen: 'year', nanmen: 'year', xiaonanmen: 'year', ximen: 'year', dadaocheng: 'year',
-  tainan: 'era', anping: 'era', yuanshan: 'era',
+  tainan: 'era', anping: 'era', yuanshan: 'era', changhua: 'era', roundhouse: 'era',
   // 舊版 app.js 的昔／今兩態場景
-  river: 'era', market: 'era', changhua: 'era', roundhouse: 'era', kaohsiung: 'era',
+  river: 'era', market: 'era', kaohsiung: 'era',
 };
 // 圓山場景的網址用第幾個年代（1 起算），資料檔寫年代 id
 const yuanshanIndex = id => YUANSHAN_ERAS.findIndex(e => e.id === id) + 1;

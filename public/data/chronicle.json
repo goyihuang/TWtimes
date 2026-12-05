@@ -231,8 +231,8 @@
       "themes": ["臺灣鐵道百年"],
       "text": "1922 年興建的扇形車庫，十二股車庫線圍著一座轉車臺，蒸汽機車在這裡掉頭、整備。同類車庫在各地陸續拆除，彰化這座是臺灣僅存仍在使用的一座。",
       "go": [
-        { "place": "roundhouse", "era": "past" },
-        { "place": "changhua", "era": "past", "label": "看同時期的彰化驛" }
+        { "place": "roundhouse", "era": "1935" },
+        { "place": "changhua", "era": "1935", "label": "看同時期的彰化驛" }
       ]
     },
     {
