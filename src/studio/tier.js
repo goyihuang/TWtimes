@@ -14,3 +14,15 @@ export const clampRes = (key, tier) => resAllowed(key, tier) ? String(key) : T(t
 export const markOn = (brand, tier) => T(tier).markLocked || brand?.mark !== false;
 /** 這次能錄幾秒；cut＝有沒有被截短 */
 export function filmLimit(total, tier) { const max = T(tier).maxSec; return { sec: Math.min(total, max), cut: total > max + 1e-6, max }; }
+
+/**
+ * 哪些下載免費可用（2026-12-05 使用者定：免費只留帶網址浮水印的短片，其餘下載都要支持者）。
+ *   video：影片（720p、浮水印、60 秒）── 免費也能下載，等於幫網站宣傳
+ *   photo、cover、glb、track、prompt、vocab、package：支持者限定
+ *   自己的作品檔（存檔 .studio.json、字幕 .srt）不算下載素材，一律可用
+ */
+export const DOWNLOADS = {
+  video: ['影片', 'free'], photo: ['照片', 'supporter'], cover: ['封面圖', 'supporter'], glb: ['3D 模型（GLB）', 'supporter'],
+  track: ['鏡頭軌跡', 'supporter'], prompt: ['AI 提示詞', 'supporter'], vocab: ['運鏡詞表', 'supporter'], package: ['鏡頭包素材', 'supporter'],
+};
+export const canDownload = (kind, tier) => (DOWNLOADS[kind]?.[1] || 'supporter') === 'free' || tier === 'supporter';

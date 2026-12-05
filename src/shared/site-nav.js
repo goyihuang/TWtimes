@@ -16,6 +16,7 @@ import { enhanceSite } from './site-ui.js';
 import { isLearnMode } from '../atlas/layers.js';
 import { SITE } from './site-config.js';
 import { mountSiteSearch } from './site-search.js';
+import { guardSaving } from './supporter.js';
 const RECENT_KEY = 'twtimes.recent.v1', LAST3D_KEY = 'twtimes.last3d.v1';
 
 /** 依景點 id 與上次的 3D 網址，算出各連結。sceneId、last3d 都可省略。 */
@@ -45,7 +46,7 @@ export function rememberThreeD(search = location.search) {
  */
 export function mountSiteNav({ current, sceneId, keep = [] } = {}) {
   const nav = document.querySelector('.site-nav'); if (!nav) return null;
-  enhanceSite(); markLearn(nav);
+  enhanceSite(); markLearn(nav); guardSaving();
   const update = (id) => {
     const hrefs = navHrefs({ sceneId: id ?? recentScene(), last3d: read(LAST3D_KEY) });
     for (const a of nav.querySelectorAll('a[data-nav]')) {

@@ -14,6 +14,7 @@ import { OSM_CREDIT, stampGLB } from '../shared/credits.js';
 import { fitNear } from '../shared/depth.js';
 import { sitesForPlace, pastErasForPlace } from '../sites/index.js';
 import { setCrowdWeather } from '../shared/crowd.js';
+import { requireSupporter } from '../shared/supporter.js';
 
 const mmToFov = mm => 2 * Math.atan(12 / mm) * 180 / Math.PI;
 function sunDir(hour, lat, decl = 8) {
@@ -208,6 +209,7 @@ export async function createStreetscape(canvas, ui = {}, place) {
   }
   function snapshot() { grow.finish(); post.composer.render(0); const c = document.createElement('canvas'); c.width = canvas.width; c.height = canvas.height; c.getContext('2d').drawImage(canvas, 0, 0); return c; }
   async function exportGLB() {
+    if (!requireSupporter('3D 模型（GLB）')) return;
     status('匯出 GLB 中…');
     const { GLTFExporter } = await import('three/addons/exporters/GLTFExporter.js');
     grow.finish(); const restoreTrees = swapTreesForExport(street.root);

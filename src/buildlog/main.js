@@ -2,6 +2,7 @@
 // 資料：public/data/build-log.json（步驟與機位）＋ public/build-log/index.json（每張的面數、繪圖次數，拍照工具產生）。
 import { mountSiteNav } from '../shared/site-nav.js';
 import { stepUrl, shotFile, stepDeltas } from './log.js';
+import { requireSupporter } from '../shared/supporter.js';
 
 mountSiteNav({ current: 'zukan' });
 const $ = id => document.getElementById(id);
@@ -50,6 +51,7 @@ for (const L of log.landmarks) {
     el('.bl-sel-a').value = S.a; el('.bl-sel-b').value = S.b;
     el('.bl-open').href = './' + stepUrl(L, S.shot).replace(/^index\.html/, '');
     el('.bl-dl').href = src(S.b); el('.bl-dl').download = `${L.id}-${B.id}-${S.shot.id}.jpg`;
+    el('.bl-dl').onclick = e => { if (!requireSupporter('下載照片')) e.preventDefault(); };
     const d = stepDeltas(L, index, S.shot.id);
     el('.bl-steps').innerHTML = L.steps.map((s, i) => {
       const m = d[i], same = s.sameAs ? `<em>畫面與「${esc(L.steps.find(x => x.id === s.sameAs)?.title || s.sameAs)}」相同</em>` : '';

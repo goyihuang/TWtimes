@@ -17,8 +17,8 @@ import { listPlaces, openSceneFrame, bakeIn, erasOf, cacheGet, cachePut, setKey 
 import { TEMPLATES } from './templates.js';
 import { TRANSITIONS, SUB_STYLES, timeline, locate, subsAt, clipRange, keySpan, normalizeSub, toSRT, fromSRT, MAX_SUBS, matchKeys } from './edit.js';
 import { createComposer, drawSafeZones, setForcedMark } from './compose.js';
-import { TIERS, resAllowed, clampRes, filmLimit } from './tier.js';
-import { currentTier, onTierChange, revalidate, mountSupporterBox } from '../shared/supporter.js';
+import { TIERS, resAllowed, clampRes, filmLimit, canDownload, DOWNLOADS } from './tier.js';
+import { currentTier, onTierChange, revalidate, mountSupporterBox, requireSupporter } from '../shared/supporter.js';
 import { shotPrompt, filmPrompts, vocabJSON, CAMERA_MOVES, eraOf as shotEra } from './camera-vocab.js';
 import { parseLeadRef, leadRecipe, leadChoices, isPast } from '../shared/cast.js';
 import { VARIANTS, REFRAME, SAFE_ZONES, variantShots, normalizeBrand, SITE_URL } from './reel.js';
@@ -94,6 +94,9 @@ const composer = createComposer();
 let tier = currentTier();
 const applyTier = t => { tier = t; setForcedMark(!!TIERS[tier].markLocked); if ($('tab-out')?.childElementCount && !recorder) renderOutPanel(); };
 setForcedMark(!!TIERS[tier].markLocked);
+/** 下載關卡：免費只有影片，其餘跳出支持者解鎖（tier.js DOWNLOADS） */
+const allow = k => canDownload(k, tier) || requireSupporter(DOWNLOADS[k][0]);
+const lockTag = k => canDownload(k, tier) ? '' : ' <small class="st-lock">★</small>';
 onTierChange(applyTier); revalidate().then(t => { if (t !== tier) applyTier(t); });
 let doc = emptyDoc(), selected = null, mode = 'edit', tool = 'translate', playing = false, playT = 0, previewing = false, recorder = null;
 const built = new Map(); // id → { holder, sig }
@@ -730,9 +733,17 @@ function renderEnvPanel() {
 const RES = { '540': 960, '720': 1280, '1080': 1920, '1440': 2560, '2160': 3840 };
 function outSize(key) { const L = RES[clampRes(key, tier)] || 1280, A = aspectOf(doc.shot.aspect); const even = v => Math.round(v / 2) * 2; return A >= 1 ? [L, even(L / A)] : [even(L * A), L]; }
 function credits() { const c = new Set(doc.set?.credits || []); for (const it of doc.items) { const a = assetById[it.asset]; if (a?.credit) c.add(a.credit); } c.add('今昔時空 TWtimes 片場'); return [...c]; }
+let advOpen = false;
 function renderOutPanel() {
   const exactOk = canFrameRender(), ok = exactOk || !!(globalThis.MediaRecorder && HTMLCanvasElement.prototype.captureStream && pickMime()), host = $('tab-out');
-  host.innerHTML = `<div class="st-sec"><span class="kicker">OUTPUT</span><h3>輸出</h3>
+  const free = tier !== 'supporter', TL0 = timeline(doc), lim0 = filmLimit(TL0.total, tier);
+  host.innerHTML = `<div class="st-sec st-quick"><span class="kicker">OUTPUT</span><h3>輸出</h3>
+    <button id="r_rec" class="primary st-big" ${ok ? '' : 'disabled title="這個瀏覽器不支援錄影"'}>⬇ 下載影片</button>
+    <p class="st-note st-quick-note">${TL0.total ? `全片 ${TL0.segs.length} 鏡、${lim0.sec.toFixed(0)} 秒${lim0.cut ? `（免費版只錄前 ${lim0.max} 秒）` : ''}，` : '先在鏡頭分頁加兩個以上關鍵影格，'}${free ? '720p、左上角帶網址浮水印。' : '★ 支持者：最高 4K、浮水印可在進階設定關掉。'}</p>
+    <button id="r_shot" class="st-big2">📷 拍一張照片${lockTag('photo')}</button>
+    <div id="r_tier"></div></div>
+    <details class="st-adv" id="r_adv" ${advOpen ? 'open' : ''}><summary>進階設定<small>解析度、錄影方式、直式版、片頭片尾、封面、3D 模型、AI 提示詞</small></summary>
+    <div class="st-sec"><h4>影片設定</h4>
     <label class="st-f"><span>解析度（長邊）</span><select id="r_res">${Object.entries(RES).map(([k, v]) => `<option value="${k}" ${k === clampRes('1080', tier) ? 'selected' : ''} ${resAllowed(k, tier) ? '' : 'disabled'}>${v} px${k === '540' ? '（草稿：先快速看節奏）' : ''}${resAllowed(k, tier) ? '' : '　★ 支持者'}</option>`).join('')}</select></label>
     <p class="st-note" id="r_size"></p>
     <label class="st-f check"><span>畫面蓋上出處</span><input type="checkbox" id="r_credit" checked></label>
@@ -740,9 +751,7 @@ function renderOutPanel() {
     <label class="st-f"><span>錄哪些鏡頭</span><select id="r_which"><option value="all">全片（照剪輯：${timeline(doc).segs.length} 鏡、${timeline(doc).total.toFixed(1)} 秒，含轉場與字幕）</option><option value="one">只錄目前這一鏡（第 ${doc.active + 1} 鏡原始鏡頭）</option></select></label>
     ${exactOk ? `<label class="st-f"><span>錄影方式</span><select id="r_mode"><option value="30">逐格算圖 30 fps（不掉格）</option><option value="24">逐格算圖 24 fps（電影）</option><option value="60">逐格算圖 60 fps</option><option value="rt">即時錄影</option></select></label>` : ''}
     <div class="st-row"><button id="r_pace" title="開頭、每 3 秒、計數器、結尾數字">拍前節奏檢查</button></div>
-    <div class="st-row"><button id="r_shot" class="primary">拍一張（PNG）</button><button id="r_rec" class="primary" ${ok ? '' : 'disabled title="這個瀏覽器不支援錄影"'}>錄製鏡頭（影片）</button></div>
     <p class="st-note">全片會照下方剪輯時間軸：各鏡裁好的片段、轉場、字幕，各鏡用自己的時刻、天氣、年代；沒有兩格以上影格的鏡頭會跳過。錄影會從第 0 秒播到最後一格，錄下 CAM A 的畫面（含調色、景深）。逐格算圖是一格一格算好再編成 MP4，電腦慢也不掉格，只是要等比較久；即時錄影則是電腦越快越順。</p></div>
-    <div class="st-sec st-tier"><h4>${tier === 'supporter' ? '★ 支持者輸出' : '輸出等級：免費'}</h4><div id="r_tier"></div></div>
     <div class="st-sec"><h4>版本：主版＋副版</h4>
     <label class="st-f"><span>輸出哪個版本</span><select id="r_var">${Object.entries(VARIANTS).map(([k, [n]]) => `<option value="${k}" ${k === variant.key ? 'selected' : ''}>${k === 'main' ? `主版 ${esc((variant.saved || doc.shots)[0]?.aspect || '')}（網站、FB 貼文、YouTube）` : n}</option>`).join('')}</select></label>
     <label class="st-f"><span>副版構圖</span><select id="r_ref">${Object.entries(REFRAME).map(([k, [n]]) => `<option value="${k}" ${k === doc.brand.reframe ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
@@ -756,20 +765,22 @@ function renderOutPanel() {
     <label class="st-f"><span>片尾小字</span><input id="b_endSub" maxlength="60" value="${esc(doc.brand.endSub)}"></label>
     <label class="st-f"><span>像素風</span><select id="b_pixel">${Object.entries(PIXEL_LEVELS).map(([k, n]) => `<option value="${k}" ${+k === doc.brand.pixel ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
     <label class="st-f check"><span>左上角浮水印（今昔時空網址）${TIERS[tier].markLocked ? '<small>　免費版固定蓋上，★ 支持者可關</small>' : ''}</span><input type="checkbox" id="b_mark" ${doc.brand.mark || TIERS[tier].markLocked ? 'checked' : ''} ${TIERS[tier].markLocked ? 'disabled' : ''}></label>
-    <div class="st-row"><button id="r_cover" title="目前全片時間的畫面＋片頭標題，給 YouTube／FB 封面">封面圖（PNG）</button></div>
+    <div class="st-row"><button id="r_cover" title="目前全片時間的畫面＋片頭標題，給 YouTube／FB 封面">封面圖（PNG）${lockTag('cover')}</button></div>
     <p class="st-note">片頭標題在開頭 ${doc.brand.titleSec} 秒、片尾卡在最後 ${doc.brand.endSec} 秒，疊在畫面上，不加長影片。沒填字就不出現。封面圖用目前剪輯列上的時間點，主版、副版各拍一張。</p></div>
     <div class="st-sec"><h4>帶去其他軟體</h4>
-    <div class="st-row"><button id="r_glb">場景 GLB</button><button id="r_chan">鏡頭軌跡 .chan</button><button id="r_json">鏡頭軌跡 JSON</button></div>
+    <div class="st-row"><button id="r_glb">場景 GLB${lockTag('glb')}</button><button id="r_chan">鏡頭軌跡 .chan</button><button id="r_json">鏡頭軌跡 JSON</button></div>
     <p class="st-note">GLB：整個片場的 3D 模型（Blender、Unreal、Unity 可開）。.chan：每格攝影機位置、旋轉與視角（24 fps），Blender（Import Nuke chan）、Nuke、After Effects 可匯入，跟 GLB 座標一致。</p></div>
     <div class="st-sec"><h4>給 AI 影片</h4>
-    <div class="st-row"><button id="r_prompt" title="這一鏡的中英文提示詞">這一鏡提示詞</button><button id="r_prompts" title="每一鏡的提示詞，照剪輯順序">全片提示詞 .txt</button><button id="r_vocab" title="運鏡詞表（代號、中英名稱、AI 句子），劇本工具共用">運鏡詞表 JSON</button></div>
+    <div class="st-row"><button id="r_prompt" title="這一鏡的中英文提示詞">這一鏡提示詞${lockTag('prompt')}</button><button id="r_prompts" title="每一鏡的提示詞，照剪輯順序">全片提示詞 .txt${lockTag('prompt')}</button><button id="r_vocab" title="運鏡詞表（代號、中英名稱、AI 句子），劇本工具共用">運鏡詞表 JSON</button></div>
     <p class="st-note">3D 片場當 AI 影片的分鏡預覽：每一鏡依地點、年代、時刻天氣、運鏡、焦距、畫幅與秒數寫成提示詞，可再搭配「鏡頭包」的首幀圖做圖生影片。</p></div>
     <div class="st-sec"><h4>給劇本工具（鏡頭包）</h4>
     ${reply ? `<div class="st-row"><button id="r_reply" class="primary" title="首幀、深度圖、姿勢圖、運鏡路徑直接送回開這個片場的劇本分頁，不必下載再匯入">↩ 傳回劇本（${esc(reply.code || pkgCode())}）</button></div>` : ''}
-    <div class="st-row"><button id="r_pkg" title="這一鏡的首幀、深度圖、姿勢圖、運鏡路徑">匯出這一鏡的鏡頭包素材 .zip</button><button id="r_pkgIn" title="劇本工具下載的 shot.json，可一次選多個">匯入劇本鏡頭</button></div>
+    <div class="st-row"><button id="r_pkg" title="這一鏡的首幀、深度圖、姿勢圖、運鏡路徑">匯出這一鏡的鏡頭包素材 .zip${lockTag('package')}</button><button id="r_pkgIn" title="劇本工具下載的 shot.json，可一次選多個">匯入劇本鏡頭</button></div>
     <p class="st-note">匯出 <code>${esc(pkgCode())}/set/</code>：first-frame.png（首幀，給圖生影片）、depth.png（深度圖，給 ControlNet）、pose.png、camera-path.json（每格鏡位）。解壓後把 set 資料夾放進劇本工具的鏡頭包。匯入：開劇本工具下載的 shot.json，每個變成分鏡表的一鏡（鏡號、運鏡、秒數、時刻天氣、年代）。</p></div>
+    </details>
     <div class="st-sec"><h4>出處</h4><p class="st-note">${esc(creditLine(credits()))}</p></div>`;
   const upd = () => { const [w, h] = outSize($('r_res').value); $('r_size').textContent = `${variant.saved ? VARIANTS[variant.key][0].split('（')[0] + '　' : ''}${doc.shot.aspect} → ${w} × ${h}`; };
+  $('r_adv').ontoggle = e => { advOpen = e.target.open; };
   $('r_var').onchange = e => setVariant(e.target.value);
   $('r_ref').onchange = e => { doc.brand.reframe = e.target.value; saveBrand(); if (variant.saved) setVariant(variant.key, true); };
   $('r_safe').onchange = e => { doc.brand.safe = e.target.value; saveBrand(); drawNow(); };
@@ -783,8 +794,8 @@ function renderOutPanel() {
   mountSupporterBox($('r_tier'), { compact: true, onChange: applyTier });
   $('r_shot').onclick = () => snapshot(); $('r_rec').onclick = () => recorder ? recorder.stop() : record();
   $('r_prompt').onclick = () => openPrompt(doc.active);
-  $('r_prompts').onclick = async () => { await loadWardrobe(); const order = timeline(doc).segs.map(g => g.k); download(new Blob([filmPrompts(doc, order.length ? order : null, castOf)], { type: 'text/plain;charset=utf-8' }), fileBase() + '-AI提示詞.txt'); toast('全片提示詞已下載'); };
-  $('r_vocab').onclick = () => download(new Blob([JSON.stringify(vocabJSON(), null, 1)], { type: 'application/json' }), 'twtimes-camera-vocab.json');
+  $('r_prompts').onclick = async () => { if (!allow('prompt')) return; await loadWardrobe(); const order = timeline(doc).segs.map(g => g.k); download(new Blob([filmPrompts(doc, order.length ? order : null, castOf)], { type: 'text/plain;charset=utf-8' }), fileBase() + '-AI提示詞.txt'); toast('全片提示詞已下載'); };
+  $('r_vocab').onclick = () => allow('vocab') && download(new Blob([JSON.stringify(vocabJSON(), null, 1)], { type: 'application/json' }), 'twtimes-camera-vocab.json');
   $('r_glb').onclick = exportGLB; $('r_pkg').onclick = exportShotPackage; if (reply) $('r_reply').onclick = sendToScript; $('r_pkgIn').onclick = () => $('fileInput').click(); $('r_chan').onclick = () => exportTrack('chan'); $('r_json').onclick = () => exportTrack('json');
   // 角色配方（影片固定主角＋臺灣年代衣櫥）：目前鏡頭的景別、焦段、比例＋人物服裝 → AI 影片提示詞
   mountRecipe(host, () => { const A = aspectOf(doc.shot.aspect); return { size: shotSize(live.pos.distanceTo(live.target), live.focal, A), focal: live.focal, aspect: doc.shot.aspect, year: shotEra(doc, doc.shot).year }; }, toast);
@@ -813,6 +824,7 @@ function setVariant(key, force = false) {
 }
 /** 封面圖：目前全片時間的畫面＋片頭標題（沒標題就只有畫面與浮水印） */
 async function exportCover() {
+  if (!allow('cover')) return;
   if (!film.on) setFilm(true);
   const t = film.t; await filmSeek(t);
   withOutputSize((W, H, restore) => {
@@ -923,6 +935,7 @@ const castOf = sh => !wardrobe ? [] : (sh.cast || []).map(id => {
 }).filter(Boolean);
 /** 這一鏡的 AI 影片提示詞（中英各一份，點一下複製） */
 async function openPrompt(k) {
+  if (!allow('prompt')) return;
   if (doc.shots[k]?.cast?.length) await loadWardrobe();
   liveToDoc(); const p = shotPrompt(doc, k, { cast: castOf(doc.shots[k]) }); if (!p) return;
   openDialog(`第 ${k + 1} 鏡「${doc.shots[k].name}」AI 影片提示詞`, `<div class="st-prose st-prompt">
@@ -951,6 +964,7 @@ function frameToCanvas(out, W, H) {
   else composer.frame(g, W, H, canvas, { credits: cr, brand: { ...doc.brand, title: '', end: '', endSub: '' }, counter: counterNow() });
 }
 function snapshot() {
+  if (!allow('photo')) return;
   withOutputSize((W, H, restore) => {
     renderFrame(performance.now() / 1000, true);
     const out = document.createElement('canvas'); out.width = W; out.height = H; frameToCanvas(out, W, H); restore();
@@ -1039,6 +1053,7 @@ function recordRealtime() {
   });
 }
 async function exportGLB() {
+  if (!allow('glb')) return;
   toast('正在打包 GLB…');
   const { GLTFExporter } = await import('three/addons/exporters/GLTFExporter.js');
   const root = new T.Group(); root.name = doc.title;
@@ -1052,6 +1067,7 @@ async function exportGLB() {
   } catch (err) { console.error(err); toast('GLB 匯出失敗：' + err.message); }
 }
 function exportTrack(kind) {
+  if (!allow('track')) return;
   const K = doc.shot.keys, D = duration(), fps = 24, A = aspectOf(doc.shot.aspect), cam = new T.PerspectiveCamera(), frames = [];
   const n = K.length >= 2 ? Math.round(D * fps) : 0;
   for (let f = 0; f <= n; f++) {
@@ -1146,6 +1162,14 @@ $('fileInput').onchange = async e => {
   } catch (err) { toast('這不是片場場景檔：' + err.message); }
 };
 $('exportGlb').onclick = exportGLB;
+// 右側設定可收合（記在這台瀏覽器）
+{
+  const main = document.querySelector('.st-main'), btn = $('sideToggle'), KEY = 'twtimes.studio.sideHide';
+  const set = (hide) => { main.classList.toggle('side-hide', hide); btn.textContent = hide ? '‹' : '›'; btn.title = hide ? '展開右側設定' : '收合右側設定（看大畫面）'; btn.setAttribute('aria-label', btn.title); btn.setAttribute('aria-expanded', String(!hide)); try { localStorage.setItem(KEY, hide ? '1' : ''); } catch { } requestAnimationFrame(resize); };
+  let saved = false; try { saved = localStorage.getItem(KEY) === '1'; } catch { }
+  if (saved) set(true);
+  btn.onclick = () => set(!main.classList.contains('side-hide'));
+}
 // 分享（share.js）：整份場景壓縮進 #s=，打開就還原（不經過伺服器）。觀看連結只看片，編輯連結打開就能改
 async function openShare() {
   let enc;
@@ -1784,6 +1808,7 @@ async function buildSetFiles(code = pkgCode()) {
   return { code, files, path };
 }
 async function exportShotPackage() {
+  if (!allow('package')) return;
   const { code, files, path } = await buildSetFiles();
   download(new Blob([zipStore(files)], { type: 'application/zip' }), `${code}-set.zip`);
   window.lastShotPackage = { code, files: files.map(f => [f.name, f.data.length]), frames: path.frames.length };
@@ -1794,6 +1819,7 @@ async function exportShotPackage() {
  * 劇本 4 秒內沒回確認（分頁關了、重新整理過、或不是從劇本開的）就改成下載 zip。
  */
 async function sendToScript() {
+  if (!allow('package')) return;
   const target = reply; if (!target) return;
   const { code, files, path } = await buildSetFiles(pkgCode());
   const zip = new Blob([zipStore(files)], { type: 'application/zip' });

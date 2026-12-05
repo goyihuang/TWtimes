@@ -6,7 +6,7 @@ import { handleKofi } from '../functions/api/kofi.js';
 import { onRequestPost as redeem } from '../functions/api/supporter/redeem.js';
 import { onRequestPost as check } from '../functions/api/supporter/check.js';
 import { parsePacks } from '../functions/api/supporter/packs.js';
-import { TIERS, resAllowed, clampRes, markOn, filmLimit } from '../src/studio/tier.js';
+import { TIERS, resAllowed, clampRes, markOn, filmLimit, canDownload, DOWNLOADS } from '../src/studio/tier.js';
 import { decodePass, readPass, currentTier, apiBase, STORE, supporterBoxHTML } from '../src/shared/supporter.js';
 
 const SECRET = 'test-secret-0123456789abcdef', now = 1_800_000_000;
@@ -100,4 +100,13 @@ assert.ok(readFileSync('src/shared/support.js', 'utf8').includes('mountSupporter
 assert.ok(readFileSync('terms.html', 'utf8').includes('id="supporter"'));
 assert.ok(existsSync('docs/supporter.md'));
 for (const f of ['functions/api/kofi.js', 'functions/api/supporter/redeem.js', 'src/shared/supporter.js']) assert.ok(!/TW-?2026|kofi-verify|test-secret/.test(readFileSync(f, 'utf8')), `${f} 不能寫死通行碼或金鑰`);
+
+// 下載分級（12/05 定案）：免費只能下載浮水印短片，其餘下載都要支持者
+assert.equal(canDownload('video', 'free'), true);
+for (const k of Object.keys(DOWNLOADS).filter(k => k !== 'video')) { assert.equal(canDownload(k, 'free'), false, `${k} 免費不能下載`); assert.equal(canDownload(k, 'supporter'), true); }
+assert.equal(canDownload('unknown', 'free'), false, '沒列的下載預設要支持者');
+for (const k of ["allow('photo')", "allow('glb')", "allow('cover')", "allow('package')", 'id="r_adv"', 'sideToggle']) assert.ok(main.includes(k) || readFileSync('studio.html', 'utf8').includes(k), `片場要有 ${k}`);
+assert.ok(readFileSync('src/shared/site-nav.js', 'utf8').includes('guardSaving()'), '全站擋右鍵存圖');
+for (const f of ['src/shared/scene-panel.js', 'src/shared/scene-tools.js', 'src/shared/share-card.js', 'src/world/main.js', 'src/streetscape/main.js', 'src/game/main.js', 'src/buildlog/main.js']) assert.ok(readFileSync(f, 'utf8').includes('requireSupporter('), `${f} 的下載要鎖`);
+assert.ok(readFileSync('public/app.js', 'utf8').includes('twtimesRequireSupporter'), '我的攝影下載要鎖');
 console.log('supporter ok');
