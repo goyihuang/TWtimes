@@ -13,6 +13,7 @@ import { swapTreesForExport } from '../shared/impostor-trees.js';
 import { OSM_CREDIT, stampGLB } from '../shared/credits.js';
 import { fitNear } from '../shared/depth.js';
 import { sitesForPlace, pastErasForPlace } from '../sites/index.js';
+import { setCrowdWeather } from '../shared/crowd.js';
 
 const mmToFov = mm => 2 * Math.atan(12 / mm) * 180 / Math.PI;
 function sunDir(hour, lat, decl = 8) {
@@ -112,7 +113,7 @@ export async function createStreetscape(canvas, ui = {}, place) {
     scene.fog = new T.FogExp2(fogCol, w === 'fog' ? 0.006 : w === 'rain' ? 0.0042 : w === 'cloudy' ? base * 1.6 : base);
     clouds.material.opacity = (0.25 + overcast * 0.6) * (0.25 + day * 0.75); clouds.material.color.setHSL(0.6, 0.05, 0.25 + day * 0.7 - overcast * 0.25);
     street?.setNight(state.night); street?.setClock(state.hour); street?.setWet(w === 'rain' ? 1 : w === 'fog' ? 0.3 : 0);
-    rain.visible = w === 'rain';
+    rain.visible = w === 'rain'; setCrowdWeather(w);   // 行人下雨撐傘
     post.bloom.strength = 0.08 + state.night * 0.32; post.bloom.threshold = 3.0 - state.night * 1.8; post.bloom.radius = 0.45;
     updateEnv();
   }

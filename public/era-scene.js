@@ -44,7 +44,7 @@
     return waterTex;
   }
   // app.js 每次畫行人動畫時呼叫：水波緩緩流動（關掉動態時水面靜止）
-  window.eraSceneTick = t => { if (waterTex) waterTex.offset.set(t * .035, t * .021); };
+  window.eraSceneTick = t => { if (waterTex) waterTex.offset.set(t * .035, t * .021); window.twCrowdTick?.(t); };
 
   // ── 共用建構器 ──
   function kit(T, def) {
@@ -288,6 +288,9 @@
           o.position.set(x, hgt * .94, z); o.scale.setScalar(.11); o.updateMatrix(); head.setMatrixAt(i, o.matrix);
         });
         body.castShadow = legs.castShadow = head.castShadow = true; g.add(body, legs, head);
+        // 共用換裝行人（src/shared/legacy-crowd.js）載入後接手：這三組色塊收起，換成依年代穿衣、會動的素體行人
+        const job = ['era', g, it, [body, legs, head], spots];
+        if (window.twCrowd) window.twCrowd.era(...job.slice(1)); else (window.__twCrowdQueue = window.__twCrowdQueue || []).push(job);
       },
       // 立面店屋（shophouse.js）：list [{ p: 四邊形（第 0 邊臨街）, floors, finish: brick|tile|plaster, arcade, sign, balcony }]，modern 今世界配色。
       // 一棟一個 Group 太多 draw call：建完依材質合併成幾個網格（招牌各自一張貼圖，不合併）

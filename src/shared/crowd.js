@@ -7,9 +7,13 @@
 // ‧ 避讓：附近 2 m 內前方有人就往自己右手邊讓、放慢；同一區不會穿過彼此
 // 不用 AI 生成模型；面數：每人約 330–600 面。
 
-import * as T from 'three';
-import { crowdLooks, dressList, periodsOfEra, MODERN_PALETTES } from './outfits.js';
+import { T } from './three-ns.js';
+import { crowdLooks, dressList, periodsOfEra, MODERN_PALETTES, ACTS, splitPiece } from './outfits.js';
 import { loadFigures, dressSkinned, figureMaterials, boneTexture, writeBones, writeRegions, regionColors } from './figure.js';
+
+// 場景天氣：下雨時所有跟著天氣的行人群（followWeather，預設是）七成撐傘。場景引擎換天氣時呼叫 setCrowdWeather
+let weatherRain = false;
+export function setCrowdWeather(w) { weatherRain = w === 'rain' || w === true; }
 
 function rng(seed) { let s = seed >>> 0 || 1; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
 
@@ -39,11 +43,15 @@ export function loadWardrobe() {
  * spots：[{ x, z, y, yaw, walk }]（站定位置；walk＝原地踏步）——片場主角、衣櫥試衣用
  * era：場景年代（'now'、'1936'、'qing'、'jp-modern'、或四位數年份）；looks：直接指定每人造型（outfits.js makeLook / leadLook）
  */
-export function createCrowd({ routes = [], zones = [], spots = [], count = 120, seed = 1, era = 'now', looks = null, idle = 0.18, blocked = null, figures = true } = {}) {
+export function createCrowd({ routes = [], zones = [], spots = [], count = 120, seed = 1, era = 'now', looks = null, idle = 0.18, blocked = null, figures = true, followWeather = true, shadows = true } = {}) {
   const r = rng(seed * 97 + 13), group = new T.Group(); group.name = 'crowd';
   const api = { group, people: [], update() { }, dispose() { }, dress() { }, get count() { return 0; } };
   routes = routes.filter(R => R.pts.length >= 2).map(R => { const cum = [0]; for (let i = 1; i < R.pts.length; i++) cum.push(cum[i - 1] + Math.hypot(R.pts[i][0] - R.pts[i - 1][0], R.pts[i][1] - R.pts[i - 1][1])); return { ...R, cum, len: cum[cum.length - 1] }; }).filter(R => R.len > 6);
-  if (spots.length) count = spots.length;
+  // 只有 spots：人數＝站位數；和 routes／zones 混用：站位另外加在 count 之上（舊街景的「等人的人」）
+  const nS = spots.length;
+  if (nS && !routes.length && !zones.length) count = nS; else count += nS;
+  // route.n：這條路固定幾個人（其餘依長度隨機分）
+  const quota = []; for (const R of routes) for (let k = 0; k < (R.n || 0); k++) quota.push(R);
   if (!routes.length && !zones.length && !spots.length) return api;
   const totalLen = routes.reduce((s, R) => s + R.len, 0);
   const pickRoute = () => { let x = r() * totalLen; for (const R of routes) if ((x -= R.len) <= 0) return R; return routes[0]; };
@@ -55,10 +63,10 @@ export function createCrowd({ routes = [], zones = [], spots = [], count = 120, 
       speed: 1.05 + r() * 0.45, stride: 0.68 + r() * 0.1, phase: r() * 6.28, x: 0, z: 0, y: 0, yaw: r() * 6.28, v: 0, side: 0, sideT: 0, wait: 0, idle: r() < idle,
       B: Object.fromEntries(BONES.map(b => [b, new T.Matrix4()])),
     };
-    if (spots.length) {
+    if (i < nS) {
       const S = spots[i]; Object.assign(p, { S, x: S.x || 0, z: S.z || 0, y: S.y || 0, yaw: S.yaw || 0, idle: !S.walk, speed: 1.1, stride: 0.72 });
-    } else if (routes.length && (i % 5 || !zones.length)) {
-      const R = pickRoute(); Object.assign(p, { R, s: r() * R.len, dir: r() < 0.5 ? 1 : -1, lane: (0.25 + r() * 0.45) * Math.min(1, (R.width || 2) / 2.4) });
+    } else if (routes.length && (quota.length || i % 5 || !zones.length)) {
+      const R = quota.length ? quota.shift() : pickRoute(); Object.assign(p, { R, s: r() * R.len, dir: r() < 0.5 ? 1 : -1, lane: (0.25 + r() * 0.45) * Math.min(1, (R.width || 2) / 2.4) });
     } else if (zones.length) {
       const Z = zones[(r() * zones.length) | 0]; Object.assign(p, { Z, x: Z.x0 + r() * (Z.x1 - Z.x0), z: Z.z0 + r() * (Z.z1 - Z.z0), y: Z.y || 0 }); p.tx = p.x; p.tz = p.z;
     } else continue;
@@ -70,18 +78,30 @@ export function createCrowd({ routes = [], zones = [], spots = [], count = 120, 
   // 兩種畫法：素體（第二期，Blender 手工人形＋骨頭貼圖蒙皮）載到之前、或 Node 測試時，用第一期積木人
   let meshes = [], F = null, tex = null, figMat = null;
   const col = new T.Color(), ident = new T.Matrix4();
+  // 下雨：七成的人撐傘（舊年代油紙傘、現代各色雨傘）；本來就拿東西的人不撐
+  let rain = false, base = null;
+  const OIL = ['#c9a35a', '#b8873e', '#8f3a2c', '#d8c08a'], UMB = ['#1d2433', '#2c4a6e', '#7a2430', '#3d5a40', '#e8e4da', '#3b3b40', '#c9a227'];
+  const rainy = (L, i) => {
+    const k = L.kit, h = (i * 2654435761 >>> 0) % 100;
+    if (k.act || h >= 70 || (k.pieces || []).some(x => splitPiece(x)[0] === 'parasol')) return L;
+    const pal = L.id && !L.lead ? OIL : UMB;
+    return { ...L, kit: { ...k, act: 'umbrella', actColor: pal[h % pal.length] } };
+  };
+  api.setRain = on => { on = !!on; if (on === rain) return; rain = on; if (base) dress(base); };
   function dress(list) {
+    base = list; const src = list;
+    if (rain) list = list.map((L, i) => rainy(L, i));
     for (const m of meshes) { group.remove(m.mesh); m.mesh.dispose(); }
     const byKey = new Map();
     people.forEach((p, i) => {
-      const L = list[i % list.length]; p.look = L; p.legSwing = legSwing(L.kit); p.woman = L.woman; p.scale = L.scale; p.wide = F ? 1 : L.kit.age ? 1 : p.woman ? 0.9 : 1.04;
+      const L = list[i % list.length]; p.look = L; p.act = ACTS[L.kit.act] || null; p.legSwing = legSwing(L.kit); p.woman = L.woman; p.scale = L.scale; p.wide = F ? 1 : L.kit.age ? 1 : p.woman ? 0.9 : 1.04;
       const items = F ? dressSkinned(L, F) : dressList(L);
       for (const d of items) { let e = byKey.get(d.key); if (!e) byKey.set(d.key, e = { geo: d.geo, key: d.key, region: F && d.color == null, list: [] }); e.list.push([i, d.bone, d.color]); }
       if (F) writeRegions(tex, i, regionColors(L));
     });
     meshes = [...byKey.values()].map(e => {
       const m = new T.InstancedMesh(e.geo, F ? (e.region ? figMat.body.mat : figMat.piece.mat) : mat, e.list.length); m.instanceMatrix.setUsage(T.DynamicDrawUsage);
-      m.castShadow = !e.key.startsWith('h:'); m.receiveShadow = false; m.frustumCulled = false; m.name = 'crowd-' + e.key;
+      m.castShadow = shadows && !e.key.startsWith('h:'); m.receiveShadow = false; m.frustumCulled = false; m.name = 'crowd-' + e.key;
       if (F) {
         m.customDepthMaterial = figMat.body.depth;
         const rows = new Float32Array(e.list.length); e.list.forEach(([i], j) => { rows[j] = i; m.setMatrixAt(j, ident); });
@@ -90,7 +110,7 @@ export function createCrowd({ routes = [], zones = [], spots = [], count = 120, 
       if (!e.region) { e.list.forEach(([, , c], j) => m.setColorAt(j, col.set(c))); if (m.instanceColor) m.instanceColor.needsUpdate = true; }
       group.add(m); return { mesh: m, list: e.list };
     });
-    api.looks = list; api.skinned = !!F;
+    api.looks = src; api.skinned = !!F;
     if (api.ready) api.update(0);
   }
   // 素體載入後改用蒙皮人形（同一批人、同一套衣服）
@@ -118,6 +138,7 @@ export function createCrowd({ routes = [], zones = [], spots = [], count = 120, 
   let clock = 0;
   api.update = (dt) => {
     dt = Math.min(dt || 0, 0.1); clock += dt;
+    if (followWeather && weatherRain !== rain) api.setRain(weatherRain);
     grid.clear(); for (const p of people) { const k = gk(p.x, p.z); (grid.get(k) || grid.set(k, []).get(k)).push(p); }
     for (let i = 0; i < N; i++) {
       const p = people[i];
@@ -173,10 +194,11 @@ export function createCrowd({ routes = [], zones = [], spots = [], count = 120, 
       for (const [s, sg] of [['L', -1], ['R', 1]]) {
         const w = sg * sn;   // 左腳往前時左手往後
         // 手臂（掛在肩上；寬袖、長袍的人手擺小一點）
-        const swing = p.look?.kit.arms === 'wide' ? 0.3 : 0.42;
-        B['arm' + s].multiplyMatrices(root, tm.makeTranslation(0, 0.88, 0)).multiply(rm.makeRotationX(lean)).multiply(tm.makeTranslation(sg * 0.2, 1.43 - 0.88, 0)).multiply(rm.makeRotationFromEuler(eul.set(gait * swing * w + 0.02, 0, sg * 0.07)));
+        const swing = p.look?.kit.arms === 'wide' ? 0.3 : 0.42, pose = p.act?.[s];   // 拿東西的那隻手固定姿勢（撐傘、扶扁擔、提籃）
+        const ax = pose ? pose[0] + gait * 0.03 * cs : gait * (p.act?.swing ?? swing) * w + 0.02, fx = pose ? pose[1] : -(0.12 + gait * 0.4 * Math.max(0, -w));
+        B['arm' + s].multiplyMatrices(root, tm.makeTranslation(0, 0.88, 0)).multiply(rm.makeRotationX(lean)).multiply(tm.makeTranslation(sg * 0.2, 1.43 - 0.88, 0)).multiply(rm.makeRotationFromEuler(eul.set(ax, 0, sg * (pose ? 0.03 : 0.07))));
         // 前臂（素體才有手肘）：往前擺時手肘彎多一點
-        B['fore' + s].copy(B['arm' + s]).multiply(tm.makeTranslation(0, -0.29, 0)).multiply(rm.makeRotationX(-(0.12 + gait * 0.4 * Math.max(0, -w))));
+        B['fore' + s].copy(B['arm' + s]).multiply(tm.makeTranslation(0, -0.29, 0)).multiply(rm.makeRotationX(fx));
         // 大腿、小腿（膝蓋在擺腿時彎）
         const th = -gait * (p.legSwing || 0.42) * w, kn = 0.06 + gait * 0.85 * Math.pow(Math.max(0, sg * cs), 1.4) * 0.9;
         B['thigh' + s].multiplyMatrices(root, tm.makeTranslation(sg * 0.088, 0.9, 0)).multiply(rm.makeRotationX(th));

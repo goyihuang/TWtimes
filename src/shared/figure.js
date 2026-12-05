@@ -6,8 +6,8 @@
 // 所以 220 個會彎膝、擺手的人仍只要十幾個 draw call。
 // 瀏覽器載不到 GLB（或 Node 測試）時，crowd.js 自動退回第一期積木人。
 
-import * as T from 'three';
-import { PIECES, HAIRS, splitPiece, slotColor, geometries } from './outfits.js';
+import { T } from './three-ns.js';
+import { PIECES, HAIRS, splitPiece, slotColor, geometries, piecesOf } from './outfits.js';
 
 // 骨頭順序（著色器用索引）與關節位置（網站座標：x 右、y 上、+z 臉朝向；和 figure_base.py 的 JOINTS 對應）
 export const BONES = ['hips', 'torso', 'head', 'armL', 'foreL', 'armR', 'foreR', 'thighL', 'shinL', 'thighR', 'shinR'];
@@ -32,13 +32,13 @@ export function regionColors(look) {
   const { kit, colors } = look;
   const legC = kit.legs === 'skin' ? colors.s : kit.legs === 'shorts' ? colors.b : slotColor(kit.legs || 'b', colors);
   const shinC = kit.legs === 'shorts' ? colors.s : legC;
-  const fore = kit.arms === 'short' ? colors.s : colors.t;
+  const fore = kit.arms === 'short' || kit.arms === 'bare' ? colors.s : colors.t, upper = kit.arms === 'bare' ? colors.s : colors.t;
   const foot = kit.feet === 'bare' ? colors.s : '#2a2622';
   // 穿裙子、長袍的人：腰臀和大腿用那件裙子的顏色，裙頭、開衩不會透出一圈皮膚或別的顏色
   const skirt = (kit.pieces || []).map(splitPiece).find(([id]) => /^(skirt|longskirt|robe|hakama|qipao|kimono|coat)$/.test(id));
   const under = skirt ? slotColor(skirt[1], colors) : null;
   const pelvis = under || legC, thigh = kit.legs === 'skin' && under ? under : legC;
-  return [colors.s, colors.t, colors.t, fore, pelvis, thigh, shinC, foot];
+  return [colors.s, colors.t, upper, fore, pelvis, thigh, shinC, foot];
 }
 
 // ── 載入素體（GLB）→ { m, f }：geometry 有 position、normal、skinIndex（換成 BONES 順序）、skinWeight、region、color(白) ──
@@ -46,7 +46,8 @@ let figP = null;
 export function loadFigures(base) {
   if (figP) return figP;
   if (typeof document === 'undefined') return (figP = Promise.resolve(null));
-  figP = import('three/addons/loaders/GLTFLoader.js').then(({ GLTFLoader }) => {
+  // 舊引擎頁面（window.THREE 有 public/gltf-loader.js 掛上的 GLTFLoader）用同一份 three 載入，不另載 npm 版
+  figP = (T.GLTFLoader ? Promise.resolve({ GLTFLoader: T.GLTFLoader }) : import('three/addons/loaders/GLTFLoader.js')).then(({ GLTFLoader }) => {
     const L = new GLTFLoader(), url = k => new URL(`models/figure-${k}.glb`, base || document.baseURI).href;
     const one = k => new Promise((res, rej) => L.load(url(k), g => res(fromGLTF(g.scene)), undefined, rej));
     return Promise.all([one('m'), one('f')]).then(([m, f]) => ({ m, f }));
@@ -67,7 +68,15 @@ export function fromGLTF(scene) {
     for (let k = 0; k < 4; k++) { const b = map[si.getComponent(i, k)], w = sw.getComponent(i, k); idx[i * 4 + k] = b; wt[i * 4 + k] = w; if (w > bw) { bw = w; best = b; } }
     reg[i] = regionOf(BONES[best], g.attributes.position.getX(i), g.attributes.position.getY(i));
   }
-  for (const k of Object.keys(g.attributes)) if (!['position', 'normal'].includes(k)) g.deleteAttribute(k);
+  // 用目前的 three（T）重建幾何：載入器的 three 版本可能和場景不同
+  const out = new T.BufferGeometry();
+  const flat = a => { const A = new Float32Array(a.count * 3); for (let i = 0; i < a.count; i++) { A[i * 3] = a.getX(i); A[i * 3 + 1] = a.getY(i); A[i * 3 + 2] = a.getZ(i); } return A; };   // 可能是交錯緩衝
+  out.setAttribute('position', new T.BufferAttribute(flat(g.attributes.position), 3));
+  out.setAttribute('normal', new T.BufferAttribute(flat(g.attributes.normal), 3));
+  if (g.index) out.setIndex(new T.BufferAttribute(Uint32Array.from(g.index.array), 1));
+  return finishBody(out, idx, wt, reg, col);
+}
+function finishBody(g, idx, wt, reg, col) {
   g.setAttribute('skinIndex', new T.BufferAttribute(idx, 4)); g.setAttribute('skinWeight', new T.BufferAttribute(wt, 4));
   g.setAttribute('region', new T.BufferAttribute(reg, 1)); g.setAttribute('color', new T.BufferAttribute(col, 3));
   return g;
@@ -115,7 +124,7 @@ export function skinnedPiece(kind, id, F, g) {
     geo = src.clone(); const n = geo.attributes.position.count;
     let w;
     if (kind === 'h' || P.bone === 'head') w = rigid(n, 'head');
-    else if (['bag', 'backpack', 'handbag', 'parasol', 'apron'].includes(id)) w = rigid(n, 'torso');
+    else if (P.rigid || ['bag', 'backpack', 'handbag', 'parasol', 'apron'].includes(id)) w = rigid(n, P.bone);
     else {
       // 上身的件抄最近素體的權重（領子、背心會跟著肩膀動）；腰以下的長衣、裙子給臀部（不會被雙腿撕開）
       const [idx, wt] = nearestTransfer(geo, F[g], (bi, j) => F[g].attributes.position.getY(j) > 1.0);
@@ -133,7 +142,7 @@ export function dressSkinned(look, F) {
   const { kit, colors } = look, g = kit.g === 'f' ? 'f' : 'm', out = [{ key: 'body-' + g, geo: F[g], color: null }];
   if (kit.arms === 'wide') out.push({ key: 'sleeve:' + g, geo: skinnedPiece('sleeve', 'wide', F, g), color: colors.t });
   let hideHair = false;
-  for (const s of kit.pieces || []) {
+  for (const s of piecesOf(kit)) {
     const [id, slot] = splitPiece(s), P = PIECES[id]; if (!P) continue;
     if (P.hideHair) hideHair = true;
     out.push({ key: `p:${id}:${g}`, geo: skinnedPiece('p', id, F, g), color: slotColor(slot, colors) });

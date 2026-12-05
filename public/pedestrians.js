@@ -12,7 +12,10 @@ window.makePedestrians = function makePedestrians(T, modern, city) {
   const tau = Math.PI*2;
   const clamp = (x,a,b) => Math.min(b,Math.max(a,x));
   const smooth = x => x*x*(3-2*x);
+  // 同一份路線另外記下來，給共用換裝行人（src/shared/legacy-crowd.js）接手：載入後舊人形收起，改用依年代換裝的素體行人
+  const spec={city,modern,routes:[],waits:[]};
   function route(area,a,b,count,ground=0.09) {
+    spec.routes.push({a,b,n:count,y:ground});
     const len = Math.hypot(b[0]-a[0],b[1]-a[1]);
     const nx = -(b[1]-a[1])/len, nz = (b[0]-a[0])/len;
     for(let i=0;i<count;i++){
@@ -25,6 +28,7 @@ window.makePedestrians = function makePedestrians(T, modern, city) {
     }
   }
   function waiting(area,x,z,heading,ground=.09) {
+    spec.waits.push({x,z,yaw:heading,y:ground});
     routesByArea[area].push({a:[x,z],heading,ground,length:0,phase:rnd(),speed:0});
   }
   // The near forecourt lies ahead of the rickshaw rank. The far traverse follows
@@ -269,5 +273,7 @@ window.makePedestrians = function makePedestrians(T, modern, city) {
     }
   }
   update(0);
-  return {group,update};
+  const api={group,update,spec};
+  if(window.twCrowd)window.twCrowd.ped(api);else(window.__twCrowdQueue=window.__twCrowdQueue||[]).push(['ped',api]);
+  return api;
 };
