@@ -467,6 +467,55 @@
    "right": "2026"
   },
   {
+   "id": "keelung-station",
+   "title": "基隆車站",
+   "en": "KEELUNG STATION",
+   "place": "keelung",
+   "text": "keelung",
+   "eraParam": "era",
+   "angles": [
+    {
+     "id": "front",
+     "name": "站前正面",
+     "shot": 0
+    },
+    {
+     "id": "aerial",
+     "name": "空拍",
+     "shot": 7
+    },
+    {
+     "id": "plan",
+     "name": "正上方配置圖",
+     "shot": 8
+    }
+   ],
+   "eras": [
+    {
+     "id": "1891",
+     "scene": "1891"
+    },
+    {
+     "id": "1900",
+     "scene": "1900"
+    },
+    {
+     "id": "1935",
+     "scene": "1935"
+    },
+    {
+     "id": "1970",
+     "scene": "1970"
+    },
+    {
+     "id": "2026",
+     "scene": "2026"
+    }
+   ],
+   "left": "1935",
+   "right": "2026"
+  },
+  {
    "id": "changhua-roundhouse",
    "title": "彰化扇形車庫",
    "en": "CHANGHUA ROUNDHOUSE",

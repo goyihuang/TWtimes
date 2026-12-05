@@ -17,10 +17,10 @@ const t0 = Date.now();
 
 const read = async f => JSON.parse(await readFile(new URL(`../public/data/${f}`, import.meta.url), 'utf8'));
 const reg = await read('scene-registry.json'), { places } = await read('places-101.json');
-// 101 清單優先（同 id 只下載一次），再補今昔地景中有座標、未上線的
+// 101 清單優先（同 id 只下載一次），再補今昔地景中有座標、未上線的，以及標了 street（不在 101 清單、但現代街景要放共用模型）的
 const all = new Map();
 for (const p of places) all.set(p.id, p);
-for (const s of reg.scenes) if (Number.isFinite(s.lat) && !all.has(s.id) && (want.length || s.status !== 'live')) all.set(s.id, s);
+for (const s of reg.scenes) if (Number.isFinite(s.lat) && !all.has(s.id) && (want.length || s.status !== 'live' || s.street)) all.set(s.id, s);
 const list = [...all.values()].filter(s => Number.isFinite(s.lat) && (!want.length || want.includes(s.id)));
 
 const dir = new URL('../public/data/osm/', import.meta.url);

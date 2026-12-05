@@ -33,7 +33,7 @@ const readEras = f => Promise.resolve(json(`eras/${f}.json`));
 for (const s of SITES) {
   if (s.geo?.MODELS) assert(Object.values(s.geo.MODELS).every(f => fs.existsSync(new URL('../public/models/' + f, import.meta.url))), `${s.id} 模型檔存在`);
   assert(s.sources?.length && s.scene && s.place && (s.eras?.length || s.eraFile), `${s.id} 有依據、場景、地點與年代`);
-  assert(places.places.some(p => p.id === s.place), `${s.id} 的地點 ${s.place} 在全臺地點清單`);
+  assert(places.places.some(p => p.id === s.place) || registry.scenes.some(r => r.id === s.place && r.street && r.status === 'live'), `${s.id} 的地點 ${s.place} 在全臺地點清單（或今昔地景標了 street）`);
   const reg = registry.scenes.find(r => placeKey(r) === s.scene);
   assert(reg && reg.status === 'live', `${s.id} 的場景 ?place=${s.scene} 已上線`);
   assert(ERA_PARAM[s.scene], `${s.id} 場景的年代參數有登記`);
@@ -48,7 +48,7 @@ for (const s of modelSites()) {
 // 時間軸：每處的歷史年代都能直接開到那個場景的那一年
 {
   const want = { 'taichung-station': ['./?place=station&year=1930', 5], 'taipei-station': ['./?place=taipei&year=1891', 4], 'kaohsiung-station': ['./?place=kaohsiung&era=past', 1],
-    'changhua-station': ['./?place=changhua&era=1905', 4], 'anping-zeelandia': ['./?place=anping&era=1644', 3], 'taipei-dihua': ['./?place=dadaocheng&year=1884', 4], 'tainan-station': ['./?place=tainan&era=1920', 4] };
+    'changhua-station': ['./?place=changhua&era=1905', 4], 'anping-zeelandia': ['./?place=anping&era=1644', 3], 'taipei-dihua': ['./?place=dadaocheng&year=1884', 4], 'tainan-station': ['./?place=tainan&era=1920', 4], 'keelung-station': ['./?place=keelung&era=1891', 4] };
   for (const [place, [first, n]] of Object.entries(want)) {
     const eras = await pastErasForPlace(place, readEras);
     assert(eras.length === n && eras[0].goto === first, `${place} 街景時間軸 ${eras.length} 個歷史年代，第一個 ${eras[0]?.goto}`);
