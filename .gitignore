@@ -17,3 +17,5 @@ private/
 .env
 .env.*
 out/
+# 外掛場景包（?pack=）：不公開專案的場景資料只放本機，見 docs/era-scenes.md「外掛場景包」
+public/packs/

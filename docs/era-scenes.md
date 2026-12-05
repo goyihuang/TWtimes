@@ -184,3 +184,23 @@ app.js 用舊版 three（`public/three.min.js`，r160），所以另外放了同
 - 精緻段延到沿線 930 m（`FOCUS.to`），過民生西路、歸綏街、涼州街到 312 巷以北；與迪化街交會的路由 OSM 自動算出留空（`CROSS`）。老好（迪化街一段 300 號，`LAOHAO`）今日版掛直立招牌，位置示意 C。
 - 1923：沿用 1930 的街屋與市場（永樂座 1924 才開，不放），加跨街燈籠串（新圖項 `lanterns`）、神轎、旗隊、八將與兩側人潮。
 - 1945：挑四處燒毀附近店屋（`HITS`，示意 C），只剩斷牆（`wall`，name `ruin`）與瓦礫（name `rubble`）、煙柱（新圖項 `smoke`）；沙包、防空壕、防火用水桶，招牌跟著燒毀的店屋拿掉。QA 例外在 `public/data/scene-qa.json` 的 `dadaocheng`。
+
+## 外掛場景包（`?pack=`，2026-12-06）
+
+不公開的專案（影片、委託案）要在既有地點加自己的年代，但內容不能進公開 repo、也不能出現在公開網站時用：
+
+- 網址加 `&pack=<名稱>`（多個用逗號），引擎會同步讀 `public/packs/<名稱>.json`。名稱只能是小寫英數與 `-`。
+- `public/packs/` 在 `.gitignore` 裡，不進 repo、不會部署。場景包的原始檔與產生器放在各專案自己的私人倉庫，要用時複製到本機的 `public/packs/`。
+- 包格式：
+
+```jsonc
+{
+  "target": "dadaocheng",            // 要加在哪一份年代資料檔（data/eras/<id>.json）
+  "materials": { … }, "shapes": { … }, "groups": { … },   // 與年代資料檔同格式，合併進去（同名覆蓋）
+  "eras": [ { "id": "1947", "year": "1947", "world": 0, "groups": [ … ], "name": "…", "story": "…", "after": "1945" } ]
+}
+```
+
+- 年代用 `after` 指定插在哪個年代後面；沒寫就排到同一世界的最後。與原本同 id 的年代會被取代（沒寫 `after` 時留在原位）。
+- 群組可以直接引用原資料檔的群組名稱（例：沿用 1945 的街屋 `shops-1945`），不用複製。
+- 合併規則在 `window.eraScenePack(def, pack)`，`tests/era-scenes.test.mjs` 有測試。

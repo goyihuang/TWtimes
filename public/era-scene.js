@@ -24,8 +24,38 @@
       if (x.status >= 200 && x.status < 300) entry.def = JSON.parse(x.responseText);
       else console.warn('年代場景讀取失敗', entry.id, x.status);
     } catch (err) { console.warn('年代場景讀取失敗', entry.id, err); }
+    if (entry.def) applyPacks(entry.id, entry.def);
     if (entry.def) for (const k of [entry.place, ...(entry.also || [])]) loaded[k] = entry.def;
     return entry.def;
+  }
+
+  // ── 外掛場景包：網址 ?pack=名稱（可逗號分隔）讀 packs/<名稱>.json，替同一地點加年代、群組、材質 ──
+  // 用途：不公開的專案（影片、委託案）在本機放自己的場景包，公開網站不含任何包的內容（public/packs/ 不進版本控制）。
+  // 包格式：{ "target": "<年代資料檔 id>", "materials": {}, "shapes": {}, "groups": {}, "eras": [{ …, "after": "<年代 id>" }] }
+  // 年代用 after 指定插在哪個年代後面，沒有就排到同一世界的最後；同 id 的年代會被包取代（沒寫 after 就留在原位）。
+  window.eraScenePack = (def, pack) => {
+    if (!pack || typeof pack !== 'object') return def;
+    for (const k of ['materials', 'shapes', 'groups']) if (pack[k]) def[k] = { ...(def[k] || {}), ...pack[k] };
+    for (const era of pack.eras || []) {
+      const { after, ...e } = era;
+      const old = def.eras.findIndex(x => x.id === e.id); if (old >= 0) def.eras.splice(old, 1);
+      let at = after ? def.eras.findIndex(x => x.id === after) + 1 : 0;
+      if (!after && old >= 0) at = old;
+      else if (!after || at === 0) { at = def.eras.length; for (let i = def.eras.length - 1; i >= 0; i--) if ((def.eras[i].world || 0) === (e.world || 0)) { at = i + 1; break; } }
+      def.eras.splice(at, 0, e);
+    }
+    return def;
+  };
+  function applyPacks(id, def) {
+    const names = (new URLSearchParams(location.search).get('pack') || '').split(',').filter(n => /^[a-z0-9-]{1,40}$/.test(n));
+    for (const n of names) {
+      try {
+        const x = new XMLHttpRequest(); x.open('GET', `packs/${n}.json`, false); x.send();
+        if (x.status < 200 || x.status >= 300) { console.warn('場景包讀取失敗', n, x.status); continue; }
+        const pack = JSON.parse(x.responseText);
+        if (pack.target === id) window.eraScenePack(def, pack);
+      } catch (err) { console.warn('場景包讀取失敗', n, err); }
+    }
   }
 
   // ── 水面：可平鋪的波紋法線圖（整數頻率正弦波疊加），全場共用一張，隨行人動畫時間平移 ──

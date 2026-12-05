@@ -46,3 +46,17 @@ for (const f of files) {
 }
 assert(files.length >= 1, '至少一個年代場景');
 console.log('era-scenes：資料檔檢查通過');
+
+// 外掛場景包（?pack=）：合併規則——材質／群組合併、年代插在 after 後面、同 id 取代、沒有 after 排到同世界最後
+{
+  const win = {}; const fn = new Function('window', 'location', 'XMLHttpRequest', src.slice(src.indexOf('window.eraScenePack'), src.indexOf('function applyPacks')));
+  fn(win, { search: '' }, null);
+  const def = { eras: [{ id: 'a', world: 0 }, { id: 'b', world: 0 }, { id: 'now', world: 1 }], groups: { g1: { items: [] } }, materials: { m: '#000' } };
+  win.eraScenePack(def, { materials: { n: '#fff' }, groups: { g2: { items: [] } }, eras: [{ id: 'x', after: 'a', world: 0 }, { id: 'y', world: 0 }, { id: 'b', world: 0, name: '新' }] });
+  assert.deepEqual(def.eras.map(e => e.id), ['a', 'x', 'b', 'y', 'now'], '場景包年代順序');
+  assert.equal(def.eras.find(e => e.id === 'b').name, '新', '同 id 年代被包取代');
+  assert(def.groups.g1 && def.groups.g2 && def.materials.m && def.materials.n, '群組與材質合併');
+  assert(!('after' in def.eras[1]), 'after 不留在年代資料裡');
+  assert(!readdirSync(new URL('../public/', import.meta.url)).includes('packs') || !existsSync(new URL('../public/packs/.keep', import.meta.url)), '場景包資料夾不進 repo');
+}
+console.log('外掛場景包 OK');
