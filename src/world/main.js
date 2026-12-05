@@ -635,7 +635,7 @@ export async function createWorld(canvas, ui = {}, place, epochs = null) {
     toggleWalk() { if (flight.pilot) exitFlight(); state.walk ? exitWalk() : enterWalk(); return state.walk; },
     // 空拍模式：enter('plane'|'drone')、exit()、input（每幀由儀表填）、pilot、view、像素風
     flight: {
-      enter: enterFlight, exit: () => exitFlight(), get on() { return !!flight.pilot; }, get pilot() { return flight.pilot; }, get input() { return flight.input; },
+      native: true, enter: enterFlight, exit: () => exitFlight(), get on() { return !!flight.pilot; }, get pilot() { return flight.pilot; }, get input() { return flight.input; },
       get view() { return flight.view; }, setView(v) { if (flight.pilot && VIEWS[flight.pilot.kind].some(([k]) => k === v)) flight.view = v; },
       get pixel() { return flight.pixel; }, setPixel, toLngLat: (x, z) => frame.toLngLat(x, z), toWorld: (lng, lat) => frame.toWorld(lng, lat),
     },

@@ -30,29 +30,33 @@ export async function loadLandmarks(base = document.baseURI) {
 
 export function mountFlightUI(api, { viewer = document.getElementById('stage')?.parentElement, canvas = document.getElementById('stage') } = {}) {
   if (!api?.flight || !viewer) return null;
-  const F = api.flight;
+  // 街景（src/shared/scene-flight.js）每次換場景會換掉 api.flight，所以一律從 api 取
+  const FF = () => api.flight;
+  const F = new Proxy({}, { get: (_, k) => FF()[k], set: (_, k, v) => { FF()[k] = v; return true; } });
+  const street = !!F.street;
   let lms = [], got = loadStamps();
-  loadLandmarks().then(L => { lms = L.map(m => { const [x, z] = F.toWorld(m.lng, m.lat); return { ...m, x, z }; }); renderBook(); });
+  // 街景只打卡這一處（F.landmarks()）；全臺地圖載入全部地標
+  if (street) lms = F.landmarks(); else loadLandmarks().then(L => { lms = L.map(m => { const [x, z] = F.toWorld(m.lng, m.lat); return { ...m, x, z }; }); renderBook(); });
 
-  // ── 入口：畫面右下「環繞／步行」旁加「空拍」──
+  // ── 入口：畫面右下「環繞／步行」旁加「飛行」──
   const modes = document.querySelector('.view-modes');
-  const entry = document.createElement('button'); entry.id = 'flyBtn'; entry.type = 'button'; entry.title = '開小飛機或空拍機飛越全臺，飛到地標拍照打卡（F）';
-  entry.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 13l8-2 4-8h2l-2 8 6 1 2-2h2l-1 4 1 4h-2l-2-2-6 1 2 8h-2l-4-8-8-2z" fill="currentColor"/></svg>空拍';
+  const entry = document.createElement('button'); entry.id = 'flyBtn'; entry.type = 'button'; entry.title = street ? '開空拍機或小飛機在這一區上空飛，隨時拍照（F）' : '開小飛機或空拍機飛越全臺，飛到地標拍照打卡（F）';
+  entry.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 13l8-2 4-8h2l-2 8 6 1 2-2h2l-1 4 1 4h-2l-2-2-6 1 2 8h-2l-4-8-8-2z" fill="currentColor"/></svg>飛行';
   modes?.append(entry);
 
   const hud = document.createElement('div'); hud.className = 'fl-hud'; hud.hidden = true; hud.innerHTML = `
     <div class="fl-top"><div class="fl-compass" aria-hidden="true"><div class="fl-tape" id="flTape"></div><i></i></div><b id="flHead" class="fl-num"></b></div>
     <div class="fl-left fl-box"><div><small>速度</small><b id="flSpd" class="fl-num"></b><small>km/h</small></div><div><small>離地</small><b id="flAgl" class="fl-num"></b><small>m</small></div><div><small>海拔</small><b id="flAlt" class="fl-num"></b><small>m</small></div></div>
     <div class="fl-right fl-box"><div class="fl-next"><small>下一站</small><b id="flNext">載入地標…</b><span id="flNextD"></span><i id="flArrow" class="fl-arrow" aria-hidden="true">▲</i></div>
-      <details class="fl-book"><summary>空拍章 <b id="flCount">0</b></summary><div id="flBook" class="fl-bookgrid"></div></details></div>
+      <details class="fl-book"><summary>飛行章 <b id="flCount">0</b></summary><div id="flBook" class="fl-bookgrid"></div></details></div>
     <div class="fl-reticle" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     <div class="fl-bar">
       <div class="fl-seg" role="group" aria-label="機體">${Object.entries(AIRFRAMES).map(([k, a]) => `<button data-kind="${k}">${a.label}</button>`).join('')}</div>
       <button id="flView" title="切換視角（V）">視角</button>
       <button id="flAuto" aria-pressed="false" title="自動駕駛（T）：飛機保持高度直飛、空拍機緩慢環繞">自動</button>
       <button id="flPx" aria-pressed="false" title="像素風畫面（X）">像素風</button>
-      <button id="flShot" class="fl-shot" title="拍照（空白鍵或 Enter）：存成分享圖，畫面中有地標就蓋空拍章">拍照</button>
-      <button id="flExit" title="結束空拍（Esc）">結束</button>
+      <button id="flShot" class="fl-shot" title="拍照（空白鍵或 Enter）：存成分享圖，畫面中有地標就蓋飛行章">拍照</button>
+      <button id="flExit" title="結束飛行（Esc）">結束</button>
     </div>
     <p class="fl-hint" id="flHint"></p>
     <div class="fl-stick" id="flStick" aria-hidden="true"><i></i></div>
@@ -76,7 +80,7 @@ export function mountFlightUI(api, { viewer = document.getElementById('stage')?.
   let toastT = 0, lastCard = null;
   function toast(msg, ms = 3200, save = false) {
     const t = $('flToast'); t.textContent = msg;
-    if (save) { const b = document.createElement('button'); b.textContent = '下載分享圖'; b.onclick = () => lastCard && deliverCard(lastCard.card, { filename: `空拍-${lastCard.here}.jpg`, title: `空拍・${lastCard.here}`, url: lastCard.url }); t.append(' ', b); }
+    if (save) { const b = document.createElement('button'); b.textContent = '下載分享圖'; b.onclick = () => lastCard && deliverCard(lastCard.card, { filename: `飛行-${lastCard.here}.jpg`, title: `飛行・${lastCard.here}`, url: lastCard.url }); t.append(' ', b); }
     t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms);
   }
   function sync() {
@@ -87,18 +91,20 @@ export function mountFlightUI(api, { viewer = document.getElementById('stage')?.
     $('flPx').setAttribute('aria-pressed', String(F.pixel));
     $('flHint').textContent = k ? (coarse ? TOUCH_HINT : HINT)[k] : '';
     $('flLift').hidden = k !== 'drone';
+    $('flPx').hidden = !F.setPixel;
   }
-  function start(kind = 'plane') {
+  function start(kind = street ? 'drone' : 'plane') {
+    if (street) { lms = F.landmarks(); renderBook(); }
     F.enter(kind); Object.assign(F.input, { x: 0, y: 0, turn: 0, lift: 0, throttle: 0, look: 0, auto: false });
     hud.hidden = false; document.body.classList.add('flying'); entry.classList.add('on');
     document.getElementById('orbitBtn')?.classList.remove('on'); document.getElementById('walkBtn')?.classList.remove('on');
-    sync(); toast(`${AIRFRAMES[kind].label}起飛！飛到地標附近，讓它在畫面中間按「拍照」就能蓋空拍章`);
+    sync(); toast(street ? `${AIRFRAMES[kind].label}起飛！隨時按「拍照」，讓${lms[0]?.name || '這裡'}在畫面中間就能蓋飛行章` : `${AIRFRAMES[kind].label}起飛！飛到地標附近，讓它在畫面中間按「拍照」就能蓋飛行章`);
   }
   function stop() {
     if (!F.on) return; F.exit(); hud.hidden = true; document.body.classList.remove('flying'); entry.classList.remove('on');
     document.getElementById('orbitBtn')?.classList.add('on'); keys.clear();
   }
-  entry.onclick = () => F.on ? stop() : start(F.pilot?.kind || 'plane');
+  entry.onclick = () => F.on ? stop() : start(F.pilot?.kind || (street ? 'drone' : 'plane'));
   hud.querySelectorAll('[data-kind]').forEach(b => { b.onclick = () => { if (F.pilot?.kind !== b.dataset.kind) start(b.dataset.kind); }; });
   $('flView').onclick = cycleView;
   $('flAuto').onclick = () => { F.input.auto = !F.input.auto; sync(); };
@@ -106,7 +112,7 @@ export function mountFlightUI(api, { viewer = document.getElementById('stage')?.
   $('flExit').onclick = stop;
   $('flShot').onclick = shoot;
   function cycleView() { const L = VIEWS[F.pilot?.kind] || []; const i = L.findIndex(([v]) => v === F.view); F.setView(L[(i + 1) % L.length]?.[0]); sync(); }
-  // 其他模式（環繞、步行）按下去就先結束空拍
+  // 其他模式（環繞、步行）按下去就先結束飛行
   ['orbitBtn', 'walkBtn'].forEach(id => document.getElementById(id)?.addEventListener('click', () => { if (F.on) stop(); }, true));
 
   // ── 鍵盤 ──
@@ -114,12 +120,12 @@ export function mountFlightUI(api, { viewer = document.getElementById('stage')?.
   addEventListener('keydown', e => {
     if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || e.ctrlKey && e.key !== 'Control' || e.metaKey) return;
     const k = e.key.toLowerCase();
-    if (!F.on) { if (k === 'f' && !e.repeat && document.body.classList.contains('world-platform')) start('plane'); return; }
+    if (!F.on) { if (k === 'f' && !e.repeat && (street || document.body.classList.contains('world-platform'))) start(); return; }
     if (k === 'escape') { stop(); return; }
     if (k === ' ' || k === 'enter') { e.preventDefault(); if (!e.repeat) shoot(); return; }
     if (k === 'v' && !e.repeat) { cycleView(); return; }
     if (k === 't' && !e.repeat) { F.input.auto = !F.input.auto; sync(); return; }
-    if (k === 'x' && !e.repeat) { F.setPixel(!F.pixel); sync(); return; }
+    if (k === 'x' && !e.repeat) { F.setPixel?.(!F.pixel); sync(); return; }
     keys.add(k); if (k.startsWith('arrow')) e.preventDefault();
     if (/^[wasdrfqe]$|^arrow/.test(k) && F.input.auto) { F.input.auto = false; sync(); }
   });
@@ -208,7 +214,7 @@ export function mountFlightUI(api, { viewer = document.getElementById('stage')?.
     got = loadStamps();
     const mine = lms.filter(m => got[STAMP_PREFIX + m.id]);
     $('flCount').textContent = `${mine.length}／${lms.length}`;
-    $('flBook').innerHTML = mine.length ? mine.map(m => `<span class="fl-seal" title="${esc(new Date(got[STAMP_PREFIX + m.id].t).toLocaleDateString('zh-TW'))}"><b>${esc(m.name[0])}</b>${esc(m.name)}</span>`).join('') : '<p>還沒有空拍章。飛到任何景點附近，讓它在畫面中間拍一張。</p>';
+    $('flBook').innerHTML = mine.length ? mine.map(m => `<span class="fl-seal" title="${esc(new Date(got[STAMP_PREFIX + m.id].t).toLocaleDateString('zh-TW'))}"><b>${esc(m.name[0])}</b>${esc(m.name)}</span>`).join('') : '<p>還沒有飛行章。飛到任何景點附近，讓它在畫面中間拍一張。</p>';
   }
 
   // ── 拍照：分享圖＋打卡 ──
@@ -219,19 +225,19 @@ export function mountFlightUI(api, { viewer = document.getElementById('stage')?.
     const maxD = clamp(p.agl() * 4 + 600, 800, 9000);
     const hits = framedLandmarks(lms.map(m => ({ ...m, y: api.heightAt(m.x, m.z) + 15 })), cam, { maxD });
     const fresh = [];
-    for (const m of hits) if (award(STAMP_PREFIX + m.id, m.name)) { fresh.push(m); sealFlash(viewer, { seal: m.name[0], name: '空拍・' + m.name }); }
+    for (const m of hits) if (award(STAMP_PREFIX + m.id, m.name)) { fresh.push(m); sealFlash(viewer, { seal: m.name[0], name: '飛行・' + m.name }); }
     renderBook();
     const [lng, lat] = F.toLngLat(p.pos.x, p.pos.z);
     const near = hits[0] || nearest(p)?.m, here = hits[0]?.name || (near && Math.hypot(near.x - p.pos.x, near.z - p.pos.z) < 5000 ? `${near.name}附近` : '臺灣上空');
     const url = api.shareURL ? api.shareURL() : location.href;
-    const card = makeShareCard(api.snapshot(), { place: here, year: '空拍', era: `${AIRFRAMES[p.kind].label}・離地 ${Math.round(p.agl())} m・${lat.toFixed(4)}°N ${lng.toFixed(4)}°E${hits.length > 1 ? '・畫面裡還有 ' + hits.slice(1, 4).map(h => h.name).join('、') : ''}`, credits: creditsOf(api), url });
-    try { window.saveScenePhoto?.(card, `空拍・${here}`); } catch { }
+    const card = makeShareCard(api.snapshot(), { place: here, year: '飛行', era: `${AIRFRAMES[p.kind].label}・離地 ${Math.round(p.agl())} m・${lat.toFixed(4)}°N ${lng.toFixed(4)}°E${hits.length > 1 ? '・畫面裡還有 ' + hits.slice(1, 4).map(h => h.name).join('、') : ''}`, credits: creditsOf(api), url });
+    try { window.saveScenePhoto?.(card, `飛行・${here}`); } catch { }
     lastCard = { card, here, url };
-    toast(fresh.length ? `蓋到空拍章：${fresh.map(m => m.name).join('、')}！照片已存進「我的攝影」` : hits.length ? `拍到 ${hits[0].name}（這枚章已經有了），照片已存進「我的攝影」` : '照片已存進「我的攝影」。讓地標在畫面中間、靠近一點就能蓋章', 5000, true);
+    toast(fresh.length ? `蓋到飛行章：${fresh.map(m => m.name).join('、')}！照片已存進「我的攝影」` : hits.length ? `拍到 ${hits[0].name}（這枚章已經有了），照片已存進「我的攝影」` : '照片已存進「我的攝影」。讓地標在畫面中間、靠近一點就能蓋章', 5000, true);
   }
 
   // 網址 ?fly=plane|drone 直接起飛；&px=1 像素風
   const q = new URLSearchParams(location.search);
-  if (AIRFRAMES[q.get('fly')]) setTimeout(() => { start(q.get('fly')); if (q.get('px') === '1') { F.setPixel(true); sync(); } }, 300);
+  if (AIRFRAMES[q.get('fly')]) setTimeout(() => { start(q.get('fly')); if (q.get('px') === '1' && F.setPixel) { F.setPixel(true); sync(); } }, 300);
   return { start, stop, shoot, get landmarks() { return lms; } };
 }

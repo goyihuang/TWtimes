@@ -1,6 +1,6 @@
 // 景點切換選單：3D 街景頁上方的景點列＋全螢幕景點目錄。資料全部來自 scene-registry.json。
 // - 景點列：目前景點、上一個／下一個（北到南）、隨機、右側「今天」（節氣、節日、今日一處、今日問答：today-panel.js）
-// - 全臺地點清單（左側抽屜：依縣市分組，可篩多年代專題／今昔兩景）＋隨機抽一處：places-101.json＋scene-registry 合成（places.js placeDirectory）
+// - 全臺地點清單（左側抽屜：依縣市分組，可篩今昔時光／全臺街景）＋隨機抽一處：places-101.json＋scene-registry 合成（places.js placeDirectory）
 // - 找地點只有這一份清單：目前景點按鈕、Ctrl/⌘＋K、/ 都打開抽屜並游標進搜尋框（舊的「景點目錄」對話框已併入）
 import './scene-switcher.css';
 import { modeOf, MODE_LABEL, sceneHref, worldHref, currentScene, geoOrder } from './registry.js';
@@ -41,7 +41,7 @@ export async function mountSceneSwitcher({ host = document.querySelector('.desti
   const idx = curPlace ? places.indexOf(curPlace) : cur ? ordered.findIndex(s => s.id === cur.id) : -1;
   const near = (d) => stepList.length ? stepList[(idx + d + stepList.length) % stepList.length] : null;
   bar.innerHTML = `
-    <button class="ss-places" id="plOpen" aria-controls="plDrawer" aria-expanded="false" title="全臺地點：多年代專題、今昔兩景與現代街景，依縣市分組"><span aria-hidden="true">☰</span> <span class="ss-lbl">全臺地點</span></button>
+    <button class="ss-places" id="plOpen" aria-controls="plDrawer" aria-expanded="false" title="全臺地點：今昔時光與全臺街景，依縣市分組"><span aria-hidden="true">☰</span> <span class="ss-lbl">全臺地點</span></button>
     <button class="ss-current" id="ssOpen" aria-controls="plDrawer" title="找地點：打開全臺地點清單並搜尋（Ctrl＋K）">
       <span class="ss-thumb">${me?.thumbnail ? `<img src="${esc(me.thumbnail)}" alt="">` : `<i>${esc((me?.name || '景').slice(0, 1))}</i>`}</span>
       <span class="ss-name"><small>${esc(me ? [me.city, me.district].filter(Boolean).join('・') || '自選座標' : '選擇景點')}${me ? `・${esc(MODE_LABEL[modeOf(me)] || '現代街景')}` : ''}</small><strong>${esc(me?.name || '景點目錄')}</strong></span>
@@ -114,7 +114,7 @@ export async function mountSceneSwitcher({ host = document.querySelector('.desti
   return { open, current: cur, registry: reg, places };
 }
 
-// ── 全臺地點：左側抽屜清單（依縣市分組；可搜尋、篩「多年代專題／今昔兩景」、隨機抽一處）──
+// ── 全臺地點：左側抽屜清單（依縣市分組；可搜尋、篩「今昔時光／全臺街景」）──
 // 地點＝現代街景取景點（places-101.json）＋已上線的 3D 今昔景點（scene-registry），由 placeDirectory 合成並分類。
 // 開合狀態記在 localStorage，換地點後維持原狀，像工具軟體的側欄一樣一路開著。
 function mountPlacesDrawer(dir, hereId) {
@@ -125,19 +125,19 @@ function mountPlacesDrawer(dir, hereId) {
   el.innerHTML = `
     <div class="pl-head"><div><small>TAIWAN · ${items.length} PLACES</small><strong>全臺地點<b>${items.length}</b></strong></div><button class="pl-close" id="plClose" aria-label="收合清單">‹</button></div>
     <div class="pl-tools"><input id="plQ" type="search" placeholder="搜尋地名、別名、縣市…（Ctrl＋K）" autocomplete="off" aria-label="搜尋全臺地點">
-      <div class="pl-chips" role="group" aria-label="篩選">${PL_FILTERS.map(([k, l]) => `<button type="button" data-f="${k}" aria-pressed="${k === 'all'}">${l}<small>${k === 'all' ? items.length : items.filter(i => i.tier === k).length}</small></button>`).join('')}</div></div>
+      <div class="pl-chips" role="group" aria-label="篩選">${PL_FILTERS.map(([k, l]) => `<button type="button" data-f="${k}" aria-pressed="${k === 'all'}">${l}<small>${k === 'all' ? items.length : items.filter(i => i.group === k).length}</small></button>`).join('')}</div></div>
     <div class="pl-list" id="plList"></div>
-    <p class="pl-foot"><b class="pl-tag t-multi">專題</b> 多年代專題：同一個地方三個年代以上的精緻 3D 場景　<b class="pl-tag t-pair">今昔</b> 今昔兩景：過去與現在<br>沒標記的是現代街景，點一下依 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> 生成約 1 公里見方的 3D 街景。</p>`;
+    <p class="pl-foot"><b class="pl-tag t-era">今昔</b> 今昔時光：一年代一年代重建的立體場景，拖時間軸看百年變化<br>沒標記的是全臺街景：依 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> 即時生成約 1 公里見方的今日街景，走到哪看到哪。</p>`;
   document.body.append(el);
   const list = el.querySelector('#plList'), input = el.querySelector('#plQ');
   const here = items.find(i => i.id === hereId) || null;
-  const tag = i => i.tier === 'multi' ? `<b class="pl-tag t-multi" title="多年代專題：${i.eras} 個年代">專題 ${i.eras}</b>` : i.tier === 'pair' ? '<b class="pl-tag t-pair" title="今昔兩景：過去與現在">今昔</b>' : '';
+  const tag = i => i.group === 'era' ? `<b class="pl-tag t-era" title="今昔時光：${i.eras} 個年代">今昔</b>` : '';
   const row = i => {
     const on = i.id === hereId;
-    return `<li><a class="pl-item ${on ? 'here' : ''}" href="${esc(i.href)}" data-id="${esc(i.id)}" ${on ? 'aria-current="page"' : ''} title="${esc(i.title)}">${tag(i)}<span>${esc(i.name)}</span><em>${esc(i.kind)}</em></a>${i.modern ? `<a class="pl-h" href="${esc(i.modern)}" title="${esc(i.name)}：今天的 3D 現代街景">現代</a>` : ''}</li>`;
+    return `<li><a class="pl-item ${on ? 'here' : ''}" href="${esc(i.href)}" data-id="${esc(i.id)}" ${on ? 'aria-current="page"' : ''} title="${esc(i.title)}">${tag(i)}<span>${esc(i.name)}</span><em>${esc(i.kind)}</em></a>${i.modern ? `<a class="pl-h" href="${esc(i.modern)}" title="${esc(i.name)}：今天的全臺街景（OpenStreetMap）">今日</a>` : ''}</li>`;
   };
   function render() {
-    const q = input.value.trim(), res = searchPlaces(items, input.value).filter(i => tierF === 'all' || i.tier === tierF);
+    const q = input.value.trim(), res = searchPlaces(items, input.value).filter(i => tierF === 'all' || i.group === tierF);
     const allOpen = q || tierF !== 'all';
     list.innerHTML = res.length ? groupByCity(res).map(({ city, list: ps }) => `
       <details ${allOpen || !here || here.city === city || ps.length < 5 ? 'open' : ''}><summary>${esc(city)}<small>${ps.length}</small></summary><ul>${ps.map(row).join('')}</ul></details>`).join('') : '<p class="pl-empty">沒有符合的地點</p>';
@@ -164,4 +164,4 @@ function mountPlacesDrawer(dir, hereId) {
   function find() { toggle(true); input.focus(); input.select(); }
   return { toggle, random, render, find };
 }
-const PL_FILTERS = [['all', '全部'], ['multi', '多年代專題'], ['pair', '今昔兩景']];
+const PL_FILTERS = [['all', '全部'], ['era', '今昔時光'], ['atlas', '全臺街景']];

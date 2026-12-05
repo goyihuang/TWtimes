@@ -61,7 +61,7 @@ export async function mountTodayPanel(slot, { items = [], hereId = null, now = n
         ${theme ? `<p class="td-theme">「${esc(theme.name)}」期間，臺中驛、臺南驛前、安平的 3D 場景會換上節日裝飾。</p>` : ''}</section>
       <section class="td-tasks"><h4>今日小任務 <small>每天換，同一天大家都一樣</small></h4>
         ${pick ? `<div class="td-task ${rec.visit ? 'done' : ''}"><i aria-hidden="true">${rec.visit ? '✓' : '1'}</i>
-          <div><b>去今日一處</b><span>${esc([pick.city, pick.district].filter(Boolean).join('・'))}　${esc(pick.title || pick.name)}${pick.tier === 'multi' ? `<b class="pl-tag t-multi">專題 ${pick.eras}</b>` : pick.tier === 'pair' ? '<b class="pl-tag t-pair">今昔</b>' : ''}</span></div>
+          <div><b>去今日一處</b><span>${esc([pick.city, pick.district].filter(Boolean).join('・'))}　${esc(pick.title || pick.name)}${pick.group === 'era' ? `<b class="pl-tag t-era">今昔</b>` : ''}</span></div>
           ${rec.visit ? '<small>去過了</small>' : `<a class="td-go" href="${esc(pick.href)}">去看看 →</a>`}</div>` : ''}
         <div class="td-task ${rec.quiz ? 'done' : ''}"><i aria-hidden="true">${rec.quiz ? '✓' : '2'}</i>
           <div><b>今日問答</b><span>${esc(q.q)}</span>

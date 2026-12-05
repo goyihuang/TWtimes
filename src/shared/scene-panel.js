@@ -153,6 +153,11 @@ export function mountScenePanel({ title, en, story = '', host = el('scenePanel')
     const modes = document.querySelector('.view-modes');
     if (modes) modes.hidden = !a.toggleWalk;
     if (a.toggleWalk) { el('orbitBtn').onclick = () => { if (a.state.walk) a.toggleWalk(); }; el('walkBtn').onclick = () => { if (!a.state.walk) a.toggleWalk(); }; }
+    // 第三種看法「飛行」：環繞、步行、飛行並列（scene-flight.js；全臺地圖有自己的飛行模式）
+    if ((a.camera || a.app?.camera) && !a.flight?.native) {
+      if (modes) { modes.hidden = false; el('walkBtn').hidden = !a.toggleWalk; }
+      import('./scene-flight.js').then(m => m.mountSceneFlight(a)).catch(err => console.warn('飛行模式載入失敗', err));
+    }
     el('compare').onclick = () => { const { canvas, title: t } = a.compare(); window.saveScenePhoto(stampCredits(canvas, creditsOf(a)), t); status('今昔並排已存入「我的攝影」'); };
     // 種子網址：加上畫面特效天氣（雷雨、颱風）、場景小互動的種子與祭典之夜，打開就是同一刻
     const fullURL = () => {
