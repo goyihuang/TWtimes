@@ -91,7 +91,7 @@ export async function mountSceneStats(host, { base = document.baseURI, search = 
   if (!host) return;
   host.replaceChildren(); host.hidden = true;
   const q = new URLSearchParams(search);
-  if (q.get('place') === 'tw' && !q.get('epochs')) return;      // 全臺地圖本身不放單一景點的數字
+  if (q.get('place') === 'tw' && !q.get('epochs')) return;      // 島嶼全景本身不放單一景點的數字
   const [reg, st, src] = await load(base);
   const scene = currentScene(reg.scenes, search);
   if (!scene) return;

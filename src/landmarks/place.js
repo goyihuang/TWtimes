@@ -1,4 +1,4 @@
-// 把登記的地標放進現代街景：對位（OSM 同名建物或經緯度）、建模、移除腳印內重疊的 OSM 方塊。
+// 把登記的地標放進全臺街景：對位（OSM 同名建物或經緯度）、建模、移除腳印內重疊的 OSM 方塊。
 import * as T from 'three';
 import { LANDMARKS } from './registry.js';
 import { BUILDERS } from './models.js';

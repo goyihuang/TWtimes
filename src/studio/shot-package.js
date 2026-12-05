@@ -11,7 +11,7 @@ export const STUDIO_SKIP = /place=(tw|yuanshan)\b/;
 
 /**
  * 給劇本工具讀的景點清單 data/studio-places.json（tools/studio/feeds.mjs 從 scene-registry.json 產生）：
- * 上線、能當底景的 3D 今昔景點，每個附可選年份。現代街景 101 處另見 data/places-101.json（src＝place=osm&id=…）。
+ * 上線、能當底景的 今昔時光，每個附可選年份。全臺街景 101 處另見 data/places-101.json（src＝place=osm&id=…）。
  */
 export function studioPlacesFeed(reg) {
   const places = [];

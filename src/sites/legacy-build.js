@@ -1,5 +1,5 @@
-// 舊版街景引擎（public/app.js）裡的精緻站房，搬到現代街景用：直接呼叫原場景的建模程式（一般 <script>，收 T 當參數），
-// 所以 ?place=station／taipei／kaohsiung／changhua 與現代街景看到的是同一個模型，改一處兩邊一起變。
+// 舊版街景引擎（public/app.js）裡的精緻站房，搬到全臺街景用：直接呼叫原場景的建模程式（一般 <script>，收 T 當參數），
+// 所以 ?place=station／taipei／kaohsiung／changhua 與全臺街景看到的是同一個模型，改一處兩邊一起變。
 // 蓋出的群組座標＝原場景地圖的本地座標（公尺，x 向東、z 向南）；放到街景的位置由 *-geo（src/sites/legacy-geo.js）的錨點決定。
 // 只在瀏覽器用。外框（拿掉重疊 OSM 方塊用）由 tools/sites/footprints.mjs 用這裡同一套建模量出來。
 import * as T from 'three';

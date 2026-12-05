@@ -1,4 +1,4 @@
-{"version":1,"updated":"2026-11-28","note":"全臺 101 處現代街景取景點，依縣市（北→南→東→離島）排列。點選後依 OpenStreetMap 生成約 1 公里見方的現代 3D 街景（./?place=osm&id=）。座標以 OSM Nominatim 地名查詢逐筆核對（2026-11-28）。與今昔地景（scene-registry.json）同一地點者共用 id 與座標。新增地點：加一筆，id 用小寫英數與連字號，與其他地點至少相隔 400 公尺。","license":"地點座標與街景資料 © OpenStreetMap contributors（ODbL）",
+{"version":1,"updated":"2026-11-28","note":"全臺 101 處全臺街景取景點，依縣市（北→南→東→離島）排列。點選後依 OpenStreetMap 生成約 1 公里見方的現代 3D 街景（./?place=osm&id=）。座標以 OSM Nominatim 地名查詢逐筆核對（2026-11-28）。與今昔地景（scene-registry.json）同一地點者共用 id 與座標。新增地點：加一筆，id 用小寫英數與連字號，與其他地點至少相隔 400 公尺。","license":"地點座標與街景資料 © OpenStreetMap contributors（ODbL）",
   "places": [
     {"id":"taipei-ximending","name":"西門町","city":"臺北市","district":"萬華區","kind":"商圈","lat":25.04347,"lng":121.50719,"aliases":["西門","西門徒步區","西門紅樓"]},
     {"id":"taipei-101","name":"台北101","city":"臺北市","district":"信義區","kind":"地標","lat":25.03384,"lng":121.5645,"aliases":["臺北101","101大樓","信義計畫區"]},

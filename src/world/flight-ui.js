@@ -14,7 +14,7 @@ const dirName = b => DIRS[Math.round(b / 45) % 8];
 const fmtDist = m => m >= 1000 ? (m / 1000).toFixed(m >= 10000 ? 0 : 1) + ' km' : Math.round(m) + ' m';
 export const STAMP_PREFIX = 'air-';
 
-/** 載入可打卡的地標：今昔景點＋101 處現代街景（有座標者） */
+/** 載入可打卡的地標：今昔景點＋101 處全臺街景（有座標者） */
 export async function loadLandmarks(base = document.baseURI) {
   const [reg, places] = await Promise.all([
     fetch(new URL('data/scene-registry.json', base)).then(r => r.json()).then(d => d.scenes).catch(() => []),
@@ -35,7 +35,7 @@ export function mountFlightUI(api, { viewer = document.getElementById('stage')?.
   const F = new Proxy({}, { get: (_, k) => FF()[k], set: (_, k, v) => { FF()[k] = v; return true; } });
   const street = !!F.street;
   let lms = [], got = loadStamps();
-  // 街景只打卡這一處（F.landmarks()）；全臺地圖載入全部地標
+  // 街景只打卡這一處（F.landmarks()）；島嶼全景載入全部地標
   if (street) lms = F.landmarks(); else loadLandmarks().then(L => { lms = L.map(m => { const [x, z] = F.toWorld(m.lng, m.lat); return { ...m, x, z }; }); renderBook(); });
 
   // ── 入口：畫面右下「環繞／步行」旁加「飛行」──

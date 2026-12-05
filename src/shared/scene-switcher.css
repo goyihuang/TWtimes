@@ -41,7 +41,7 @@
 .hw-go{background:var(--gold);color:#1d3129;border:0}.hw-dir{background:transparent;color:#f5f2e9;border:1px solid #f5f2e977}.hw-actions a{color:var(--gold);padding:0 4px}
 @media(max-width:620px){.home-welcome{left:8px;top:auto;bottom:8px;width:calc(100% - 16px);padding:12px 14px}.home-welcome h2{font-size:16px;margin:4px 0 6px}.home-welcome h2 br{display:none}.home-welcome p{display:none}.hw-picks{display:none}.hw-kicker{display:none}.hw-actions{flex-wrap:wrap;gap:6px}.hw-actions button,.hw-actions a{min-height:36px}}
 
-/* 全臺地點：左側抽屜（scene-switcher.js mountPlacesDrawer） */
+/* 去哪走走：左側抽屜（scene-switcher.js mountPlacesDrawer） */
 .pl-drawer{position:fixed;left:0;top:0;bottom:0;z-index:60;width:min(300px,86vw);display:flex;flex-direction:column;background:#1d2723f2;color:#e9e6da;font-family:var(--sans);box-shadow:8px 0 30px #0005;transform:translateX(-105%);transition:transform .22s ease;backdrop-filter:blur(3px)}
 .pl-open .pl-drawer{transform:none}
 /* 寬螢幕：抽屜打開時把整頁往右推，不蓋住頁首與 3D 畫面 */

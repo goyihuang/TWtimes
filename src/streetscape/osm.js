@@ -1,4 +1,4 @@
-// 現代街景的資料來源：OpenStreetMap（ODbL）。
+// 全臺街景的資料來源：OpenStreetMap（ODbL）。
 // 1. 先找預先下載的街區檔 data/osm/<id>.json（與 scripts/fetch-osm.mjs 同格式，正式上線的景點建議烘焙）
 // 2. 沒有就在瀏覽器向 Overpass API 即時查詢，結果存進 Cache Storage 7 天，同一地點不重複查詢
 // 輸出統一成本地公尺座標：x 向東、z 向南（three.js 慣例，-z 為北）。

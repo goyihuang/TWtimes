@@ -1,4 +1,4 @@
-// 全臺地圖：Leaflet 底圖、縣市輪廓、地景標記群聚、歷史圖層疊圖與古今滑桿
+// 島嶼全景：Leaflet 底圖、縣市輪廓、地景標記群聚、歷史圖層疊圖與古今滑桿
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import 'leaflet.markercluster';

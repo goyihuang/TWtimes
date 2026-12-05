@@ -354,7 +354,7 @@ function buildWorks(g, r) {
 // ── 車流（圓環、北門路、站前廣場）──
 // 靠右行駛：北門路往東（+x）的車走南側車道（z 較大）、圓環逆時針繞；車頭方向取行進方向（前後兩點差），不再倒退走。
 // 每條車道一個循環，前後車用 IDM 跟車（加減速、保持車距），站前斑馬線有行人號誌會停車。
-// 現代車種沿用現代街景的車型（src/streetscape/traffic.js），人力車與現代街景的小互動共用積木模型。
+// 現代車種沿用全臺街景的車型（src/streetscape/traffic.js），人力車與全臺街景的小互動共用積木模型。
 function bake(group) {   // 把 Object3D 群組烘成一個頂點色幾何（材質顏色 → 頂點色）
   const parts = []; group.updateMatrixWorld(true);
   group.traverse(o => { if (!o.isMesh) return; let g = o.geometry.clone().applyMatrix4(o.matrixWorld); if (g.index) g = g.toNonIndexed(); for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k); g.clearGroups(); parts.push(paint(g, o.material.color.getHex())); });

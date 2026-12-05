@@ -1,9 +1,9 @@
-// 全站搜尋：每一頁頁首右側的「⌕ 搜尋」，一個框同時找 3D 景點、全臺地點、建物、服飾人物、年代記故事、今昔對照、影片。
+// 全站搜尋：每一頁頁首右側的「⌕ 搜尋」，一個框同時找 3D 景點、去哪走走、建物、服飾人物、年代記故事、今昔對照、影片。
 // 資料第一次打開時才下載（public/data/ 底下現有的 JSON，不另做索引檔），之後留在記憶體。
-// 鍵盤：Ctrl/⌘＋K 打開（3D 街景、全臺地圖的 Ctrl＋K 仍是景點目錄、片場的 K 是加關鍵影格，這幾頁只用按鈕；各頁的 / 仍是聚焦本頁搜尋）、↑↓ 選、Enter 前往、Esc 關閉。
+// 鍵盤：Ctrl/⌘＋K 打開（3D 街景、島嶼全景的 Ctrl＋K 仍是景點目錄、片場的 K 是加關鍵影格，這幾頁只用按鈕；各頁的 / 仍是聚焦本頁搜尋）、↑↓ 選、Enter 前往、Esc 關閉。
 // 純函式 buildEntries、searchAll 可在 Node 測試（tests/site-search.test.mjs）。
 // 指令（「飛到臺南驛」「臺北車站的今昔檔案」「開古地圖 1904」…）：src/shared/commands.js 拆意圖，resolveCommand 換成連結；
-// 全臺地圖頁另外直接在頁內執行（src/world/atlas-overlay.js 用 setSearchHandler 接管頁首搜尋鈕，全頁只有一個搜尋框）。
+// 島嶼全景頁另外直接在頁內執行（src/world/atlas-overlay.js 用 setSearchHandler 接管頁首搜尋鈕，全頁只有一個搜尋框）。
 import { normalize, scoreScene } from '../atlas/search.js';
 import { sceneHref, modeOf } from './registry.js';
 import { parseCommand, speechCtor, listenOnce } from './commands.js';
@@ -11,8 +11,8 @@ import { dossierHref } from './place-dossier.js';
 import { HISTORY_LAYERS } from '../atlas/layers.js';
 
 export const KINDS = {
-  scene: { label: '3D 今昔景點', icon: '◆' },
-  place: { label: '全臺地點（現代街景）', icon: '●' },
+  scene: { label: '今昔時光', icon: '◆' },
+  place: { label: '全臺街景', icon: '●' },
   building: { label: '建物', icon: '▲' },
   persona: { label: '服飾人物', icon: '♟' },
   story: { label: '年代記故事', icon: '❖' },
@@ -20,7 +20,7 @@ export const KINDS = {
   video: { label: '影片', icon: '▶' },
 };
 const ORDER = Object.keys(KINDS);
-// 分數加權：同名時 3D 今昔景點（網站主體）優先，其次建物、地點
+// 分數加權：同名時 今昔時光（網站主體）優先，其次建物、地點
 const BOOST = { scene: 1.3, building: 1, place: 1, persona: 1, story: 1, compare: 0.9, video: 0.8 };
 const enc = encodeURIComponent;
 const pos = o => Number.isFinite(o?.lat) && Number.isFinite(o?.lng) ? { lat: o.lat, lng: o.lng } : {};
@@ -76,30 +76,30 @@ export function histForYear(year, layers = HISTORY_LAYERS) {
   return [...layers].sort((a, b) => Math.abs(a.year - year) - Math.abs(b.year - year))[0];
 }
 /**
- * 不在全臺地圖頁時，指令換成一個連結：{ label, sub, href }；做不到回傳 null。
- * 全臺地圖頁不用這個，直接在頁內執行（atlas-overlay.js）。rand 可注入以便測試。
+ * 不在島嶼全景頁時，指令換成一個連結：{ label, sub, href }；做不到回傳 null。
+ * 島嶼全景頁不用這個，直接在頁內執行（atlas-overlay.js）。rand 可注入以便測試。
  */
 export function resolveCommand(cmd, entries, { rand = Math.random } = {}) {
   if (!cmd) return null;
   const W = './?place=tw';
   const worldOf = e => e.kind === 'scene' || e.kind === 'place' ? `${W}&id=${enc(e.id)}` : `${W}&ll=${e.lat.toFixed(5)},${e.lng.toFixed(5)}&d=950`;
   switch (cmd.type) {
-    case 'fly': { const e = bestPlace(entries, cmd.q); return e ? { label: `飛到 ${e.title}`, sub: '全臺地圖', href: worldOf(e) } : null; }
-    case 'dossier': { if (cmd.here) return { label: '到全臺地圖，點兩下任一處看今昔檔案', sub: '全臺地圖', href: W }; const e = bestPlace(entries, cmd.q); return e ? { label: `${e.title}・地點今昔檔案`, sub: '八時代摘要、附近景點、文資、古地圖、年代記', href: dossierHref(e) } : null; }
-    case 'hist': { if (cmd.off) return null; const L = histForYear(cmd.year); return L ? { label: `疊上 ${L.label}`, sub: '學習區・全臺地圖（中研院 CC BY-NC）', href: `${W}&learn=1&hist=${enc(L.id)}&hop=0.85&modern=0` } : null; }
-    case 'hour': return { label: cmd.label, sub: '全臺地圖', href: `${W}&t=${cmd.h}` };
-    case 'weather': return { label: cmd.label, sub: '全臺地圖', href: `${W}&w=${cmd.w}` };
-    case 'heritage': return cmd.on ? { label: cmd.label, sub: '全臺地圖', href: `${W}&her=1` } : null;
-    case 'island': return { label: cmd.label, sub: '全臺地圖', href: W };
-    case 'near': return { label: cmd.label, sub: '全臺地圖（需要定位權限）', href: `${W}&dos=me` };
-    case 'random': { const pool = entries.filter(e => (e.kind === 'scene' || e.kind === 'place') && Number.isFinite(e.lat)); const e = pool[Math.floor(rand() * pool.length) % Math.max(1, pool.length)]; return e ? { label: `隨機：${e.title}`, sub: '全臺地圖・地點今昔檔案', href: dossierHref(e) } : null; }
+    case 'fly': { const e = bestPlace(entries, cmd.q); return e ? { label: `飛到 ${e.title}`, sub: '島嶼全景', href: worldOf(e) } : null; }
+    case 'dossier': { if (cmd.here) return { label: '到島嶼全景，點兩下任一處看今昔檔案', sub: '島嶼全景', href: W }; const e = bestPlace(entries, cmd.q); return e ? { label: `${e.title}・地點今昔檔案`, sub: '八時代摘要、附近景點、文資、古地圖、年代記', href: dossierHref(e) } : null; }
+    case 'hist': { if (cmd.off) return null; const L = histForYear(cmd.year); return L ? { label: `疊上 ${L.label}`, sub: '學習區・島嶼全景（中研院 CC BY-NC）', href: `${W}&learn=1&hist=${enc(L.id)}&hop=0.85&modern=0` } : null; }
+    case 'hour': return { label: cmd.label, sub: '島嶼全景', href: `${W}&t=${cmd.h}` };
+    case 'weather': return { label: cmd.label, sub: '島嶼全景', href: `${W}&w=${cmd.w}` };
+    case 'heritage': return cmd.on ? { label: cmd.label, sub: '島嶼全景', href: `${W}&her=1` } : null;
+    case 'island': return { label: cmd.label, sub: '島嶼全景', href: W };
+    case 'near': return { label: cmd.label, sub: '島嶼全景（需要定位權限）', href: `${W}&dos=me` };
+    case 'random': { const pool = entries.filter(e => (e.kind === 'scene' || e.kind === 'place') && Number.isFinite(e.lat)); const e = pool[Math.floor(rand() * pool.length) % Math.max(1, pool.length)]; return e ? { label: `隨機：${e.title}`, sub: '島嶼全景・地點今昔檔案', href: dossierHref(e) } : null; }
     case 'map2d': return { label: cmd.label, sub: '平面地圖', href: './map.html' };
-    case 'tour': return { label: cmd.label, sub: '全臺地圖', href: `${W}&tour=${enc(cmd.q || '')}` };
+    case 'tour': return { label: cmd.label, sub: '島嶼全景', href: `${W}&tour=${enc(cmd.q || '')}` };
   }
   return null;
 }
 
-// 全臺地圖頁接管頁首的搜尋鈕（全頁只留一個搜尋框）：handler(預填文字) 回傳 true 表示已處理
+// 島嶼全景頁接管頁首的搜尋鈕（全頁只留一個搜尋框）：handler(預填文字) 回傳 true 表示已處理
 let handler = null;
 export function setSearchHandler(fn) { handler = fn; }
 
@@ -148,7 +148,7 @@ export function mountSiteSearch({ keys = true } = {}) {
     const row = e => `<div class="sse-row"><a role="option" id="sse-${i}" data-i="${i}" href="${esc(e.href)}"${i++ === sel ? ' aria-selected="true"' : ''}><strong>${esc(e.title || e.label)}</strong><small>${esc(e.sub)}</small></a>${Number.isFinite(e.lat) ? `<a class="sse-dos" href="${esc(dossierHref(e))}" title="這裡的地點今昔檔案：八時代摘要、附近景點、文資、古地圖">今昔檔案</a>` : ''}</div>`;
     const cmdHtml = cmd ? `<section class="sse-cmd"><h3>➤ 指令</h3>${row(cmd)}</section>` : '';
     list.innerHTML = cmd || groups.length ? cmdHtml + groups.map(g => `<section><h3>${esc(KINDS[g.kind].icon)} ${esc(g.label)}</h3>${g.items.map(row).join('')}</section>`).join('')
-      : `<div class="sse-empty">找不到「${esc(q)}」。換個寫法試試（舊名、別名、年份都可以），或到 <a href="./?place=tw">全臺地圖</a> 找。</div>`;
+      : `<div class="sse-empty">找不到「${esc(q)}」。換個寫法試試（舊名、別名、年份都可以），或到 <a href="./?place=tw">島嶼全景</a> 找。</div>`;
     count.textContent = flat.length ? `${flat.length} 筆` : '';
     input.setAttribute('aria-activedescendant', flat.length ? 'sse-' + sel : '');
   }

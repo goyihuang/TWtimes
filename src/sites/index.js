@@ -1,6 +1,6 @@
 // 地點共用資產登記表：一個地點的主角建物只做一份，所有功能都從這裡拿。
 //   - 3D 年代場景（?place=tainan、station、taipei…）：原場景自己的建模
-//   - 現代街景（?place=osm&id=…）：放上同一個模型的「今日」外觀，取代 OSM 方塊；時間軸前段列出該場景的歷史年代，點了直接前往
+//   - 全臺街景（?place=osm&id=…）：放上同一個模型的「今日」外觀，取代 OSM 方塊；時間軸前段列出該場景的歷史年代，點了直接前往
 //   - 圖鑑今昔對照、年代記、地點檔案：截圖與連結都指向同一個 3D 場景（scene），不另做一套
 // 新增地點：做好模型與 geo（位置、方位、外框）→ 在下面加一筆 → npm test。說明見 docs/sites.md。
 import * as TAINAN from './tainan-station-geo.js';
@@ -42,7 +42,7 @@ export const SITES = [
     build: legacy('kaohsiung-station'),
     sources: ['與「高雄驛」3D 場景共用同一個建模程式（public/kaohsiung-station.js）', '屋頂與雙塔依 OSM 外框、立面依照片判讀'],
   },
-  // 只接時間軸（街區尺度的場景，主角是整條街或整座城，現代街景沿用 OSM）
+  // 只接時間軸（街區尺度的場景，主角是整條街或整座城，全臺街景沿用 OSM）
   {
     id: 'anping-zeelandia', name: '安平古堡・熱蘭遮城與大員市鎮', place: 'anping-zeelandia', scene: 'anping',
     eras: ANPING_ERAS, eraHref: e => q('anping', e.id), sources: ['「安平古堡」四年代 3D 場景（src/anping/）'],
@@ -71,9 +71,9 @@ export const sitesForPlace = place => SITES.filter(s => s.place === place);
 // 3D 場景（網址 place=）對應的地點：年代記、地點檔案用來接「今天的街景」
 export const siteForScene = key => SITES.find(s => s.scene === key) || (key === 'roundhouse' ? siteById('changhua-station') : null);
 export const streetHref = site => './?place=osm&id=' + encodeURIComponent(site.place);
-// 有模型可以放進現代街景的
+// 有模型可以放進全臺街景的
 export const modelSites = () => SITES.filter(s => s.geo && (s.load || s.build));
-// 現代街景用哪個年代的外觀：資料檔裡最後一個年代（場景更新年代，街景跟著變）
+// 全臺街景用哪個年代的外觀：資料檔裡最後一個年代（場景更新年代，街景跟著變）
 export const modernEra = site => site.eras[site.eras.length - 1];
 // 外框（本地座標）：一個或多個
 export const footprintsOf = site => site.geo.FOOTPRINTS || [site.geo.FOOTPRINT];
@@ -85,7 +85,7 @@ export async function siteEras(site, read = fetchEras) {
   const def = await read(site.eraFile);
   return def.eras.map(e => ({ id: e.id, year: e.year, name: e.name, en: e.en || '', story: e.story || '', evidence: e.evidence || [] }));
 }
-// 現代街景時間軸前段：這個地點所有精緻場景的歷史年代（最後一個年代＝今日，就是街景本身，略過）
+// 全臺街景時間軸前段：這個地點所有精緻場景的歷史年代（最後一個年代＝今日，就是街景本身，略過）
 export async function pastErasForPlace(place, read) {
   const out = [];
   for (const site of sitesForPlace(place)) {

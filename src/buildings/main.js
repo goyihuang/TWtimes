@@ -200,9 +200,9 @@ function openBuilding(b, vi) {
 function renderLinks() {
   const { b, vi } = cur, L = linksFor(b, vi), v = b.versions[vi];
   const a = (href, label, cls = '') => href ? `<a class="${cls}" href="${href}">${label}</a>` : '';
-  const modernOnly = /place=osm/.test(L.street || ''); // 還沒有年代場景：先開現址的現代街景
+  const modernOnly = /place=osm/.test(L.street || ''); // 還沒有年代場景：先開現址的全臺街景
   $('dLinks').innerHTML = a(L.street, modernOnly ? '看現址 3D 街景（現代）' : `進 3D 街景・${v.year}`, 'primary') + a(L.studio, '帶進片場') + a(L.compare, '今昔對照')
-    + a(chronScenes.has(b.scene) ? L.chronicle : null, '年代記') + a(L.map, '在全臺地圖上')
+    + a(chronScenes.has(b.scene) ? L.chronicle : null, '年代記') + a(L.map, '在島嶼全景上')
     + a(buildLogIds.has(b.id) ? './buildlog.html?id=' + encodeURIComponent(buildLogIds.get(b.id)) : null, '建造日誌（升級歷程）');
   const asset = assetById[v.asset];
   $('dNote').textContent = (asset?.note || '') + (v.params ? `（片場參數：${Object.entries(v.params).map(([k, x]) => `${asset?.params?.[k]?.label || k} ${x}`).join('、')}）` : '');

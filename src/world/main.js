@@ -473,7 +473,7 @@ export async function createWorld(canvas, ui = {}, place, epochs = null) {
 
   // ── 依據表、分享、匯出 ──
   const credits = [OSM_CREDIT, OMT_CREDIT, '地形 Mapzen／AWS Terrain Tiles'];
-  const era = { id: 'now', year: '現況', name: '全臺地圖', en: 'TAIWAN ATLAS', story: '', evidence: [] };
+  const era = { id: 'now', year: '現況', name: '島嶼全景', en: 'TAIWAN ATLAS', story: '', evidence: [] };
   function nearStats() { let b = 0, g = 0; for (const t of shown) if (t.z >= MAX_Z && t.stats) { b += t.stats.buildings; g += t.stats.guessed; } return { b, g }; }
   statusIdle = () => { const { b, g } = nearStats(), [lng, lat] = frame.toLngLat(controls.target.x, controls.target.z); return `${lat.toFixed(4)}° N, ${lng.toFixed(4)}° E｜海拔 ${Math.round(heightAt(controls.target.x, controls.target.z) / state.exaggeration)} m｜近景 ${b.toLocaleString()} 棟建物（${g.toLocaleString()} 棟高度為推估）`; };
   function updateEvidence() {
@@ -626,7 +626,7 @@ export async function createWorld(canvas, ui = {}, place, epochs = null) {
     weathers: { clear: '晴天', cloudy: '多雲', rain: '雨天', fog: '霧' },
     setEra, setShot, setFocal, snapshot, shareURL,
     setHour(h) { state.hour = h; climate(); }, setDate(d) { if (/^\d{4}-\d{2}-\d{2}$/.test(d)) { state.date = d; climate(); } }, setCloudSea(h) { state.cs = clamp(+h || 0, 0, 3500); }, get cloudSea() { return state.cs; }, setWeather(w) { state.weather = w; climate(); },
-    // 全臺地圖整合：古地圖、現代建物開關、視角換算（給 2D 地圖切換用）
+    // 島嶼全景整合：古地圖、現代建物開關、視角換算（給 2D 地圖切換用）
     historyLayers: hist.layers,
     setHistory(id, op) { state.hist = hist.layers.some(l => l.id === id) ? id : null; if (op != null) state.histOp = op; hist.set(state.hist, state.histOp); dirty = true; },
     setHistoryOpacity(op) { state.histOp = op; hist.setOpacity(op); },

@@ -1,7 +1,7 @@
-// 「全臺地點」選單的共用工具。純函式可在 Node 直接測試。
-// 地點來源兩份：places-101.json（現代街景取景點，檔名沿用舊名）＋ scene-registry.json 已上線的 3D 今昔景點，
+// 「去哪走走」選單的共用工具。純函式可在 Node 直接測試。
+// 地點來源兩份：places-101.json（全臺街景取景點，檔名沿用舊名）＋ scene-registry.json 已上線的 今昔時光，
 // 由 placeDirectory 合成一份清單，分兩類：今昔時光（自建的年代場景）／全臺街景（OpenStreetMap 今日街景）。
-// 這份清單專收「現代街景」的取景點（車站、老街、古蹟、地標…），和 scene-registry.json 的今昔地景分開；
+// 這份清單專收「全臺街景」的取景點（車站、老街、古蹟、地標…），和 scene-registry.json 的今昔地景分開；
 // 同一個地點兩邊都有時用同一個 id（如 tainan-station），清單項目旁會多一個「3D 今昔」捷徑。
 import { REGIONS } from './registry.js';
 
@@ -16,7 +16,7 @@ export function groupByCity(places) {
   return [...m].filter(([, list]) => list.length).map(([city, list]) => ({ city, list }));
 }
 
-// 現代街景網址
+// 全臺街景網址
 export const placeHref = p => './?place=osm&id=' + encodeURIComponent(p.id);
 // 清單上的顯示名稱：「臺北・西門町」
 export const placeLabel = p => `${cityShort(p.city)}・${p.name}`;
@@ -53,7 +53,7 @@ const isLive = s => s?.status === 'live' && !!s.entry;
 export const tierOf = s => !isLive(s) ? 'modern' : (s.eras?.length || 0) >= 3 ? 'multi' : 'pair';
 
 /**
- * 合成「全臺地點」清單。scenes：scene-registry 的景點（順序即北→南）。
+ * 合成「去哪走走」清單。scenes：scene-registry 的景點（順序即北→南）。
  * 回傳 { items, featured }：items 依縣市分組前的完整清單（已上線而不在 places 的 3D 景點排在最前），
  * 每筆 { id, name, city, district, kind, aliases, tier, eras, href, modern, thumb, title }；
  * featured 是三個年代以上的今昔場景（依 scenes 順序；首頁導覽等處用）。
@@ -81,7 +81,7 @@ export function loadPlaces(base = document.baseURI) {
   return cache ||= fetch(new URL('data/places-101.json', base)).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).catch(e => { cache = null; throw e; });
 }
 
-// 用 id 找地點：先找 101 清單，再找今昔地景資料庫（現代街景、全臺立體地景共用）
+// 用 id 找地點：先找 101 清單，再找今昔地景資料庫（全臺街景、全臺立體地景共用）
 export async function findPlaceById(id, base = document.baseURI) {
   if (!id) return null;
   try { const d = await loadPlaces(base); const p = d.places.find(x => x.id === id); if (p) return p; } catch { }

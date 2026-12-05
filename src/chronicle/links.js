@@ -2,7 +2,7 @@
 // 資料在 public/data/chronicle.json；說明 docs/chronicle.md。
 import { ERAS as YUANSHAN_ERAS } from '../yuanshan/eras.js';
 
-// 各 3D 街景引擎在網址上選年代的參數（登記在 src/shared/registry.js，地點檔案、現代街景共用）
+// 各 3D 街景引擎在網址上選年代的參數（登記在 src/shared/registry.js，地點檔案、全臺街景共用）
 import { ERA_PARAM } from '../shared/registry.js';
 export { ERA_PARAM };
 // 圓山場景的網址用第幾個年代（1 起算），資料檔寫年代 id

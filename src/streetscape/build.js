@@ -404,7 +404,7 @@ export function buildStreet(data, params) {
   let eye = null, best = Infinity;
   for (const { run, major } of streetSpots) for (const [x, z] of run) { const d = Math.hypot(x, z) + (major ? 0 : 25); if (d < best && d > 25) { best = d; eye = [x, z]; } }
 
-  // 車流（src/streetscape/traffic.js）：只在現代街景；traffic=false 時不建
+  // 車流（src/streetscape/traffic.js）：只在全臺街景；traffic=false 時不建
   const traffic = P.traffic !== false && !P.clay ? createTraffic(drives, { seed: P.seed, radius: R, lowEnd: P.lowEnd }) : null;
   if (traffic) { root.add(traffic.group); traffic.warm(25); }
   // 行人（src/shared/crowd.js）：走在主要道路與巷道兩側人行道、以及步道上；靠右走、互相讓路

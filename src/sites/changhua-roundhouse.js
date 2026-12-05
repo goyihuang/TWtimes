@@ -128,5 +128,5 @@ export function inRoundhouse(x, z, pad = 0) {
   return r > 29.4 - 1 - pad && r < 29.4 + DEPTH + 1 + pad && a > a0 && a < a1;
 }
 
-// 共用登記表介面：以轉車臺為原點（現代街景用）
+// 共用登記表介面：以轉車臺為原點（全臺街景用）
 export function buildSite(era, hooks) { const { group } = buildRoundhouse(era, hooks); group.position.set(-cx, 0, -cz); const g = new T.Group(); g.add(group); return g; }

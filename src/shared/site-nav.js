@@ -1,12 +1,12 @@
 // 全站主選單（每一頁頁首同一組 <nav class="site-nav">，樣式 site-nav.css，說明 docs/site-nav.md）。
 // 這裡只做兩件事：標出目前所在的頁面，以及讓連結帶上「正在看的景點」，跨頁跳轉時不用重新找。
-//   3D 街景 → 上次看的 3D 場景（含年代、鏡位）　全臺地圖 → 飛到這個景點　影片 → 這個景點的影片
+//   3D 街景 → 上次看的 3D 場景（含年代、鏡位）　島嶼全景 → 飛到這個景點　影片 → 這個景點的影片
 //   圖鑑 = 建物、服飾、今昔對照三分頁（分頁列在 zukan.js）；年代記 = 圖文故事（含捲動專題故事 story.html）
 // 純函式 navHrefs 可在 Node 測試（tests/site-nav.test.mjs）。
 
 export const NAV_ITEMS = [
   ['scene', '3D 街景', './'],
-  ['world', '全臺地圖', './?place=tw'],
+  ['world', '島嶼全景', './?place=tw'],
   ['zukan', '圖鑑', './zukan.html'],
   ['chronicle', '年代記', './chronicle.html'],
   ['studio', '片場', './studio.html'],
@@ -41,7 +41,7 @@ export function rememberThreeD(search = location.search) {
 
 /**
  * current：目前頁面（NAV_ITEMS 的 id）。sceneId：這一頁正在看的景點（省略就用最近看過的）。
- * keep：這一頁自己會更新的連結（例：地圖頁的全臺地圖帶目前縮放），不覆寫。
+ * keep：這一頁自己會更新的連結（例：地圖頁的島嶼全景帶目前縮放），不覆寫。
  */
 export function mountSiteNav({ current, sceneId, keep = [] } = {}) {
   const nav = document.querySelector('.site-nav'); if (!nav) return null;
@@ -71,11 +71,11 @@ function markLearn(nav) {
 }
 
 // ── 全站頁尾：內容頁（圖鑑、年代記、影片、關於…）同一組，底部連到全站其他功能與社群 ──
-// 全螢幕操作頁（3D 街景、全臺地圖、片場）不放；頁面自己已有 <footer> 也不放。純函式 footerLinks 可測試。
+// 全螢幕操作頁（3D 街景、島嶼全景、片場）不放；頁面自己已有 <footer> 也不放。純函式 footerLinks 可測試。
 export const FOOTER_SKIP = ['scene', 'world', 'studio'];
 export function footerLinks() {
   return [
-    ['./?place=tw', '全臺地圖'], ['./map.html', '平面地圖'], ['./zukan.html', '圖鑑'], ['./chronicle.html', '臺灣年代記'],
+    ['./?place=tw', '島嶼全景'], ['./map.html', '平面地圖'], ['./zukan.html', '圖鑑'], ['./chronicle.html', '臺灣年代記'],
     ['./game.html', '時光走讀（小遊戲）'], ['./about.html', '資料年鑑・出處'], ['./learn.html', '學習區（古地圖）'], ['./terms.html', '使用條款與授權'],
   ];
 }

@@ -198,3 +198,9 @@ details[data-sec=studio] .sp-studio>.sp-studio-h:first-child{display:none}
 .mv-dock .mv-foot a{color:#f3d9a0}
 body.clean-view .mv-dock{opacity:.9}
 @media(max-width:620px){.mv-dock{width:calc(100% - 24px);top:48px}}
+
+/* 出處入口集中到「重建依據與可信度」（原本畫面左上「對照原照」、下方「街景與資料來源」） */
+.sp-moved{display:none!important}
+.sp-ev-more{display:flex;flex-wrap:wrap;gap:6px;margin:.5em 0 0}.sp-ev-more:empty{display:none}
+.sp-ev-more button{border:1px solid #96593966;border-radius:var(--radius,4px);background:transparent;color:#965939;font-size:.78rem;padding:.35em .7em;cursor:pointer}
+.sp-ev-more button:hover{background:#9659391a}

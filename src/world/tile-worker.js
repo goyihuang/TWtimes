@@ -34,7 +34,7 @@ function hypso(h, slope) {
 }
 
 // ── 下載 ──
-// 圖磚在瀏覽器 Cache Storage 保存 7 天（與現代街景的 Overpass 快取相同），再看同一處不必重新下載。
+// 圖磚在瀏覽器 Cache Storage 保存 7 天（與全臺街景的 Overpass 快取相同），再看同一處不必重新下載。
 // 上限由主執行緒 pruneTileCache() 控制（sources.js）。
 let cacheP = null;
 const tileCache = () => cacheP ??= (self.caches ? caches.open(TILE_CACHE).catch(() => null) : Promise.resolve(null));

@@ -1,5 +1,5 @@
 // Taiwan.md 延伸閱讀與指標（資料：public/data/taiwanmd.json，由 tools/taiwanmd/sync.mjs 產生）。
-// 年代記、全臺地圖預覽卡、文資卡、3D 場景面板共用（樣式 taiwanmd.css 由使用的頁面引入，這支保持純 JS 好測試）。轉載的只有文章標題、一句摘要與指標數值，一律標出處與授權。
+// 年代記、島嶼全景預覽卡、文資卡、3D 場景面板共用（樣式 taiwanmd.css 由使用的頁面引入，這支保持純 JS 好測試）。轉載的只有文章標題、一句摘要與指標數值，一律標出處與授權。
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 let cache = null;
