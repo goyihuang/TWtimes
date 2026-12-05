@@ -6,7 +6,7 @@ import { json, preflight, readJSON, limited } from '../../_lib/http.js';
 
 export const onRequestOptions = preflight;
 export async function onRequestPost({ request, env }) {
-  if (!env.TOKEN_SECRET) return json(request, { error: 'setup', msg: '支持者功能還沒設定好，請稍後再試' }, 503);
+  if (!env.TOKEN_SECRET || env.TOKEN_SECRET.length < 16) return json(request, { error: 'setup', msg: '支持者功能還沒設定好（站長：TOKEN_SECRET 要 16 字以上），請稍後再試' }, 503);
   if (limited(request)) return json(request, { error: 'rate', msg: '試太多次了，請 10 分鐘後再試' }, 429);
   const { code, email } = await readJSON(request), now = Math.floor(Date.now() / 1000);
   if (code) {
