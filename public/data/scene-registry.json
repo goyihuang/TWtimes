@@ -55,9 +55,9 @@
       "id": "changhua-station", "name": "彰化驛", "nameEn": "Shōka Station", "aliases": ["彰化車站", "彰化火車站", "彰化驛"],
       "city": "彰化縣", "district": "彰化市", "lat": 24.081517, "lng": 120.538378, "coordSource": "OSM（public/changhua-map.js）",
       "types": ["車站"], "themes": ["臺灣鐵道百年"], "buildingStatus": "已改建", "tags": ["日治建築"],
-      "eras": [{ "year": "1930 年代", "period": "japanese" }, { "year": "今", "period": "modern" }],
+      "eras": [{ "year": "1905", "period": "japanese" }, { "year": "1935", "period": "japanese" }, { "year": "1959", "period": "postwar" }, { "year": "2019", "period": "modern" }, { "year": "今", "period": "modern" }],
       "thumbnail": "thumbs/changhua-station.jpg",
-      "summary": "彰化車站與站前廣場的今昔對照。",
+      "summary": "彰化車站五個年代：1905 木造平房、1935 唐破風站房、1959 混凝土塔樓站房、2019 整修前、今日菱格玻璃新立面；與扇形車庫同一個場景。",
       "sources": [{ "label": "國立臺灣歷史博物館典藏", "url": "https://collections.nmth.gov.tw/CollectionContent.aspx?a=132&rno=2001.008.0929" }],
       "license": "街道 © OpenStreetMap contributors（ODbL）",
       "entry": "./?place=changhua", "extra": { "label": "今昔對照", "href": "compare.html?scene=changhua-station" }, "status": "live", "confidence": "C"
@@ -66,9 +66,9 @@
       "id": "changhua-roundhouse", "name": "彰化機關庫", "nameEn": "Changhua Roundhouse", "aliases": ["彰化扇形車庫", "扇形車庫", "機關車庫"],
       "city": "彰化縣", "district": "彰化市", "lat": 24.085564, "lng": 120.540182, "coordSource": "OSM（public/changhua-map.js）",
       "types": ["鐵道設施"], "themes": ["臺灣鐵道百年"], "buildingStatus": "現存", "tags": ["日治建築", "轉車臺", "蒸汽機車"],
-      "eras": [{ "year": "1930 年代", "period": "japanese" }, { "year": "今", "period": "modern" }],
+      "eras": [{ "year": "1935", "period": "japanese" }, { "year": "1959", "period": "postwar" }, { "year": "2019", "period": "modern" }, { "year": "今", "period": "modern" }],
       "thumbnail": "thumbs/changhua-roundhouse.jpg",
-      "summary": "臺灣僅存仍在使用的扇形車庫，轉車臺與十二股車庫線。",
+      "summary": "臺灣僅存仍在使用的扇形車庫：1922 年建成的轉車臺與十二股車庫線，從蒸汽機車到柴電機車四個年代；與彰化站同一個場景。",
       "sources": [{ "label": "OpenStreetMap", "url": "https://www.openstreetmap.org/copyright" }],
       "license": "街道 © OpenStreetMap contributors（ODbL）",
       "entry": "./?place=roundhouse", "extra": { "label": "今昔對照", "href": "compare.html?scene=changhua-roundhouse" }, "status": "live", "confidence": "C"

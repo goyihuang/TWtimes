@@ -86,6 +86,8 @@ export function mountScenePanel({ title, en, story = '', host = el('scenePanel')
   fetch('data/compare.json').then(r => r.json()).then(d => { compareScenes = d.scenes; refreshCompare(); }).catch(() => {});
   const info = document.querySelector('.scene-info');
   if (info && !el('viewCompare')) info.insertAdjacentHTML('beforeend', '<a id="viewCompare" class="view-compare" hidden title="同一個鏡位，滑動或並排比較這裡的各個年代">今昔對照 ↗</a>');
+  // 畫面左上已有「今昔對照」就不在面板重複放一顆（只在沒有畫面標題列的頁面才用面板那顆）
+  if (el('viewCompare')) el('spCompare')?.remove();
   function refreshCompare() {
     if (!api || !compareScenes) return;
     const place = api.placeKey || new URLSearchParams(location.search).get('place'), e = api.eras?.[api.state.era];
