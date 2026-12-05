@@ -9,6 +9,7 @@
 
 import * as T from 'three';
 import { crowdLooks, dressList, periodsOfEra, MODERN_PALETTES } from './outfits.js';
+import { loadFigures, dressSkinned, figureMaterials, boneTexture, writeBones, writeRegions, regionColors } from './figure.js';
 
 function rng(seed) { let s = seed >>> 0 || 1; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
 
@@ -38,7 +39,7 @@ export function loadWardrobe() {
  * spots：[{ x, z, y, yaw, walk }]（站定位置；walk＝原地踏步）——片場主角、衣櫥試衣用
  * era：場景年代（'now'、'1936'、'qing'、'jp-modern'、或四位數年份）；looks：直接指定每人造型（outfits.js makeLook / leadLook）
  */
-export function createCrowd({ routes = [], zones = [], spots = [], count = 120, seed = 1, era = 'now', looks = null, idle = 0.18, blocked = null } = {}) {
+export function createCrowd({ routes = [], zones = [], spots = [], count = 120, seed = 1, era = 'now', looks = null, idle = 0.18, blocked = null, figures = true } = {}) {
   const r = rng(seed * 97 + 13), group = new T.Group(); group.name = 'crowd';
   const api = { group, people: [], update() { }, dispose() { }, dress() { }, get count() { return 0; } };
   routes = routes.filter(R => R.pts.length >= 2).map(R => { const cum = [0]; for (let i = 1; i < R.pts.length; i++) cum.push(cum[i - 1] + Math.hypot(R.pts[i][0] - R.pts[i - 1][0], R.pts[i][1] - R.pts[i - 1][1])); return { ...R, cum, len: cum[cum.length - 1] }; }).filter(R => R.len > 6);
@@ -47,7 +48,7 @@ export function createCrowd({ routes = [], zones = [], spots = [], count = 120, 
   const totalLen = routes.reduce((s, R) => s + R.len, 0);
   const pickRoute = () => { let x = r() * totalLen; for (const R of routes) if ((x -= R.len) <= 0) return R; return routes[0]; };
   const people = [];
-  const BONES = ['torso', 'head', 'armL', 'armR', 'thighL', 'thighR', 'shinL', 'shinR'];
+  const BONES = ['torso', 'head', 'armL', 'armR', 'foreL', 'foreR', 'thighL', 'thighR', 'shinL', 'shinR'];
   for (let i = 0; i < count; i++) {
     const p = {
       look: null, woman: false, scale: 1, wide: 1,
@@ -66,25 +67,38 @@ export function createCrowd({ routes = [], zones = [], spots = [], count = 120, 
   const N = people.length;
   const mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.82 });
   // 換裝：同一種件（key）全部人共用一組 InstancedMesh；換衣服時重建這些 InstancedMesh（幾何是共用快取，不 dispose）
-  let meshes = [];
-  const col = new T.Color();
+  // 兩種畫法：素體（第二期，Blender 手工人形＋骨頭貼圖蒙皮）載到之前、或 Node 測試時，用第一期積木人
+  let meshes = [], F = null, tex = null, figMat = null;
+  const col = new T.Color(), ident = new T.Matrix4();
   function dress(list) {
     for (const m of meshes) { group.remove(m.mesh); m.mesh.dispose(); }
     const byKey = new Map();
     people.forEach((p, i) => {
-      const L = list[i % list.length]; p.look = L; p.legSwing = legSwing(L.kit); p.woman = L.woman; p.scale = L.scale; p.wide = L.kit.age ? 1 : p.woman ? 0.9 : 1.04;
-      for (const d of dressList(L)) { let e = byKey.get(d.key); if (!e) byKey.set(d.key, e = { geo: d.geo, key: d.key, list: [] }); e.list.push([i, d.bone, d.color]); }
+      const L = list[i % list.length]; p.look = L; p.legSwing = legSwing(L.kit); p.woman = L.woman; p.scale = L.scale; p.wide = F ? 1 : L.kit.age ? 1 : p.woman ? 0.9 : 1.04;
+      const items = F ? dressSkinned(L, F) : dressList(L);
+      for (const d of items) { let e = byKey.get(d.key); if (!e) byKey.set(d.key, e = { geo: d.geo, key: d.key, region: F && d.color == null, list: [] }); e.list.push([i, d.bone, d.color]); }
+      if (F) writeRegions(tex, i, regionColors(L));
     });
     meshes = [...byKey.values()].map(e => {
-      const m = new T.InstancedMesh(e.geo, mat, e.list.length); m.instanceMatrix.setUsage(T.DynamicDrawUsage);
+      const m = new T.InstancedMesh(e.geo, F ? (e.region ? figMat.body.mat : figMat.piece.mat) : mat, e.list.length); m.instanceMatrix.setUsage(T.DynamicDrawUsage);
       m.castShadow = !e.key.startsWith('h:'); m.receiveShadow = false; m.frustumCulled = false; m.name = 'crowd-' + e.key;
-      e.list.forEach(([, , c], j) => m.setColorAt(j, col.set(c)));
-      if (m.instanceColor) m.instanceColor.needsUpdate = true;
+      if (F) {
+        m.customDepthMaterial = figMat.body.depth;
+        const rows = new Float32Array(e.list.length); e.list.forEach(([i], j) => { rows[j] = i; m.setMatrixAt(j, ident); });
+        const g = new T.BufferGeometry(); g.setIndex(e.geo.index); for (const [k, a] of Object.entries(e.geo.attributes)) g.setAttribute(k, a); g.setAttribute('aRow', new T.InstancedBufferAttribute(rows, 1)); m.geometry = g;   // 每組自己的 aRow，頂點資料共用
+      }
+      if (!e.region) { e.list.forEach(([, , c], j) => m.setColorAt(j, col.set(c))); if (m.instanceColor) m.instanceColor.needsUpdate = true; }
       group.add(m); return { mesh: m, list: e.list };
     });
-    api.looks = list;
+    api.looks = list; api.skinned = !!F;
     if (api.ready) api.update(0);
   }
+  // 素體載入後改用蒙皮人形（同一批人、同一套衣服）
+  if (figures) loadFigures().then(f => {
+    if (!f || api.disposed) return;
+    F = f; tex = boneTexture(N); figMat = { body: figureMaterials(tex, true), piece: figureMaterials(tex, false) };
+    dress(api.looks);
+  });
   api.dress = dress;
   dress(looks || crowdLooks(era, null, N, seed));
   if (!looks && periodsOfEra(era)) loadWardrobe().then(w => { if (w) dress(crowdLooks(era, w, N, seed)); });
@@ -161,18 +175,22 @@ export function createCrowd({ routes = [], zones = [], spots = [], count = 120, 
         // 手臂（掛在肩上；寬袖、長袍的人手擺小一點）
         const swing = p.look?.kit.arms === 'wide' ? 0.3 : 0.42;
         B['arm' + s].multiplyMatrices(root, tm.makeTranslation(0, 0.88, 0)).multiply(rm.makeRotationX(lean)).multiply(tm.makeTranslation(sg * 0.2, 1.43 - 0.88, 0)).multiply(rm.makeRotationFromEuler(eul.set(gait * swing * w + 0.02, 0, sg * 0.07)));
+        // 前臂（素體才有手肘）：往前擺時手肘彎多一點
+        B['fore' + s].copy(B['arm' + s]).multiply(tm.makeTranslation(0, -0.29, 0)).multiply(rm.makeRotationX(-(0.12 + gait * 0.4 * Math.max(0, -w))));
         // 大腿、小腿（膝蓋在擺腿時彎）
         const th = -gait * (p.legSwing || 0.42) * w, kn = 0.06 + gait * 0.85 * Math.pow(Math.max(0, sg * cs), 1.4) * 0.9;
         B['thigh' + s].multiplyMatrices(root, tm.makeTranslation(sg * 0.088, 0.9, 0)).multiply(rm.makeRotationX(th));
         B['shin' + s].copy(B['thigh' + s]).multiply(tm.makeTranslation(0, -0.46, 0)).multiply(rm.makeRotationX(kn));
       }
+      if (F) writeBones(tex, i, B, root);
     }
+    if (F) { tex.needsUpdate = true; return; }
     for (const { mesh, list } of meshes) { for (let j = 0; j < list.length; j++) mesh.setMatrixAt(j, people[list[j][0]].B[list[j][1]]); mesh.instanceMatrix.needsUpdate = true; }
   };
   api.ready = true;
   api.update(0.016);
   api.people = people;
   Object.defineProperty(api, 'count', { get: () => N });
-  api.dispose = () => { for (const m of meshes) m.mesh.dispose(); mat.dispose(); };
+  api.dispose = () => { api.disposed = true; for (const m of meshes) { m.mesh.dispose(); if (F) m.mesh.geometry.dispose(); } mat.dispose(); tex?.dispose(); };
   return api;
 }

@@ -11,7 +11,7 @@ export function mountFitting(data, { calm = false } = {}) {
   const q = new URLSearchParams(location.search);
   let cur = periods.some(g => g.id === q.get('fit')) ? q.get('fit') : 'jp-modern', walk = !calm, lead = 'xiaotai', focusId = '';
   host.innerHTML = `<header><div><p class="eyebrow">3D FITTING ROOM</p><h2>3D 試衣間</h2>
-    <p>同一格年代的人物用積木服裝件穿起來：街景路人、片場人物都是這一套。旁邊是固定主角，會依年代換上那個年代的衣服。</p></div></header>
+    <p>同一格年代的人物穿上同一套服裝件（Blender 手工素體＋綁骨）：街景路人、片場人物都是這一套。旁邊是固定主角，會依年代換上那個年代的衣服。</p></div></header>
     <div class="fit-bar" role="toolbar" aria-label="選年代">${periods.map(g => `<button data-fit="${esc(g.id)}" aria-pressed="${g.id === cur}"><b>${esc(g.no)}</b>${esc(g.name)}</button>`).join('')}</div>
     <div class="fit-stage"><canvas id="fitCanvas" aria-label="3D 試衣間：年代人物一列轉身"></canvas><p class="fit-wait" id="fitWait">3D 載入中…</p></div>
     <div class="fit-opts"><label>固定主角 <select id="fitLead"><option value="">不放</option><option value="xiaotai" selected>小臺（依年代自動換裝）</option><option value="xiaotai:uniform">小臺（穿越版現代制服）</option></select></label>
