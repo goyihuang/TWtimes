@@ -1,4 +1,4 @@
-import { matchEra } from './shot-package.js';
+import { matchEra, STUDIO_SKIP as SKIP } from './shot-package.js';
 // 片場「場景底景」：把網站上任一個 3D 景點（某年代、含節日換裝）整個搬進片場當拍攝場地。
 //   1. 用隱藏的同源 iframe 開那個景點的頁面（?place=…），等場景 API 就緒（scene-panel.js 掛上 window.twBakeSet）
 //   2. 切到指定年代、節日換裝 → 把目前看得到的模型烘成 GLB（src/shared/set-bake.js）
@@ -9,8 +9,6 @@ import { BAKE_VERSION } from '../shared/set-bake.js';
 /** 底景的身分：src 是景點頁的查詢字串（place=tainan、place=osm&id=…） */
 export const setKey = s => [s.src, s.era ?? '', s.theme || '', 'v' + BAKE_VERSION].join('|');
 
-// 不能當底景的景點：全臺立體地景（圖磚串流、範圍太大）、圓山（引擎沒有可匯出的根節點）
-const SKIP = /place=(tw|yuanshan)\b/;
 
 /** 可選的景點清單：3D 今昔景點（scene-registry live）＋ 101 處現代街景 */
 export async function listPlaces(base = './') {

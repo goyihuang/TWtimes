@@ -6,6 +6,45 @@ import { MOVES, DRONES, ASPECTS, sampleShot, focalToVFov, aspectOf } from './sho
 import { clipRange } from './edit.js';
 import { WEATHERS } from './doc.js';
 
+// 不能當底景的景點：全臺立體地景（圖磚串流、範圍太大）、圓山（引擎沒有可匯出的根節點）
+export const STUDIO_SKIP = /place=(tw|yuanshan)\b/;
+
+/**
+ * 給劇本工具讀的景點清單 data/studio-places.json（tools/studio/feeds.mjs 從 scene-registry.json 產生）：
+ * 上線、能當底景的 3D 今昔景點，每個附可選年份。現代街景 101 處另見 data/places-101.json（src＝place=osm&id=…）。
+ */
+export function studioPlacesFeed(reg) {
+  const places = [];
+  for (const s of reg?.scenes || []) {
+    if (s.status !== 'live' || !s.entry || STUDIO_SKIP.test(s.entry)) continue;
+    const src = s.entry.replace(/^\.\/\?/, '');
+    if (!/^place=[\w-]+$/.test(src)) continue;
+    const years = [...new Set((s.eras || []).map(e => String(e.year ?? '')).filter(y => /^\d{4}$/.test(y)))];
+    places.push({ src, name: s.name, city: s.city || '', years });
+  }
+  return { format: 'twtimes-studio-places', version: 1, updated: reg?.updated || '', places };
+}
+
+// ── 片場直連：從劇本工具開的片場，拍好直接傳回劇本（不必下載 zip 再匯入）──
+// 劇本用 window.open 開片場，網址多帶 reply=<一次性代碼>&reply_to=<劇本網站來源>；
+// 片場按「傳回劇本」時用 postMessage 把 <鏡號>-set.zip（Blob）丟回開它的劇本分頁，劇本回 ack。
+// 全在兩個瀏覽器分頁之間傳，不經過任何伺服器，所以劇本網站的 Cloudflare Access 登入不受影響。
+export const REPLY_FORMAT = 'twtimes-set-reply', ACK_FORMAT = 'twscript-set-ack';
+/** 可以傳回的劇本網站：twscript.pages.dev（含預覽網址 *.twscript.pages.dev）與本機開發 */
+export const REPLY_ORIGINS = [/^https:\/\/([a-z0-9-]+\.)?twscript\.pages\.dev$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/];
+/** 網址 → { nonce, origin, code }；沒帶或來源不在名單回傳 null */
+export function replyTarget(q) {
+  const nonce = q.get('reply') || '', origin = q.get('reply_to') || '';
+  if (!/^[\w-]{8,64}$/.test(nonce) || !REPLY_ORIGINS.some(r => r.test(origin))) return null;
+  return { nonce, origin, code: (q.get('shot') || '').slice(0, 30) };
+}
+/** 傳回劇本的訊息（zip 是 Blob，postMessage 可直接跨網域傳） */
+export function replyMessage(target, { code, zip, frames = 0 }) {
+  return { format: REPLY_FORMAT, version: 1, nonce: target.nonce, shot: target.code || code, code, name: `${code}-set.zip`, zip, frames };
+}
+/** 劇本回的確認是否對得上這次傳送 */
+export const isAck = (d, target) => !!d && d.format === ACK_FORMAT && d.nonce === target.nonce;
+
 const yearOf = v => +String(v ?? '').match(/\d{4}/)?.[0] || null;
 
 /**
