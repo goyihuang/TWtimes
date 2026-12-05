@@ -34,6 +34,22 @@ export function sceneHref(s) {
   return './map.html#sel=' + encodeURIComponent(s.id) + '&mode=atlas';
 }
 
+// 各 3D 街景引擎在網址上選年代的參數。新場景若用別的參數，在這裡加一行。
+//  year：public/era-scene.js 的年代場景資料檔（臺中驛、臺北城門、大稻埕）；era：其他引擎。
+export const ERA_PARAM = {
+  station: 'year', taipei: 'year', beimen: 'year', dongmen: 'year', nanmen: 'year', xiaonanmen: 'year', ximen: 'year', dadaocheng: 'year',
+  tainan: 'era', anping: 'era', yuanshan: 'era',
+  // 舊版 app.js 的昔／今兩態場景
+  river: 'era', market: 'era', changhua: 'era', roundhouse: 'era', kaohsiung: 'era',
+};
+// 直接開到景點的某個年代（資料庫的年代欄位：'1930'、'1930 年代'、'今'）；開不了的回到景點入口
+export function sceneEraHref(s, e) {
+  const key = placeKey(s), param = ERA_PARAM[key], y = String(e?.year ?? '');
+  if (modeOf(s) !== 'history3d' || !param || key === 'yuanshan' || !y || y === '今') return sceneHref(s);
+  if (/年代/.test(y)) return param === 'era' ? `${s.entry}&era=past` : sceneHref(s);
+  return /^\d{3,4}$/.test(y) ? `${s.entry}&${param}=${encodeURIComponent(y)}` : sceneHref(s);
+}
+
 // 在全臺立體地景中飛到這個景點（有座標才有）
 export function worldHref(s) {
   return Number.isFinite(s?.lat) && Number.isFinite(s?.lng) ? './?place=tw&id=' + encodeURIComponent(s.id) : './?place=tw';

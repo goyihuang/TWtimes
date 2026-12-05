@@ -63,8 +63,10 @@ export function placeDirectory(places, scenes = []) {
     tier: tierOf(s), eras: s.eras?.length || 0, href: s.entry, thumb: s.thumbnail || null,
     modern: p ? placeHref(p) : Number.isFinite(s.lat) && Number.isFinite(s.lng) ? placeHref(s) : null,
   });
-  const extra = [...live.values()].filter(s => !places.some(p => p.id === s.id)).map(s => fromScene(s, null));
-  const items = [...extra, ...places.map(p => live.has(p.id) ? fromScene(live.get(p.id), p)
+  // 同一個地點：id 相同，或清單項目寫了 scene（如迪化街・大稻埕 → 大稻埕年代場景）
+  const sceneOf = p => live.get(p.scene || p.id);
+  const extra = [...live.values()].filter(s => !places.some(p => sceneOf(p) === s)).map(s => fromScene(s, null));
+  const items = [...extra, ...places.map(p => sceneOf(p) ? fromScene(sceneOf(p), p)
     : { id: p.id, name: p.name, title: p.name, city: p.city, district: p.district || '', kind: p.kind || '', aliases: p.aliases || [], tier: 'modern', eras: 0, href: placeHref(p), modern: null, thumb: null })];
   const order = new Map(scenes.map((s, i) => [s.id, i]));
   const featured = items.filter(i => i.tier === 'multi').sort((a, b) => order.get(a.id) - order.get(b.id));

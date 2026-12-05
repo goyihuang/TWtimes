@@ -10,6 +10,7 @@ mountSiteNav({ current: 'chronicle' });
 import { loadTaiwanMd, articlesFor, readingHTML, indicatorsHTML } from '../shared/taiwanmd.js';
 import { fromThree } from '../compare/links.js';
 import { periodOf, goKind, goHref, goLabel, defaultEraName, filterStories, sortStories, norm } from './links.js';
+import { siteForScene, streetHref } from '../sites/index.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -61,12 +62,17 @@ function compareGo(s) {
   if (at(l) > at(r)) { u.searchParams.set('left', r); u.searchParams.set('right', l); href = './compare.html' + u.search; }
   return `<a class="c-go k-compare" href="${esc(href)}">今昔對照<span aria-hidden="true">⇆</span></a>`;
 }
+// 這則故事的 3D 場景有對應的現代街景（同一個模型，src/sites/）：多一顆「今天的街景」
+function streetGo(s) {
+  const site = (s.go || []).filter(g => goKind(g) === 'scene').map(g => siteForScene(g.place)).find(Boolean); if (!site) return '';
+  return `<a class="c-go k-street" href="${esc(streetHref(site))}">今天的街景<span aria-hidden="true">→</span></a>`;
+}
 function storyCard(s) {
   const sc = sceneById.get(s.scene), per = periods.find(p => p.id === periodOf(s.year, periods));
   const go = (s.go || []).map((g, i) => {
     const k = goKind(g), href = goHref(g); if (!href) return '';
     return `<a class="c-go k-${k}${i === 0 ? ' primary' : ''}" href="${esc(href)}">${esc(goLabel(g, ctx))}<span aria-hidden="true">→</span></a>`;
-  }).join('') + compareGo(s);
+  }).join('') + compareGo(s) + streetGo(s);
   const thumb = sc?.thumbnail ? `<img class="c-thumb" src="${esc(sc.thumbnail)}" alt="" loading="lazy">` : '';
   const tags = (s.themes || []).map(t => `<button type="button" class="c-tag" data-theme="${esc(t)}">${esc(t)}</button>`).join('');
   const src = (s.sources || []).map(x => x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.label)}</a>` : esc(x.label)).join('、');

@@ -5,7 +5,7 @@ import { BUILDERS } from './models.js';
 import { createKit } from './kit.js';
 import { projector } from '../streetscape/osm.js';
 import { obbOf } from '../streetscape/roofs.js';
-import { SITES, modernEra, loadSiteModel } from '../sites/index.js';
+import { modelSites, footprintsOf, loadSiteModel } from '../sites/index.js';
 
 const ringOf = pts => { const p = pts.slice(); const a = p[0], b = p[p.length - 1]; if (p.length > 2 && a[0] === b[0] && a[1] === b[1]) p.pop(); return p; };
 const area = pts => { let s = 0; for (let i = 0; i < pts.length; i++) { const [ax, az] = pts[i], [bx, bz] = pts[(i + 1) % pts.length]; s += ax * bz - bx * az; } return Math.abs(s / 2); };
@@ -80,21 +80,21 @@ export function placeLandmarks(data, { origin, radius = 350, clay = false, landm
     }
     placed.push({ id: L.id, name: L.name, group, mats, night, ring, height: res.height, x: at.x, z: at.z, how: at.how, grade: L.grade || 'C', credit: (L.sources || []).join('；') });
   }
-  // 地點共用資產（與 3D 年代場景同一個模型，例如臺南驛）：位置、方位照該場景的登記，不靠 OSM 猜
-  if (P && !list) for (const site of SITES) {
-    const pose = site.geo.worldPose(P); if (Math.hypot(pose.x, pose.z) > radius * 1.25) continue;
+  // 地點共用資產（與 3D 年代場景同一個模型，例如臺南驛、臺中驛）：位置、方位照該場景的登記，不靠 OSM 猜
+  if (P && !list) for (const site of modelSites()) {
+    const pose = site.geo.worldPose(P); if (Math.hypot(pose.cx, pose.cz) > radius * 1.25) continue;
     const c = Math.cos(pose.rotY), s = Math.sin(pose.rotY);
-    const ring = site.geo.FOOTPRINT.map(([x, z]) => [pose.x + x * c + z * s, pose.z - x * s + z * c]);
+    const rings = footprintsOf(site).map(fp => fp.map(([x, z]) => [pose.x + x * c + z * s, pose.z - x * s + z * c]));
     for (const w of data.ways) {
       const t = w.tags; if (!(t.building || t['building:part'])) continue;
       const r = ringOf(w.pts); if (r.length < 3) continue;
       // 腳印中心在外框內、或一半以上的頂點在外框內（OSM 把站房拆成好幾段時）
-      if (inside(centroid(r), ring) || r.filter(p => inside(p, ring)).length * 2 >= r.length) w.landmark = site.id;
+      if (rings.some(ring => inside(centroid(r), ring) || r.filter(p => inside(p, ring)).length * 2 >= r.length)) w.landmark = site.id;
     }
     const group = new T.Group(); group.position.set(pose.x, 0, pose.z); group.rotation.y = pose.rotY; group.userData.landmark = site.id; group.userData.site = site.id;
     const glass = [];
-    if (typeof document !== 'undefined') loadSiteModel(site, modernEra(site), { glass }).then(m => { if (clay) m.traverse(o => { if (o.isMesh) o.material = new T.MeshStandardMaterial({ color: '#bab6ad', roughness: 0.9 }); }); group.add(m); }).catch(e => console.warn('共用模型載入失敗', site.id, e));
-    placed.push({ id: site.id, name: site.name, group, mats: [], night: [], glass, ring, height: site.height, x: pose.x, z: pose.z, how: '共用模型', grade: site.grade, credit: site.sources.join('；'), site: site.id, scene: site.scene });
+    if (typeof document !== 'undefined') loadSiteModel(site, null, { glass }).then(m => { if (clay) m.traverse(o => { if (o.isMesh) o.material = new T.MeshStandardMaterial({ color: '#bab6ad', roughness: 0.9 }); }); group.add(m); }).catch(e => console.warn('共用模型載入失敗', site.id, e));
+    placed.push({ id: site.id, name: site.name, group, mats: [], night: [], glass, ring: rings[0], rings, height: site.height, x: pose.cx, z: pose.cz, how: '共用模型', grade: site.grade, credit: site.sources.join('；'), site: site.id, scene: site.scene });
   }
   return { placed };
 }
