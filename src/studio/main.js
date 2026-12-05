@@ -22,7 +22,7 @@ import { currentTier, onTierChange, revalidate, mountSupporterBox } from '../sha
 import { shotPrompt, filmPrompts, vocabJSON, CAMERA_MOVES, eraOf as shotEra } from './camera-vocab.js';
 import { parseLeadRef, leadRecipe, leadChoices, isPast } from '../shared/cast.js';
 import { VARIANTS, REFRAME, SAFE_ZONES, variantShots, normalizeBrand, SITE_URL } from './reel.js';
-import { studioParams, fromShotJSON, cameraPath, zipStore, matchEra } from './shot-package.js';
+import { studioParams, fromShotJSON, cameraPath, zipStore, matchEra, replyTarget, replyMessage, isAck } from './shot-package.js';
 import { soundPlan, renderSoundtrack, BEDS, HITS, MUSIC_DEFAULT, musicPut, musicGet } from './audio.js';
 import { parseCommand, applyOps, speechSupported, registerNoun } from './director.js';
 import { aiSupported, aiReady, loadAI, aiRewrite, AI_SIZE } from './director-ai.js';
@@ -99,6 +99,8 @@ let doc = emptyDoc(), selected = null, mode = 'edit', tool = 'translate', playin
 const built = new Map(); // id → { holder, sig }
 const hist = history();
 const params = new URLSearchParams(location.search);
+// 片場直連：從劇本工具「在片場開這一鏡」開的分頁，拍好可直接「傳回劇本」（shot-package.js replyTarget）
+const reply = replyTarget(params);
 // 觀看模式（作品分享頁 studio.html?watch=1#s=…）：只看片，不改、不存到這台電腦的片場
 const watching = isWatch(location.search);
 if (watching) document.body.classList.add('st-watch');
@@ -763,6 +765,7 @@ function renderOutPanel() {
     <div class="st-row"><button id="r_prompt" title="這一鏡的中英文提示詞">這一鏡提示詞</button><button id="r_prompts" title="每一鏡的提示詞，照剪輯順序">全片提示詞 .txt</button><button id="r_vocab" title="運鏡詞表（代號、中英名稱、AI 句子），劇本工具共用">運鏡詞表 JSON</button></div>
     <p class="st-note">3D 片場當 AI 影片的分鏡預覽：每一鏡依地點、年代、時刻天氣、運鏡、焦距、畫幅與秒數寫成提示詞，可再搭配「鏡頭包」的首幀圖做圖生影片。</p></div>
     <div class="st-sec"><h4>給劇本工具（鏡頭包）</h4>
+    ${reply ? `<div class="st-row"><button id="r_reply" class="primary" title="首幀、深度圖、姿勢圖、運鏡路徑直接送回開這個片場的劇本分頁，不必下載再匯入">↩ 傳回劇本（${esc(reply.code || pkgCode())}）</button></div>` : ''}
     <div class="st-row"><button id="r_pkg" title="這一鏡的首幀、深度圖、姿勢圖、運鏡路徑">匯出這一鏡的鏡頭包素材 .zip</button><button id="r_pkgIn" title="劇本工具下載的 shot.json，可一次選多個">匯入劇本鏡頭</button></div>
     <p class="st-note">匯出 <code>${esc(pkgCode())}/set/</code>：first-frame.png（首幀，給圖生影片）、depth.png（深度圖，給 ControlNet）、pose.png、camera-path.json（每格鏡位）。解壓後把 set 資料夾放進劇本工具的鏡頭包。匯入：開劇本工具下載的 shot.json，每個變成分鏡表的一鏡（鏡號、運鏡、秒數、時刻天氣、年代）。</p></div>
     <div class="st-sec"><h4>出處</h4><p class="st-note">${esc(creditLine(credits()))}</p></div>`;
@@ -782,7 +785,7 @@ function renderOutPanel() {
   $('r_prompt').onclick = () => openPrompt(doc.active);
   $('r_prompts').onclick = async () => { await loadWardrobe(); const order = timeline(doc).segs.map(g => g.k); download(new Blob([filmPrompts(doc, order.length ? order : null, castOf)], { type: 'text/plain;charset=utf-8' }), fileBase() + '-AI提示詞.txt'); toast('全片提示詞已下載'); };
   $('r_vocab').onclick = () => download(new Blob([JSON.stringify(vocabJSON(), null, 1)], { type: 'application/json' }), 'twtimes-camera-vocab.json');
-  $('r_glb').onclick = exportGLB; $('r_pkg').onclick = exportShotPackage; $('r_pkgIn').onclick = () => $('fileInput').click(); $('r_chan').onclick = () => exportTrack('chan'); $('r_json').onclick = () => exportTrack('json');
+  $('r_glb').onclick = exportGLB; $('r_pkg').onclick = exportShotPackage; if (reply) $('r_reply').onclick = sendToScript; $('r_pkgIn').onclick = () => $('fileInput').click(); $('r_chan').onclick = () => exportTrack('chan'); $('r_json').onclick = () => exportTrack('json');
   // 角色配方（影片固定主角＋臺灣年代衣櫥）：目前鏡頭的景別、焦段、比例＋人物服裝 → AI 影片提示詞
   mountRecipe(host, () => { const A = aspectOf(doc.shot.aspect); return { size: shotSize(live.pos.distanceTo(live.target), live.focal, A), focal: live.focal, aspect: doc.shot.aspect, year: shotEra(doc, doc.shot).year }; }, toast);
 }
@@ -1750,8 +1753,9 @@ function depthRange(W, H) {
     return [near, far];
   } catch { return fallback; } finally { depthMat.uniforms.raw.value = 0; renderer.setRenderTarget(null); rt.dispose(); }
 }
-async function exportShotPackage() {
-  const code = pkgCode(), [a] = clipRange(doc.shot);
+/** 這一鏡的片場檔：[{ name: '<鏡號>/set/…', data }]＋運鏡路徑 */
+async function buildSetFiles(code = pkgCode()) {
+  const [a] = clipRange(doc.shot);
   if (doc.shot.keys.length < 2) toast('這一鏡沒有運鏡，先用目前鏡位當首幀');
   toast('匯出鏡頭包素材…');
   const files = [], enc = new TextEncoder(), wasPlaying = playing; stopPlay();
@@ -1776,10 +1780,37 @@ async function exportShotPackage() {
   path.size = outSize($('r_res')?.value || '1080'); path.depth = { encoding: 'inverse', near: +depthMat.uniforms.near.value.toFixed(2), far: +depthMat.uniforms.far.value.toFixed(1), note: '近白遠黑（1/d 正規化），與 MiDaS／ControlNet depth 相同方向' };
   path.pose = { empty: true, note: '片場目前沒有可擺姿勢的人物骨架，pose.png 為全黑；之後角色系統接上會輸出 OpenPose 骨架' };
   files.push({ name: `${code}/set/camera-path.json`, data: enc.encode(JSON.stringify(path, null, 1)) });
+  if (wasPlaying) play();
+  return { code, files, path };
+}
+async function exportShotPackage() {
+  const { code, files, path } = await buildSetFiles();
   download(new Blob([zipStore(files)], { type: 'application/zip' }), `${code}-set.zip`);
   window.lastShotPackage = { code, files: files.map(f => [f.name, f.data.length]), frames: path.frames.length };
   toast(`鏡頭包素材已下載：${code}/set/（首幀、深度、姿勢、運鏡路徑 ${path.frames.length} 格）`, 4200);
-  if (wasPlaying) play();
+}
+/**
+ * 片場直連：把這一鏡的片場檔用 postMessage 傳回開這個分頁的劇本（只傳給網址 reply_to 指定、且在名單內的網站）。
+ * 劇本 4 秒內沒回確認（分頁關了、重新整理過、或不是從劇本開的）就改成下載 zip。
+ */
+async function sendToScript() {
+  const target = reply; if (!target) return;
+  const { code, files, path } = await buildSetFiles(pkgCode());
+  const zip = new Blob([zipStore(files)], { type: 'application/zip' });
+  const fallback = why => { download(zip, `${code}-set.zip`); toast(`${why}，已改成下載 ${code}-set.zip，請到劇本「匯入片場檔」`, 6000); };
+  const opener = window.opener;
+  if (!opener || opener.closed) return fallback('找不到開這個片場的劇本分頁');
+  const ok = await new Promise(res => {
+    const done = v => { clearTimeout(timer); window.removeEventListener('message', on); res(v); };
+    const on = e => { if (e.origin === target.origin && isAck(e.data, target)) done(e.data); };
+    const timer = setTimeout(() => done(null), 4000);
+    window.addEventListener('message', on);
+    try { opener.postMessage(replyMessage(target, { code, zip, frames: path.frames.length }), target.origin); } catch { done(null); }
+  });
+  if (!ok) return fallback('劇本沒有回應');
+  if (ok.ok === false) return fallback(ok.msg || '劇本沒收下');
+  window.lastReply = { code, at: Date.now(), msg: ok.msg || '' };
+  toast(`已傳回劇本：${ok.msg || code}。可以回劇本分頁看，或繼續調整後再傳一次`, 6000);
 }
 
 // ── 開場 ──
@@ -1822,5 +1853,10 @@ if (location.hash.startsWith('#s=')) decodeShare(location.hash.slice(3)).then(as
   if (watching) { setMode('shot'); await filmSeek(0); showWatch('start'); window.watchReady = true; }
 }).catch(err => { console.warn(err); if (watching) showWatch('empty'); else toast('分享網址讀不出來，可能被截斷了'); });
 else if (watching) showWatch('empty');
+if (reply) {
+  $('shareScene')?.insertAdjacentHTML('beforebegin', `<button id="replyHead" class="primary" title="把這一鏡的首幀、深度圖、運鏡路徑直接送回劇本">↩ 傳回劇本</button>`);
+  $('replyHead')?.addEventListener('click', sendToScript);
+  toast(`從劇本開啟：${reply.code || '這一鏡'}。調好鏡頭後按上方「↩ 傳回劇本」`, 6000);
+}
 loop();
-window.studio = { setVariant, exportCover, get variant() { return { key: variant.key, preview: !!variant.saved }; },  get doc() { return doc; }, bounds: id => { const b = built.get(id); if (!b) return null; const x = new T.Box3().setFromObject(b.holder); return { min: x.min.toArray().map(v => +v.toFixed(2)), max: x.max.toArray().map(v => +v.toFixed(2)) }; }, load, setMode, play, previewAt, addItem, say: runCommand, select, getSoundtrack, exportShotPackage, importScriptShots, openSoundPanel, filmSeek, setFilm, get film() { return film; }, timeline: () => timeline(doc), switchShot, addShot, deleteShot, moveShot, playAll, scene, renderer, assets: ASSETS, get playT() { return playT; }, set playT(v) { playT = v; previewAt(v); } };
+window.studio = { setVariant, exportCover, get variant() { return { key: variant.key, preview: !!variant.saved }; },  get doc() { return doc; }, bounds: id => { const b = built.get(id); if (!b) return null; const x = new T.Box3().setFromObject(b.holder); return { min: x.min.toArray().map(v => +v.toFixed(2)), max: x.max.toArray().map(v => +v.toFixed(2)) }; }, load, setMode, play, previewAt, addItem, say: runCommand, select, getSoundtrack, exportShotPackage, sendToScript, get reply() { return reply; }, importScriptShots, openSoundPanel, filmSeek, setFilm, get film() { return film; }, timeline: () => timeline(doc), switchShot, addShot, deleteShot, moveShot, playAll, scene, renderer, assets: ASSETS, get playT() { return playT; }, set playT(v) { playT = v; previewAt(v); } };

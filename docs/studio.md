@@ -171,6 +171,12 @@ GLB 會自動置中、貼地。`ctx.kit` 是年代場景（era-scene.js）的圖
 - **片場 → 劇本**：輸出面板「給劇本工具（鏡頭包）」→ 下載 `<鏡號>-set.zip`，內含 `<鏡號>/set/first-frame.png`（入點那一格的乾淨畫面）、`depth.png`（反比深度，近白遠黑，與 MiDaS／ControlNet depth 同方向；近／遠先低解析度量畫面距離取 10%／98% 分位）、`pose.png`（目前全黑，等角色系統）、`camera-path.json`（`format: twtimes-camera-path`，24 fps 每格 pos／target／quat／焦距／垂直視角／roll，公尺、+Y 上 +X 東 +Z 南，與片場 GLB 一致）。
 - 測試：`tests/studio-shotpkg.test.mjs`。
 
+### 片場直連（劇本 ⇄ 片場不必下載 zip）
+
+- **傳回劇本**：劇本工具用 `window.open` 開「在片場開這一鏡」，網址多帶 `reply=<一次性代碼>&reply_to=<劇本網站來源>`（`replyTarget`）。這樣開的片場，頁首多一顆「↩ 傳回劇本」（輸出面板「給劇本工具」也有）：算出跟 `<鏡號>-set.zip` 一樣的檔案，用 `postMessage` 把 zip（Blob）丟回開它的劇本分頁（`replyMessage`，`format: twtimes-set-reply`）。劇本收下後回 `format: twscript-set-ack`；4 秒沒回（劇本分頁關了、不是從劇本開的）就改成下載 zip。
+- **為什麼用 postMessage**：檔案在同一台電腦的兩個分頁之間傳，不經過伺服器，所以劇本網站前面的 Cloudflare Access 登入不會擋（跨站 fetch 會被 Access 擋下）。只傳給 `REPLY_ORIGINS` 名單內的網站：`https://twscript.pages.dev`、預覽網址 `https://*.twscript.pages.dev`、本機 `http://localhost`／`127.0.0.1`。
+- **公開資料給劇本工具讀**：`public/_headers` 讓 `/data/*` 回 `Access-Control-Allow-Origin: *`（只讀、不帶 cookie）。劇本工具執行時直接讀 `data/wardrobe.json`（衣櫥）、`data/studio-places.json`（能當底景的景點與年份）、`data/camera-vocab.json`（運鏡詞表）。後兩個由 `node tools/studio/feeds.mjs` 從 `scene-registry.json` 與 `camera-vocab.js` 產生；改了景點登記或詞表要重跑，`tests/studio-feeds.test.mjs` 會檢查有沒有同步。
+
 ## 一鍵運鏡與空拍航線（`src/studio/shot.js`）
 
 「鏡頭」分頁的「一鍵運鏡」：選主體（鏡頭注視點、選取的物件、編輯視角中心），點一下就算出整段鏡頭並播放。距離、高度依主體大小自動估，可再拉滑桿。
