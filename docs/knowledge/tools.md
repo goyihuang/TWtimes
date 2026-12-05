@@ -48,5 +48,5 @@
 | Toonflow（HBAI-Ltd） | <https://github.com/HBAI-Ltd/Toonflow-app> | 自架的 AI 短劇／漫劇工具：小說→劇本→分鏡→素材→生圖生影片，無限畫布 | 劇本、影像生成 | MIT（v1.0.8–1.1.8 為 Apache-2.0 附條款，更早 AGPL-3.0） | 借構想 | [評估](evals/劇本平台參考工具-評估.md) | 2026-12-05：借「改編策略＋角色／場景／道具自動清單」；不當底座（無登入保護、要自架、影片走付費 API）（來自影視台） |
 | Dreamina CLI（即夢國際版） | <https://dreamina.capcut.com/zh-tw/tools/dreamina-cli> | 命令列呼叫 Seedance 2.0／2.5 文生／圖生影片、首尾幀、多模態參考 | 影像生成 | 付費服務（扣帳號點數） | 付費選項 | [評估](evals/劇本平台參考工具-評估.md) | 劇本平台第 9d 期本機生成橋主力；網頁版 Seedance 2.0 全方位參考 720P 約 17 點／秒（2026-12-05 實測）；Windows 支援待核（來自影視台） |
 | Topaz Video | <https://www.topazlabs.com> | 影片放大、補幀 | 影像生成、放送台、片場 | 付費軟體；[API 另計](https://developer.topazlabs.com/getting-started/pricing) | 付費選項 | — | 劇本平台後製：選定的生成結果交給本機 Topaz 處理（來自影視台）；加顆粒時不要跑 denoise |
-| DaVinci Resolve（免費版） | <https://www.blackmagicdesign.com/products/davinciresolve> | 剪輯、調色、Fusion 震動；匯入 FCPXML 時間軸 | 片場、影像生成、放送台 | 免費版（Studio 付費） | 本機工具 | [評估](evals/AI短片製作流程-評估.md) | 免費版 Film Grain 會出浮水印，改疊顆粒素材；FCPXML 匯入後合成模式要逐層確認（來自影視台） |
+| DaVinci Resolve（免費版） | <https://www.blackmagicdesign.com/products/davinciresolve> | 剪輯、調色、Fusion 震動；匯入 FCPXML 時間軸 | 片場、影像生成、放送台 | 免費版（Studio 付費） | 本機工具 | [評估](evals/AI短片製作流程手冊-評估.md) | 免費版 Film Grain 會出浮水印，改疊顆粒素材；FCPXML 匯入後合成模式要逐層確認（來自影視台） |
 
