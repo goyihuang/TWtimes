@@ -1,0 +1,46 @@
+name: 轉檔臺灣百年土地覆蓋
+
+# 從 Zenodo 下載中研院環境變遷研究中心「臺灣土地覆蓋 1904–2015」（CC BY 4.0），
+# 轉成 public/data/landcover/（每年一張調色盤 PNG＋landcover.json 統計）。資料有變才提交。
+# 觸發：轉檔程式改了、或到 Actions 手動執行。原始資料是 2018 年發布的固定版本，不必定期跑。
+on:
+  push:
+    branches: [main, 'claude/**']
+    paths:
+      - scripts/fetch-landcover.mjs
+      - scripts/lib/netcdf3.mjs
+      - .github/workflows/bake-landcover.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write # 提交轉好的資料檔
+  actions: write # 觸發部署
+
+concurrency:
+  group: landcover-bake-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  bake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/fetch-landcover.mjs --soft
+      - run: node tests/landcover.test.mjs
+      - id: commit
+        run: |
+          if [ -z "$(git status --porcelain -- public/data/landcover)" ]; then echo "changed=0" >> "$GITHUB_OUTPUT"; echo "資料沒有變動"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/data/landcover
+          git commit -m "轉檔臺灣百年土地覆蓋 1904–2015（中研院環變中心，CC BY 4.0）"
+          git push
+          echo "changed=1" >> "$GITHUB_OUTPUT"
+      - if: steps.commit.outputs.changed == '1' && github.ref == 'refs/heads/main'
+        run: gh workflow run deploy.yml --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}

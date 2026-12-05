@@ -1,0 +1,136 @@
+{
+ "title": "臺灣百年土地覆蓋 1904–2015",
+ "source": "Chen, Y.-Y., Huang, W., Wang, W.-H., Juang, J.-Y., Kato, T., Luyssaert, S. Taiwan land cover data (Zenodo, 2018); Reconstructing Taiwan’s land cover changes between 1904 and 2015 from historical maps and satellite images, Scientific Reports (2019).",
+ "url": "https://doi.org/10.5281/zenodo.1256484",
+ "paper": "https://doi.org/10.1038/s41598-019-40063-1",
+ "license": "CC BY 4.0",
+ "credit": "土地覆蓋 © Chen 等 2019（中研院環境變遷研究中心），CC BY 4.0",
+ "note": "500 公尺格網。1904–1982 由歷史地圖（臺灣堡圖等）判讀，1994 起由 SPOT 衛星影像分類，前後方法不同，比較時請看大趨勢。本島資料，不含離島。",
+ "years": [
+  1904,
+  1924,
+  1956,
+  1982,
+  1994,
+  2000,
+  2005,
+  2010,
+  2015
+ ],
+ "bounds": {
+  "w": 119.9919,
+  "e": 123.7069,
+  "s": 21.8921,
+  "n": 25.9331
+ },
+ "size": [
+  743,
+  898
+ ],
+ "classes": [
+  {
+   "id": "forest",
+   "label": "森林",
+   "color": "rgb(52,112,64)"
+  },
+  {
+   "id": "grass",
+   "label": "草地",
+   "color": "rgb(156,186,96)"
+  },
+  {
+   "id": "farm",
+   "label": "農地",
+   "color": "rgb(226,196,92)"
+  },
+  {
+   "id": "built",
+   "label": "建成區",
+   "color": "rgb(204,58,48)"
+  },
+  {
+   "id": "water",
+   "label": "河湖水域",
+   "color": "rgb(58,128,204)"
+  },
+  {
+   "id": "bare",
+   "label": "裸地",
+   "color": "rgb(168,146,124)"
+  }
+ ],
+ "statsKm2": {
+  "1904": {
+   "forest": 21538,
+   "grass": 4379,
+   "farm": 8300,
+   "built": 209,
+   "water": 1095,
+   "bare": 418
+  },
+  "1924": {
+   "forest": 23577,
+   "grass": 2214,
+   "farm": 8862,
+   "built": 196,
+   "water": 452,
+   "bare": 535
+  },
+  "1956": {
+   "forest": 20934,
+   "grass": 1055,
+   "farm": 10556,
+   "built": 186,
+   "water": 2656,
+   "bare": 461
+  },
+  "1982": {
+   "forest": 20513,
+   "grass": 773,
+   "farm": 10218,
+   "built": 1746,
+   "water": 1951,
+   "bare": 906
+  },
+  "1994": {
+   "forest": 24580,
+   "grass": 793,
+   "farm": 6987,
+   "built": 2447,
+   "water": 1082,
+   "bare": 327
+  },
+  "2000": {
+   "forest": 24039,
+   "grass": 507,
+   "farm": 7874,
+   "built": 2622,
+   "water": 863,
+   "bare": 310
+  },
+  "2005": {
+   "forest": 24377,
+   "grass": 329,
+   "farm": 7592,
+   "built": 2660,
+   "water": 937,
+   "bare": 322
+  },
+  "2010": {
+   "forest": 24981,
+   "grass": 973,
+   "farm": 6167,
+   "built": 2688,
+   "water": 968,
+   "bare": 437
+  },
+  "2015": {
+   "forest": 24310,
+   "grass": 1676,
+   "farm": 6156,
+   "built": 3118,
+   "water": 632,
+   "bare": 324
+  }
+ }
+}
