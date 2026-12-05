@@ -53,8 +53,13 @@ export const SITES = {
 // 1930 年代不存在的路：環河快速道路、環河北路、堤外道路（戰後堤防與河濱新生地）
 export const POSTWAR_ROAD = /環河|堤外|忠孝橋|匝道/;
 export const WIDTH = { trunk: 18, primary: 14, secondary: 12, tertiary: 8, unclassified: 6, residential: 6, living_street: 5, pedestrian: 6, service: 4, trunk_link: 8 };
-export const roadWidth = r => r.name === '迪化街一段' ? 8 : WIDTH[r.type] || 4;
+export const roadWidth = r => r.name === '迪化街一段' ? 10 : WIDTH[r.type] || 4;
 // 1930 年代淡水河岸（示意 C）：貴德街（港町）西側是碼頭與河岸，戰後才築堤、填出環河道路。由南往北
 export const BANK = [[-500, -1180], [-505, -1300], [-490, -1400], [-487, -1560], [-484, -1745], [-455, -1800], [-448, -1950], [-445, -2150], [-440, -2400]];
 // 點在河岸線西側（河裡）
 export const inRiver = ([x, z]) => { for (let i = 0; i < BANK.length - 1; i++) { const a = BANK[i], b = BANK[i + 1]; if (z <= a[1] && z >= b[1]) { const t = (z - a[1]) / (b[1] - a[1]); return x < a[0] + t * (b[0] - a[0]); } } return false; };
+// 1930 年代港町與永樂町之間的河道（大稻埕舊排水溝渠）：依 1945 年航照（中研院臺北市百年歷史地圖）對位，
+// 約在今西寧北路從南京西路往北到迪化街一段 72 巷一帶，戰後填平成路。由南往北；CANAL_W＝水面寬，CANAL_CORRIDOR＝含石岸與岸邊小路
+export const CANAL = [[-413, -1362], [-407, -1420], [-401, -1479], [-395, -1537], [-390, -1572], [-383, -1586]];
+export const CANAL_W = 6, CANAL_CORRIDOR = 12;
+export const inCanal = (c, pad = 0) => { const p = project(c, CANAL); return p.d < CANAL_CORRIDOR / 2 + pad; };

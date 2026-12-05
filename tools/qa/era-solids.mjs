@@ -51,6 +51,7 @@ function shift(it, dx, dz) {
 export function expand(items) {
   const out = [];
   for (const it of [].concat(items || [])) {
+    if (it.type === 'merged') { out.push(...expand(it.items)); continue; }   // 合併圖項：逐件量
     if (it.type !== 'repeat') { out.push(it); continue; }
     const offs = it.offsets || (it.ring ? Array.from({ length: it.ring.count }, (_, i) => { const a = (it.ring.start || 0) + i * (it.ring.step ?? Math.PI * 2 / it.ring.count); return [it.ring.at[0] + Math.cos(a) * it.ring.r[0], it.ring.at[1] + Math.sin(a) * it.ring.r[1]]; })
       : Array.from({ length: it.count }, (_, i) => [it.step[0] * i, it.step[1] * i]));
