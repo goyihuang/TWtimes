@@ -41,4 +41,10 @@
 | Blender 程序化建模 skill | — | Python 建模 | 角色庫 | Apache-2.0 | 可用 | [評估](evals/第九批-姿勢服裝與3D互動-評估.md) | 衣服部件（來自今昔） |
 | pose-reference-skills | — | 姿勢圖 | — | ギア禁商用 | 不採用 | [評估](evals/第九批-姿勢服裝與3D互動-評估.md) | 含 18+（來自今昔） |
 | image-to-sculpt | <https://github.com/gokayfem/image-to-sculpt> | 圖轉雕塑 | — | MIT＋付費 API | 不採用 | [評估](evals/第九批-姿勢服裝與3D互動-評估.md) | 付費、AI 3D（來自今昔） |
+| OmniAiLab AI 導演（tomatoparkdao） | <https://github.com/tomatoparkdao/omniailab-ai-director> | 大型導演 Skill（簡中、綁 OmniAiLab 平台）：收劇本→風格鎖定→角色道具母板→分鏡首幀→影片提示詞，每階段確認門；「十一條鐵律」（只寫有什麼、不寫年齡、相鄰鏡景別角度要不同、台詞只放聲音段） | 劇本、影像生成、片場 | MIT（搬內容要保留署名與 MIT 全文） | 已用 | [評估](evals/劇本平台參考工具-評估.md) | 2026-12-05：鐵律改寫成繁中做進劇本平台的提示詞正向寫法與導演 QA 九項；素材命名與版本、表演／情緒欄、布光反查表待辦（來自影視台） |
+| frontend-slides（zarazhangrui） | <https://github.com/zarazhangrui/frontend-slides> | 產單檔 HTML 簡報，或把 PowerPoint 轉成網頁簡報 | 放送台、全部 | MIT | 可用 | — | 2026-12-05 收錄；提案、平台介紹簡報可用（來自影視台） |
+| diagram-design（cathrynlavery） | <https://github.com/cathrynlavery/diagram-design> | 產品牌一致的圖表，45 種圖型，單檔 HTML＋SVG | 全部 | MIT | 可用 | — | 2026-12-05 收錄；分期流程圖、架構圖可用（來自影視台） |
+| LibTV 官方 Skill（libtv-labs） | <https://openclawlaunch.com/zh/libtv> | 用 Python 腳本＋個人金鑰呼叫 LibTV 生成 | 影像生成 | 付費服務（依帳號點數） | 付費選項 | [評估](evals/劇本平台參考工具-評估.md) | 劇本平台第 9d 期本機生成橋可接；只限帳號本人使用（來自影視台） |
+| 影像分鏡導演 v2.0（自有 skill） | — | 繁中分鏡導演：Seedance 七段式提示詞、角色 Sheet、動作參考表、導演 QA 與連續性檢查、驗收測試 | 劇本、影像生成 | 自有 skill，不公開 | 已用 | — | 劇本平台 Seedance 提示詞與 QA 的規格來源；檔案在劇本平台專案，不放這裡（來自影視台） |
+| story-bible-builder（自有 skill） | — | 訪談後把腳本整理成故事聖經：前提、時間線、時代外觀、導演風格 | 劇本、影像生成 | 自有 skill，不公開 | 借構想 | — | 劇本平台設定庫欄位參考（來自影視台） |
 

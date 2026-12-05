@@ -30,8 +30,8 @@
 | tiny-maps | <https://github.com/marselnenaj/tiny-maps> | 離線快取、島嶼配色、雷達小地圖 | 網站 | MIT（資料 ODbL） | 待辦 | [評估](evals/tiny-maps-評估.md) | ⑤⑧（來自今昔） |
 | origami_weather | — | 天氣卡：閃電、流星、陣風 | 網站 | GPL-3.0 | 借構想 | — | 今昔 PR #38 雷雨颱風流星（來自今昔） |
 | CineMap | — | 逐格算圖＋導演流程 | 片場 | 無授權 | 借構想 | [評估](evals/自動生成3D場景-評估.md) | 今昔 PR #42（來自今昔） |
-| forma | <https://github.com/wrong-nebula/forma> | 給 AI 用的無頭 CAD 建模 | 網站、遊戲、角色庫 | GPL-3.0 | 借構想 | [評估](evals/forma-評估.md) | 品質關卡破面檢查、四視圖；12/05 複查 v0.4.5 新增牆體特徵與組裝規劃，結論不變（來自今昔） |
-| OpenGeoWorld（perezjoan） | <https://github.com/perezjoan/opengeoworld> | 任意點用開放資料在瀏覽器蓋 3D 城市，空拍機⇄步行，匯出 GLB／GeoJSON／3D Tiles | 網站、遊戲 | MIT（立面貼圖 CC0 但為 AI 生成歐式，不用） | 借構想 | [評估](evals/opengeoworld-評估.md) | 12/05：資料可信度四分類（①）、Overpass 多台競速、立面一開間貼圖規格、河岸堤防切牆（來自今昔） |
+| forma | <https://github.com/wrong-nebula/forma> | 給 AI 用的無頭 CAD 建模 | 網站、遊戲、角色庫、片場 | GPL-3.0 | 借構想 | [評估](evals/forma-評估.md) | 品質關卡破面檢查、四視圖；12/05 複查 v0.4.5 新增牆體特徵與組裝規劃，結論不變（來自今昔）；劇本平台 9c／9d：只當本機外部工具（CLI／MCP）做攤車、亭仔腳等道具白模，GPL 不可打包進網頁（來自影視台） |
+| OpenGeoWorld（perezjoan） | <https://github.com/perezjoan/opengeoworld> | 任意點用開放資料在瀏覽器蓋 3D 城市，空拍機⇄步行，匯出 GLB／GeoJSON／3D Tiles | 網站、遊戲、片場 | MIT（立面貼圖 CC0 但為 AI 生成歐式，不用） | 借構想 | [評估](evals/opengeoworld-評估.md) | 12/05：資料可信度四分類（①）、Overpass 多台競速、立面一開間貼圖規格、河岸堤防切牆（來自今昔）；劇本平台 9c：先用線上版匯出街區灰模當運鏡底景，片場再支援匯入外部 GLB；Esri 航照商用受限、Sentinel-2 不可商用（來自影視台） |
 | craft-anything | <https://github.com/storytold/craft-anything> | 研究原作→重做→截圖比對→改進 | 網站、遊戲 | MIT／Apache | 借構想 | [評估](evals/craft-anything-評估.md) | ①②③ 信心度、三寬度比對、設計刻度（來自今昔） |
 | Blender | <https://www.blender.org> | 建模、Rigify 綁骨、形狀鍵捏臉 | 網站、遊戲、角色庫 | GPL（產出歸使用者） | 本機工具 | [評估](evals/3D角色製作工具鏈-評估.md) | 本機 Blender（來自今昔） |
 | QuadriFlow／Instant Meshes | <https://github.com/hjwdzh/QuadriFlow> | 自動四邊面重拓撲 | 角色庫 | BSD 類 | 本機工具 | [評估](evals/3D角色製作工具鏈-評估.md) | ⑭ 角色管線（來自今昔） |
@@ -45,4 +45,7 @@
 | Tripo MCP | <https://github.com/Tripo-Developer/tripo-mcp> | 自然語言生成 3D 模型並匯入 Blender | 影像生成 | MIT；需 Tripo 付費點數 | 付費選項 | [評估](evals/3D角色製作工具鏈-評估.md) | 2026-12-03（來自今昔） |
 | ComfyUI-Tripo | <https://github.com/Tripo-Developer/ComfyUI-Tripo> | ComfyUI 節點串生成、貼圖、分件、綁骨 | 影像生成 | MIT；呼叫付費 API | 付費選項 | [評估](evals/3D角色製作工具鏈-評估.md) | 2026-12-03（來自今昔） |
 | awe 引擎 | <https://github.com/oncyberio/awe> | Rapier 物理角色控制、VRM 人偶、程式生成走跑跳動畫 | 遊戲 | MIT | 借構想 | [評估](evals/opengeoworld-評估.md) | 2026-12-05，開放世界底層參考（來自今昔） |
+| Toonflow（HBAI-Ltd） | <https://github.com/HBAI-Ltd/Toonflow-app> | 自架的 AI 短劇／漫劇工具：小說→劇本→分鏡→素材→生圖生影片，無限畫布 | 劇本、影像生成 | MIT（v1.0.8–1.1.8 為 Apache-2.0 附條款，更早 AGPL-3.0） | 借構想 | [評估](evals/劇本平台參考工具-評估.md) | 2026-12-05：借「改編策略＋角色／場景／道具自動清單」；不當底座（無登入保護、要自架、影片走付費 API）（來自影視台） |
+| Dreamina CLI（即夢國際版） | <https://dreamina.capcut.com/zh-tw/tools/dreamina-cli> | 命令列呼叫 Seedance 2.0／2.5 文生／圖生影片、首尾幀、多模態參考 | 影像生成 | 付費服務（扣帳號點數） | 付費選項 | [評估](evals/劇本平台參考工具-評估.md) | 劇本平台第 9d 期本機生成橋主力；網頁版 Seedance 2.0 全方位參考 720P 約 17 點／秒（2026-12-05 實測）；Windows 支援待核（來自影視台） |
+| Topaz Video | <https://www.topazlabs.com> | 影片放大、補幀 | 影像生成、放送台、片場 | 付費軟體；[API 另計](https://developer.topazlabs.com/getting-started/pricing) | 付費選項 | — | 劇本平台後製：選定的生成結果交給本機 Topaz 處理（來自影視台） |
 
