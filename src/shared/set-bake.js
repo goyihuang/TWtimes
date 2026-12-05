@@ -9,6 +9,39 @@ import { swapTreesForExport } from './impostor-trees.js';
 
 export const BAKE_VERSION = 1;
 
+const CANVAS_SLOTS = ['normalMap', 'metalnessMap', 'roughnessMap'];
+const drawable = im => typeof im?.getContext === 'function' || im?.tagName === 'IMG' || im?.tagName === 'CANVAS' ||
+  (typeof ImageBitmap !== 'undefined' && im instanceof ImageBitmap) || (typeof OffscreenCanvas !== 'undefined' && im instanceof OffscreenCanvas);
+
+/** 會被 GLTFExporter 拿去 drawImage 的貼圖：資料型 image 暫時換成畫布（RGBA 8 位元）或先拿掉；回傳還原函式 */
+export function dataMapsToCanvas(roots, doc = globalThis.document) {
+  const undo = [], made = new Map();
+  for (const r of roots) r.traverse(o => {
+    if (!o.material) return;
+    for (const m of Array.isArray(o.material) ? o.material : [o.material]) for (const k of CANVAS_SLOTS) {
+      const t = m?.[k], im = t?.image;
+      if (!t || !im || drawable(im)) continue;
+      if (!made.has(t)) made.set(t, toCanvas(im, doc));
+      const cv = made.get(t);
+      if (cv) { if (t.image !== cv) { const old = t.image; t.image = cv; undo.push(() => { t.image = old; }); } }
+      else { m[k] = null; undo.push(() => { m[k] = t; }); }
+    }
+  });
+  return () => { for (const f of undo.reverse()) f(); };
+}
+
+function toCanvas(im, doc) {
+  const { data, width: w, height: h } = im || {};
+  if (!doc || !(w > 0) || !(h > 0) || !data || data.length < w * h * 3) return null;
+  const n = data.length / (w * h);
+  if (!(data instanceof Uint8Array || data instanceof Uint8ClampedArray || Object.prototype.toString.call(data).match(/Uint8(Clamped)?Array/)) || (n !== 3 && n !== 4)) return null;
+  const px = new Uint8ClampedArray(w * h * 4);
+  for (let i = 0, j = 0; i < w * h; i++, j += n) { px[i * 4] = data[j]; px[i * 4 + 1] = data[j + 1]; px[i * 4 + 2] = data[j + 2]; px[i * 4 + 3] = n === 4 ? data[j + 3] : 255; }
+  const cv = doc.createElement('canvas'); cv.width = w; cv.height = h;
+  cv.getContext('2d').putImageData(new ImageData(px, w, h), 0, 0);
+  return cv;
+}
+
 /** 目前場景要烘的根節點（可能多個） */
 export function bakeRoots(api) {
   const roots = [];
@@ -59,6 +92,9 @@ export async function bakeSet(api, { maxTex = 1024 } = {}) {
     while (pr && !Object.prototype.hasOwnProperty.call(pr, 'traverse')) pr = Object.getPrototypeOf(pr);
     if (pr && !('pivot' in pr) && !protos.includes(pr)) { pr.pivot = null; protos.push(pr); }
   });
+  // 舊引擎有些法線貼圖是 DataTexture（image 是 {data,width,height}），GLTFExporter 重做法線貼圖時直接 drawImage 會失敗
+  //（2026-12-05 大稻埕 1884／1923／1930 年代「Failed to execute 'drawImage'…」）：匯出期間暫時換成畫布，做不了就先拿掉
+  const swapped = dataMapsToCanvas(roots);
   let glb;
   try {
     const ex = new GLTFExporter();
@@ -67,6 +103,7 @@ export async function bakeSet(api, { maxTex = 1024 } = {}) {
     glb = await ex.parseAsync(roots.length === 1 ? roots[0] : roots, { binary: true, onlyVisible: true, maxTextureSize: maxTex });
   } finally {
     restoreTrees();
+    swapped();
     for (const o of patched) delete o.pivot;
     for (const pr of protos) delete pr.pivot;
     for (const o of hidden) o.visible = true;
