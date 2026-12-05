@@ -1,7 +1,8 @@
 // 支持者通行證、片場輸出分級（functions/_lib/pass.js、functions/api/*、src/studio/tier.js、src/shared/supporter.js）
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
-import { signPass, verifyPass, codeMatches, emailKey, grantDays, extendExp, DAY } from '../functions/_lib/pass.js';
+import { signPass, verifyPass, codeMatches, emailKey, grantDays, extendExp, DAY, monthOf, monthCode, activeCodes } from '../functions/_lib/pass.js';
+import { onRequestPost as monthApi } from '../functions/api/supporter/month.js';
 import { handleKofi } from '../functions/api/kofi.js';
 import { onRequestPost as redeem } from '../functions/api/supporter/redeem.js';
 import { onRequestPost as check } from '../functions/api/supporter/check.js';
@@ -43,6 +44,18 @@ assert.equal(grantDays({ type: 'Commission' }), 0);
 assert.equal(extendExp(now + 5 * DAY, 35, now), now + 40 * DAY, '還沒到期就往後加');
 assert.equal(extendExp(now - 5 * DAY, 35, now), now + 35 * DAY, '過期從今天算');
 
+// 每月自動換碼（臺灣時間）
+const tw = (iso) => Math.floor(Date.parse(iso) / 1000);
+assert.deepEqual(monthOf(tw('2026-12-31T16:30:00Z')), { y: 2027, m: 1, day: 1 }, '臺灣時間跨月');
+assert.deepEqual(monthOf(tw('2026-12-15T00:00:00Z'), 1), { y: 2027, m: 1, day: 1 });
+assert.deepEqual(monthOf(tw('2027-01-15T00:00:00Z'), -1), { y: 2026, m: 12, day: 1 });
+const dec = await monthCode(SECRET, { y: 2026, m: 12 }), jan = await monthCode(SECRET, { y: 2027, m: 1 });
+assert.match(dec, /^TW2612-[A-HJ-NP-Z2-9]{4}$/); assert.notEqual(dec, jan);
+assert.equal(dec, await monthCode(SECRET, { y: 2026, m: 12 }), '同月同碼');
+assert.notEqual(dec, await monthCode(SECRET + 'x', { y: 2026, m: 12 }), '換金鑰碼就不同');
+assert.deepEqual(await activeCodes(SECRET, tw('2027-01-03T00:00:00Z')), [jan, dec], '月初 7 天舊碼還能用');
+assert.deepEqual(await activeCodes(SECRET, tw('2027-01-10T00:00:00Z')), [jan], '過了寬限只剩本月');
+
 // 假 KV
 const kv = () => { const m = new Map(); return { m, async get(k, t) { const x = m.get(k); return x == null ? null : t === 'json' ? JSON.parse(x) : x; }, async put(k, val) { m.set(k, val); } }; };
 const env = { TOKEN_SECRET: SECRET, KOFI_VERIFY_TOKEN: 'kofi-verify', SUPPORTER_CODE: 'TW-2026-DEC', SUPPORTERS: kv() };
@@ -57,10 +70,16 @@ assert.ok(!/example|Fan|hi"/.test(stored), 'KV 不能存信箱、名字、留言
 
 // API：redeem、check
 const req = (body, ip = '1.1.1.1') => new Request('https://twtimes.pages.dev/api/supporter/redeem', { method: 'POST', body: JSON.stringify(body), headers: { 'CF-Connecting-IP': ip, Origin: 'https://goyihuang.github.io' } });
-let res = await redeem({ request: req({ code: 'tw 2026 dec' }), env });
+const thisMonth = (await activeCodes(SECRET))[0];
+let res = await redeem({ request: req({ code: thisMonth.toLowerCase().replace('-', ' ') }), env });
 assert.equal(res.status, 200); assert.equal(res.headers.get('Access-Control-Allow-Origin'), 'https://goyihuang.github.io');
 const t1 = (await res.json()).token; assert.ok(await verifyPass(SECRET, t1));
 assert.equal((await redeem({ request: req({ code: 'WRONG-CODE' }), env })).status, 401);
+assert.equal((await redeem({ request: req({ code: 'TW-2026-DEC' }), env })).status, 401, '站長碼不能拿來解鎖');
+let mres = await monthApi({ request: req({ admin: 'tw-2026-dec' }, '3.3.3.3'), env });
+assert.equal(mres.status, 200); const mj = await mres.json(); assert.equal(mj.current.code, thisMonth); assert.ok(mj.next.code);
+assert.equal((await monthApi({ request: req({ admin: 'nope-nope' }, '3.3.3.4'), env })).status, 401);
+assert.ok(existsSync('public/code.html') && readFileSync('public/code.html', 'utf8').includes('noindex'));
 res = await redeem({ request: req({ email: 'fan@example.com' }), env });
 assert.equal(res.status, 200); assert.equal((await res.json()).via, 'kofi');
 assert.equal((await redeem({ request: req({ email: 'other@example.com' }), env })).status, 404);

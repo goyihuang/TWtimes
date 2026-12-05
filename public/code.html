@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>站長：本月支持者通行碼</title>
+<style>
+  body { font: 16px/1.7 system-ui, "Noto Sans TC", sans-serif; background: #f5efe4; color: #2a2118; margin: 0; padding: 24px; }
+  main { max-width: 640px; margin: 0 auto; background: #fffaf2; border: 1px solid #d9cbb4; border-radius: 12px; padding: 24px; }
+  h1 { font-size: 22px; margin: 0 0 8px; }
+  .row { display: flex; gap: 8px; margin: 16px 0; }
+  input { flex: 1; font: inherit; padding: 8px 12px; border: 1px solid #b9a689; border-radius: 8px; }
+  button { font: inherit; padding: 8px 16px; border: 0; border-radius: 8px; background: #8e2f20; color: #fff; cursor: pointer; }
+  button.ghost { background: #3c5a4a; }
+  .code { font-size: 32px; font-weight: 700; letter-spacing: 2px; margin: 4px 0 12px; }
+  textarea { width: 100%; box-sizing: border-box; min-height: 210px; font: inherit; padding: 10px; border: 1px solid #b9a689; border-radius: 8px; }
+  .muted { color: #6b5d4b; font-size: 14px; }
+  .err { color: #a3261b; }
+  section { border-top: 1px dashed #cdbb9f; margin-top: 16px; padding-top: 12px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>本月支持者通行碼（站長用）</h1>
+  <p class="muted">通行碼每月 1 日（臺灣時間）自動換新，不用改後台。輸入站長碼（Cloudflare 的 SUPPORTER_CODE）查看，再把下面的貼文複製到 FB「訂閱者限定」貼文和 Ko-fi 會員貼文。新月份頭 7 天，上個月的碼也還能用。</p>
+  <form class="row" id="f"><input id="admin" type="password" autocomplete="current-password" placeholder="站長碼" required><button>查看</button></form>
+  <p id="msg" class="err" hidden></p>
+  <div id="out" hidden>
+    <section>
+      <div class="muted" id="curLabel"></div>
+      <div class="code" id="cur"></div>
+      <textarea id="post" readonly></textarea>
+      <div class="row"><button class="ghost" id="copy" type="button">複製貼文</button></div>
+    </section>
+    <section>
+      <div class="muted" id="nextLabel"></div>
+      <div class="code" id="next" style="font-size:22px"></div>
+      <p class="muted">可以先排程好下個月 1 日發的貼文。</p>
+    </section>
+  </div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const api = /twtimes\.pages\.dev$/.test(location.hostname) || location.hostname === 'localhost' ? '' : 'https://twtimes.pages.dev';
+const nice = s => { const [y, m] = s.split('-'); return `${y} 年 ${+m} 月`; };
+const postText = (c) => `【支持者限定｜${nice(c.month)}通行碼】
+謝謝你支持「今昔街影」！這個月的通行碼是：
+
+${c.code}
+
+怎麼用：打開 https://twtimes.pages.dev/studio.html → 右側「輸出」→ 在支持者框輸入通行碼 → 按「解鎖」。
+解鎖後可以：影片無浮水印、1080p～4K、最長 10 分鐘，下載照片、3D 模型與素材包。
+
+通行碼每月 1 日換新，請不要分享到公開的地方，謝謝 🙏`;
+$('f').onsubmit = async (e) => {
+  e.preventDefault(); $('msg').hidden = true;
+  try {
+    const r = await fetch(api + '/api/supporter/month', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ admin: $('admin').value }) });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.msg || '查詢失敗');
+    $('curLabel').textContent = `${nice(j.current.month)}（本月）`; $('cur').textContent = j.current.code;
+    $('nextLabel').textContent = `${nice(j.next.month)}（下個月）`; $('next').textContent = j.next.code;
+    $('post').value = postText(j.current); $('out').hidden = false;
+  } catch (err) { $('msg').textContent = err.message; $('msg').hidden = false; }
+};
+$('copy').onclick = async () => { $('post').select(); try { await navigator.clipboard.writeText($('post').value); } catch { document.execCommand('copy'); } $('copy').textContent = '已複製'; setTimeout(() => $('copy').textContent = '複製貼文', 1500); };
+</script>
+</body>
+</html>

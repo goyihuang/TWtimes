@@ -46,7 +46,8 @@
 | 名稱 | 內容 |
 |---|---|
 | `TOKEN_SECRET` | 40 字以上亂碼（少於 16 字會拒絕）（簽章金鑰；換掉＝所有通行證失效） |
-| `SUPPORTER_CODE` | 本月通行碼，例 `TW-1226-XXXX`；換月時可暫放兩組，逗號分隔 |
+| `SUPPORTER_CODE` | **站長碼**：只用來在 `/code.html` 查本月通行碼，不能拿來解鎖（2026-12-06 起） |
+| `CODE_GRACE_DAYS` | （選）新月份頭幾天上個月的碼還能用，預設 7 |
 | `KOFI_VERIFY_TOKEN` | Ko-fi 後台 Webhooks 頁的 Verification Token |
 | `SUPPORTER_PACKS` | （選填）素材包 JSON：`[{"name":"臺南驛 4K 劇照","note":"五年代","url":"https://drive.google.com/..."}]` |
 | `KOFI_SUB_DAYS`、`KOFI_DONATION_DAYS`、`KOFI_MIN_AMOUNT`、`CODE_DAYS` | （選填）天數與門檻，預設 35、31、0、35 |
@@ -59,7 +60,7 @@
 
 1. ko-fi.com → Settings → API → Webhook URL 填 `https://twtimes.pages.dev/api/kofi`，複製 Verification Token 貼到 Cloudflare 的 `KOFI_VERIFY_TOKEN`。可按「Send Test」測試（測試付款不會記錄，正常）。
 2. Memberships 開一個會員等級（例：今昔支持者），等級說明寫上「解鎖片場無浮水印、4K、素材包」。
-3. 每月發一篇**會員限定貼文**，寫本月通行碼；同時更新 Cloudflare 的 `SUPPORTER_CODE`。
+3. 每月發一篇**會員限定貼文**，寫本月通行碼。通行碼每月 1 日（臺灣時間）由 `TOKEN_SECRET`＋月份自動算出（格式 `TW2612-XXXX`），不用改後台；到 https://twtimes.pages.dev/code.html 輸入站長碼就能看到本月、下個月的碼和可直接複製的貼文。
 
 ## FB 粉專訂閱者
 

@@ -64,3 +64,28 @@ export function grantDays(d, env = {}) {
 }
 /** 續期：還沒到期就往後加，過期了從今天算 */
 export const extendExp = (oldExp, days, now) => Math.max(oldExp || 0, now) + days * DAY;
+
+/**
+ * 每月自動換的通行碼：由 TOKEN_SECRET 和月份算出，站長不用每月改後台。
+ *   格式 TW<YYMM>-XXXX（例 TW2612-K7QF），月份依臺灣時間；新月份頭 GRACE 天內上個月的碼也還能用。
+ *   站長在 /code.html 輸入站長碼（Cloudflare 的 SUPPORTER_CODE）查看本月與下個月的碼。
+ */
+const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+export const TW_OFFSET = 8 * 3600;
+export function monthOf(now = Math.floor(Date.now() / 1000), shift = 0) {
+  const d = new Date((now + TW_OFFSET) * 1000); const m = d.getUTCFullYear() * 12 + d.getUTCMonth() + shift;
+  return { y: Math.floor(m / 12), m: m % 12 + 1, day: shift ? 1 : d.getUTCDate() };
+}
+export const monthLabel = ({ y, m }) => `${y}-${String(m).padStart(2, '0')}`;
+export async function monthCode(secret, mo) {
+  if (!secret || secret.length < 16) throw new Error('TOKEN_SECRET 太短或沒設定');
+  const h = await hmac(secret, 'month-code|' + monthLabel(mo));
+  let tail = ''; for (let i = 0; i < 4; i++) tail += ALPHA[h[i] % ALPHA.length];
+  return `TW${String(mo.y).slice(2)}${String(mo.m).padStart(2, '0')}-${tail}`;
+}
+/** 現在能用的通行碼（本月；月初 graceDays 天內加上個月） */
+export async function activeCodes(secret, now = Math.floor(Date.now() / 1000), graceDays = 7) {
+  const cur = monthOf(now), list = [await monthCode(secret, cur)];
+  if (cur.day <= graceDays) list.push(await monthCode(secret, monthOf(now, -1)));
+  return list;
+}
