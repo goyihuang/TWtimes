@@ -11,6 +11,7 @@ import { makeFrame, selectTiles, rootTiles, tileKey, tileSize, covers, parentOf,
 import { SOURCES, resolveVector, pruneTileCache } from './sources.js';
 import { patchPop, popDepth, popStart, clearUniforms } from './pop.js';
 import { OSM_CREDIT, OMT_CREDIT, stampGLB, creditLine } from '../shared/credits.js';
+import { requireSupporter } from '../shared/supporter.js';
 import { createEraGrow, eraScrubber, TRANSITION } from '../shared/era-grow.js';
 import { AU, atmo, palette, WEATHER_ATMO, makeClouds } from './atmo.js';
 import { createHistory } from './history.js';
@@ -504,6 +505,7 @@ export async function createWorld(canvas, ui = {}, place, epochs = null) {
   }
   function snapshot() { grow.finish(); post.composer.render(0); const c = document.createElement('canvas'); c.width = canvas.width; c.height = canvas.height; c.getContext('2d').drawImage(canvas, 0, 0); return c; }
   async function exportGLB() {
+    if (!requireSupporter('3D 模型（GLB）')) return;
     status('匯出 GLB 中…');
     const { GLTFExporter } = await import('three/addons/exporters/GLTFExporter.js');
     const root = new T.Group(); for (const t of shown) if (t.z >= 13 && t.group) root.add(t.group.clone());

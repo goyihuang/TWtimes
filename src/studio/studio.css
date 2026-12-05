@@ -260,3 +260,20 @@ body.st-watch #view{pointer-events:none}
 body.st-watch .st-watch-bar{display:block}
 .st-watch-bar i{display:block;height:100%;width:0;background:#d1ab68}
 @media(max-width:860px){body.st-watch .st-main{height:calc(100vh - 52px);height:calc(100dvh - 52px)}}
+
+/* 2026-12-05 輸出簡易版＋右側設定可收合 */
+.st-quick .st-big{width:100%;padding:12px;font-size:16px;font-weight:700;border-radius:8px}
+.st-quick .st-big2{width:100%;margin-top:8px;padding:9px;font-size:14px;border-radius:8px}
+.st-quick-note{margin:6px 0 0}
+.st-lock{color:#a34730;font-weight:700}
+.st-adv{border-bottom:1px solid var(--rule)}
+.st-adv>summary{cursor:pointer;padding:10px 0;font-weight:700;font-size:14px;list-style:none}
+.st-adv>summary::before{content:'▸ ';color:var(--muted)}.st-adv[open]>summary::before{content:'▾ '}
+.st-adv>summary small{display:block;font-weight:400;color:var(--muted);font-size:12px;margin-top:2px}
+.st-main{position:relative}
+.st-sidetoggle{position:absolute;z-index:6;top:50%;right:312px;transform:translate(50%,-50%);width:22px;height:56px;padding:0;border-radius:11px;border:1px solid #9aa294;background:var(--paper);font-size:14px;line-height:1;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.st-main.side-hide{grid-template-columns:262px minmax(0,1fr) 0}
+.st-main.side-hide .st-side{display:none}
+.st-main.side-hide .st-sidetoggle{right:0;transform:translate(0,-50%);border-radius:11px 0 0 11px}
+@media(max-width:1100px){.st-sidetoggle{right:280px}.st-main.side-hide{grid-template-columns:220px minmax(0,1fr) 0}}
+@media(max-width:860px){.st-sidetoggle{display:none}.st-main.side-hide{grid-template-columns:1fr}.st-main.side-hide .st-side{display:flex}}

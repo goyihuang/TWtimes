@@ -90,3 +90,32 @@ export function mountSupporterBox(host, { compact = false, onChange } = {}) {
   }
   draw();
 }
+
+/** 全站下載關卡：支持者直接過；免費版跳出解鎖視窗並回 false。what：要下載的東西（例「照片」） */
+export function requireSupporter(what = '這個下載') {
+  if (currentTier() === 'supporter') return true;
+  if (typeof document === 'undefined') return false;
+  let dlg = document.getElementById('spxGate');
+  if (!dlg) {
+    dlg = document.createElement('dialog'); dlg.id = 'spxGate'; dlg.className = 'spx-gate';
+    dlg.innerHTML = `<button type="button" class="spx-x" aria-label="關閉">×</button><h3></h3><p class="spx-gate-lead">網站上都能免費看、免費玩；下載素材是給支持者的感謝。免費版可以下載帶網址浮水印的 720p 短片。</p><div data-spx-host></div>`;
+    document.body.append(dlg);
+    dlg.querySelector('.spx-x').onclick = () => dlg.close();
+    dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+  }
+  dlg.querySelector('h3').textContent = `★ ${what}是支持者功能`;
+  mountSupporterBox(dlg.querySelector('[data-spx-host]'), { onChange: (t) => { if (t === 'supporter') setTimeout(() => dlg.close(), 900); } });
+  dlg.showModal?.() ?? dlg.setAttribute('open', '');
+  return false;
+}
+
+/** 免費版：網站上的圖片、3D 畫面、影片不給右鍵另存、不給拖曳（只擋一般操作，不是真的防盜） */
+export function guardSaving(root = globalThis.document) {
+  if (!root || root.__spxGuard) return; root.__spxGuard = true;
+  const media = (el) => el?.closest?.('img,canvas,video,picture,svg image');
+  root.addEventListener('contextmenu', (e) => { if (currentTier() !== 'supporter' && media(e.target)) e.preventDefault(); });
+  root.addEventListener('dragstart', (e) => { if (currentTier() !== 'supporter' && media(e.target)) e.preventDefault(); });
+}
+
+// 給非模組腳本（public/app.js）用
+if (typeof globalThis !== 'undefined') globalThis.twtimesRequireSupporter = requireSupporter;

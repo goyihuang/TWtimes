@@ -2,6 +2,7 @@
 // 借鏡 usaciv（karpathy.ai/usaciv，MIT）的「Share → 下載 1600×900 PNG 附說明條」構想，程式為本專案自寫。
 // 手機支援 Web Share（含檔案）時直接叫出分享選單，其他情況下載 JPG。
 import { creditLine } from './credits.js';
+import { requireSupporter } from './supporter.js';
 
 export const CARD_W = 1600, CARD_H = 900;
 const SERIF = 'Georgia, "Noto Serif TC", "PMingLiU", "Songti TC", serif';
@@ -71,6 +72,7 @@ export async function deliverCard(canvas, { filename = '今昔街影.jpg', title
     try { await navigator.share({ files: [file], title, text: url ? `${title} ${url}` : title }); return 'shared'; }
     catch (e) { if (e?.name === 'AbortError') return 'cancel'; }
   }
+  if (!requireSupporter('下載分享圖')) return 'cancel';
   const a = document.createElement('a'); a.download = filename; a.href = URL.createObjectURL(blob);
   document.body.append(a); a.click(); setTimeout(() => { a.remove(); URL.revokeObjectURL(a.href); }, 4000);
   return 'download';

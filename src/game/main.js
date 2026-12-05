@@ -5,6 +5,7 @@ import { hitSpot, validateLevel, taskList, today, loadSave, markDone, streak, sc
 import { award, loadStamps } from '../shared/stamps.js';
 import { registerOffline } from '../shared/offline.js';
 import { initCompanions, homeHTML, bindHome, decorateDiff, onTaskDone } from './companions.js';
+import { requireSupporter } from '../shared/supporter.js';
 registerOffline({ dev: !!import.meta.env?.DEV });   // 離線也能玩（public/sw.js）
 
 const $ = s => document.querySelector(s);
@@ -211,6 +212,7 @@ async function openCard() {
   $('#gSave').onclick = () => cv.toBlob(async b => {
     const file = new File([b], `時光走讀-${D.name}-${sel.value}.png`, { type: 'image/png' });
     if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], title: '時光走讀', text: `我在 ${eraLabel(sel.value)}的${D.name}` }); return; } catch { } }
+    if (!requireSupporter('下載明信片')) return;
     const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   }, 'image/png');
   $('#gCardClose').onclick = () => dlg.close();

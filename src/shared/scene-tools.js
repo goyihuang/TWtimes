@@ -16,6 +16,7 @@ import { installLook, lookFromQuery, lookToQuery, DRAW_MODES, LUTS, LOOK_DEFAULT
 import { recordClip, canRecord, CLIP_SIZES, CLIP_MOVES } from './clip.js';
 import { canFrameRender } from './frame-render.js';
 import { stampGLB, creditsOf, creditLine, rokehanURL } from './credits.js';
+import { requireSupporter } from './supporter.js';
 import { CATALOG } from './platform-frame.js';
 import { swapTreesForExport } from './impostor-trees.js';
 
@@ -81,6 +82,7 @@ function startLapse(api, ui, onStop) {
 
 async function exportGLB(api, status, name) {
   const root = api.exportRoot?.(); if (!root) return;
+  if (!requireSupporter('3D 模型（GLB）')) return;
   api.grow?.finish(); window.eraGrow?.finish();
   status('匯出 GLB 中…（模型較大時需要十幾秒）');
   try {

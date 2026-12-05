@@ -25,6 +25,7 @@ import { mountThemes } from './themes.js';
 import { shortcutsTable, mountShortcuts } from './shortcuts.js';
 import { rememberSections } from './panel-sections.js';
 import { makeShareCard, deliverCard } from './share-card.js';
+import { requireSupporter } from './supporter.js';
 import { mountSceneStats, sceneOfPage } from './scene-stats.js';
 import { mountSceneVideos } from './scene-videos.js';
 
@@ -253,6 +254,7 @@ export function mountScenePanel({ title, en, story = '', host = el('scenePanel')
 // 「我的攝影」：首頁框架提供 saveTainanPhoto；沒有框架時直接下載
 window.saveScenePhoto = (canvas, title) => {
   if (window.saveTainanPhoto) return window.saveTainanPhoto(canvas, title);
+  if (!requireSupporter('下載照片')) return;
   const a = document.createElement('a'); a.download = (title || '今昔街影') + '.jpg'; a.href = canvas.toDataURL('image/jpeg', 0.9); a.click();
 };
 
