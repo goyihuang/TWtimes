@@ -3,7 +3,7 @@
 // 今世界：OSM 道路與建物（迪化街精緻段的臨街建物除外，改由年代場景的立面店屋代替，昔今同一套街屋）。
 // 昔世界（pastRoads／pastBuildings）：去掉戰後的環河道路與堤防，沿 1930 年代既有街道排連棟街屋（示意 C）。
 import { writeFileSync } from 'node:fs';
-import { readOsm, inRiver, CANAL, CANAL_CORRIDOR, DIHUA, FOCUS, SITES, POSTWAR_ROAD, roadWidth, project, distToLine, hash, r2 } from './dadaocheng-osm.mjs';
+import { readOsm, inRiver, CANAL, CANAL_CORRIDOR, inRiver1884, CANAL_1884, CANAL_1884_CORRIDOR, PONDS_1884, pondRing, QING_ROAD, DIHUA, FOCUS, SITES, POSTWAR_ROAD, roadWidth, project, distToLine, hash, r2 } from './dadaocheng-osm.mjs';
 
 const osm = readOsm();
 const area = p => Math.abs(p.reduce((a, q, i) => { const r = p[(i + 1) % p.length]; return a + q[0] * r[1] - r[0] * q[1]; }, 0) / 2);
@@ -75,6 +75,36 @@ for (const [re, density, [d0, d1], [h0, h1]] of STREETS) for (const road of [...
   }
 }
 
+// 1930 才有的路和街屋放進「1930」圖層（model.js 合併成「層:1930」群組，年代場景在清末收起）
+for (const b of pastBuildings) b.layer = '1930';
+for (const r of pastRoads) if (!QING_ROAD.test(r.name)) r.layer = '1930';
+
+// ── 昔世界 清末 1884 ── 一兩層閩南街屋（紅瓦兩坡），沿南街、建昌街與小巷排；避開城隍廟、寬水道、池塘與河
+const qingRoads = pastRoads.filter(r => !r.layer), canal84 = { id: 'canal84', name: '水道', width: CANAL_1884_CORRIDOR, points: CANAL_1884 };
+const STREETS_1884 = [[/^迪化街一段$/, .92, [14, 26], [4.2, 7]], [/貴德街/, .8, [10, 16], [4, 6.5]], [/巷$/, .55, [7, 11], [3.6, 5]], [/水道/, .5, [8, 12], [3.6, 5]]];
+const avoid84 = [{ P: SITES.temple, pad: 3 }, ...PONDS_1884.map(p => ({ P: pondRing(p, 3), pad: 0 }))];
+const grid84 = new Map(), index84 = P => { const c = centre(P); for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) { const k = key(c[0] + i * GRID, c[1] + j * GRID); if (!grid84.has(k)) grid84.set(k, []); grid84.get(k).push(P); } };
+const clash84 = P => { const c = centre(P); return (grid84.get(key(c[0], c[1])) || []).some(Q => P.some(q => inPoly(q, Q)) || Q.some(q => inPoly(q, P)) || inPoly(c, Q)); };
+const near84 = (P, self) => [...qingRoads, canal84].some(r => r !== self && P.some(q => distToLine(q, r.points) < r.width / 2 + .4));
+let qing = 0;
+for (const [re, density, [d0, d1], [h0, h1]] of STREETS_1884) for (const road of [...qingRoads, canal84].filter(r => re.test(r.name))) {
+  const P = road.points, off = road.width / 2 + .6;
+  for (let i = 0; i < P.length - 1; i++) {
+    const [ax, az] = P[i], [bx, bz] = P[i + 1], Ls = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / Ls, uz = (bz - az) / Ls, vx = -uz, vz = ux;
+    for (const side of [-1, 1]) for (let t = 1.5; t < Ls - 1.5;) {
+      const w = 4.2 + hash(++n) * 1.6, d = d0 + hash(n + 5) * (d1 - d0);
+      const p0 = [ax + ux * t + vx * side * off, az + uz * t + vz * side * off], p1 = [p0[0] + ux * w, p0[1] + uz * w];
+      const p2 = [p1[0] + vx * side * d, p1[1] + vz * side * d], p3 = [p0[0] + vx * side * d, p0[1] + vz * side * d];
+      const Q = [p0, p1, p2, p3].map(q => q.map(r2));
+      t += w + (hash(n + 11) > .9 ? 3.5 : .15);
+      if (hash(n + 3) > density) continue;
+      if (avoid84.some(a => Q.some(q => inPoly(q, a.P)) || a.P.some(q => inPoly(q, Q)) || Q.some(q => a.P.some(z => Math.hypot(z[0] - q[0], z[1] - q[1]) < a.pad)))) continue;
+      if (Q.some(inRiver1884) || near84(Q, road) || clash84(Q)) continue;
+      pastBuildings.push({ id: 'qh' + n, name: '', type: 'house', height: r2(h0 + hash(n + 7) * (h1 - h0)), points: Q, layer: '1884', style: 'minnan' }); index84(Q); qing++;
+    }
+  }
+}
+
 // 地點定位點（app.js places 的 dadaocheng；legacy-landmarks.js 從這裡抽）：霞海城隍廟前的迪化街
 const LM = [-274, -1600];
 const landmarks = [{ name: '大稻埕・迪化街', code: 'dadaocheng', x: LM[0], z: LM[1], lon: +(121.5128 + LM[0] / 100850).toFixed(6), lat: +(25.0412 - LM[1] / 111320).toFixed(6) }];
@@ -82,4 +112,4 @@ const out = { roads, buildings, water: [], pastRoads, pastBuildings, landmarks }
 writeFileSync(new URL('../../public/dadaocheng-map.js', import.meta.url),
   '// 大稻埕街區（迪化街、延平北路、貴德街）。OpenStreetMap contributors, ODbL 1.0。由 tools/maps/dadaocheng-map.mjs 產生。Local metres east and south（原點同臺北府城地圖）。\n' +
   'window.DADAOCHENG=' + JSON.stringify(out) + ';\n');
-console.log('寫出 public/dadaocheng-map.js：道路', roads.length, '建物', buildings.length, '｜1930 道路', pastRoads.length, '街屋', pastBuildings.length);
+console.log('寫出 public/dadaocheng-map.js：道路', roads.length, '建物', buildings.length, '｜1930 道路', pastRoads.length, '街屋', pastBuildings.length - qing, '｜清末街屋', qing);

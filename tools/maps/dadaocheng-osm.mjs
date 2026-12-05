@@ -63,3 +63,17 @@ export const inRiver = ([x, z]) => { for (let i = 0; i < BANK.length - 1; i++) {
 export const CANAL = [[-413, -1362], [-407, -1420], [-401, -1479], [-395, -1537], [-390, -1572], [-383, -1586]];
 export const CANAL_W = 6, CANAL_CORRIDOR = 12;
 export const inCanal = (c, pad = 0) => { const p = project(c, CANAL); return p.d < CANAL_CORRIDOR / 2 + pad; };
+
+// ── 清末 1884（清法戰爭時）──依使用者提供的清末大稻埕地圖（授權未確認，只當對位參考）示意 C：
+// 河岸比 1930 更貼近建昌街（貴德街）；今西寧北路一帶泥沙還沒淤積，水道更寬、更長，往北接到今民生西路以北，東邊田間還有幾個池塘
+export const BANK_1884 = BANK.map(([x, z]) => [x + 12, z]);
+export const inRiver1884 = ([x, z]) => { for (let i = 0; i < BANK_1884.length - 1; i++) { const a = BANK_1884[i], b = BANK_1884[i + 1]; if (z <= a[1] && z >= b[1]) { const t = (z - a[1]) / (b[1] - a[1]); return x < a[0] + t * (b[0] - a[0]); } } return false; };
+export const CANAL_1884 = [[-430, -1318], [-416, -1362], [-407, -1420], [-401, -1479], [-395, -1537], [-389, -1590], [-386, -1650], [-384, -1710], [-392, -1770], [-404, -1830]];
+export const CANAL_1884_W = 11, CANAL_1884_CORRIDOR = 17;
+export const PONDS_1884 = [
+  { at: [-176, -1462], r: [15, 10] }, { at: [-150, -1655], r: [19, 12] }, { at: [-205, -1835], r: [12, 9] },
+  { at: [-345, -1975], r: [10, 7] }, { at: [-330, -1440], r: [8, 6] },
+];
+export const pondRing = ({ at, r }, pad = 0, n = 20) => Array.from({ length: n }, (_, i) => { const a = i / n * Math.PI * 2; return [r2(at[0] + Math.cos(a) * (r[0] + pad)), r2(at[1] + Math.sin(a) * (r[1] + pad))]; });
+// 清末已有的街：南街／中北街（今迪化街一段）、建昌街（今貴德街）與兩街之間通往河邊的小巷
+export const QING_ROAD = /^(迪化街一段|貴德街)$|^迪化街一段\d+巷$/;

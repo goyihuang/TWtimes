@@ -2,7 +2,7 @@
 // 地圖：public/dadaocheng-map.js（tools/maps/dadaocheng-map.mjs）。座標：臺北府城地圖本地公尺（原點 121.5128E、25.0412N），x 往東、z 往南。
 // 街道配置參考使用者原創作品《島都物語》（1920–30 年代永樂町街道還原）與 OSM；建物都用積木重建，不用 AI 生成模型。
 import { readFileSync, writeFileSync } from 'node:fs';
-import { readOsm, DIHUA, FOCUS, SITES, BANK, CANAL, CANAL_W, hash, r2, project, distToLine } from '../maps/dadaocheng-osm.mjs';
+import { readOsm, DIHUA, FOCUS, SITES, BANK, CANAL, CANAL_W, BANK_1884, CANAL_1884, CANAL_1884_W, PONDS_1884, pondRing, inRiver1884, hash, r2, project, distToLine } from '../maps/dadaocheng-osm.mjs';
 
 readOsm();   // 填 SITES.market、SITES.temple
 const centre = p => p.reduce((s, q) => [s[0] + q[0] / p.length, s[1] + q[1] / p.length], [0, 0]);
@@ -99,6 +99,52 @@ const CANAL_WALLS = [1, -1].flatMap(side => {
   if (L - s0 > 1.5) runs.push([s0, L]);
   return runs.map(([a, b]) => ({ type: 'wall', points: subLine(P, a, b), h: .95, w: .7, mat: '@canalwall', cap: '@stone', crenel: false }));
 });
+// ── 清末 1884 ──
+const RIVER_1884 = [...BANK_1884, [-900, BANK_1884.at(-1)[1]], [-900, BANK_1884[0][1]]];
+const QING_GEO = (() => { const geo = readFileSync(new URL('../../public/dadaocheng-map.js', import.meta.url), 'utf8'); return JSON.parse(geo.slice(geo.indexOf('=') + 1).trim().replace(/;$/, '')); })();
+// 小巷走到水道邊就架木板橋
+const QING_BRIDGES = QING_GEO.pastRoads.filter(r => !r.layer && /巷$/.test(r.name)).flatMap(r => [[r.points[0], r.points[1]], [r.points.at(-1), r.points.at(-2)]])
+  .filter(([q]) => distToLine(q, CANAL_1884) < CANAL_1884_W / 2 + 3)
+  .map(([q, o]) => { const c = project(q, CANAL_1884); void c; return { at: q, yaw: r2(Math.atan2(o[0] - q[0], o[1] - q[1]) * 1000) / 1000 }; });
+// 土堤：水道兩岸的低矮土石堤（橋處留缺口），讓水面看起來低於地面
+const QING_BANKS = [1, -1].flatMap(side => {
+  const P = offsetLine(CANAL_1884, side * (CANAL_1884_W / 2 + .5)), L = polyLen(P);
+  const gaps = QING_BRIDGES.map(b => { const s = project(b.at, P).s; return [s - 3.2, s + 3.2]; }).sort((a, b) => a[0] - b[0]);
+  const runs = []; let s0 = 0;
+  for (const [a, b] of gaps) { if (a - s0 > 1.5) runs.push([s0, a]); s0 = Math.max(s0, b); }
+  if (L - s0 > 1.5) runs.push([s0, L]);
+  return runs.map(([a, b]) => ({ type: 'wall', points: subLine(P, a, b), h: .7, w: 1, mat: '@mudbank', cap: '@grassbank', crenel: false }));
+});
+const canal84At = z => { for (let i = 0; i < CANAL_1884.length - 1; i++) { const a = CANAL_1884[i], b = CANAL_1884[i + 1]; if (z <= a[1] && z >= b[1]) { const t = (z - a[1]) / (b[1] - a[1]); return [r2(a[0] + t * (b[0] - a[0])), z, r2(Math.atan2(b[0] - a[0], b[1] - a[1]) * 1000) / 1000]; } } };
+const boatWithCrates = ([x, z, yaw, n, off = 0]) => { x = r2(x + Math.cos(yaw) * off); z = r2(z - Math.sin(yaw) * off); return [
+  { type: 'box', at: [x, z], y: .4, size: [1.5, .35, 5.5], mat: '@boat', yaw },
+  ...Array.from({ length: n }, (_, k) => ({ type: 'box', at: [r2(x + Math.sin(yaw) * (k - (n - 1) / 2) * 1.1), r2(z + Math.cos(yaw) * (k - (n - 1) / 2) * 1.1)], y: .82, size: [.9, .5, .95], mat: '@teabox', yaw })),
+]; };
+const QING_BOATS = [[-1400, 3, -2], [-1472, 2, 2], [-1520, 3, -2], [-1622, 2, 2], [-1690, 3, -1.5], [-1760, 2, 2]].map(([z, n, off]) => [...canal84At(z), n, off]);
+// 戎克船：河上船身＋兩根桅杆＋帆（示意）
+const JUNKS = [[-520, -1450, .1], [-505, -1560, -.15], [-540, -1640, .2], [-510, -1760, 0], [-545, -1890, -.1], [-520, -2010, .15]];
+const junk = ([x, z, yaw], i) => [
+  { type: 'box', at: [x, z], y: .8, size: [5, 1.4, 16], mat: '@boat', yaw },
+  { type: 'box', at: [r2(x - Math.sin(yaw) * 5.5), r2(z - Math.cos(yaw) * 5.5)], y: 2.1, size: [4.4, 1.2, 4], mat: '@boat', yaw },
+  ...[[2, 11], [-3, 8]].flatMap(([o, h]) => { const mx = r2(x + Math.sin(yaw) * o), mz = r2(z + Math.cos(yaw) * o); return [
+    { type: 'cylinder', at: [mx, mz], y: 1.5 + h / 2, r: .16, h, mat: '@mast' },
+    { type: 'box', at: [mx, mz], y: 1.5 + h * .55, size: [.08, h * .62, h * .45], mat: '@junksail', yaw: r2(yaw + (i % 2 ? .25 : -.25)) },
+  ]; }),
+];
+// 田：今延平北路以東多是水田（田埂分隔），避開池塘
+const PADDIES = [];
+for (let x = -235; x < 150; x += 24) for (let z = -1345; z > -2190; z -= 20) {
+  const c = [x + 11, z - 9]; if (x < -120 && (z > -1420 || z < -1880)) continue;
+  if (PONDS_1884.some(p => Math.hypot((c[0] - p.at[0]) / (p.r[0] + 16), (c[1] - p.at[1]) / (p.r[1] + 14)) < 1)) continue;
+  if (x < -120 && distToLine(c, DIHUA) < 60) continue;
+  PADDIES.push({ type: 'surface', rect: { at: c.map(r2), size: [22.6, 18.6] }, y: .1, mat: hash(x * 7 + z) > .3 ? '@paddy' : '@paddydry', period: 6 });
+}
+// 南北貨市集：南街（今迪化街）兩側騎樓前一路擺攤，攤前堆米袋、茶簍
+const qingStalls = () => Array.from({ length: 34 }, (_, i) => { const s = 20 + i * 15.5, side = i % 2 ? 1 : -1, p = pointAt(s);
+  return { type: 'stall', at: along(s, side, 3.6), yaw: r2(Math.atan2(-p.vz, p.vx) * 1000) / 1000 + (side > 0 ? 0 : 0), size: [2.6, 1.6], canvas: ['#cdbb94', '#b9a27a', '#d8c9a6', '#a88f68'][i % 4] }; })
+  .filter(it => !inRiver1884(it.at) && Math.hypot(it.at[0] - TM[0], it.at[1] - TM[1]) > 12);
+const qingSacks = st0 => st0.flatMap((st, i) => i % 3 ? [] : [{ type: 'box', at: [r2(st.at[0] + 1.6), r2(st.at[1] + 1)], y: .3, size: [1.4, .6, 1], mat: '@sack' }]);
+const QING = ['#2f3a4f', '#1f2226', '#5b6470', '#3c4a5e', '#7a6a52', '#4a3f35', '#26344a'];
 const TEA_BOATS = [[-1432, 3], [-1467, 2], [-1505, 3], [-1543, 2]].map(([z, n]) => [...canalAt(z), n]);
 const TAISHO = ['#2b2f35', '#e6e0d0', '#4d5b66', '#7a6650', '#c9c2b0', '#3a4a3c', '#3c4a6a'], MODERN = ['#1f2326', '#f2f2ee', '#3d5a80', '#b23a3a', '#8aa0b0', '#e0b84c', '#4f6b4f', '#7c7c84'];
 const along = (s, side, o) => { const p = pointAt(s); return [r2(p.x + p.vx * side * o), r2(p.z + p.vz * side * o)]; };
@@ -117,7 +163,20 @@ const marketFront = [-249, -1530];
 
 const eras = [
   {
-    id: '1930', year: '1930', world: 0, groups: ['river-1930', 'market-1930', 'temple', 'theatre', 'shops-1930', 'street-1930', 'crowd-1930'],
+    id: '1884', year: '1884', world: 0, groups: ['town-1884', 'river-1884', 'fields-1884', 'market-1884', 'temple', 'crowd-1884'],
+    name: '大稻埕・南街', short: '清末茶市與南北貨',
+    story: '清法戰爭那年（1884），大稻埕已是北臺灣最熱鬧的商港。淡水河邊的建昌街（今貴德街）一帶，洋行與茶館收購烏龍茶，揀茶女工坐滿騎樓；南街、中北街（今迪化街）兩側是一兩層的閩南式紅瓦街屋，南北貨、米、糖、藥材的攤子擺到路中間。河上停滿戎克船，今天西寧北路一帶還是一條寬水道，泥沙尚未淤積，運茶的小舟從田間池塘與水道一路划到河邊碼頭。霞海城隍廟（1859）已是街上的信仰中心；再往東走就是一片水田。',
+    evidence: [
+      ['霞海城隍廟位置', 'A', 'OpenStreetMap；1859 年建廟，原址至今'],
+      ['南街、中北街、建昌街走向', 'B', '今迪化街一段、貴德街的走向（清末已成街）'],
+      ['水道、池塘、河岸線', 'C', '依使用者提供的清末大稻埕地圖示意；使用者說明清代今西寧北路一帶泥沙未淤積、水道與水池更多'],
+      ['茶葉與南北貨市集', 'B', '使用者說明清法戰爭時已有很多南北貨市集與茶葉買賣；攤位與船隻位置為示意'],
+      ['街屋', 'C', '一兩層閩南式紅瓦街屋示意，不是逐棟復原'],
+      ['水田', 'C', '示意：街區以東多為水田'],
+    ],
+  },
+  {
+    id: '1930', year: '1930', world: 0, groups: ['town-1930', 'river-1930', 'market-1930', 'temple', 'tank-1930', 'theatre', 'shops-1930', 'street-1930', 'crowd-1930'],
     name: '大稻埕・永樂町', short: '永樂町通與永樂市場',
     story: '昭和初年的永樂町通（今迪化街），是全臺南北貨、布匹、茶葉、中藥材的集散街。兩側是面寬五六公尺、進深數十公尺的長條街屋，前店後居，二三層的紅磚與洗石子立面，樓頂是女兒牆、欄杆或巴洛克山頭，滿街直立招牌、電線桿與帆布攤。霞海城隍廟香火鼎盛，每年農曆五月十三的城隍遶境是臺北最熱鬧的祭典；隔壁的永樂市場是大稻埕最大的公設市場，巷子裡的永樂座（1924）上演歌仔戲、京戲與新劇。街西不遠就是淡水河岸，貴德街一帶的洋行、茶行面河而立；港町與永樂町之間還有一條河道，小舟載著茶箱往返茶行與碼頭。',
     evidence: [
@@ -165,6 +224,26 @@ const groups = {
     // 河上的戎克船與小舢舨（示意）
     ...[[-560, -1520, .1], [-610, -1650, -.2], [-540, -1880, .05], [-590, -2050, .3]].map(([x, z, yaw], i) => ({ type: 'box', at: [x, z], y: .7, size: [4 + i % 2 * 2, 1.2, 14 + i % 2 * 6], mat: '@boat', yaw })),
   ] },
+  'river-1884': { world: 0, items: [
+    { type: 'surface', points: RIVER_1884, y: .2, mat: '@water', period: 10 },
+    { type: 'strip', points: BANK_1884, w: 4, y: .18, mat: '@dirt', period: 6 },
+    // 寬水道（今西寧北路一帶，泥沙未淤積前）與田間池塘
+    { type: 'strip', points: CANAL_1884, w: CANAL_1884_W + .8, y: .23, mat: '@canal', period: 7 },
+    { type: 'merged', items: [...QING_BANKS, ...QING_BRIDGES.map(b => ({ type: 'box', at: b.at, y: .35, size: [3, .7, CANAL_1884_W + 3.6], mat: '@plank', yaw: b.yaw }))] },
+    ...PONDS_1884.flatMap(p => [
+      { type: 'surface', points: pondRing(p, 2.2), y: .15, mat: '@grassbank', period: 5 },
+      { type: 'surface', points: pondRing(p), y: .23, mat: '@canal', period: 7 },
+    ]),
+    { type: 'merged', items: [...QING_BOATS.flatMap(boatWithCrates), ...JUNKS.flatMap(junk)] },
+  ] },
+  'fields-1884': { world: 0, items: [{ type: 'merged', items: PADDIES }] },
+  'market-1884': { world: 0, items: [{ type: 'merged', items: (st => [...st, ...qingSacks(st)])(qingStalls()) }] },
+  'town-1884': { world: 0, adopt: ['層:1884'] },
+  'town-1930': { world: 0, adopt: ['層:1930'] },
+  'crowd-1884': { world: 0, items: [
+    streetCrowd(QING, 150, 51),
+    { type: 'crowd', rect: { at: [r2(TM[0] - 12), TM[1]], size: [8, 14] }, count: 20, colors: QING, seed: 53 },
+  ] },
   // 永樂市場：依《島都物語》—紅磚市場本館（兩坡頂，山牆朝迪化街）、前院石柱鐵門與圍牆，院子裡滿是帆布攤販
   'market-1930': { world: 0, items: [
     { type: 'surface', points: SITES.market, y: .14, mat: '@dirt', period: 6 },
@@ -190,6 +269,9 @@ const groups = {
   // 霞海城隍廟：依正面老照片、建築圖解與等角插畫—主殿面寬約 7 m（拜殿＋較高的正殿兩落燕尾脊），南側偏殿；日治時偏殿旁有圓筒水塔
   temple: { world: 0, items: [
     { type: 'temple', at: [TM[0], r2(TM[1] - 2.6)], size: [7, 13], yaw: 1.571, side: -1, sideW: 5, text: '城隍廟' },
+  ] },
+  // 日治時偏殿旁的圓筒水塔（清末沒有）
+  'tank-1930': { world: 0, items: [
     { type: 'box', at: [-256, -1590.5], y: 2.6, size: [4.4, 5.2, 4.4], mat: '@brickgrey' },
     { type: 'cylinder', at: [-256, -1590.5], y: 6.2, r: 2.3, h: 2, mat: '@tank' },
     { type: 'cylinder', at: [-256, -1590.5], y: 7.9, r: 2.1, h: 1.4, mat: '@tank' },
@@ -221,6 +303,9 @@ const out = {
   materials: {
     teabox: { color: '#9b7a4e', roughness: .9 },
     canal: { color: '#2f4a46', roughness: .12, metalness: .25, waves: .7, lift: 5 },
+    mudbank: { color: '#7c6f58', tex: 'gravel', roughness: .95 }, grassbank: { color: '#7f8f5e', roughness: .95, lift: 3 }, plank: { color: '#7a5f42', roughness: .9 },
+    paddy: { color: '#7f9a5a', roughness: .6, metalness: .05, lift: 2 }, paddydry: { color: '#a4a06a', roughness: .9, lift: 2 },
+    mast: { color: '#5a4636', roughness: .9 }, junksail: { color: '#8a5a3a', roughness: .95, double: true },
     canalwall: { color: '#7d776c', tex: 'concrete', roughness: .95 },
     water: { color: '#4b6b68', roughness: .12, metalness: .2, waves: .5, lift: 4 }, quay: { color: '#9d968a', tex: 'concrete', roughness: .95, lift: 4 },
     dirt: { color: '#c2af92', tex: 'gravel', roughness: .95, lift: 3 }, boat: { color: '#5a4636', roughness: .9 }, stucco: { color: '#e4dac6', roughness: .9 },
