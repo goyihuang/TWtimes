@@ -51,7 +51,7 @@ const buildingOf = {};
 fetch('./data/buildings.json').then(r => r.json()).then(d => { for (const b of d.buildings) b.versions.forEach((v, i) => { buildingOf[v.asset] ??= { id: b.id, v: i }; }); }).catch(() => { });
 await loadLegacy();
 const kit = window.eraSceneKit(T, { materials: {} });
-const ctx = { kit };
+const ctx = { kit, year: () => shotEra(doc, doc.shot).year };   // year：年代換裝人物（固定主角 3D、依年代行人）用
 
 // ── 渲染器與場景 ──
 const canvas = $('view'), stage = $('stage');

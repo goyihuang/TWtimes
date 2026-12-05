@@ -172,7 +172,7 @@ export function buildEra(era, map, { renderer, hooks = {} } = {}) {
   if (lanes.length) buildTraffic(g, { ...era, roads: era.roads }, r, movers, lanes, false);
   const n = old ? 80 : 130;
   const zones = [{ x0: -40, x1: 42, z0: 14, z1: era.plaza === 'roundabout' ? 40 : 52, y: 0 }, { x0: -60, x1: 60, z0: PLATFORMS[1].z0 + 0.6, z1: PLATFORMS[1].z1 - 0.6, y: 0.9 }];
-  const crowd = createCrowd({ zones: [zones[0], zones[0], zones[0], zones[1]], count: n, seed: Number(era.year), era: era.id === '2019' || era.id === '2026' ? 'now' : era.id === '1959' ? '1970' : era.id === '1905' ? '1900' : '1936', idle: 0.3 });
+  const crowd = createCrowd({ zones: [zones[0], zones[0], zones[0], zones[1]], count: n, seed: Number(era.year), era: +era.year >= 1970 ? 'now' : era.year, idle: 0.3 });
   local.add(crowd.group); movers.push(dt => crowd.update(dt));
   if (era.roundhouse === 'modern') {   // 扇形車庫參觀人潮（觀景臺前空地）
     const c2 = createCrowd({ zones: [{ x0: 178, x1: 196, z0: -248, z1: -236, y: 0 }], count: 36, seed: 7 + Number(era.year), era: 'now', idle: 0.5 });

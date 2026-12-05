@@ -57,5 +57,22 @@ body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 var(--sans)
 .wd-support{padding-bottom:40px}
 .wd-toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);opacity:0;background:var(--deep);color:#fff;font-size:.84rem;padding:.5em 1em;border-radius:4px;transition:.25s;pointer-events:none;max-width:90vw}
 .wd-toast.on{opacity:1;transform:translate(-50%,0)}
+/* 3D 試衣間 */
+.wd-fit{max-width:1340px;margin:auto;padding:30px clamp(14px,4vw,64px) 6px;border-bottom:1px solid var(--rule);scroll-margin-top:52px}
+.wd-fit h2{font-family:var(--serif);font-weight:400;font-size:clamp(1.5rem,2.4vw,2rem);margin:.1em 0 .2em;line-height:1.1}
+.wd-fit header p:not(.eyebrow){margin:0 0 12px;font-size:.86rem;color:var(--muted);max-width:52em}
+.wd-fit .eyebrow{color:var(--rust)}
+.fit-bar{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:10px}
+.fit-bar button{font:inherit;font-size:.8rem;border:1px solid var(--rule);background:var(--white);color:var(--ink);padding:.3em .8em;border-radius:3px;cursor:pointer}
+.fit-bar button b{color:var(--rust);margin-right:3px}
+.fit-bar button[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}.fit-bar button[aria-pressed="true"] b{color:var(--gold)}
+.fit-stage{position:relative;border-radius:6px;overflow:hidden;background:radial-gradient(110% 90% at 50% 20%,#f7f3ea,#e2dac7)}
+.fit-stage canvas{display:block;width:100%;height:clamp(260px,38vw,440px);touch-action:none}
+.fit-wait[hidden]{display:none}.fit-wait{position:absolute;inset:0;display:grid;place-items:center;margin:0;color:var(--muted);font-size:.85rem}
+.fit-opts{display:flex;gap:16px;flex-wrap:wrap;align-items:center;font-size:.82rem;margin:8px 0 4px}
+.fit-opts select{font:inherit;font-size:.82rem}.fit-hint{color:var(--muted);margin-left:auto}
+.fit-names{display:flex;flex-wrap:wrap;gap:4px 14px;list-style:none;padding:0;margin:4px 0 0;font-size:.8rem;color:var(--muted);counter-reset:n}
+.fit-names li::before{counter-increment:n;content:counter(n) ". ";color:var(--rust)}
+.fit-names li.lead{color:var(--ink);font-weight:700}.fit-names li.on{color:var(--rust);font-weight:700}
 @media(max-width:620px){.wd-card{grid-template-columns:92px 1fr}.wd-chron{margin-left:0}}
 @media (prefers-reduced-motion:reduce){.wd-model .wd-vid,.wd-toast{transition:none}.wd-card.hi{animation:none;box-shadow:0 0 0 3px var(--gold)}}

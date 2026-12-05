@@ -417,7 +417,7 @@ export function buildTraffic(g, era, r, movers, lanes = tainanLanes(era), crossw
   movers.push(dt => step(Math.min(dt || 0, 0.1)));
 }
 
-// ── 行人（站前廣場、月臺）：共用會走路的人形（src/shared/crowd.js），衣服依年代配色（衣櫥資料）──
+// ── 行人（站前廣場、月臺）：共用會走路的人形（src/shared/crowd.js），衣服依年代從衣櫥挑人穿（src/shared/outfits.js）──
 function buildPeople(g, era, r, movers) {
   const n = era.year < 1950 ? 90 : 140;
   const zones = [{ x0: -48, x1: 42, z0: 22, z1: 33.5, y: 0 }, era.rail ? { x0: -35, x1: 30, z0: -30, z1: -22, y: 0.9 } : { x0: -40, x1: 40, z0: 23, z1: 26, y: 0 }];
