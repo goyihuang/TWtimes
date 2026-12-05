@@ -8,6 +8,7 @@
 
 | 名稱 | 網址 | 用途 | 適用產線 | 授權 | 狀態 | 評估 | 備註 |
 |---|---|---|---|---|---|---|---|
+| AI 短片製作流程手冊 | （使用者私人分享） | 白模運鏡→3D 場景→AI 生成三階段共用攝影機；參考圖先行、草稿先行、先報價、乾淨畫面＋SRT＋FCPXML 交付 | 片場、角色庫、影像生成、放送台 | 只借做法 | 可用 | [評估](evals/AI短片製作流程手冊-評估.md) | 運鏡參考片 960×540／24fps；Tripo 要 3–4 張正交視圖（來自今昔） |
 | make-the-film | <https://github.com/JamesDimachkie/make-the-film> | AI 拍短片工作方法：分幕、聲畫同步、先草稿後正片、出片自動檢查 | 片場、影像生成 | Apache-2.0 | 待辦 | [評估](evals/make-the-film-評估.md) | 今昔待辦⑨：片場短片加合成音效＋成品檢查＋草稿模式（來自今昔） |
 | manifest | <https://github.com/Kaivenofficial/manifest> | 用 Blender 程式化建模並拍 24 秒建造短片；一份時間表同步畫面/音效/字幕 | 片場、影像生成、遊戲、角色庫 | MIT | 待辦 | [評估](evals/manifest-評估.md) | ⑩ 建造短片五幕模板＋拍前節奏檢查（來自今昔） |
 | Motion Prompt 運鏡詞典 | <https://github.com/showheyohtaki/motion-prompt> | 192 種動態元素（運鏡 48 種），受控詞表轉影片提示詞 | 片場、影像生成、劇本、遊戲 | MIT | 待辦 | [評估](evals/motion-prompt-運鏡詞典-評估.md) | ⑪ 運鏡選單分三類＋每鏡複製 AI 影片提示詞（來自今昔） |
