@@ -90,9 +90,9 @@ export const ASSETS = [
   { id: 'tainan-canopy', name: '月臺雨棚（臺南驛）', cat: 'landmark', era: ['japan', 'postwar'], year: '1936', note: '臺南驛月臺的鋼構雨棚 GLB。', glb: 'models/tainan-canopy.glb', origin: { href: './?place=tainan', label: '臺南驛前' }, params: {} },
 
   { id: 'keelung-1908', name: '基隆驛（1908 第三代站房）', cat: 'landmark', era: ['japan', 'postwar'], year: '1908', note: '依 1/200 正、背立面圖與彩色明信片建模（specs/keelung-station-1908.json）；比例以一樓約 5 m 推估，全寬約 37 m，深度依 168 坪推估。中央曲面屋頂、圓老虎窗、雨庇鐵花還沒做。', glb: 'models/keelung-station-1908.glb', params: {} },
-  // ── 現代街景的程序化地標（src/landmarks，街景與片場同一套建造器）──
+  // ── 全臺街景的程序化地標（src/landmarks，街景與片場同一套建造器）──
   ...LANDMARKS.map(L => ({ id: 'lm-' + L.id, name: L.name, cat: 'landmark', era: L.year < 1945 ? ['japan', 'postwar', 'now'] : ['postwar', 'now'], year: String(L.year),
-    note: '現代街景裡取代 OSM 方塊的程序化地標。' + (L.sources || []).join('；') + '。', credit: OSM_CREDIT, origin: L.place ? { href: './?place=osm&id=' + L.place, label: '現代街景' } : undefined, params: {},
+    note: '全臺街景裡取代 OSM 方塊的程序化地標。' + (L.sources || []).join('；') + '。', credit: OSM_CREDIT, origin: L.place ? { href: './?place=osm&id=' + L.place, label: '全臺街景' } : undefined, params: {},
     build: T => { const k = createKit(); BUILDERS[L.builder](k, { ...(L.params || {}) }); return centerOnGround(T, k.finish(L.id).group); } })),
 
   // ── 城門城牆（臺北府城 GLB）──

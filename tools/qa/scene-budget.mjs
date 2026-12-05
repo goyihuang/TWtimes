@@ -2,7 +2,7 @@
 // 和 public/data/scene-qa.json 的 budget 比。面數或繪圖次數超過預算就列為不通過（結束碼 1）。
 // 用法：npm run build && npx vite preview --port 4173 & node tools/qa/scene-budget.mjs [網址，預設 http://localhost:4173/] [--gpu] [--only 景點id]
 //   無頭瀏覽器是軟體繪圖，每張毫秒不準：預設只列出不判定；在有顯示卡的電腦加 --gpu 才把毫秒也算進預算。
-//   全臺立體（tw）、現代街景（osm）要連外部圖磚／Overpass，不在這裡量（各自有 e2e）。
+//   全臺立體（tw）、全臺街景（osm）要連外部圖磚／Overpass，不在這裡量（各自有 e2e）。
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { budgetFor, budgetCheck } from '../../src/shared/scene-qa.js';

@@ -1,6 +1,6 @@
 // 把目前 3D 場景（某地點、某年代、含節日換裝）烘成一份 GLB，交給片場當「場景底景」。
 //   ‧ 片場用隱藏的同源 iframe 開場景頁，等場景 API 就緒後呼叫 window.twBakeSet()（scene-panel.js 掛上）。
-//   ‧ 根節點：api.exportRoot()（臺南、安平、現代街景）；首頁舊引擎（app.js，舊版 three）用目前的世界 currentWorld。
+//   ‧ 根節點：api.exportRoot()（臺南、安平、全臺街景）；首頁舊引擎（app.js，舊版 three）用目前的世界 currentWorld。
 //   ‧ 舊版 three 的物件沒有 pivot 欄位，npm 版 GLTFExporter 會誤判，先補 null（只在匯出期間）。
 //   ‧ 節日換裝的燈籠串、燈籠架、滿月一起帶走；煙火、鴿群這類會動的小互動不帶。
 //   ‧ userData 不帶（舊引擎在這裡掛整張地圖資料）；光源不帶（片場有自己的太陽與路燈）；只看得見的物件。

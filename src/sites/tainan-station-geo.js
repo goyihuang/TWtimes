@@ -4,7 +4,7 @@ export const SITE_ID = 'tainan-station';
 export const ORIGIN = { lon: 120.2125815, lat: 22.9971425 };
 // 站房後牆 way 436251041 定方位
 export const ANGLE = Math.atan2(84 * 111320 * Math.cos(ORIGIN.lat * Math.PI / 180), 452 * 110540);
-// 站房（含門廊、兩翼、鷹架）在本地座標的外框，用來把現代街景裡重疊的 OSM 方塊拿掉
+// 站房（含門廊、兩翼、鷹架）在本地座標的外框，用來把全臺街景裡重疊的 OSM 方塊拿掉
 export const FOOTPRINT = [[-38, -22], [33.5, -22], [33.5, 24], [-38, 24]];
 export const MODELS = { '1936': 'tainan-1936.glb', '1900': 'tainan-1900.glb' };
 

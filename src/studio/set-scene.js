@@ -10,7 +10,7 @@ import { BAKE_VERSION } from '../shared/set-bake.js';
 export const setKey = s => [s.src, s.era ?? '', s.theme || '', 'v' + BAKE_VERSION].join('|');
 
 
-/** 可選的景點清單：3D 今昔景點（scene-registry live）＋ 101 處現代街景 */
+/** 可選的景點清單：今昔時光（scene-registry live）＋ 101 處全臺街景 */
 export async function listPlaces(base = './') {
   const out = { history: [], modern: [] };
   try {

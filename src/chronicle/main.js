@@ -17,6 +17,9 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const getJSON = url => fetch(url).then(r => { if (!r.ok) throw Error(url + ' ' + r.status); return r.json(); });
 
 const state = { q: '', periods: [], themes: [], cities: [], only3d: false, scene: null, focus: null };
+// 時空手記（館藏老照片與史料，public/archives.js）：2026-12-05 起併進年代記，掛在對應故事卡下方
+let notesByStory = new Map();
+const loadArchives = () => new Promise(r => { const sc = document.createElement('script'); sc.src = new URL('archives.js', document.baseURI).href; sc.onload = () => r(window.ARCHIVES || []); sc.onerror = () => r([]); document.head.append(sc); });
 let data, tmd = null, stories = [], periods = [], sceneById = new Map(), sceneByPlace = new Map(), epochs = {}, tours = {}, compareScenes = [];
 
 // ---------- 網址狀態：#q=&p=&t=&c=&d=1&s=故事id（可分享） ----------
@@ -62,10 +65,16 @@ function compareGo(s) {
   if (at(l) > at(r)) { u.searchParams.set('left', r); u.searchParams.set('right', l); href = './compare.html' + u.search; }
   return `<a class="c-go k-compare" href="${esc(href)}">今昔對照<span aria-hidden="true">⇆</span></a>`;
 }
-// 這則故事的 3D 場景有對應的現代街景（同一個模型，src/sites/）：多一顆「今天的街景」
+// 這則故事的 3D 場景有對應的全臺街景（同一個模型，src/sites/）：多一顆「今天的街景」
 function streetGo(s) {
   const site = (s.go || []).filter(g => goKind(g) === 'scene').map(g => siteForScene(g.place)).find(Boolean); if (!site) return '';
   return `<a class="c-go k-street" href="${esc(streetHref(site))}">今天的街景<span aria-hidden="true">→</span></a>`;
+}
+function notesHTML(s) {
+  const list = notesByStory.get(s.id); if (!list?.length) return '';
+  const one = a => `<figure class="c-note">${a.image ? `<img src="${esc(a.image)}" alt="${esc(a.title)}" loading="lazy">` : ''}<figcaption><b>${esc(a.title)}</b><small>${esc(a.era || '')}</small>
+    <span>${esc(a.description || '')}</span><small class="c-src">${esc(a.credit || '')} ${a.source ? `<a href="${esc(a.source)}" target="_blank" rel="noopener">${esc(a.sourceLabel || '館藏原件')} ↗</a>` : ''} ${esc(a.license || '')}${a.more ? `　<a href="${esc(a.more)}" target="_blank" rel="noopener">${esc(a.moreLabel || '延伸')} ↗</a>` : ''}</small></figcaption></figure>`;
+  return `<details class="c-notes"><summary>時空手記<small>老照片與史料 ${list.length} 則</small></summary>${list.map(one).join('')}</details>`;
 }
 function storyCard(s) {
   const sc = sceneById.get(s.scene), per = periods.find(p => p.id === periodOf(s.year, periods));
@@ -85,6 +94,7 @@ function storyCard(s) {
       <h3>${esc(s.title)}</h3>
       <p>${esc(s.text)}</p>
       ${go ? `<div class="c-gos">${go}</div>` : ''}
+      ${notesHTML(s)}
       ${read}
       <div class="c-meta"><span class="c-tags">${tags}</span>${src ? `<small class="c-src">出處：${src}</small>` : ''}<button type="button" class="c-link" data-copy="${esc(s.id)}" title="複製這則故事的連結">連結</button></div>
     </div>
@@ -181,6 +191,7 @@ async function main() {
   const epIds = new Set(), tourIds = new Set();
   for (const s of stories) for (const g of s.go || []) { if (g.epochs) epIds.add(g.epochs); if (g.tour) tourIds.add(g.tour); }
   await Promise.all([
+    loadArchives().then(list => { for (const a of list) if (a.story) notesByStory.set(a.story, [...(notesByStory.get(a.story) || []), a]); }),
     ...[...epIds].map(id => getJSON(`./data/epochs/${id}.json`).then(d => { epochs[id] = d; }).catch(() => {})),
     ...[...tourIds].map(id => getJSON(`./data/tours/${id}.json`).then(d => { tours[id] = d; }).catch(() => {})),
   ]);

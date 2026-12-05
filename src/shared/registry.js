@@ -1,5 +1,5 @@
 // 地景資料庫的共用工具（純函式，Node 可直接測試）。
-// 景點切換選單、首頁與全臺地圖都從 public/data/scene-registry.json 讀資料：新增景點只要加一筆。
+// 景點切換選單、首頁與島嶼全景都從 public/data/scene-registry.json 讀資料：新增景點只要加一筆。
 
 // 縣市所屬區域（依國發會區域劃分；離島另列）
 export const REGIONS = [
@@ -11,7 +11,7 @@ export const REGIONS = [
 ];
 export const regionOf = city => REGIONS.find(r => r.cities.includes(String(city || '').replace(/^台/, '臺')))?.id || 'north';
 
-// 景點的呈現方式：3D 今昔（已上線）／現代街景（有座標，可用 OSM 自動生成）／僅圖文（座標待查）
+// 景點的呈現方式：3D 今昔（已上線）／全臺街景（有座標，可用 OSM 自動生成）／僅圖文（座標待查）
 export function modeOf(s) {
   if (s.status === 'live' && s.entry) return 'history3d';
   if (Number.isFinite(s.lat) && Number.isFinite(s.lng)) return 'modern';
@@ -26,7 +26,7 @@ export function placeKey(s) {
   try { const q = new URL(s.entry, 'https://x/').searchParams, p = q.get('place'); return p === 'tw' && q.get('epochs') ? 'tw:' + q.get('epochs') : p; } catch { return null; }
 }
 
-// 進入景點的網址：已上線走原本的 3D 場景；其餘有座標的走 OSM 現代街景
+// 進入景點的網址：已上線走原本的 3D 場景；其餘有座標的走 OSM 全臺街景
 export function sceneHref(s) {
   const m = modeOf(s);
   if (m === 'history3d') return s.entry;

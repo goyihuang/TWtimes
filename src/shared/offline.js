@@ -77,7 +77,7 @@ function mountFooterButton() {
     const host = document.querySelector('.site-foot .sf-fine, footer .foot-links'); if (!host || document.getElementById('twOffline')) return;
     const box = document.createElement('details'); box.id = 'twOffline'; box.className = 'tw-offline';
     box.innerHTML = `<summary title="把這一頁存在這台裝置，沒網路也能打開">離線存檔</summary><div class="tw-offline-pop" role="group" aria-label="離線存檔">
-<p>看過的頁面、3D 街區與全臺地圖圖磚會自動存在這台裝置；也可以把目前這一頁完整存下來。</p>
+<p>看過的頁面、3D 街區與島嶼全景圖磚會自動存在這台裝置；也可以把目前這一頁完整存下來。</p>
 <div class="tw-offline-btns"><button type="button" data-act="save">存下這一頁</button><button type="button" data-act="clear">清除離線存檔</button></div>
 <p class="tw-offline-status" aria-live="polite"></p></div>`;
     const status = (t) => { box.querySelector('.tw-offline-status').textContent = t; };

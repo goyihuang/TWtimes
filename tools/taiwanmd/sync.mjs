@@ -60,7 +60,7 @@ export const STORIES = {
   'tainan-underground': ['台南鐵路地下化：城市縫合了，代價落在三百四十戶身上', '台灣鐵路地下化：鐵軌下地之後，地面上的帳才開始算'],
 };
 
-// 3D 今昔景點（scene-registry.json 的 id）→ 文章
+// 今昔時光（scene-registry.json 的 id）→ 文章
 export const SCENES = {
   'taichung-station': ['台中市：', '縱貫鐵路：'],
   'taichung-greenriver': ['台中市：'],
@@ -82,7 +82,7 @@ export const SCENES = {
   'taitung-old-station': ['台東縣：'],
 };
 
-// 101 處現代街景（places-101.json 的 id）→ 文章
+// 101 處全臺街景（places-101.json 的 id）→ 文章
 export const PLACES = {
   'taipei-ximending': ['西門町：', '西門紅樓'],
   'taipei-npm': ['國立故宮博物院'],

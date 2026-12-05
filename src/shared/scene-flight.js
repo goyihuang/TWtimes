@@ -1,8 +1,8 @@
-// 街景空拍：每個 3D 街景（臺南、安平、圓山、彰化、現代街景、臺中／臺北／大稻埕／高雄舊引擎）都能開空拍機或小飛機。
-// 飛行手感與儀表沿用全臺地圖的空拍模式（src/world/flight.js、flight-ui.js），這裡只把各場景的相機接成同一個 api.flight。
+// 街景空拍：每個 3D 街景（臺南、安平、圓山、彰化、全臺街景、臺中／臺北／大稻埕／高雄舊引擎）都能開空拍機或小飛機。
+// 飛行手感與儀表沿用島嶼全景的空拍模式（src/world/flight.js、flight-ui.js），這裡只把各場景的相機接成同一個 api.flight。
 //   現代引擎（OrbitControls）：飛行時暫停 controls.update，每幀直接擺相機；結束後把焦點放回前方地面。
 //   舊引擎（public/app.js）：render() 看到 window.skyCam.on 就改用 skyCam.apply(camera) 擺相機。
-// 打卡：街景裡只有一個地標＝這個景點（起飛時的焦點），蓋的章與全臺地圖同一枚（air-<景點 id>）。
+// 打卡：街景裡只有一個地標＝這個景點（起飛時的焦點），蓋的章與島嶼全景同一枚（air-<景點 id>）。
 import * as T from 'three';
 import { currentScene } from './registry.js';
 import { loadPlaces } from './places.js';
@@ -27,7 +27,7 @@ export function keepInside(pos, center, { radius, ceiling } = SKY_RANGE) {
 }
 
 let current = null, mounted = null, regP = null;
-// 目前這處：今昔景點（scene-registry）或現代街景（places-101 的 id）
+// 目前這處：今昔景點（scene-registry）或全臺街景（places-101 的 id）
 async function whereAmI(search = location.search) {
   regP ||= Promise.all([
     fetch(new URL('data/scene-registry.json', document.baseURI)).then(r => r.json()).then(d => d.scenes).catch(() => []),

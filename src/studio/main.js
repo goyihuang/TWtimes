@@ -692,7 +692,7 @@ function renderEnvPanel() {
     ${S ? `<p class="st-note"><b>${esc(S.name)}</b>${S.year ? '・' + esc(S.year) + ' ' + esc(S.eraName || '') : ''}${S.theme ? '・節日換裝' : ''}</p>
       ${S.eras?.length > 1 ? `<div class="st-chips" id="setEras">${S.eras.map(x => `<button data-era="${esc(x.id)}" aria-pressed="${x.id === S.era}" title="${esc(x.name)}">${esc(x.year)}</button>`).join('')}</div>` : ''}
       <div class="st-row"><button id="setPick2">換景點…</button><button id="setOff" class="danger">移除底景</button></div>`
-    : `<p class="st-note">把網站上的 3D 景點（臺中驛、臺南驛前、安平、臺北車站、全臺各地現代街景…）整個搬進來當拍攝場地。</p><button id="setPick2" class="primary">選一個 3D 景點…</button>`}</div>
+    : `<p class="st-note">把網站上的 3D 景點（臺中驛、臺南驛前、安平、臺北車站、全臺各地全臺街景…）整個搬進來當拍攝場地。</p><button id="setPick2" class="primary">選一個 3D 景點…</button>`}</div>
     <div class="st-sec"><span class="kicker">LIGHT & WEATHER</span><h3>環境</h3>
     <label class="st-f range"><span>時刻</span><output id="e_hour_o">${hh(e.hour)}</output><input id="e_hour" type="range" min="0" max="24" step="0.05" value="${e.hour}"></label>
     <div class="st-lenses">${[[6.3, '清晨'], [9, '上午'], [12, '正午'], [16.3, '斜陽'], [17.9, '黃昏'], [18.6, '藍調'], [21, '夜']].map(([h, n]) => `<button data-hour="${h}">${n}</button>`).join('')}</div>
@@ -1345,8 +1345,8 @@ async function openSetPicker() {
   const card = p => `<button class="st-place" data-src="${esc(p.src)}" data-name="${esc(p.name)}"><strong>${esc(p.name)}</strong><small>${esc(p.city)}${p.note ? '・' + esc(p.note) : ''}</small></button>`;
   body.innerHTML = `<p class="st-note">選一個景點，再挑年代與節日換裝。整個場景（建物、街道、行人、節日燈籠）會變成片場的地面與背景，你可以在上面繼續擺建物、設計鏡頭。<br>天氣、時刻、路燈在片場「環境」分頁調；第一次搬某個年代要等 5–20 秒，之後會記在這台電腦裡。</p>
     <input id="spSearch" type="search" placeholder="搜尋景點：臺南、安平、西門町…" aria-label="搜尋景點">
-    <h4>3D 今昔景點（有多個年代）</h4><div class="st-places" id="spHist">${P.history.map(card).join('')}</div>
-    <details><summary>全臺 ${P.modern.length} 處現代街景（OpenStreetMap 自動生成）</summary><div class="st-places" id="spModern">${P.modern.map(card).join('')}</div></details>`;
+    <h4>今昔時光（有多個年代）</h4><div class="st-places" id="spHist">${P.history.map(card).join('')}</div>
+    <details><summary>全臺 ${P.modern.length} 處全臺街景（OpenStreetMap 自動生成）</summary><div class="st-places" id="spModern">${P.modern.map(card).join('')}</div></details>`;
   $('spSearch').oninput = e => { const q = e.target.value.trim(); body.querySelectorAll('.st-place').forEach(b => { b.hidden = !!q && !b.textContent.includes(q); }); if (q) body.querySelector('details').open = true; };
   body.querySelectorAll('.st-place').forEach(b => b.onclick = () => pickPlace(b.dataset.src, b.dataset.name));
 }

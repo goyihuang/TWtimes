@@ -1,6 +1,6 @@
 // 地點今昔檔案（OSIRIS「點地圖一下彙整該地所有資料」的借鏡，自己重寫）：
-// 給一個經緯度，把網站裡所有和這裡有關的東西收成一張卡：3D 今昔景點、建物、今昔對照、文化資產、
-// 年代記故事、影片、古地圖年代、現代街景，再依「八時代」（冰期→史前→荷西→明鄭→清領→日治→戰後→今）排成摘要，
+// 給一個經緯度，把網站裡所有和這裡有關的東西收成一張卡：今昔時光、建物、今昔對照、文化資產、
+// 年代記故事、影片、古地圖年代、全臺街景，再依「八時代」（冰期→史前→荷西→明鄭→清領→日治→戰後→今）排成摘要，
 // 並找出附近「第一次留下紀錄」的年份。純函式，無 DOM，可在 Node 測試（tests/place-dossier.test.mjs）。
 // 資料全部是 public/data/ 底下現有的 JSON，不另做索引檔；文化資產只用開放授權的事實欄位（名稱、類別、年份）。
 import { toObj, distM, caseUrl, catById } from './heritage.js';
@@ -116,14 +116,14 @@ export function buildDossier(at, data = {}) {
   const title = named?.name || (area ? area + '一帶' : '這裡');
 
   const near = { scenes, nearestScene, places, buildings, heritage, stories, compares, videos };
-  // 現代街景：300 公尺內有清單上的地點就開那一處（時間軸接得上精緻年代場景、標題是地名），否則開這一點
+  // 全臺街景：300 公尺內有清單上的地點就開那一處（時間軸接得上精緻年代場景、標題是地名），否則開這一點
   const spot = within((data.places?.places || []), 300)[0]?.x;
   const modernHref = spot ? './?place=osm&id=' + enc(spot.id) : `./?place=osm&lat=${P.lat.toFixed(5)}&lng=${P.lng.toFixed(5)}`;
   const total = scenes.length + places.length + buildings.length + heritage.length + stories.length + compares.length + videos.length;
   return { at: P, title, area, near, eras, first, maps: mapsAt(P), total, modernHref };
 }
 
-/** 今昔檔案的網址（全臺地圖打開就飛到這裡並展開檔案） */
+/** 今昔檔案的網址（島嶼全景打開就飛到這裡並展開檔案） */
 export const dossierHref = (at, d = 2200) => `./?place=tw&ll=${(+at.lat).toFixed(5)},${(+at.lng).toFixed(5)}&d=${d}&pt=42&dos=1`;
 /** 網址參數 dos=1（配合 ll）或 dos=緯度,經度 → { lat, lng }；沒有回傳 null */
 export function parseDossierParam(search) {

@@ -1,4 +1,4 @@
-// 現代街景引擎：任何有座標的地點，依 OpenStreetMap 自動生成可操作的 3D 街區。
+// 全臺街景引擎：任何有座標的地點，依 OpenStreetMap 自動生成可操作的 3D 街區。
 // 作為「先有現代底稿，再逐步加入歷史年代」的基礎；場景 API 與臺南相同（docs/scene-contract.md）。
 import * as T from 'three';
 import { governRenderer } from '../shared/render-governor.js';
@@ -177,7 +177,7 @@ export async function createStreetscape(canvas, ui = {}, place) {
   }
 
   // ── 依據表、分享、匯出 ──
-  const era = { id: 'now', year: '現況', name: (place.name || '自選地點') + '・現代街景', en: place.nameEn || 'MODERN STREETSCAPE', story: '', evidence: [] };
+  const era = { id: 'now', year: '現況', name: (place.name || '自選地點') + '・全臺街景', en: place.nameEn || 'MODERN STREETSCAPE', story: '', evidence: [] };
   // 這個地點有精緻年代場景（共用資產登記表 src/sites/）：時間軸前段放那些場景的歷史年代，點了直接過去
   const site = sitesForPlace(place.id).find(s => s.scene);
   const past = place.id ? await pastErasForPlace(place.id) : [];

@@ -1,4 +1,4 @@
-// 量舊場景站房的外框（現代街景用來拿掉重疊的 OSM 方塊）：用 src/sites/legacy-build.js 同一套建模，
+// 量舊場景站房的外框（全臺街景用來拿掉重疊的 OSM 方塊）：用 src/sites/legacy-build.js 同一套建模，
 // 取 2.5 m 以上的頂點、3 m 格子分群，每群取凸包；高架站、大屋頂這種大而鏤空的量體切成 40 m 方塊各自取凸包。
 // 用法：npm run dev（另開視窗）→ node tools/sites/footprints.mjs [http://localhost:5173/] → 寫入 src/sites/legacy-footprints.js
 import fs from 'node:fs';

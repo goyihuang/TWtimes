@@ -1,5 +1,5 @@
 // 彰化站與扇形車庫：五年代立體街景（一個地點一個入口：站前與車庫同一個場景、同一條時間軸）。
-// 引擎共用 src/shared/station-engine.js；站房與車庫模型共用 src/sites/（現代街景也用同一份）。
+// 引擎共用 src/shared/station-engine.js；站房與車庫模型共用 src/sites/（全臺街景也用同一份）。
 import { createStationScene } from '../shared/station-engine.js';
 import { ERAS, SHOTS } from './eras.js';
 import { buildEra, PLATFORMS } from './scenery.js';

@@ -1,5 +1,5 @@
 // OSM 屋頂形狀（Simple 3D Buildings：roof:shape、roof:height、roof:levels、roof:colour、roof:orientation）。
-// 現代街景原本每棟都是平頂方塊；這裡依標籤加上斜屋頂、圓頂、攢尖頂，臺灣廟宇（building=temple）預設燕尾脊紅瓦。
+// 全臺街景原本每棟都是平頂方塊；這裡依標籤加上斜屋頂、圓頂、攢尖頂，臺灣廟宇（building=temple）預設燕尾脊紅瓦。
 // 純幾何（不碰 DOM），Node 可測試。輸入：逆時針環 ring、牆頂 eave、屋頂高 rh。輸出：三角形頂點（push 回呼）。
 import { ShapeUtils, Vector2 } from 'three';
 import { num, FLOOR } from './rules.js';

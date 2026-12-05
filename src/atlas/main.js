@@ -1,7 +1,7 @@
-// 全臺地圖首頁：MAP／ATLAS／TIME 三模式共用搜尋與篩選狀態
+// 島嶼全景首頁：MAP／ATLAS／TIME 三模式共用搜尋與篩選狀態
 import './atlas.css';
 import { mountSiteNav } from '../shared/site-nav.js';
-// 全臺地圖的平面版：頁首「全臺地圖」切回立體地景（同一位置），連結由 update3dLink 更新
+// 島嶼全景的平面版：頁首「島嶼全景」切回立體地景（同一位置），連結由 update3dLink 更新
 mountSiteNav({ current: 'world' });
 import { indexScene, runQuery, FILTER_GROUPS } from './search.js';
 import { BASEMAPS, historyLayersFor, isLearnMode, learnHref } from './layers.js';
@@ -101,8 +101,8 @@ const thumb = s => s.thumbnail ? `<img src="${esc(s.thumbnail)}" alt="" loading=
 const eraLine = s => (s.eras || []).map(e => esc(e.year)).join(' · ');
 function enterButton(s, cls = '') {
   if (s.status === 'live' && s.entry) return `<a class="enter ${cls}" href="${esc(s.entry)}">進入 3D 街景 <span>↗</span></a>`;
-  // 未上線但有座標：先用 OSM 自動生成的現代街景
-  if (Number.isFinite(s.lat)) return `<a class="enter modern ${cls}" href="${esc(sceneHref(s))}" title="依 OpenStreetMap 自動生成，歷史年代尚未建模">看現代街景 3D <span>↗</span></a>`;
+  // 未上線但有座標：先用 OSM 自動生成的全臺街景
+  if (Number.isFinite(s.lat)) return `<a class="enter modern ${cls}" href="${esc(sceneHref(s))}" title="依 OpenStreetMap 自動生成，歷史年代尚未建模">看全臺街景 3D <span>↗</span></a>`;
   return `<span class="enter disabled ${cls}">${STATUS_LABEL[s.status] || '籌備中'}・尚未開放</span>`;
 }
 function renderList() {

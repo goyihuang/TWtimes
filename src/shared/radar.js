@@ -2,8 +2,8 @@
 // 構想借鏡 tiny-maps（MIT）與 tiny.london 的遊戲式小地圖；程式、配色為本站自寫（docs/radar.md）。
 // 配色是「島嶼配色」：深海、近岸一圈淺水帶、細沙線、陸地紙色，建物依高度分三階藍灰。
 //
-// 現代街景（?place=osm）用該處的 OSM 街廓畫底圖；全臺地圖（?place=tw）用縣市界畫整座島。
-// 兩者都疊上「全臺地點」（101 處現代街景＋已上線的 3D 今昔景點）。
+// 全臺街景（?place=osm）用該處的 OSM 街廓畫底圖；島嶼全景（?place=tw）用縣市界畫整座島。
+// 兩者都疊上「去哪走走」（101 處全臺街景＋已上線的 今昔時光）。
 // 純函式（投影、方位、高度分級、最近景點）可在 Node 測試：tests/radar.test.mjs。
 
 export const PALETTE = {
@@ -68,7 +68,7 @@ const GREEN = t => /^(park|garden|playground|pitch|stadium)$/.test(t.leisure) ||
 const WOOD = t => t.natural === 'wood' || t.landuse === 'forest';
 const isLandmark = t => !!(t.name || t['name:zh']) && !!(t.historic || t.heritage || t.tourism === 'attraction' || t.tourism === 'museum' || t.amenity === 'place_of_worship' || t.religion);
 
-/** 現代街景：OSM 街廓（本地公尺）畫成底圖。回傳 { canvas, x0, z0, mpp, landmarks } */
+/** 全臺街景：OSM 街廓（本地公尺）畫成底圖。回傳 { canvas, x0, z0, mpp, landmarks } */
 export function streetBase(ways, R = 520, size = 1024) {
   const mpp = (2 * R) / size, c = canvas2d(size, size), ctx = c.getContext('2d');
   const px = ([x, z]) => [(x + R) / mpp, (z + R) / mpp], P = PALETTE, landmarks = [];
@@ -112,7 +112,7 @@ export function streetBase(ways, R = 520, size = 1024) {
   return { canvas: c, x0: -R, z0: -R, mpp, w: size, h: size, landmarks };
 }
 
-/** 全臺地圖：縣市界（GeoJSON，經緯度）畫成整座島的底圖。proj 為 projector(lat0,lng0) */
+/** 島嶼全景：縣市界（GeoJSON，經緯度）畫成整座島的底圖。proj 為 projector(lat0,lng0) */
 export function islandBase(geo, proj, { bounds = [118.0, 21.75, 122.25, 26.5], mpp = 260 } = {}) {
   const [w0, s0, e0, n0] = bounds, [x0, z0] = proj(n0, w0), [x1, z1] = proj(s0, e0);
   const W = Math.ceil((x1 - x0) / mpp), H = Math.ceil((z1 - z0) / mpp), c = canvas2d(W, H), ctx = c.getContext('2d'), P = PALETTE;
@@ -179,7 +179,7 @@ export function mountRadar(src, { host = document.getElementById('viewer') } = {
     ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
     for (const b of src.bases) if (b) ctx.drawImage(b.canvas, b.x0, b.z0, b.w * b.mpp, b.h * b.mpp);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    // 景點：3D 今昔景點（紅）、現代街景（綠）、OSM 地標（小紅點）
+    // 景點：今昔時光（紅）、全臺街景（綠）、OSM 地標（小紅點）
     const dot = (x, y, rad, fill) => { ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI * 2); ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = 1.5 * dpr; ctx.strokeStyle = P.ring; ctx.stroke(); };
     for (const q of src.points) {
       const [e, n] = toRadar(q.x, q.z, p.x, p.z, p.hd); if (Math.hypot(e, n) > p.span * 0.94) continue;
@@ -225,7 +225,7 @@ async function placePoints(proj, base = document.baseURI) {
   return out;
 }
 
-/** 現代街景（src/streetscape）：api 為 createStreetscape 的回傳值 */
+/** 全臺街景（src/streetscape）：api 為 createStreetscape 的回傳值 */
 export async function radarForStreet(api, place) {
   const proj = projector(place.lat, place.lng), base = streetBase(api.data.ways);
   const points = [...base.landmarks, ...await placePoints(proj)];
@@ -240,7 +240,7 @@ export async function radarForStreet(api, place) {
   });
 }
 
-/** 全臺地圖（src/world）：api 為 createWorld 的回傳值，用 api.view() 取經緯度與方位 */
+/** 島嶼全景（src/world）：api 為 createWorld 的回傳值，用 api.view() 取經緯度與方位 */
 export async function radarForWorld(api) {
   const lat0 = 23.7, lng0 = 121, proj = projector(lat0, lng0);
   const geo = await fetch(new URL('data/tw-counties.geo.json', document.baseURI)).then(r => r.json());
