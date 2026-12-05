@@ -29,12 +29,12 @@ for (const [tag, W, H, path] of [['', 1280, 720, F.path], ['-tall', 540, 960, F.
   const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
   page.on('pageerror', e => console.log('頁面錯誤', e.message));
   await page.goto(new URL(F.url, BASE).href, { waitUntil: 'load' });
-  await page.waitForFunction(() => window.tainan || (document.getElementById('loading')?.hidden && window.streetAtlas?.ready), null, { timeout: 180000 });
+  await page.waitForFunction(() => window.stationScene || window.tainan || (document.getElementById('loading')?.hidden && window.streetAtlas?.ready), null, { timeout: 180000 });
   await page.addStyleTag({ content: CLEAN });
   await page.evaluate(() => dispatchEvent(new Event('resize')));
   await page.waitForTimeout(3000);
   // 停掉場景自己的動畫迴圈，改由這裡逐格決定年代進度與鏡頭
-  await page.evaluate(() => { window.tainan?.renderer.setAnimationLoop(null); window.requestAnimationFrame = () => 0; });
+  await page.evaluate(() => { (window.stationScene || window.tainan)?.renderer.setAnimationLoop(null); window.requestAnimationFrame = () => 0; });
   await page.waitForTimeout(500);
   const dir = join(tmpdir(), `flight-${id}${tag}`); rmSync(dir, { recursive: true, force: true }); mkdirSync(dir);
   const t0 = Date.now();
@@ -42,7 +42,7 @@ for (const [tag, W, H, path] of [['', 1280, 720, F.path], ['-tall', 540, 960, F.
     const u = FRAMES === 1 ? 0 : i / (FRAMES - 1);
     const data = await page.evaluate(({ u, path, eras, hold }) => {
       // 臺中驛等 app.js 場景用 window.streetAtlas；臺南驛（src/tainan）用 window.tainan，介面不同
-      const a = window.tainan || window.streetAtlas, T = a.THREE || window.THREE, cam = a.camera, r = a.renderer;
+      const a = window.stationScene || window.tainan || window.streetAtlas, T = a.THREE || window.THREE, cam = a.camera, r = a.renderer;
       // 年代：n 個年代 n-1 段，每段先停留 hold，再長出下一個年代
       const segs = eras - 1, s = Math.min(segs - 1, Math.floor(u * segs)), lk = u * segs - s;
       const k = lk < hold ? 0 : (lk - hold) / (1 - hold);

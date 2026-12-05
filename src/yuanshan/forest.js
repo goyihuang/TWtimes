@@ -120,23 +120,67 @@ export function buildForest(quality, exclusions) {
     for (const side of [-1, 1]) addTree('conifer', p[0] - dz / L * side * 13, p[1] + dx / L * side * 13, 13 + R() * 5, [1, 1, 0, 0]);
   }
 
+  // 效能（2026-12-04 場景品質關卡量到一張畫面約 3,250 萬面）：原本 17,515 棵樹一次全畫、每棵 500 面、主畫面加陰影共 4 次。
+  // 改成①依 240 m 分格，各格一組 InstancedMesh，看不到（畫面外、陰影範圍外）的格子不畫；
+  // ②依鏡頭距離分三級樹冠，遠處的樹不投影。
   const geos = { broad: canopyGeo(5, 6, quality === 'low' ? 0 : 1), far: canopyGeo(8, 4, 0), conifer: coniferGeo(), palm: palmGeo() };
-  for (const type of Object.keys(lists)) {
-    const L = lists[type]; if (!L.length) continue;
-    const { mat, depth } = makeMat(type === 'conifer' ? 0.6 : 1);
-    const mesh = new THREE.InstancedMesh(geos[type], mat, L.length);
+  // 各級樹冠：0 近（原本的細樹冠）、1 中（同外形的低面數，約 130 面）、2 遠（四團低面數，約 100 面）
+  const levelGeos = { broad: quality === 'low' ? [geos.broad, canopyGeo(8, 4, 0)] : [geos.broad, canopyGeo(5, 6, 0), canopyGeo(8, 4, 0)] };
+  // 倒影專用：一團二十面體、沒有樹幹（每棵 20 面）
+  const reflGeo = (() => { const g = new THREE.IcosahedronGeometry(1, 0).toNonIndexed(); g.scale(0.85, 0.72, 0.85); g.translate(0, 0.78, 0); const n = g.attributes.position.count; g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(n * 3).fill(0.8), 3)); return g; })();
+  const CELL = 240, cells = [];
+  const makeMesh = (geo, type, L, shadow) => {
+    const { mat, depth } = mats[type];
+    const mesh = new THREE.InstancedMesh(geo, mat, L.length);
     const maskArr = new Float32Array(L.length * 4); const m4 = new THREE.Matrix4(), col = new THREE.Color();
     L.forEach((t, i) => {
-      const sy = type === 'palm' ? t.s : t.s * (0.85 + (i % 7) * 0.05);
+      const sy = type === 'palm' ? t.s : t.s * (0.85 + (t.i % 7) * 0.05);
       m4.compose(new THREE.Vector3(t.x, t.y, t.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, t.rot, 0)), new THREE.Vector3(t.s, sy, t.s));
-      mesh.setMatrixAt(i, m4); col.set(t.c).offsetHSL((Math.sin(i * 12.9) * 0.5) * 0.02, 0, (Math.cos(i * 7.3)) * 0.04); mesh.setColorAt(i, col);
+      mesh.setMatrixAt(i, m4); col.set(t.c).offsetHSL((Math.sin(t.i * 12.9) * 0.5) * 0.02, 0, (Math.cos(t.i * 7.3)) * 0.04); mesh.setColorAt(i, col);
       maskArr.set(t.mask, i * 4);
     });
     mesh.geometry = mesh.geometry.clone(); mesh.geometry.setAttribute('aMask', new THREE.InstancedBufferAttribute(maskArr, 4));
-    mesh.customDepthMaterial = depth; mesh.castShadow = type !== 'far'; mesh.receiveShadow = true; mesh.frustumCulled = false;
+    mesh.customDepthMaterial = depth; mesh.castShadow = shadow; mesh.receiveShadow = true;
+    // 外框要在改 count 之前、用全部的樹算好（three.js 只在第一次算），再加一點餘量給風吹與長出動畫
+    mesh.computeBoundingSphere(); mesh.boundingSphere.radius += 12; mesh.frustumCulled = true;
     mesh.userData.mask = [1, 1, 1, 1];
-    group.add(mesh);
+    return mesh;
+  };
+  const mats = {};
+  for (const type of Object.keys(lists)) {
+    const L = lists[type]; if (!L.length) continue;
+    mats[type] = makeMat(type === 'conifer' ? 0.6 : 1);
+    const byCell = new Map();
+    L.forEach((t, i) => { t.i = i; const k = Math.floor(t.x / CELL) + ',' + Math.floor(t.z / CELL); if (!byCell.has(k)) byCell.set(k, []); byCell.get(k).push(t); });
+    for (const list of byCell.values()) {
+      // 遠處的樹不投影（陰影範圍外、看不出來），近處照舊
+      const levels = (levelGeos[type] || [geos[type]]).map((g, k) => makeMesh(g, type, list, type !== 'far' && k === 0));
+      levels.forEach((m, k) => { if (k) m.count = 0; group.add(m); });
+      const refl = type === 'palm' ? null : makeMesh(reflGeo, type, list, false); if (refl) { refl.count = 0; group.add(refl); }
+      const cx = list.reduce((a, t) => a + t.x, 0) / list.length, cz = list.reduce((a, t) => a + t.z, 0) / list.length;
+      cells.push({ levels, refl, n: list.length, cx, cz, lv: 0 });
+    }
   }
+  const LOD = quality === 'low' ? [320] : [420, 950];
+  /** 每張畫面呼叫：依鏡頭到格子的距離選樹冠等級（改 count，不動 visible：visible 給年代切換用） */
+  group.userData.update = camera => {
+    const p = camera.position;
+    for (const c of cells) {
+      if (c.levels.length < 2) continue;
+      const d = Math.hypot(p.x - c.cx, p.z - c.cz, p.y * 0.5) - CELL * 0.71;
+      let lv = 0; while (lv < c.levels.length - 1 && d > LOD[lv]) lv++;
+      if (lv === c.lv) continue;
+      c.levels[c.lv].count = 0; c.levels[lv].count = c.n; c.lv = lv;
+    }
+  };
+  /** 河面倒影（three.js Water 每張畫面把整個場景再畫一次）：倒影裡一律換成一團 20 面的樹冠，畫完換回來 */
+  group.userData.reflect = on => {
+    for (const c of cells) {
+      if (!c.refl) continue;
+      c.levels[c.lv].count = on ? 0 : c.n; c.refl.count = on ? c.n : 0;
+    }
+  };
+  group.userData.cells = cells;
   group.userData.count = lists.broad.length + lists.conifer.length + lists.far.length;
   return group;
 }

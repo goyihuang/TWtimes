@@ -1,4 +1,4 @@
-// 全臺地圖整合進全臺立體地景：搜尋、景點標記與預覽卡、中研院古地圖貼地形、切換平面地圖。
+// 島嶼全景整合進全臺立體地景：搜尋、景點標記與預覽卡、中研院古地圖貼地形、切換平面地圖。
 // 平面地圖（map.html）保留為「平面」切換：兩邊用同一組經緯度與縮放換算，切過去位置不跑掉。
 import { learnHref } from '../atlas/layers.js';
 import { Vector3 } from 'three';
@@ -41,7 +41,7 @@ export async function mountAtlasOverlay(api, { base = document.baseURI, currentI
   api.state.atlasPins = true;   // 景點標記由這裡畫，關掉引擎內建的單一景點標記
   const scenes = registry.scenes.filter(s => Number.isFinite(s.lat) && Number.isFinite(s.lng));
   const regIds = new Set(registry.scenes.map(s => s.id));
-  // 搜尋對象：地景資料庫（今昔）＋ 101 處現代街景
+  // 搜尋對象：地景資料庫（今昔）＋ 101 處全臺街景
   const items = [
     ...registry.scenes.map(s => ({ kind: 'scene', s, idx: indexScene(s) })),
     ...places.filter(p => !regIds.has(p.id)).map(p => ({ kind: 'place', s: p, idx: indexScene({ name: p.name, aliases: p.aliases, city: p.city, district: p.district, types: [p.kind] }) })),
@@ -102,7 +102,7 @@ export async function mountAtlasOverlay(api, { base = document.baseURI, currentI
     const other = searchAll(site.filter(e => e.kind !== 'scene' && e.kind !== 'place'), t, { per: 2 }).flatMap(g => g.items).slice(0, 4).map(e => ({ type: 'site', e }));
     rows = [...(cl ? [{ type: 'cmd', cmd, label: cl }] : []), ...local, ...other]; hi = 0;
     res.innerHTML = rows.length ? rows.map((r, i) => `<li><button data-i="${i}" ${i === 0 ? 'class="on"' : ''}>${r.type === 'cmd' ? `<b>➤ ${esc(r.label)}</b><small>指令・按 Enter 執行</small>`
-      : r.type === 'local' ? `<b>${esc(r.it.s.name)}</b><small>${esc(r.it.s.city || '')}${r.it.s.district ? '・' + esc(r.it.s.district) : ''}・${r.it.kind === 'scene' ? MODE_LABEL[modeOf(r.it.s)] : '現代街景'}</small>`
+      : r.type === 'local' ? `<b>${esc(r.it.s.name)}</b><small>${esc(r.it.s.city || '')}${r.it.s.district ? '・' + esc(r.it.s.district) : ''}・${r.it.kind === 'scene' ? MODE_LABEL[modeOf(r.it.s)] : '全臺街景'}</small>`
       : `<b>${esc(KINDS[r.e.kind].icon)} ${esc(r.e.title)}</b><small>${esc(KINDS[r.e.kind].label)}${r.e.sub ? '・' + esc(r.e.sub) : ''}${Number.isFinite(r.e.lat) ? '・在地圖上看' : ''}</small>`}</button></li>`).join('')
       : `<li class="none">找不到「${esc(t)}」。試試舊名、年份，或指令「這裡有什麼」</li>`;
     res.hidden = false;
@@ -121,7 +121,7 @@ export async function mountAtlasOverlay(api, { base = document.baseURI, currentI
     if (Number.isFinite(r.e.lat)) dossier.open({ lat: r.e.lat, lng: r.e.lng }); else location.href = r.e.href;
   }
   const say = t => { const s = document.getElementById('status'); if (s) s.textContent = t; };
-  /** 執行指令（只在全臺地圖頁；其他頁 site-search.js 把指令換成連結） */
+  /** 執行指令（只在島嶼全景頁；其他頁 site-search.js 把指令換成連結） */
   function run(c) {
     switch (c.type) {
       case 'fly': { const e = findTarget(c.q); if (!e) return say(`找不到「${c.q}」`); if (e.it) return pick(e.it); api.flyTo(e.lat, e.lng, 950).then(syncSoon); return; }
@@ -213,7 +213,7 @@ export async function mountAtlasOverlay(api, { base = document.baseURI, currentI
   api.controls.addEventListener('end', syncSoon);
   note(); credits();
 
-  // ── 景點標記：HTML 標記跟著 3D 位置投影；已上線的今昔場景一律顯示，現代街景在近處才顯示 ──
+  // ── 景點標記：HTML 標記跟著 3D 位置投影；已上線的今昔場景一律顯示，全臺街景在近處才顯示 ──
   const pinsBox = $('waPins');
   const pins = [
     ...scenes.map(s => ({ s, live: modeOf(s) === 'history3d' })),
@@ -241,7 +241,7 @@ export async function mountAtlasOverlay(api, { base = document.baseURI, currentI
     for (const p of pins) {
       const show = !clean && (p.minor ? d < 25000 : d < 2500000 || p.live);
       if (!show) { p.b.hidden = true; continue; }
-      // 太遠的標記擠在地平線上：現代街景只顯示鏡頭距離 4 倍內、今昔景點 25 倍內（全臺俯瞰時全部顯示）
+      // 太遠的標記擠在地平線上：全臺街景只顯示鏡頭距離 4 倍內、今昔景點 25 倍內（全臺俯瞰時全部顯示）
       const far = Math.hypot(p.x - cam.position.x, p.z - cam.position.z);
       if (d < 150000 && far > Math.max(3000, d * (p.live ? 25 : 4))) { p.b.hidden = true; continue; }
       V.set(p.x, api.heightAt(p.x, p.z) + 10, p.z).project(cam);
@@ -278,11 +278,11 @@ export async function mountAtlasOverlay(api, { base = document.baseURI, currentI
     const years = (s.eras || []).map(e => e.year).filter(Boolean);
     card.innerHTML = `<button class="wa-x" aria-label="關閉">×</button>
       ${s.thumbnail ? `<img src="${esc(new URL(s.thumbnail, base).href)}" alt="">` : ''}
-      <div><small>${esc(s.city || '')}${s.district ? '・' + esc(s.district) : ''}・${isPlace ? '現代街景' : MODE_LABEL[modeOf(s)]}</small>
+      <div><small>${esc(s.city || '')}${s.district ? '・' + esc(s.district) : ''}・${isPlace ? '全臺街景' : MODE_LABEL[modeOf(s)]}</small>
       <h3>${esc(s.name)}</h3>${years.length ? `<p class="yrs">${years.map(esc).join(' → ')}</p>` : ''}
       ${s.summary ? `<p>${esc(s.summary.slice(0, 90))}${s.summary.length > 90 ? '…' : ''}</p>` : ''}
       ${readingHTML(tmd, articlesFor(tmd, isPlace ? 'places' : 'scenes', s.id))}
-      <div class="wa-acts"><a class="go" href="${esc(href)}">${isPlace || modeOf(s) === 'modern' ? '進入現代街景' : '進入 3D 今昔'} ↗</a>
+      <div class="wa-acts"><a class="go" href="${esc(href)}">${isPlace || modeOf(s) === 'modern' ? '進入全臺街景' : '進入 3D 今昔'} ↗</a>
       ${s.extra ? `<a href="${esc(new URL(s.extra.href, base).href)}">${esc(s.extra.label)}</a>` : ''}<button class="fly">飛近一點</button><button class="dos" title="八時代摘要、附近建物、文化資產、古地圖年代、年代記">今昔檔案</button><a href="${esc(mapHref({ lat: s.lat, lng: s.lng, d: 950 }, api.state.hist, isPlace ? null : s.id))}">平面地圖</a></div></div>`;
     card.hidden = false;
     card.querySelector('.wa-x').onclick = () => { card.hidden = true; };

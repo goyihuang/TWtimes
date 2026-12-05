@@ -65,26 +65,37 @@ export function makeLantern(T, color = '#c23a2b') {
 
 /** 人力車＋車伕（斗笠、短衫）；userData.wheels、userData.legs 給動畫用 */
 export function makeRickshaw(T) {
+  // 比例參考日治時期人力車照片（與使用者提供的 Tripo 參考模型）：大輪（直徑約 1.1 m）、窄輪距、
+  // 黑色車身與摺疊車篷、紅色坐墊、細長的原木色車轅；積木手工重建，不用 AI 模型。
   const { geo, mat } = kit(T);
-  const g = new T.Group(), wood = mat('#6e5238'), rim = mat('#3f403a', { metalness: 0.3 });
+  const g = new T.Group(), black = mat('#1f1e1c', { roughness: 0.5 }), wood = mat('#b98a4e', { roughness: 0.7 }), rim = mat('#2b2a27', { metalness: 0.35, roughness: 0.5 }), red = mat('#6e2126', { roughness: 0.55 });
   const wheels = [-1, 1].map(s => {
-    const w = new T.Group(); w.position.set(s * 0.66, 0.62, -0.1);
-    const tire = new T.Mesh(new T.TorusGeometry(0.6, 0.035, 5, 20), rim); tire.rotation.y = Math.PI / 2; w.add(tire);
-    for (let i = 0; i < 3; i++) { const sp = mesh(T, geo.box, mat('#8e846c'), 0, 0, 0, 0.02, 1.16, 0.03); sp.rotation.x = i * Math.PI / 3; w.add(sp); }
+    const w = new T.Group(); w.position.set(s * 0.52, 0.56, -0.12);
+    const tire = new T.Mesh(new T.TorusGeometry(0.54, 0.03, 5, 24), rim); tire.rotation.y = Math.PI / 2; w.add(tire);
+    for (let i = 0; i < 6; i++) { const sp = mesh(T, geo.box, mat('#3a3833'), 0, 0, 0, 0.015, 1.06, 0.015); sp.rotation.x = i * Math.PI / 6; w.add(sp); }
+    w.add(mesh(T, geo.cyl, rim, 0, 0, 0, 0.06, 0.12, 0.06).rotateZ(Math.PI / 2));
     g.add(w); return w;
   });
-  g.add(mesh(T, geo.box, mat('#7d4438'), 0, 0.9, -0.15, 0.96, 0.16, 0.66));
-  g.add(mesh(T, geo.box, mat('#7d4438'), 0, 1.2, -0.48, 0.96, 0.6, 0.1));
-  const hood = new T.Mesh(new T.CylinderGeometry(0.56, 0.56, 1.0, 10, 1, true, 0, Math.PI), mat('#2e2b27', { side: T.DoubleSide }));
-  hood.rotation.z = Math.PI / 2; hood.rotation.y = Math.PI / 2; hood.position.set(0, 1.42, -0.42); hood.scale.set(1, 1, 0.75); g.add(hood);
-  for (const s of [-1, 1]) { const shaft = mesh(T, geo.box, wood, s * 0.42, 0.78, 0.95, 0.05, 0.05, 2.1); shaft.rotation.x = -0.1; g.add(shaft); }
+  g.add(mesh(T, geo.box, black, 0, 0.56, -0.12, 1.0, 0.04, 0.04));                     // 車軸
+  g.add(mesh(T, geo.box, black, 0, 0.82, -0.12, 0.84, 0.36, 0.62));                    // 座箱
+  g.add(mesh(T, geo.box, red, 0, 1.03, -0.08, 0.76, 0.1, 0.56));                       // 紅坐墊
+  const back = mesh(T, geo.box, red, 0, 1.36, -0.4, 0.74, 0.62, 0.08); back.rotation.x = -0.2; g.add(back);
+  const shell = mesh(T, geo.box, black, 0, 1.36, -0.46, 0.84, 0.72, 0.06); shell.rotation.x = -0.2; g.add(shell);
+  for (const s of [-1, 1]) { g.add(mesh(T, geo.box, black, s * 0.42, 1.12, -0.12, 0.04, 0.18, 0.66)); g.add(mesh(T, geo.box, black, s * 0.52, 1.15, -0.12, 0.08, 0.02, 0.9)); }   // 扶手、擋泥板
+  g.add(mesh(T, geo.box, black, 0, 0.5, 0.42, 0.6, 0.06, 0.46));                       // 腳踏板
+  const fw = mesh(T, geo.box, black, 0, 0.7, 0.2, 0.6, 0.36, 0.05); fw.rotation.x = 0.35; g.add(fw);
+  const hood = new T.Mesh(new T.CylinderGeometry(0.46, 0.46, 0.86, 12, 1, true, 0, Math.PI * 0.62), mat('#232220', { side: T.DoubleSide, roughness: 0.45 }));
+  hood.rotation.z = Math.PI / 2; hood.rotation.y = Math.PI / 2; hood.position.set(0, 1.5, -0.32); hood.rotation.x = 0.35; g.add(hood);
+  for (const s of [-1, 1]) { const st = mesh(T, geo.box, rim, s * 0.43, 1.55, -0.05, 0.015, 0.015, 0.7); st.rotation.x = 0.75; g.add(st); }   // 篷架
+  for (const s of [-1, 1]) { const shaft = mesh(T, geo.box, wood, s * 0.3, 0.8, 1.15, 0.045, 0.05, 2.15); shaft.rotation.x = -0.05; g.add(shaft); }
+  g.add(mesh(T, geo.box, wood, 0, 0.86, 2.2, 0.64, 0.04, 0.04));                       // 前橫桿
   // 車伕：站在兩根車轅之間
-  const man = new T.Group(); man.position.set(0, 0, 1.85);
-  const legs = [-1, 1].map(s => { const L = new T.Group(); L.position.set(s * 0.1, 0.82, 0); L.add(mesh(T, geo.cyl, mat('#2f3a4a'), 0, -0.41, 0, 0.055, 0.82, 0.055)); man.add(L); return L; });
-  man.add(mesh(T, geo.cyl, mat('#d9d2bf'), 0, 1.12, 0, 0.17, 0.6, 0.13));
+  const man = new T.Group(); man.position.set(0, 0, 2.05);
+  const legs = [-1, 1].map(s => { const L = new T.Group(); L.position.set(s * 0.1, 0.82, 0); L.add(mesh(T, geo.cyl, mat('#5a5a58'), 0, -0.41, 0, 0.055, 0.82, 0.055)); man.add(L); return L; });
+  man.add(mesh(T, geo.cyl, mat('#2f4d7a'), 0, 1.12, 0, 0.17, 0.6, 0.13));   // 衣櫥「人力車伕」配色：藍染短褂、灰褲、草笠
   man.add(mesh(T, geo.ball, mat('#b98a66'), 0, 1.53, 0.02, 0.1, 0.11, 0.1));
-  man.add(mesh(T, geo.cone, mat('#cdb47a'), 0, 1.66, 0.02, 0.3, 0.14, 0.3));
-  for (const s of [-1, 1]) { const arm = mesh(T, geo.cyl, mat('#d9d2bf'), s * 0.2, 1.0, -0.08, 0.04, 0.42, 0.04); arm.rotation.x = 0.5; man.add(arm); }
+  man.add(mesh(T, geo.cone, mat('#d8c9a3'), 0, 1.66, 0.02, 0.3, 0.14, 0.3));
+  for (const s of [-1, 1]) { const arm = mesh(T, geo.cyl, mat('#2f4d7a'), s * 0.22, 1.0, -0.08, 0.04, 0.42, 0.04); arm.rotation.x = 0.5; man.add(arm); }
   man.rotation.x = 0.12; g.add(man);
   g.userData.wheels = wheels; g.userData.legs = legs; g.userData.man = man;
   return g;

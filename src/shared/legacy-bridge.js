@@ -30,6 +30,8 @@ const api = {
   keepCaption: true, frameButtons: false, get placeKey() { return SA()?.place?.key; },
   transitions: ['grow', ...Object.keys(SCREEN_MODES), 'cut'], get grow() { return window.eraGrow; }, THREE: window.THREE,
   // 不提供匯出 GLB：npm 版 GLTFExporter 讀不了舊版 three 物件（缺 pivot），要等 app.js 改成 ES module
+  // 飛行模式（scene-flight.js）：app.js 的 render() 看到 window.skyCam.on 就交給飛行擺相機
+  legacySky: true, legacyRedraw: () => SA().redraw(),
   get scene() { return SA().scene; }, get camera() { return SA().camera; }, get renderer() { return SA().renderer; }, redraw: () => SA().redraw(),
   get spin() { return SA().spin; }, setSpin: v => SA().setSpin(v),
   get state() { const s = SA(); return { era: s.isTaipei ? (s.modern ? 4 : s.tpPast - 1) : s.isTc ? s.tcEra : (s.modern ? 1 : 0), shot: s.shot, mm: s.mm, walk: s.walking, hour: s.hour, weather: s.weather }; },

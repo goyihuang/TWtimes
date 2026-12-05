@@ -1,4 +1,4 @@
-{"version":1,"updated":"2026-11-28","note":"全臺 101 處現代街景取景點，依縣市（北→南→東→離島）排列。點選後依 OpenStreetMap 生成約 1 公里見方的現代 3D 街景（./?place=osm&id=）。座標以 OSM Nominatim 地名查詢逐筆核對（2026-11-28）。與今昔地景（scene-registry.json）同一地點者共用 id 與座標。新增地點：加一筆，id 用小寫英數與連字號，與其他地點至少相隔 400 公尺。","license":"地點座標與街景資料 © OpenStreetMap contributors（ODbL）",
+{"version":1,"updated":"2026-11-28","note":"全臺 101 處全臺街景取景點，依縣市（北→南→東→離島）排列。點選後依 OpenStreetMap 生成約 1 公里見方的現代 3D 街景（./?place=osm&id=）。座標以 OSM Nominatim 地名查詢逐筆核對（2026-11-28）。與今昔地景（scene-registry.json）同一地點者共用 id 與座標。新增地點：加一筆，id 用小寫英數與連字號，與其他地點至少相隔 400 公尺。","license":"地點座標與街景資料 © OpenStreetMap contributors（ODbL）",
   "places": [
     {"id":"taipei-ximending","name":"西門町","city":"臺北市","district":"萬華區","kind":"商圈","lat":25.04347,"lng":121.50719,"aliases":["西門","西門徒步區","西門紅樓"]},
     {"id":"taipei-101","name":"台北101","city":"臺北市","district":"信義區","kind":"地標","lat":25.03384,"lng":121.5645,"aliases":["臺北101","101大樓","信義計畫區"]},
@@ -8,7 +8,7 @@
     {"id":"taipei-presidential","name":"總統府","city":"臺北市","district":"中正區","kind":"古蹟","lat":25.04001,"lng":121.51199,"aliases":["臺灣總督府","博愛特區","凱達格蘭大道"]},
     {"id":"taipei-sys","name":"國父紀念館","city":"臺北市","district":"信義區","kind":"地標","lat":25.03999,"lng":121.56029,"aliases":["中山紀念館"]},
     {"id":"taipei-station","name":"臺北車站","city":"臺北市","district":"中正區","kind":"車站","lat":25.047717,"lng":121.517114,"aliases":["台北車站","北車","北門","承恩門"]},
-    {"id":"taipei-dihua","name":"迪化街・大稻埕","city":"臺北市","district":"大同區","kind":"老街","lat":25.05563,"lng":121.51021,"aliases":["迪化街","大稻埕","霞海城隍廟","永樂市場"]},
+    {"id":"taipei-dihua","scene":"dadaocheng","name":"迪化街・大稻埕","city":"臺北市","district":"大同區","kind":"老街","lat":25.05563,"lng":121.51021,"aliases":["迪化街","大稻埕","霞海城隍廟","永樂市場"]},
     {"id":"taipei-xingtian","name":"行天宮","city":"臺北市","district":"中山區","kind":"廟宇","lat":25.06307,"lng":121.53384,"aliases":["恩主公廟"]},
     {"id":"taipei-martyrs","name":"國民革命忠烈祠","city":"臺北市","district":"中山區","kind":"地標","lat":25.07947,"lng":121.53287,"aliases":["忠烈祠","大直"]},
     {"id":"taipei-huashan","name":"華山1914文化創意產業園區","city":"臺北市","district":"中正區","kind":"文創","lat":25.04461,"lng":121.52918,"aliases":["華山文創","華山"]},

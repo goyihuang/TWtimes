@@ -1,0 +1,226 @@
+{
+ "format": "twtimes-camera-vocab",
+ "version": 1,
+ "groups": {
+  "move": "鏡頭移動",
+  "style": "拍攝風格與時間",
+  "drone": "空拍",
+  "transition": "轉場"
+ },
+ "order": [
+  "dolly",
+  "pullback",
+  "truck",
+  "pan",
+  "tilt",
+  "crane",
+  "orbit",
+  "zoom",
+  "dollyzoom",
+  "handheld",
+  "timelapse",
+  "still",
+  "orbitRise",
+  "reveal",
+  "flyover",
+  "dive",
+  "spiral",
+  "topdown",
+  "dronie",
+  "sweep"
+ ],
+ "moves": {
+  "dolly": {
+   "group": "move",
+   "zh": "推軌",
+   "en": "dolly in",
+   "ai": "slow dolly-in, the camera glides forward toward the subject",
+   "zhAi": "鏡頭緩緩往前推近主體"
+  },
+  "pullback": {
+   "group": "move",
+   "zh": "拉遠",
+   "en": "dolly out",
+   "ai": "slow dolly-out, the camera pulls back to reveal the surroundings",
+   "zhAi": "鏡頭慢慢往後拉，帶出周圍環境"
+  },
+  "truck": {
+   "group": "move",
+   "zh": "橫移",
+   "en": "truck",
+   "ai": "lateral tracking shot, the camera slides sideways along the street",
+   "zhAi": "鏡頭沿街橫向平移"
+  },
+  "pan": {
+   "group": "move",
+   "zh": "搖攝",
+   "en": "pan",
+   "ai": "smooth horizontal pan from left to right",
+   "zhAi": "鏡頭由左往右平穩搖攝"
+  },
+  "tilt": {
+   "group": "move",
+   "zh": "直搖",
+   "en": "tilt up",
+   "ai": "tilt up from street level to the top of the building",
+   "zhAi": "鏡頭由街面往上直搖到建物頂端"
+  },
+  "crane": {
+   "group": "move",
+   "zh": "升降",
+   "en": "crane up",
+   "ai": "crane shot rising up and slightly back, revealing the whole block",
+   "zhAi": "鏡頭升起並稍微後退，看見整個街區"
+  },
+  "orbit": {
+   "group": "move",
+   "zh": "環繞",
+   "en": "orbit",
+   "ai": "slow orbit around the subject at eye level",
+   "zhAi": "在人眼高度繞著主體慢慢環繞"
+  },
+  "zoom": {
+   "group": "move",
+   "zh": "變焦推近",
+   "en": "zoom in",
+   "ai": "static camera with a slow optical zoom in",
+   "zhAi": "鏡頭不動，慢慢變焦推近"
+  },
+  "dollyzoom": {
+   "group": "move",
+   "zh": "希區柯克變焦",
+   "en": "dolly zoom",
+   "ai": "Hitchcock dolly zoom (vertigo effect): the subject stays the same size while the background stretches away",
+   "zhAi": "希區柯克變焦：主體大小不變，背景拉開變形"
+  },
+  "handheld": {
+   "group": "style",
+   "zh": "手持",
+   "en": "handheld",
+   "ai": "handheld camera walking forward with subtle natural shake, documentary feel",
+   "zhAi": "手持攝影往前走，帶自然輕微晃動，紀錄片感"
+  },
+  "timelapse": {
+   "group": "style",
+   "zh": "縮時",
+   "en": "time-lapse",
+   "ai": "locked-off time-lapse, light and shadows sweep across as time passes",
+   "zhAi": "固定機位縮時，光影隨時間流過"
+  },
+  "still": {
+   "group": "style",
+   "zh": "定鏡",
+   "en": "static",
+   "ai": "locked-off static shot on a tripod",
+   "zhAi": "腳架固定鏡頭"
+  },
+  "orbitRise": {
+   "group": "drone",
+   "zh": "環繞拉升",
+   "en": "drone orbit rise",
+   "ai": "aerial drone shot orbiting the subject while slowly rising",
+   "zhAi": "空拍繞著主體轉並慢慢升高"
+  },
+  "reveal": {
+   "group": "drone",
+   "zh": "揭幕上升",
+   "en": "drone reveal",
+   "ai": "aerial reveal: the drone rises from low over the ground to reveal the subject",
+   "zhAi": "空拍從低處升起，才看見主體"
+  },
+  "flyover": {
+   "group": "drone",
+   "zh": "飛越",
+   "en": "flyover",
+   "ai": "aerial flyover passing directly above the subject",
+   "zhAi": "空拍從主體正上方飛越"
+  },
+  "dive": {
+   "group": "drone",
+   "zh": "俯衝推進",
+   "en": "drone dive",
+   "ai": "aerial dive, the drone swoops down toward the subject",
+   "zhAi": "空拍從高空斜斜俯衝向主體"
+  },
+  "spiral": {
+   "group": "drone",
+   "zh": "螺旋下降",
+   "en": "spiral descent",
+   "ai": "aerial spiral descent circling down toward the subject",
+   "zhAi": "空拍螺旋下降靠近主體"
+  },
+  "topdown": {
+   "group": "drone",
+   "zh": "正上方俯視",
+   "en": "top-down",
+   "ai": "top-down bird's-eye view, slowly rotating and rising",
+   "zhAi": "正上方俯視，畫面慢慢旋轉升高"
+  },
+  "dronie": {
+   "group": "drone",
+   "zh": "拉高遠離",
+   "en": "dronie",
+   "ai": "aerial pull-away, the drone flies backward and up to show the whole district",
+   "zhAi": "空拍往後上方退開，看見整個街區"
+  },
+  "sweep": {
+   "group": "drone",
+   "zh": "低空弧線",
+   "en": "low sweep",
+   "ai": "low aerial arc sweeping past the subject at rooftop height",
+   "zhAi": "在屋頂高度低空弧線掠過主體"
+  }
+ },
+ "transitions": {
+  "cut": {
+   "zh": "硬切",
+   "en": "hard cut",
+   "ai": "hard cut to the next shot"
+  },
+  "match": {
+   "zh": "匹配剪接",
+   "en": "match cut",
+   "ai": "match cut: identical framing, the era changes instantly"
+  },
+  "dissolve": {
+   "zh": "溶接",
+   "en": "dissolve",
+   "ai": "slow cross-dissolve"
+  },
+  "dip": {
+   "zh": "黑場",
+   "en": "dip to black",
+   "ai": "fade through black"
+  },
+  "white": {
+   "zh": "白閃",
+   "en": "flash to white",
+   "ai": "white flash transition"
+  },
+  "whip": {
+   "zh": "甩鏡",
+   "en": "whip pan",
+   "ai": "fast whip pan with motion blur"
+  },
+  "freeze": {
+   "zh": "定格",
+   "en": "freeze frame",
+   "ai": "freeze frame that fades into an old sepia photograph"
+  },
+  "dither": {
+   "zh": "網點溶解",
+   "en": "pixel dissolve",
+   "ai": "retro pixel dither dissolve"
+  },
+  "pixel": {
+   "zh": "像素化",
+   "en": "pixelate",
+   "ai": "pixelate out and back in"
+  },
+  "iris": {
+   "zh": "光圈",
+   "en": "iris in",
+   "ai": "circular iris wipe opening"
+  }
+ }
+}

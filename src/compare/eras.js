@@ -3,6 +3,8 @@
 import { ERAS as TAINAN } from '../tainan/eras.js';
 import { ERAS as ANPING } from '../anping/eras.js';
 import { ERAS as YUANSHAN } from '../yuanshan/eras.js';
+import { ERAS as CHANGHUA } from '../changhua/eras.js';
+import { ERAS as KEELUNG } from '../keelung/eras.js';
 import { DATA as LEGACY } from '../shared/legacy-eras.js';
 
 const norm = e => e && ({
@@ -21,6 +23,8 @@ export async function eraTexts(scene) {
   if (src === 'tainan') list = TAINAN;
   else if (src === 'anping') list = ANPING;
   else if (src === 'yuanshan') list = YUANSHAN;
+  else if (src === 'changhua') list = CHANGHUA;
+  else if (src === 'keelung') list = KEELUNG;
   else if (src.startsWith('era:')) list = (await (await fetch(`data/eras/${src.slice(4)}.json`)).json()).eras;
   else if (src === 'legacy') {
     const d = LEGACY[scene.place] || {}, past = d.past, now = d.now;

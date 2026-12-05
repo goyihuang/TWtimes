@@ -80,6 +80,10 @@ class App {
       { x: 330, z: -505, r: 46, mask: [0, 1, 0, 0] }, { x: 900, z: -150, r: 62, mask: [0, 1, 1, 1] },
     ]; exclusions.SANDO = SANDO;
     this.forest = buildForest(quality, exclusions); this.scene.add(this.forest);
+    { // 河面倒影時森林用最粗的樹冠（倒影本來就模糊、有波紋，看不出差別；省下約三分之一的面數）
+      const w = this.water, before = w.onBeforeRender, f = this.forest;
+      w.onBeforeRender = function (...a) { f.userData.reflect?.(true); try { return before.apply(this, a); } finally { f.userData.reflect?.(false); } };
+    }
     await status('築起街屋與城市…', 58);
     this.town = buildTown(quality); this.scene.add(this.town);
     await status('營造社殿、鳥居與石燈籠…', 68);
@@ -245,6 +249,7 @@ class App {
 
   frame() {
     const dt = Math.min(0.05, this.clock.getDelta()); this.t += dt; G.uTime.value = this.t;
+    this.forest.userData.update?.(this.camera);   // 森林近細遠粗（forest.js）
     // 自動降解析度
     this.frames++; if (dt > 0.045) this.slow++; if (this.frames % 90 === 0) { if (this.slow > 60 && this.pr > 0.7) { this.pr = Math.max(0.7, this.pr - 0.2); this.renderer.setPixelRatio(this.pr); this.resize(); } this.slow = 0; }
     // 時代轉場

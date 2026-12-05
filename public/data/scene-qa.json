@@ -8,11 +8,21 @@
     },
     "scenes": {
       "yuanshan": {
-        "known": "2026-12-04 量到一張畫面約 3,250 萬面（全站其他景點都在 55 萬以下）：森林 17,515 棵、每棵 500 面的實體樹，主畫面＋陰影共畫 4 次。待改用共用看板樹（src/shared/impostor-trees.js）或遠處減面，修好後刪掉這行"
+        "tris": 12000000,
+        "calls": 1500,
+        "why": "大範圍地形景點：地形 82 萬面、主畫面＋陰影＋河面倒影共畫三次，150 萬做不到。2026-12-04 森林分格、近細遠粗後從 3,250 萬降到約 1,010 萬面；上限先訂 1,200 萬，之後再降"
       }
     }
   },
   "eras": {
+    "dadaocheng": {
+      "allow": [
+        { "a": "war-1945·box:rubble", "b": "war-1945·box:rubble", "why": "空襲瓦礫堆本來就是磚塊、木料互相疊在一起" },
+        { "a": "war-1945·box:rubble", "b": "war-1945·wall:ruin", "why": "瓦礫堆靠著斷牆" },
+        { "a": "war-1945·wall:ruin", "b": "war-1945·wall:ruin", "why": "燒毀店屋的斷牆在轉角相接" }
+      ],
+      "hanging": ["festival-1923·box:sedan"]
+    },
     "taipei-walls": {
       "allow": [
         {

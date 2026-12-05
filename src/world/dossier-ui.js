@@ -1,4 +1,4 @@
-// 全臺地圖的「地點今昔檔案」卡：在地面點兩下（手機長按），或從預覽卡、搜尋、指令打開。
+// 島嶼全景的「地點今昔檔案」卡：在地面點兩下（手機長按），或從預覽卡、搜尋、指令打開。
 // 彙整邏輯在 src/shared/place-dossier.js（純函式）；這裡只負責選點、載資料、畫卡片與地面標記。
 // 網址：dos=緯度,經度（或 dos=1 搭配 ll）打開就展開檔案；dos=me 用目前位置。
 import { Vector3 } from 'three';
@@ -92,7 +92,7 @@ export function mountDossier(api, { card, host, base = document.baseURI, heritag
     const hCount = {}; for (const { h } of N.heritage) hCount[h.cat] = (hCount[h.cat] || 0) + 1;
     const mapsBody = D.maps.length ? `<div class="wd-chips">${D.maps.map(m => canHist ? `<button data-hist="${esc(m.id)}" title="${esc(m.label)}${m.note ? '：' + esc(m.note) : ''}">${m.year}</button>` : `<span title="${esc(m.label)}">${m.year}</span>`).join('')}</div>`
       + (canHist ? '<p class="fine">點年份把古地圖疊到地形上（中研院 CC BY-NC）。</p>' : `<p class="fine">中研院百年歷史地圖是非商業授權，放在學習區。<a href="${esc(learnHref(location.href))}">到學習區疊古地圖 ↗</a></p>`) : '';
-    const modernHref = `./?place=osm&lat=${D.at.lat.toFixed(5)}&lng=${D.at.lng.toFixed(5)}`;
+    const modernHref = D.modernHref;
     card.innerHTML = `<button class="wa-x" aria-label="關閉">×</button><div class="wd">
       <small>地點今昔檔案・${D.at.lat.toFixed(4)}° N, ${D.at.lng.toFixed(4)}° E</small>
       <h3>${esc(D.title)}</h3>
@@ -102,7 +102,7 @@ export function mountDossier(api, { card, host, base = document.baseURI, heritag
       ${D.first ? `<p class="wd-first">網站裡這附近最早的紀錄：<a href="${esc(D.first.href)}"${D.first.kind === 'heritage' ? ' target="_blank" rel="noreferrer"' : ''}><b>${esc(D.first.yearLabel)}</b>・${esc(D.first.title)}</a></p>` : ''}
       <div class="wd-secs">
       ${sec('3D 今昔', N.scenes.length ? `<ol class="wd-items">${N.scenes.map(({ s, d }) => li(sceneHref(s), `<i>◆</i>${esc(s.name)}`, `${(s.eras || []).length} 個年代・${fmtDist(d)}`)).join('')}</ol>`
-        : N.nearestScene ? `<p class="fine">附近沒有 3D 今昔景點；最近的是 <a href="${esc(sceneHref(N.nearestScene.s))}">${esc(N.nearestScene.s.name)}</a>（${fmtDist(N.nearestScene.d)}）。</p>` : '')}
+        : N.nearestScene ? `<p class="fine">附近沒有 今昔時光；最近的是 <a href="${esc(sceneHref(N.nearestScene.s))}">${esc(N.nearestScene.s.name)}</a>（${fmtDist(N.nearestScene.d)}）。</p>` : '')}
       ${sec('建物', N.buildings.length ? `<ol class="wd-items">${N.buildings.slice(0, 6).map(({ b, d }) => li('./buildings.html?id=' + encodeURIComponent(b.id), `<i>▲</i>${esc(b.name)}`, `${(b.versions || []).length ? (b.versions.length + ' 個年代・') : ''}${fmtDist(d)}`)).join('')}</ol>` : '')}
       ${sec('今昔對照', N.compares.length ? `<ol class="wd-items">${N.compares.map(c => li('./compare.html?scene=' + encodeURIComponent(c.id), `<i>◐</i>${esc(c.title)}`, (c.eras || []).map(e => e.id).join(' → '))).join('')}</ol>` : '')}
       ${sec(`文化資產<small>1.5 公里內 ${N.heritage.length} 處</small>`, N.heritage.length ? `<p class="wd-cats">${Object.entries(hCount).map(([k, n]) => `<span><i class="wh-dot" style="background:${catById[k]?.color}"></i>${esc(catById[k]?.label)} ${n}</span>`).join('')}</p>
@@ -110,7 +110,7 @@ export function mountDossier(api, { card, host, base = document.baseURI, heritag
       ${sec('古地圖', mapsBody)}
       ${sec('年代記', N.stories.length ? `<ol class="wd-items">${N.stories.slice(0, 5).map(({ s }) => li('./chronicle.html#s=' + encodeURIComponent(s.id), `<i>❖</i>${esc(s.title)}`, s.yearLabel || String(s.year))).join('')}</ol>` : '')}
       ${sec('影片', N.videos.length ? `<ol class="wd-items">${N.videos.map(v => li('./videos.html?v=' + encodeURIComponent(v.id), `<i>▶</i>${esc(v.title)}`, v.date)).join('')}</ol>` : '')}
-      ${sec('現代街景', `<ol class="wd-items">${N.places.slice(0, 3).map(({ p, d }) => li(placeHref(p), `<i>●</i>${esc(p.name)}`, fmtDist(d))).join('')}${li(modernHref, '<i>＋</i>在這一點生成現代 3D 街景', 'OpenStreetMap')}</ol>`)}
+      ${sec('全臺街景', `<ol class="wd-items">${N.places.slice(0, 3).map(({ p, d }) => li(placeHref(p), `<i>●</i>${esc(p.name)}`, fmtDist(d))).join('')}${li(modernHref, '<i>＋</i>在這一點生成現代 3D 街景', 'OpenStreetMap')}</ol>`)}
       </div>
       <div class="wa-acts"><button class="fly">飛近一點</button><button class="copy">複製這張檔案的連結</button></div>
       <p class="fine">年份由各資料整理：文化資產年份是沿革文字裡最早提到的年份（約略），位置僅供參考。資料：本站景點與年代記、文化部文化資產局開放資料（政府資料開放授權）。</p>

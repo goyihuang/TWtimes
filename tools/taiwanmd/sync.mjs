@@ -36,6 +36,8 @@ export const STORIES = {
   'tainan-prefecture-hall': ['台灣建築', '台南市：261 年首府、400 年古蹟、21 世紀晶片，疊在同一片土地上'],
   'taichu-station': ['台灣鐵道史：肺病鐵道、黑頭仔，以及那條失去外國名字的譜系', '台中市：1887 年差點當首都，2010 年才變第二大直轄市'],
   'changhua-roundhouse': ['台灣鐵道史：肺病鐵道、黑頭仔，以及那條失去外國名字的譜系', '彰化縣：打敗過杜邦，留不住年輕人的農業大縣'],
+  'kirun-station-1908': ['縱貫鐵路：1908 年一條線把島嶼縫起來，也把殖民的速度留下來', '基隆市：離台北最近的港口，最被台北看不見', '台灣鐵道史：肺病鐵道、黑頭仔，以及那條失去外國名字的譜系'],
+  'dadaocheng-1930': ['大稻埕：800 公尺三個世紀，從 Formosa Tea 到二二八第一槍', '台灣市場文化：一座市場不只賣菜，也保存城市的記憶'],
   'green-river': ['台中市：1887 年差點當首都，2010 年才變第二大直轄市', '台灣市場文化：一座市場不只賣菜，也保存城市的記憶'],
   'meiji-bridge-rc': ['中山北路條通：日本人鋪的去神社的路，最後還是被日商接回來'],
   'anping-museum': ['熱蘭遮城：一座城堡的四個名字'],
@@ -58,7 +60,7 @@ export const STORIES = {
   'tainan-underground': ['台南鐵路地下化：城市縫合了，代價落在三百四十戶身上', '台灣鐵路地下化：鐵軌下地之後，地面上的帳才開始算'],
 };
 
-// 3D 今昔景點（scene-registry.json 的 id）→ 文章
+// 今昔時光（scene-registry.json 的 id）→ 文章
 export const SCENES = {
   'taichung-station': ['台中市：', '縱貫鐵路：'],
   'taichung-greenriver': ['台中市：'],
@@ -80,7 +82,7 @@ export const SCENES = {
   'taitung-old-station': ['台東縣：'],
 };
 
-// 101 處現代街景（places-101.json 的 id）→ 文章
+// 101 處全臺街景（places-101.json 的 id）→ 文章
 export const PLACES = {
   'taipei-ximending': ['西門町：', '西門紅樓'],
   'taipei-npm': ['國立故宮博物院'],

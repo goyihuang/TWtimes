@@ -23,7 +23,9 @@ function signage(title,modern){
 }
 window.buildDistrict=function(modern,geo=window.GEODATA){
  const changhua=geo===window.CHANGHUA,taipei=geo===window.TAIPEI,kaohsiung=geo===window.KAOHSIUNG;
- const group=new T.Group(), bucket=new Map(), materials=new Map(),instances=new Map(), rng=random(31915);
+ const group=new T.Group(), materials=new Map(), rng=random(31915);let bucket=new Map(),instances=new Map(),minnanBrick=null;
+ // 圖層：pastRoads／pastBuildings 帶 layer 的另外合併成名為「層:名稱」的群組，年代場景可用 adopt 收進年代群組（例：大稻埕 1930 街屋在清末收起）
+ const base={bucket,instances},layers=new Map();function use(name){if(!name){({bucket,instances}=base);return}if(!layers.has(name))layers.set(name,{bucket:new Map(),instances:new Map()});({bucket,instances}=layers.get(name))}
  const buildings=new Map();
  group.userData.buildings=buildings;
  let current=null;
@@ -59,7 +61,7 @@ window.buildDistrict=function(modern,geo=window.GEODATA){
  const path=material(modern?'#cfd1c9':'#ddd0b4',streetTexture(modern?'concrete':'gravel')),curb=mat(modern?'#b1b3ae':'#c2b398');
  // 昔世界：地圖若有 pastRoads／pastBuildings（例：臺北府城的清代街道與街屋）就用它們取代現代街廓
  const pastOnly=!modern&&geo.pastBuildings;
- for(let road of (!modern&&geo.pastRoads)||geo.roads){let pedestrian=['footway','service','steps','path','pedestrian'].includes(road.type);
+ for(let road of (!modern&&geo.pastRoads)||geo.roads){use(road.layer);let pedestrian=['footway','service','steps','path','pedestrian'].includes(road.type);
  if(changhua&&['211886398','295382030'].includes(road.id))continue;
  if(kaohsiung&&!modern&&(road.name==='站東路'||road.name==='站西路'||road.points.every(p=>Math.abs(p[0])<130&&p[1]<43&&p[1]>-250)))continue;
  if(!modern&&pedestrian)continue;if(pedestrian&&road.points.length>4&&road.points[0].toString()===road.points.at(-1).toString())continue;let width=road.width*(modern?1:.86);if(!pedestrian)strip(road.points,width+.38,.028,curb);strip(road.points,width,pedestrian?.042:.052,pedestrian?path:roads);
@@ -67,6 +69,7 @@ window.buildDistrict=function(modern,geo=window.GEODATA){
  if(!pedestrian&&road.points.length>1){let p=road.points[0],q=road.points[1],len=Math.hypot(q[0]-p[0],q[1]-p[1]);if(len>20&&rng()>.51){let f=.55,x=p[0]+(q[0]-p[0])*f,z=p[1]+(q[1]-p[1])*f,ux=(q[0]-p[0])/len,uz=(q[1]-p[1])/len;
  if(modern){let angle=Math.atan2(ux,uz);inst('box',['#b28467','#ede0b9','#6e8886','#899789'][Math.floor(rng()*4)],x-uz*2,.64,z+ux*2,1.65,.85,3.9,angle);inst('box','#607574',x-uz*2,1.27,z+ux*2,1.42,.65,2.2,angle)}
  if(rng()>.55){tree(x+uz*(width/2+1),z-ux*(width/2+1),.74)}}}}
+ use(null);
  const water=new T.MeshStandardMaterial({color:modern?'#5f8d86':'#6b8f86',roughness:.22,metalness:.08,side:T.DoubleSide});
  for(const river of geo.water){ribbon(river.points,river.width+3.5,.082,mat('#a59d83'));ribbon(river.points,river.width,.09,water);
  for(let j=1;j<river.points.length;j++){let a=river.points[j-1],b=river.points[j],dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz);for(let t=1;t<l;t+=7){let f=t/l,o=(rng()-.5)*river.width*.7,x=a[0]+dx*f-dz*o/l,z=a[1]+dz*f+dx*o/l;strip([[x-.32,z+.08],[x+.64,z-.12]],.06,.104,mat('#b0c9b6'))}for(let k=5;k<l-3;k+=22){let s=river.width/2+2;tree(a[0]+dx*k/l-dz*s/l,a[1]+dz*k/l+dx*s/l,.82)}}}
@@ -109,7 +112,7 @@ window.buildDistrict=function(modern,geo=window.GEODATA){
    }
  }
  const eyeSign=material('#ffffff',signage('宮原眼科',modern)),marketSign=material('#ffffff',signage(modern?'東協廣場':'第一市場',modern));
- for(const b of pastOnly?geo.pastBuildings:geo.buildings){const p=b.points,c=centre(p);
+ for(const b of pastOnly?geo.pastBuildings:geo.buildings){use(b.layer);const p=b.points,c=centre(p);
  if(kaohsiung&&(['257770396','1298938833','1298938834'].includes(b.id)||(!modern&&Math.abs(c[0])<148&&c[1]>-230&&c[1]<10)))continue;
  if(taipei&&b.utility){
    if(modern){shell(p,.06,b.height,mat('#a89f90'),mat('#83877f'));
@@ -128,6 +131,11 @@ window.buildDistrict=function(modern,geo=window.GEODATA){
  const market=b.id==='339737498',eye=b.id==='654378518', floors=rng(),h=modern?b.height:(eye?8:market?5:3.7+(floors>.36?3.4:0)+(floors>.94?2.8:0));
  current=b;
  buildings.set(b.id,{data:b,height:h,parts:[],detail:null,fixed:market||eye||b.historic==='building'||['train_station','station','church','school','hospital','civic','railway'].includes(b.type)});
+ // 清末閩南街屋（style:'minnan'）：紅磚或白灰牆、紅瓦兩坡頂、臨街木門，高度照資料；p[0]→p[1] 是臨街邊
+ if(!modern&&b.style==='minnan'){const k=rng(),wm=k<.5?(minnanBrick||=material('#c98a6e',streetTexture('brick'))):mat(k<.8?'#e2d8c4':'#cfc3ab'),rm=mat(['#9a4a36','#8e4532','#a5553d'][Math.floor(rng()*3)]);shell(p,.05,b.height,wm,rm);pitched(p,b.height,rm,c,1.4);
+   const [a0,a1]=p,dx=a1[0]-a0[0],dz=a1[1]-a0[1],l=Math.hypot(dx,dz)||1,out=Math.sign(-dz*((a0[0]+a1[0])/2-c[0])+dx*((a0[1]+a1[1])/2-c[1]))||1,pt=(t,y)=>[a0[0]+dx*t-out*dz/l*.06,y,a0[1]+dz*t+out*dx/l*.06];
+   quad(mat('#3b2c22'),pt(.32,.05),pt(.68,.05),pt(.68,2.3),pt(.32,2.3));if(b.height>5)quad(mat('#4a3a2c'),pt(.3,3.2),pt(.7,3.2),pt(.7,4.2),pt(.3,4.2));
+   use(null);current=null;continue}
  const m=wall[eye?0:Math.floor(rng()*wall.length)],roof=mat(modern?'#b9b5a0':['#946e57','#926548','#a16e52','#777665'][Math.floor(rng()*4)]);
  if(modern&&(tower||b.id==='1118931343')){
    const wallTint=mat(tower?'#aaa8a0':'#cbc4b4'),glazing=mat(tower?'#566971':'#636a69'),frame=mat('#d7d5c7'),recess=mat('#595c57');
@@ -163,7 +171,7 @@ window.buildDistrict=function(modern,geo=window.GEODATA){
  if(market&&!modern){const a=p[0],b=p[1],dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz),ux=dx/l,uz=dz/l,vx=uz,vz=-ux;for(let i=0;i<6;i++){let x=a[0]+ux*(8+i*10),z=a[1]+uz*(8+i*10);function v(s,y,t){return[x+s*ux+t*vx,y,z+s*uz+t*vz]}let red=mat('#9b684b');triangle(mat('#ceac80'),v(-5,h,0),v(5,h,0),v(0,h+3.1,0));quad(red,v(-5,h,0),v(0,h+3.1,0),v(0,h+3.1,20),v(-5,h,20));quad(red,v(0,h+3.1,0),v(5,h,0),v(5,h,20),v(0,h+3.1,20))}}
  if(modern&&h>6){let inset=p.map(([x,z])=>[c[0]+(x-c[0])*.64,c[1]+(z-c[1])*.64]);if(eye)shell(inset,h,h+3.7,wall[3],mat('#9baba4'));else if(rng()>.48)inst('trunk','#a4a69a',c[0],h+1,c[1],1.15,1.9,1.15)}
  if((eye||rng()>.52)&&!market){let j=0;while(j<p.length-1&&Math.hypot(p[j+1][0]-p[j][0],p[j+1][1]-p[j][1])<4)j++;let a=p[j],d=p[(j+1)%p.length],l=Math.hypot(d[0]-a[0],d[1]-a[1]);if(l>4&&l<65){let s1=.2,s2=Math.min(.8,.2+5/l),ox=(a[0]+d[0])/2-c[0],oz=(a[1]+d[1])/2-c[1],ll=Math.hypot(ox,oz)||1;let v=(s,y)=>[a[0]+(d[0]-a[0])*s+ox/ll*.13,y,a[1]+(d[1]-a[1])*s+oz/ll*.13];quad(signMats[Math.floor(rng()*6)],v(s1,2.8),v(s2,2.8),v(s2,3.9),v(s1,3.9))}}}
- current=null;
+ use(null);current=null;
  if(taipei&&modern){
    for(const [x,z] of geo.trees)tree(x,z,.76+rng()*.38);
    for(const p of geo.grass)cap(p,.085,mat('#84a56c'));
@@ -177,8 +185,9 @@ window.buildDistrict=function(modern,geo=window.GEODATA){
  if(!modern)for(let i=-2;i<=2;i++){let x=59+i*12,z=184-i*5;inst('trunk','#676d59',x,2.25,z,.12,4.5,.12);inst('leaf','#eadab2',x,4.59,z,.20,.29,.20)}
  }
  for(const rail of geo===window.GEODATA?geo.rails:[]){if(rail.type==='disused'||['442234245','442234246','574701710','581277606','653778289'].includes(rail.id))continue;strip(rail.points,1.55,.061,mat(modern?'#a5a496':'#948e78'))}
- for(let [m,b] of bucket){let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(b.pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(b.uv,2));g.computeVertexNormals();let mesh=new T.Mesh(g,m);track(mesh,b.ranges,false);mesh.receiveShadow=true;mesh.castShadow=m.map!==null||!([roads,curb,path].includes(m));group.add(mesh)}
- for(const b of instances.values()){const foliage=b.shape==='spray';const m=foliage?new T.MeshLambertMaterial({map:streetTexture('leaves'),alphaTest:.37,color:b.color,side:T.DoubleSide}):mat(b.color);const mesh=new T.InstancedMesh(shapes[b.shape],m,b.m.length);if(foliage)mesh.userData.foliage=true;b.m.forEach((m,i)=>mesh.setMatrixAt(i,m));track(mesh,b.ranges,true);mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh)}
+ use(null);function flush(bk,ins,parent){for(let [m,b] of bk){let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(b.pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(b.uv,2));g.computeVertexNormals();let mesh=new T.Mesh(g,m);track(mesh,b.ranges,false);mesh.receiveShadow=true;mesh.castShadow=m.map!==null||!([roads,curb,path].includes(m));parent.add(mesh)}
+for(const b of ins.values()){const foliage=b.shape==='spray';const m=foliage?new T.MeshLambertMaterial({map:streetTexture('leaves'),alphaTest:.37,color:b.color,side:T.DoubleSide}):mat(b.color);const mesh=new T.InstancedMesh(shapes[b.shape],m,b.m.length);if(foliage)mesh.userData.foliage=true;b.m.forEach((m,i)=>mesh.setMatrixAt(i,m));track(mesh,b.ranges,true);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh)}}
+ flush(bucket,instances,group);for(const [name,L] of layers){const lg=new T.Group();lg.name='層:'+name;flush(L.bucket,L.instances,lg);group.add(lg)}
  if(kaohsiung)addKaohsiungStation(T,group,modern,geo);else if(taipei){
    const stations=new Map();
    for(const n of modern?[5]:[1,2,3,4]){

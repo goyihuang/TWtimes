@@ -6,6 +6,8 @@ import { LANDMARKS } from '../landmarks/registry.js';
 import { BUILDERS } from '../landmarks/models.js';
 import { createKit } from '../landmarks/kit.js';
 import GEN from './gen-assets.json' with { type: 'json' };
+import { createCrowd } from '../shared/crowd.js';
+import { leadLook, makeLook, MODERN_KITS, MODERN_PALETTES } from '../shared/outfits.js';
 
 export const CATS = { shop: '街屋', landmark: '站房地標', gate: '城門城牆', block: '量體', ground: '道路地坪', nature: '植栽水景', prop: '街道道具', people: '人物' };
 export const ERAS = { qing: '清代', japan: '日治', postwar: '戰後', now: '現代', any: '通用' };
@@ -57,6 +59,10 @@ function shopHouse(T, p, idx = 0) {
   return g;
 }
 
+const LEADS = [['xiaotai', '小臺'], ['kikumoto', '映菊'], ['aya', '素衣'], ['haru', '清禾'], ['lin-father', '懷遠（1935 父）'], ['lin-mother', '靜嫻（1935 母）'], ['lin-baby', '念安（1935 嬰兒）']];
+const LEAD_LOOKS = [['auto', '依這一鏡年代自動換裝'], ['own', '自己的造型（小臺＝穿越版現代制服）'], ['1885', '清末'], ['1910', '日治初期'], ['1930', '日治摩登'], ['1942', '戰時'], ['1955', '戰後']];
+const CROWD_ERAS = [['auto', '依這一鏡年代'], ['1660', '荷西・明鄭'], ['1800', '清領前中期'], ['1885', '清末'], ['1910', '日治初期'], ['1930', '日治摩登'], ['1942', '戰時'], ['1955', '戰後'], ['now', '現代']];
+
 export const ASSETS = [
   // ── 街屋（沿用首頁「街屋工坊」的 shophouse.js，可改樓層、騎樓、外牆、陽台、招牌）──
   { id: 'shophouse', name: '騎樓街屋', cat: 'shop', era: ['japan', 'now'], year: '1910s–今', note: '首頁「街屋工坊」同一套街屋：日治版有山牆、拱窗與條紋遮陽；現代版有鐵窗、冷氣與鐵捲門。', origin: { href: './?place=station', label: '臺中舊城街景' },
@@ -90,9 +96,9 @@ export const ASSETS = [
   { id: 'tainan-canopy', name: '月臺雨棚（臺南驛）', cat: 'landmark', era: ['japan', 'postwar'], year: '1936', note: '臺南驛月臺的鋼構雨棚 GLB。', glb: 'models/tainan-canopy.glb', origin: { href: './?place=tainan', label: '臺南驛前' }, params: {} },
 
   { id: 'keelung-1908', name: '基隆驛（1908 第三代站房）', cat: 'landmark', era: ['japan', 'postwar'], year: '1908', note: '依 1/200 正、背立面圖與彩色明信片建模（specs/keelung-station-1908.json）；比例以一樓約 5 m 推估，全寬約 37 m，深度依 168 坪推估。中央曲面屋頂、圓老虎窗、雨庇鐵花還沒做。', glb: 'models/keelung-station-1908.glb', params: {} },
-  // ── 現代街景的程序化地標（src/landmarks，街景與片場同一套建造器）──
+  // ── 全臺街景的程序化地標（src/landmarks，街景與片場同一套建造器）──
   ...LANDMARKS.map(L => ({ id: 'lm-' + L.id, name: L.name, cat: 'landmark', era: L.year < 1945 ? ['japan', 'postwar', 'now'] : ['postwar', 'now'], year: String(L.year),
-    note: '現代街景裡取代 OSM 方塊的程序化地標。' + (L.sources || []).join('；') + '。', credit: OSM_CREDIT, origin: L.place ? { href: './?place=osm&id=' + L.place, label: '現代街景' } : undefined, params: {},
+    note: '全臺街景裡取代 OSM 方塊的程序化地標。' + (L.sources || []).join('；') + '。', credit: OSM_CREDIT, origin: L.place ? { href: './?place=osm&id=' + L.place, label: '全臺街景' } : undefined, params: {},
     build: T => { const k = createKit(); BUILDERS[L.builder](k, { ...(L.params || {}) }); return centerOnGround(T, k.finish(L.id).group); } })),
 
   // ── 城門城牆（臺北府城 GLB）──
@@ -203,11 +209,43 @@ export const ASSETS = [
       const s = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(c), depthTest: false })); s.scale.set(0.8, 0.3, 1); s.position.y = H + 0.35; s.userData.editorOnly = true; g.add(s);
       return g;
     } },
+  { id: 'lead3d', name: '固定主角（3D 換裝）', cat: 'people', era: ['any'], year: '', note: '影片固定主角的 3D 替身（cast.json）：依這一鏡的年代自動換上那個年代的衣服（小臺換學生服），也能選穿越版或指定年代。服裝件與衣櫥、街景行人同一套。',
+    params: { lead: S(LEADS, 'xiaotai', '主角'), look: S(LEAD_LOOKS, 'auto', '服裝'), pose: S([['stand', '站著'], ['walk', '原地走路']], 'stand', '動作') },
+    build: (T, p, ctx) => leadFigure(T, p, ctx) },
+  { id: 'crowd-era', name: '行人（依年代換裝）', cat: 'people', era: ['any'], year: '', note: '一群會走路的路人，衣服從臺灣年代衣櫥挑：清末長袍辮子、日治摩登旗袍西裝、戰時もんぺ、戰後白衣黑裙…「依這一鏡年代」會跟著鏡頭年代換。',
+    params: { era: S(CROWD_ERAS, 'auto', '年代'), count: R(4, 60, 1, 16, '人數'), w: R(4, 60, 1, 14, '範圍寬', 'm'), d: R(4, 60, 1, 10, '範圍深', 'm'), seed: R(1, 99, 1, 3, '換一批') },
+    build: (T, p, ctx) => eraCrowd(T, p, ctx) },
   { id: 'crowd-old', name: '行人（日治街頭）', cat: 'people', era: ['japan'], year: '1930s', note: '首頁街景同一套會走路的行人（pedestrians.js），播放鏡頭時跟著動。', origin: { href: './?place=taipei', label: '臺北車站' }, params: {},
     build: T => crowd(T, false, 'taipei-early') },
   { id: 'crowd-now', name: '行人（現代街頭）', cat: 'people', era: ['now'], year: '今', note: '現代裝扮的行人群，播放鏡頭時跟著動。', origin: { href: './?place=kaohsiung', label: '高雄車站' }, params: {},
     build: T => crowd(T, true, 'kaohsiung') },
 ];
+
+// ── 年代換裝人物（src/shared/outfits.js）──
+let castP = null;
+const castData = () => (castP ||= Promise.all([fetch('data/cast.json').then(r => r.json()), fetch('data/wardrobe.json').then(r => r.json())]).catch(() => [null, null]));
+const yearOf = ctx => { try { return String(ctx?.year?.() ?? ''); } catch { return ''; } };
+const crowdYear = y => { const n = parseInt(y, 10); return !Number.isFinite(n) || n >= 1970 ? 'now' : String(n); };
+function animateBy(holder, c) {   // 片場給的是時間（播放時為鏡頭時間），換成每幀間隔
+  let last = null; holder.userData.animate = t => { const dt = last == null ? 0 : Math.min(0.1, Math.abs(t - last)); last = t; c.update(dt); };
+}
+function leadFigure(T, p, ctx) {
+  const holder = new T.Group(), placeholder = makeLook(MODERN_KITS[5], MODERN_PALETTES[1], Math.random, { exact: true });
+  const c = createCrowd({ spots: [{ x: 0, z: 0, yaw: 0, walk: p.pose === 'walk' }], looks: [placeholder] });
+  holder.add(c.group); animateBy(holder, c);
+  castData().then(([cast, wardrobe]) => {
+    if (!cast) return;
+    const lookId = p.look === 'own' ? cast.leads.find(l => l.id === p.lead)?.looks.find(k => !k.auto)?.id : 'auto';
+    const year = p.look === 'auto' ? yearOf(ctx) : p.look === 'own' ? '' : p.look;
+    const L = leadLook(cast, wardrobe, p.lead, lookId, year); if (L) { c.dress([L]); holder.userData.look = L; }
+  });
+  return holder;
+}
+function eraCrowd(T, p, ctx) {
+  const era = p.era === 'auto' ? crowdYear(yearOf(ctx)) : p.era, holder = new T.Group();
+  const c = createCrowd({ zones: [{ x0: -p.w / 2, x1: p.w / 2, z0: -p.d / 2, z1: p.d / 2, y: 0 }], count: p.count, seed: p.seed, era, idle: 0.25 });
+  holder.add(c.group); animateBy(holder, c); return holder;
+}
 
 function crowd(T, modern, city) {
   const c = window.makePedestrians(T, modern, city), h = centerOnGround(T, c.group, { keepY: true });

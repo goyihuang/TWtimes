@@ -1,0 +1,114 @@
+{
+ "format": "twtimes-studio-places",
+ "version": 1,
+ "updated": "2026-11-28",
+ "places": [
+  {
+   "src": "place=station",
+   "name": "臺中驛",
+   "city": "臺中市",
+   "years": [
+    "1930",
+    "1950",
+    "1960",
+    "2015",
+    "2017"
+   ]
+  },
+  {
+   "src": "place=river",
+   "name": "綠川・新盛橋",
+   "city": "臺中市",
+   "years": []
+  },
+  {
+   "src": "place=market",
+   "name": "第一市場",
+   "city": "臺中市",
+   "years": []
+  },
+  {
+   "src": "place=changhua",
+   "name": "彰化驛",
+   "city": "彰化縣",
+   "years": [
+    "1905",
+    "1935",
+    "1959",
+    "2019"
+   ]
+  },
+  {
+   "src": "place=roundhouse",
+   "name": "彰化機關庫",
+   "city": "彰化縣",
+   "years": [
+    "1935",
+    "1959",
+    "2019"
+   ]
+  },
+  {
+   "src": "place=taipei",
+   "name": "臺北車站",
+   "city": "臺北市",
+   "years": [
+    "1891",
+    "1901",
+    "1941",
+    "1986"
+   ]
+  },
+  {
+   "src": "place=dadaocheng",
+   "name": "大稻埕・迪化街",
+   "city": "臺北市",
+   "years": [
+    "1884",
+    "1923",
+    "1930",
+    "1945"
+   ]
+  },
+  {
+   "src": "place=tainan",
+   "name": "臺南驛前・百年府城門戶",
+   "city": "臺南市",
+   "years": [
+    "1920",
+    "1936",
+    "1970",
+    "2019",
+    "2026"
+   ]
+  },
+  {
+   "src": "place=anping",
+   "name": "安平古堡・熱蘭遮城與大員市鎮",
+   "city": "臺南市",
+   "years": [
+    "1644",
+    "1871",
+    "1935",
+    "2026"
+   ]
+  },
+  {
+   "src": "place=kaohsiung",
+   "name": "高雄驛",
+   "city": "高雄市",
+   "years": []
+  },
+  {
+   "src": "place=keelung",
+   "name": "基隆驛",
+   "city": "基隆市",
+   "years": [
+    "1891",
+    "1900",
+    "1935",
+    "1970"
+   ]
+  }
+ ]
+}

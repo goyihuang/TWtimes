@@ -1,4 +1,4 @@
-// 現代街景引擎：任何有座標的地點，依 OpenStreetMap 自動生成可操作的 3D 街區。
+// 全臺街景引擎：任何有座標的地點，依 OpenStreetMap 自動生成可操作的 3D 街區。
 // 作為「先有現代底稿，再逐步加入歷史年代」的基礎；場景 API 與臺南相同（docs/scene-contract.md）。
 import * as T from 'three';
 import { governRenderer } from '../shared/render-governor.js';
@@ -12,6 +12,7 @@ import { buildStreet } from './build.js';
 import { swapTreesForExport } from '../shared/impostor-trees.js';
 import { OSM_CREDIT, stampGLB } from '../shared/credits.js';
 import { fitNear } from '../shared/depth.js';
+import { sitesForPlace, pastErasForPlace } from '../sites/index.js';
 
 const mmToFov = mm => 2 * Math.atan(12 / mm) * 180 / Math.PI;
 function sunDir(hour, lat, decl = 8) {
@@ -72,7 +73,7 @@ export async function createStreetscape(canvas, ui = {}, place) {
     grow.finish();
     const old = street;
     if (old && !(animate && TRANSITION.mode === 'grow')) { scene.remove(old.root); old.dispose(); }
-    street = buildStreet(data, { renderer, lowEnd, traffic: state.traffic, seed: state.seed, heightScale: state.heightScale, roadScale: state.roadScale, radius: state.radius, clay: state.clay, trees: state.trees, props: state.props, landmarks: state.landmarks, origin: [place.lat, place.lng] });
+    street = buildStreet(data, { renderer, lowEnd, traffic: state.traffic, people: state.traffic && q.get('people') !== '0', seed: state.seed, heightScale: state.heightScale, roadScale: state.roadScale, radius: state.radius, clay: state.clay, trees: state.trees, props: state.props, landmarks: state.landmarks, origin: [place.lat, place.lng] });
     scene.add(street.root);
     if (animate && TRANSITION.mode === 'grow') grow.start(old?.root || null, street.root, state.walk ? camera.position : controls.target, { onDone: () => { if (old) { scene.remove(old.root); old.dispose(); } } });
     const R = state.radius; Object.assign(sun.shadow.camera, { left: -R, right: R, top: R, bottom: -R, near: 10, far: R * 4 }); sun.shadow.camera.updateProjectionMatrix();
@@ -176,19 +177,25 @@ export async function createStreetscape(canvas, ui = {}, place) {
   }
 
   // ── 依據表、分享、匯出 ──
-  const era = { id: 'now', year: '現況', name: (place.name || '自選地點') + '・現代街景', en: place.nameEn || 'MODERN STREETSCAPE', story: '', evidence: [] };
+  const era = { id: 'now', year: '現況', name: (place.name || '自選地點') + '・全臺街景', en: place.nameEn || 'MODERN STREETSCAPE', story: '', evidence: [] };
+  // 這個地點有精緻年代場景（共用資產登記表 src/sites/）：時間軸前段放那些場景的歷史年代，點了直接過去
+  const site = sitesForPlace(place.id).find(s => s.scene);
+  const past = place.id ? await pastErasForPlace(place.id) : [];
+  const eras = [...past.map(e => ({ id: e.id, year: e.year, name: e.name, en: e.en, story: e.story + '（點一下前往精緻 3D 年代場景）', evidence: e.evidence || [], goto: e.goto })), era];
+  state.era = eras.length - 1;
+  const gotoEra = i => { const g = eras[i]?.goto; if (!g) return false; location.href = new URL(g, location.href).href; return true; };
   function updateEvidence() {
     const s = street.stats, known = s.buildings - s.guessed;
-    era.story = `依 OpenStreetMap 自動生成的現代街區底稿：半徑 ${state.radius} 公尺內 ${s.buildings} 棟建物、${s.trees} 棵樹。歷史年代尚未建模，之後依史料卡逐步加入。`;
+    era.story = `依 OpenStreetMap 自動生成的現代街區底稿：半徑 ${state.radius} 公尺內 ${s.buildings} 棟建物、${s.trees} 棵樹。${site ? (site.geo ? `主角建物「${site.name}」與精緻年代場景共用同一個模型；` : `這裡有「${site.name}」精緻年代場景；`) + '時間軸上的歷史年代可直接前往該場景。' : '歷史年代尚未建模，之後依史料卡逐步加入。'}`;
     era.evidence = [
       ['道路、建物外框、水域與綠地', 'A', `OpenStreetMap（${data.how}${data.fetched ? '，資料日期 ' + data.fetched : ''}）`],
       ['建物高度', known / Math.max(1, s.buildings) > 0.5 ? 'B' : 'C', `${known} 棟取自 OSM 高度／樓層，${s.guessed} 棟依用途與面積推估（可用「重擲推估高度」換一組）`],
       ['立面、招牌、鐵窗、水塔、行道樹', 'C', '程序化示意，非實景；行道樹為八面體看板樹（技法參考 Kvyverse 教學，CC BY 4.0）'],
       ...(s.cars ? [['車流', 'C', `依 OSM 道路模擬的示意車流（${s.cars} 台上限，構想參考 Codevember 04 Tangle，MIT），非實際交通量`]] : []),
       ...(s.roofs ? [['斜屋頂、圓頂、廟宇屋脊', 'B', `${s.roofs} 棟依 OSM 屋頂標籤（roof:shape）生成；廟宇未標屋頂者以燕尾脊示意`]] : []),
-      ...s.landmarks.map(l => [`地標：${l.name}`, l.grade, `程序化重建（src/landmarks/），依據：${l.credit}`]),
+      ...s.landmarks.map(l => [`地標：${l.name}`, l.grade, l.site ? `與精緻年代場景共用同一個模型（src/sites/），依據：${l.credit}` : `程序化重建（src/landmarks/），依據：${l.credit}`]),
     ];
-    ui.onEra?.(0);
+    ui.onEra?.(state.era);
   }
   function shareURL() {
     const u = new URL(location.href), p = camera.position, t = state.walk ? camera.position.clone().add(new T.Vector3(Math.sin(yaw) * 5, Math.sin(pitch) * 5, Math.cos(yaw) * 5)) : controls.target;
@@ -225,12 +232,12 @@ export async function createStreetscape(canvas, ui = {}, place) {
   let rebuildTimer = 0; const later = () => { clearTimeout(rebuildTimer); rebuildTimer = setTimeout(rebuild, 160); };
   const toggle = (id, label, title, key) => ({ id, label, title, on: () => state[key], set: v => { state[key] = v; later(); } });
   return {
-    renderer, scene, camera, controls, post, state, eras: [era], shots, data, THREE: T, grow, transitions: ['grow', 'cut'], exportRoot: () => street.root, credits: [OSM_CREDIT],
+    renderer, scene, camera, controls, post, state, eras, shots, data, THREE: T, grow, transitions: ['grow', 'cut'], exportRoot: () => street.root, credits: [OSM_CREDIT],
     focusLatLng() { const t = state.walk ? camera.position : controls.target, kx = 111320 * Math.cos(place.lat * Math.PI / 180); return { lat: place.lat - t.z / 110540, lng: place.lng + t.x / kx, name: place.name || '', hour: state.hour, size: state.radius }; },
     get stats() { return street.stats; },
     walkHint: 'W A S D／方向鍵移動・拖曳轉向・Shift 快走｜手機：左半邊拖曳前進、右半邊轉向',
     weathers: { clear: '晴天', cloudy: '多雲', rain: '雨天', fog: '霧' },
-    setEra() { ui.onEra?.(0); }, setShot, setFocal, snapshot, shareURL,
+    setEra(i) { if (gotoEra(i)) return; ui.onEra?.(eras.length - 1); }, setShot, setFocal, snapshot, shareURL,
     setHour(h) { state.hour = h; climate(); }, setWeather(w) { state.weather = w; climate(); },
     toggleWalk() { state.walk ? exitWalk() : enterWalk(); return state.walk; },
     zoom(f) { if (state.walk) { setFocal(clamp(state.mm / f, 14, 135)); return; } camera.position.sub(controls.target).multiplyScalar(f).add(controls.target); controls.update(); },
@@ -240,7 +247,7 @@ export async function createStreetscape(canvas, ui = {}, place) {
       { id: 'rs', label: '路寬', min: 0.6, max: 1.6, step: 0.05, unit: '×', get: () => state.roadScale, set: v => { state.roadScale = v; later(); } },
       { id: 'r', label: '範圍半徑', min: 150, max: 500, step: 10, unit: ' m', get: () => state.radius, set: v => { state.radius = v; later(); } },
     ],
-    toggles: [toggle('clay', '白模檢視', '所有建物與地面改成單一白色，方便看量體與光影', 'clay'), toggle('trees', '樹木', '行道樹與公園樹', 'trees'), toggle('traffic', '車流', '路上的汽機車（依時刻增減，路口有紅綠燈）', 'traffic'), toggle('props', '街道道具', '頂樓水塔、加蓋鐵皮屋、路燈', 'props'), toggle('landmarks', '地標模型', '總統府、中正紀念堂等地標換成重建模型；關掉可看 OSM 原始方塊', 'landmarks')],
+    toggles: [toggle('clay', '白模檢視', '所有建物與地面改成單一白色，方便看量體與光影', 'clay'), toggle('trees', '樹木', '行道樹與公園樹', 'trees'), toggle('traffic', '車流與行人', '路上的汽機車（依時刻增減，路口有紅綠燈、轉彎打方向燈）與人行道上的行人', 'traffic'), toggle('props', '街道道具', '頂樓水塔、加蓋鐵皮屋、路燈', 'props'), toggle('landmarks', '地標模型', '總統府、中正紀念堂等地標換成重建模型；關掉可看 OSM 原始方塊', 'landmarks')],
     actions: [
       { label: '重擲推估高度', title: '沒有 OSM 高度的建物換一組推估樓層', run: () => { state.seed = (state.seed % 9999) + 1; rebuild(true); status(`種子 #${state.seed}：已重擲 ${street.stats.guessed} 棟推估高度`); } },
       { label: '匯出 GLB', title: '下載目前街廓的 3D 模型，可帶進 Blender 搭景', run: exportGLB },

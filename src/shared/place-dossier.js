@@ -1,10 +1,10 @@
 // 地點今昔檔案（OSIRIS「點地圖一下彙整該地所有資料」的借鏡，自己重寫）：
-// 給一個經緯度，把網站裡所有和這裡有關的東西收成一張卡：3D 今昔景點、建物、今昔對照、文化資產、
-// 年代記故事、影片、古地圖年代、現代街景，再依「八時代」（冰期→史前→荷西→明鄭→清領→日治→戰後→今）排成摘要，
+// 給一個經緯度，把網站裡所有和這裡有關的東西收成一張卡：今昔時光、建物、今昔對照、文化資產、
+// 年代記故事、影片、古地圖年代、全臺街景，再依「八時代」（冰期→史前→荷西→明鄭→清領→日治→戰後→今）排成摘要，
 // 並找出附近「第一次留下紀錄」的年份。純函式，無 DOM，可在 Node 測試（tests/place-dossier.test.mjs）。
 // 資料全部是 public/data/ 底下現有的 JSON，不另做索引檔；文化資產只用開放授權的事實欄位（名稱、類別、年份）。
 import { toObj, distM, caseUrl, catById } from './heritage.js';
-import { sceneHref, modeOf } from './registry.js';
+import { sceneHref, sceneEraHref, modeOf } from './registry.js';
 import { HISTORY_LAYERS } from '../atlas/layers.js';
 
 const enc = encodeURIComponent;
@@ -70,7 +70,7 @@ export function buildDossier(at, data = {}) {
   const sceneIds = new Set(scenes.map(o => o.s.id));
   const placeList = [...(data.places?.places || []), ...scenesAll.filter(s => !isLiveScene(s))];
   const seenPlace = new Set();
-  const places = within(placeList, RADIUS.place).filter(({ x }) => !sceneIds.has(x.id) && !seenPlace.has(x.id) && seenPlace.add(x.id)).slice(0, 6).map(({ x, d }) => ({ p: x, d }));
+  const places = within(placeList, RADIUS.place).filter(({ x }) => !sceneIds.has(x.id) && !sceneIds.has(x.scene) && !seenPlace.has(x.id) && seenPlace.add(x.id)).slice(0, 6).map(({ x, d }) => ({ p: x, d }));
   const buildings = within(data.buildings?.buildings || [], RADIUS.building).map(({ x, d }) => ({ b: x, d }));
   const rawH = data.heritage?.items || [];
   const hAll = rawH.length && Array.isArray(rawH[0]) ? rawH.map(toObj) : rawH;
@@ -84,7 +84,7 @@ export function buildDossier(at, data = {}) {
   // ── 八時代：每一筆有年份的紀錄放進它的時代 ──
   const items = [];
   const add = (kind, title, year, href, extra = {}) => { const y = yearNum(year, extra.period); const era = extra.era || eraOf(y); if (era) items.push({ kind, title, year: Number.isFinite(y) ? y : null, yearLabel: extra.yearLabel || (Number.isFinite(y) ? (y < 0 ? `距今約 ${Math.round(-y / 1000)} 千年` : String(y)) : ''), href, era, d: extra.d }); };
-  for (const { s, d } of scenes) for (const e of s.eras || []) add('scene', `${s.name}・${e.year}`, e.year, sceneHref(s), { period: e.period, d, yearLabel: String(e.year) });
+  for (const { s, d } of scenes) for (const e of s.eras || []) add('scene', `${s.name}・${e.year}`, e.year, sceneEraHref(s, e), { period: e.period, d, yearLabel: String(e.year) });
   for (const { b, d } of buildings) for (const v of b.versions || []) add('building', `${b.name}・${v.label || v.year}`, v.year, './buildings.html?id=' + enc(b.id), { d });
   for (const { h, d } of heritage) {
     const label = `${h.name}（${catById[h.cat]?.label || '文化資產'}）`;
@@ -116,11 +116,14 @@ export function buildDossier(at, data = {}) {
   const title = named?.name || (area ? area + '一帶' : '這裡');
 
   const near = { scenes, nearestScene, places, buildings, heritage, stories, compares, videos };
+  // 全臺街景：300 公尺內有清單上的地點就開那一處（時間軸接得上精緻年代場景、標題是地名），否則開這一點
+  const spot = within((data.places?.places || []), 300)[0]?.x;
+  const modernHref = spot ? './?place=osm&id=' + enc(spot.id) : `./?place=osm&lat=${P.lat.toFixed(5)}&lng=${P.lng.toFixed(5)}`;
   const total = scenes.length + places.length + buildings.length + heritage.length + stories.length + compares.length + videos.length;
-  return { at: P, title, area, near, eras, first, maps: mapsAt(P), total };
+  return { at: P, title, area, near, eras, first, maps: mapsAt(P), total, modernHref };
 }
 
-/** 今昔檔案的網址（全臺地圖打開就飛到這裡並展開檔案） */
+/** 今昔檔案的網址（島嶼全景打開就飛到這裡並展開檔案） */
 export const dossierHref = (at, d = 2200) => `./?place=tw&ll=${(+at.lat).toFixed(5)},${(+at.lng).toFixed(5)}&d=${d}&pt=42&dos=1`;
 /** 網址參數 dos=1（配合 ll）或 dos=緯度,經度 → { lat, lng }；沒有回傳 null */
 export function parseDossierParam(search) {

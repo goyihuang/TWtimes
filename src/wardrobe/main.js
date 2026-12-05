@@ -4,6 +4,7 @@ import { mountSiteNav } from '../shared/site-nav.js';
 import { mountZukanTabs, markSeen } from '../shared/zukan.js';
 import { mountSupport } from '../shared/support.js';
 import { recipe, groupByPeriod } from '../shared/wardrobe.js';
+import { mountFitting } from './fitting.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, k => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[k]));
@@ -42,7 +43,7 @@ function card(p) {
     <p class="wd-en">${esc(p.en)} · ${esc(p.who.zh)}</p>
     <dl>${parts}</dl>
     <p class="wd-pal" aria-label="配色">${p.palette.map(c => `<i style="background:${esc(c)}" title="${esc(c)}"></i>`).join('')}</p>
-    <div class="wd-act"><button data-copy="zh" data-id="${esc(p.id)}">複製角色配方（中）</button><button data-copy="en" data-id="${esc(p.id)}">English prompt</button><a href="./studio.html?persona=${esc(p.id)}" title="打開片場，輸出分頁已選好這個人物">在片場用 ↗</a></div>
+    <div class="wd-act"><button data-copy="zh" data-id="${esc(p.id)}">複製角色配方（中）</button><button data-copy="en" data-id="${esc(p.id)}">English prompt</button>${p.kit ? `<button data-fit3d="${esc(p.id)}" title="在 3D 試衣間看這套衣服（和街景行人同一套）">3D 試穿</button>` : ''}<a href="./studio.html?persona=${esc(p.id)}" title="打開片場，輸出分頁已選好這個人物">在片場用 ↗</a></div>
   </div></article>`;
 }
 $('list').innerHTML = groups.map(g => `<section class="wd-period${g.status === 'soon' ? ' soon' : ''}" id="${esc(g.id)}">
@@ -51,6 +52,7 @@ $('list').innerHTML = groups.map(g => `<section class="wd-period${g.status === '
   ${g.personas.length ? `<div class="wd-grid">${g.personas.map(card).join('')}</div>` : ''}
   ${g.sources?.length ? `<p class="wd-src">考證依據：${g.sources.map(esc).join('；')}</p>` : ''}
 </section>`).join('');
+const fitting = mountFitting(data, { calm });
 $('reading').innerHTML = (data.reading || []).map(r => `<li>${esc(r.title)}，${esc(r.by)}。<small>${esc(r.note)}</small></li>`).join('');
 
 // 影片：進入畫面才載入播放，離開就暫停；減少動態效果、省流量時只顯示封面
@@ -70,6 +72,8 @@ document.addEventListener('click', async (e) => {
     try { await navigator.clipboard.writeText(text); toast('已複製：' + text.slice(0, 40) + '…'); } catch { prompt('複製這段角色配方', text); }
     return;
   }
+  const f = e.target.closest('[data-fit3d]');
+  if (f) { const p = byId[f.dataset.fit3d]; fitting?.show(p.period, p.id); return; }
   const g = e.target.closest('[data-go]');
   if (g) { e.preventDefault(); focus(g.dataset.go); }
 });

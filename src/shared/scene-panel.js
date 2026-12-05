@@ -51,7 +51,7 @@ export function mountScenePanel({ title, en, story = '', host = el('scenePanel')
 <div class="sp-toggles" id="spToggles" hidden></div>
 <div class="sp-studio" id="spStudio"></div></details>
 <details class="sp-sec" data-sec="wonders"><summary>節日與小互動<small>節日換裝、蓋章、祭典之夜</small></summary><div class="sp-theme" id="spTheme" hidden></div><div class="sp-wonders" id="spWonders"></div></details>
-<details id="evidence" class="sp-sec sp-evidence" data-sec="evidence"><summary>重建依據與可信度</summary><table id="evTable"></table><p class="sp-note">A：${CONFIDENCE.A}　B：${CONFIDENCE.B}　C：${CONFIDENCE.C}　<a href="./about.html">全站資料年鑑 ↗</a></p></details>
+<details id="evidence" class="sp-sec sp-evidence" data-sec="evidence"><summary>重建依據與可信度</summary><table id="evTable"></table><p class="sp-note">A：${CONFIDENCE.A}　B：${CONFIDENCE.B}　C：${CONFIDENCE.C}　<a href="./about.html">全站資料年鑑 ↗</a></p><p class="sp-ev-more" id="spEvMore"></p></details>
 <details class="sp-sec" data-sec="keys"><summary>快捷鍵<small>按 ? 隨時開啟</small></summary>${shortcutsTable('scene', ...(document.body.classList.contains('world-platform') ? ['world'] : []))}</details>
 <p id="status" class="sp-status" role="status">載入中…</p>`;
 
@@ -86,6 +86,8 @@ export function mountScenePanel({ title, en, story = '', host = el('scenePanel')
   fetch('data/compare.json').then(r => r.json()).then(d => { compareScenes = d.scenes; refreshCompare(); }).catch(() => {});
   const info = document.querySelector('.scene-info');
   if (info && !el('viewCompare')) info.insertAdjacentHTML('beforeend', '<a id="viewCompare" class="view-compare" hidden title="同一個鏡位，滑動或並排比較這裡的各個年代">今昔對照 ↗</a>');
+  // 畫面左上已有「今昔對照」就不在面板重複放一顆（只在沒有畫面標題列的頁面才用面板那顆）
+  if (el('viewCompare')) el('spCompare')?.remove();
   function refreshCompare() {
     if (!api || !compareScenes) return;
     const place = api.placeKey || new URLSearchParams(location.search).get('place'), e = api.eras?.[api.state.era];
@@ -151,6 +153,20 @@ export function mountScenePanel({ title, en, story = '', host = el('scenePanel')
     const modes = document.querySelector('.view-modes');
     if (modes) modes.hidden = !a.toggleWalk;
     if (a.toggleWalk) { el('orbitBtn').onclick = () => { if (a.state.walk) a.toggleWalk(); }; el('walkBtn').onclick = () => { if (!a.state.walk) a.toggleWalk(); }; }
+    // 出處集中在「重建依據與可信度」：畫面下方的「街景與資料來源」、左上的「對照原照」收進這裡（同一個對話框，只是換入口）
+    {
+      const more = el('spEvMore'), pairs = [['plate', '老照片對照'], ['sourceBtn', '完整出處與重建方法']];
+      if (more) {
+        more.innerHTML = pairs.filter(([id]) => el(id) && getComputedStyle(el(id)).display !== 'none').map(([id, l]) => `<button type="button" data-open="${id}">${l} ↗</button>`).join('');
+        more.onclick = e => { const b = e.target.closest('[data-open]'); if (b) el(b.dataset.open)?.click(); };
+        for (const [id] of pairs) el(id)?.classList.add('sp-moved');
+      }
+    }
+    // 第三種看法「飛行」：環繞、步行、飛行並列（scene-flight.js；島嶼全景有自己的飛行模式）
+    if ((a.camera || a.app?.camera) && !a.flight?.native) {
+      if (modes) { modes.hidden = false; el('walkBtn').hidden = !a.toggleWalk; }
+      import('./scene-flight.js').then(m => m.mountSceneFlight(a)).catch(err => console.warn('飛行模式載入失敗', err));
+    }
     el('compare').onclick = () => { const { canvas, title: t } = a.compare(); window.saveScenePhoto(stampCredits(canvas, creditsOf(a)), t); status('今昔並排已存入「我的攝影」'); };
     // 種子網址：加上畫面特效天氣（雷雨、颱風）、場景小互動的種子與祭典之夜，打開就是同一刻
     const fullURL = () => {

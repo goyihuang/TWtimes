@@ -1,0 +1,5 @@
+# Cloudflare Pages 回應標頭（vite 會把 public/ 原樣複製到 dist/）
+# 公開資料開放跨網域讀取：劇本工具 twscript 執行時直接讀衣櫥、景點、運鏡詞表（docs/studio.md「片場直連」）。
+# 只讀、不帶 cookie（不設 Allow-Credentials），所以用 * 即可。
+/data/*
+  Access-Control-Allow-Origin: *

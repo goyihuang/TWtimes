@@ -1,5 +1,5 @@
 {
-  "note": "車站系列直式 Reel 的分鏡。由 tools/series/reel.mjs 讀取。座標是 3D 場景本地公尺；orbit 角度以度計（0＝正對站房正面）。字卡文字照實寫，3D 為歷史數位重建。",
+  "note": "車站系列直式 Reel 的分鏡。由 tools/series/reel.mjs 讀取。座標是 3D 場景世界公尺；orbit 角度以度計（0＝鏡頭在中心的 +z 方向；臺南站房正面朝 +z，彰化朝 58.4°）。字卡文字照實寫，3D 為歷史數位重建。",
   "reels": {
     "tainan-station": {
       "url": "./?place=tainan&era=1920&w=clear&t=15.5",
@@ -20,6 +20,27 @@
       "end": { "eye": [175, 150, 215], "look": [-5, 0, 0], "fov": 46, "fovWide": 34, "secs": 3.2 },
       "hook": { "kicker": "臺灣歷史車站系列｜第 1 集", "title": "臺南驛", "sub": "同一個車站，五個年代" },
       "outro": { "title": "在 3D 裡自己走一趟", "url": "twtimes.pages.dev", "sub": "搜尋「臺南驛」・拖時間軸看百年變化", "note": "3D 為依史料的數位重建，非原始影像" },
+      "music": "bgm.mp3"
+    },
+    "changhua-station": {
+      "url": "./?place=changhua&era=1905&w=clear&t=9.5",
+      "refShots": [{ "id": "front" }, { "id": "plaza" }, { "id": "platform" }, { "id": "roundhouse", "skip": ["1905"] }, { "id": "turntable", "skip": ["1905"] }],
+      "center": [-10.2, 6, 193.4],
+      "orbit": { "radius": 150, "height": 46, "from": 28.4, "to": 88.4, "fov": 46 },
+      "hold": 3.0, "trans": 1.2, "firstHold": 3.4,
+      "eras": [
+        { "year": "1905", "label": "1905", "name": "第一代木造彰化驛", "line": "縱貫線通到彰化，木造平房、站前黃土廣場" },
+        { "year": "1935", "label": "1935", "name": "唐破風站房與扇形車庫", "line": "三棟腰折大屋頂、橢圓窗；1922 年山海線在此交會，十二股扇形車庫啟用" },
+        { "year": "1959", "label": "1959", "name": "第三代混凝土站房", "line": "塔樓整面格子窗，塔頂「站車化彰」由右向左讀" },
+        { "year": "2019", "label": "2019", "name": "整修前的彰化站", "line": "米褐面磚、大王椰子圓環；扇形車庫是全臺僅存仍在使用的一座" },
+        { "year": "2026", "label": "2026", "name": "今日彰化站", "line": "菱格玻璃新立面，扇形車庫 2022 年升格國定古蹟" }
+      ],
+      "plan": { "from": 1, "to": 4, "eye": [80, 1500, -24], "look": [80, 0, -25], "fov": 22, "hold": 1.4, "trans": 1.6,
+        "labels": [["站房", -12, 6, 192], ["月臺與軌道", -33, 0, 179], ["站前圓環", 52, 0, 232], ["扇形車庫", 171, 0, -250]],
+        "title": "配置圖：站房與車庫，一百年", "sub": "1935 → 2026　站房換了一代，扇形車庫還在原地" },
+      "end": { "eye": [220, 150, 330], "look": [60, 0, 0], "fov": 46, "secs": 3.2 },
+      "hook": { "kicker": "臺灣歷史車站系列｜第 2 集", "title": "彰化站", "sub": "同一個車站，五個年代" },
+      "outro": { "title": "在 3D 裡自己走一趟", "url": "twtimes.pages.dev", "sub": "搜尋「彰化站」・拖時間軸看百年變化", "note": "3D 為依史料的數位重建，非原始影像" },
       "music": "bgm.mp3"
     }
   }

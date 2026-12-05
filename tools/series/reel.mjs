@@ -47,16 +47,16 @@ const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=sw
 const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
 page.on('pageerror', e => console.log('頁面錯誤', e.message));
 await page.goto(new URL(R.url, BASE).href, { waitUntil: 'load' });
-await page.waitForFunction(() => window.tainan || (document.getElementById('loading')?.hidden && window.streetAtlas?.ready), null, { timeout: 180000 });
+await page.waitForFunction(() => window.stationScene || window.tainan || (document.getElementById('loading')?.hidden && window.streetAtlas?.ready), null, { timeout: 180000 });
 await page.addStyleTag({ content: `#stage{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;z-index:2147483000!important;margin:0!important;border-radius:0!important;aspect-ratio:auto!important;max-height:none!important}
 body *{visibility:hidden!important}#stage,#stage>canvas{visibility:visible!important}` });
 await page.evaluate(() => dispatchEvent(new Event('resize')));
 await page.waitForTimeout(3000);
-await page.evaluate(() => { window.tainan?.renderer.setAnimationLoop(null); window.requestAnimationFrame = () => 0; });
+await page.evaluate(() => { (window.stationScene || window.tainan)?.renderer.setAnimationLoop(null); window.requestAnimationFrame = () => 0; });
 await page.waitForTimeout(500);
 // 配置圖標籤：把世界座標投影到畫面（用配置圖機位）
 const labelPos = await page.evaluate(({ cam, labels }) => {
-  const a = window.tainan || window.streetAtlas, T = a.THREE || window.THREE, c = a.camera.clone();
+  const a = window.stationScene || window.tainan || window.streetAtlas, T = a.THREE || window.THREE, c = a.camera.clone();
   c.position.set(...cam.eye); c.lookAt(...cam.look); c.fov = cam.fov; c.aspect = innerWidth / innerHeight; c.updateProjectionMatrix(); c.updateMatrixWorld();
   return labels.map(([t, x, y, z]) => { const v = new T.Vector3(x, y, z).project(c); return [t, (v.x + 1) / 2, (1 - v.y) / 2]; });
 }, { cam: planCam, labels: P.labels });
@@ -64,7 +64,7 @@ const t0 = Date.now();
 for (let i = 0; i < frames.length; i++) {
   const { scrub, cam } = frames[i];
   const data = await page.evaluate(({ scrub, cam }) => {
-    const a = window.tainan || window.streetAtlas, T = a.THREE || window.THREE, c = a.camera, r = a.renderer;
+    const a = window.stationScene || window.tainan || window.streetAtlas, T = a.THREE || window.THREE, c = a.camera, r = a.renderer;
     (a.scrubTc || a.scrub)(scrub[0], scrub[1], Math.min(1, scrub[2] * 1.0001));
     c.position.set(...cam.eye); c.lookAt(...cam.look); c.fov = cam.fov; c.near = Math.min(8, Math.max(.3, cam.eye[1] * .02)); c.updateProjectionMatrix();
     const fog = a.scene.fog; if (fog) { window.__fog0 ??= fog.density; fog.density = window.__fog0 * Math.min(1, Math.max(0.15, 45 / cam.eye[1])); }

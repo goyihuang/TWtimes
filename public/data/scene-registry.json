@@ -1,7 +1,7 @@
 {
   "version": 1,
   "updated": "2026-11-28",
-  "note": "今昔街影地景資料庫。新增地景只要在 scenes 加一筆，地圖、圖鑑與時間軸會同步出現。座標未查證者填 null（只出現在圖鑑，不上地圖）。status：live 已上線、dev 開發中、planned 候選。entry 只填已存在的頁面。 home：網站根目錄開啟的 3D 景點與首頁導覽卡的精選景點。有座標但未上線的地景，在景點目錄與地圖上提供「現代街景」（依 OSM 自動生成，./?place=osm&id=）。",
+  "note": "今昔街影地景資料庫。新增地景只要在 scenes 加一筆，地圖、圖鑑與時間軸會同步出現。座標未查證者填 null（只出現在圖鑑，不上地圖）。status：live 已上線、dev 開發中、planned 候選。entry 只填已存在的頁面。 home：網站根目錄開啟的 3D 景點與首頁導覽卡的精選景點。有座標但未上線的地景，在景點目錄與地圖上提供「全臺街景」（依 OSM 自動生成，./?place=osm&id=）。",
   "home": { "scene": "tainan-station", "featured": ["tainan-station", "yuanshan", "taipei-station", "taichung-station", "kaohsiung-station"] },
   "taxonomy": {
     "periods": [
@@ -55,9 +55,9 @@
       "id": "changhua-station", "name": "彰化驛", "nameEn": "Shōka Station", "aliases": ["彰化車站", "彰化火車站", "彰化驛"],
       "city": "彰化縣", "district": "彰化市", "lat": 24.081517, "lng": 120.538378, "coordSource": "OSM（public/changhua-map.js）",
       "types": ["車站"], "themes": ["臺灣鐵道百年"], "buildingStatus": "已改建", "tags": ["日治建築"],
-      "eras": [{ "year": "1930 年代", "period": "japanese" }, { "year": "今", "period": "modern" }],
+      "eras": [{ "year": "1905", "period": "japanese" }, { "year": "1935", "period": "japanese" }, { "year": "1959", "period": "postwar" }, { "year": "2019", "period": "modern" }, { "year": "今", "period": "modern" }],
       "thumbnail": "thumbs/changhua-station.jpg",
-      "summary": "彰化車站與站前廣場的今昔對照。",
+      "summary": "彰化車站五個年代：1905 木造平房、1935 唐破風站房、1959 混凝土塔樓站房、2019 整修前、今日菱格玻璃新立面；與扇形車庫同一個場景。",
       "sources": [{ "label": "國立臺灣歷史博物館典藏", "url": "https://collections.nmth.gov.tw/CollectionContent.aspx?a=132&rno=2001.008.0929" }],
       "license": "街道 © OpenStreetMap contributors（ODbL）",
       "entry": "./?place=changhua", "extra": { "label": "今昔對照", "href": "compare.html?scene=changhua-station" }, "status": "live", "confidence": "C"
@@ -66,9 +66,9 @@
       "id": "changhua-roundhouse", "name": "彰化機關庫", "nameEn": "Changhua Roundhouse", "aliases": ["彰化扇形車庫", "扇形車庫", "機關車庫"],
       "city": "彰化縣", "district": "彰化市", "lat": 24.085564, "lng": 120.540182, "coordSource": "OSM（public/changhua-map.js）",
       "types": ["鐵道設施"], "themes": ["臺灣鐵道百年"], "buildingStatus": "現存", "tags": ["日治建築", "轉車臺", "蒸汽機車"],
-      "eras": [{ "year": "1930 年代", "period": "japanese" }, { "year": "今", "period": "modern" }],
+      "eras": [{ "year": "1935", "period": "japanese" }, { "year": "1959", "period": "postwar" }, { "year": "2019", "period": "modern" }, { "year": "今", "period": "modern" }],
       "thumbnail": "thumbs/changhua-roundhouse.jpg",
-      "summary": "臺灣僅存仍在使用的扇形車庫，轉車臺與十二股車庫線。",
+      "summary": "臺灣僅存仍在使用的扇形車庫：1922 年建成的轉車臺與十二股車庫線，從蒸汽機車到柴電機車四個年代；與彰化站同一個場景。",
       "sources": [{ "label": "OpenStreetMap", "url": "https://www.openstreetmap.org/copyright" }],
       "license": "街道 © OpenStreetMap contributors（ODbL）",
       "entry": "./?place=roundhouse", "extra": { "label": "今昔對照", "href": "compare.html?scene=changhua-roundhouse" }, "status": "live", "confidence": "C"
@@ -83,6 +83,17 @@
       "sources": [{ "label": "國家文化記憶庫", "url": "https://tcmb.culture.tw/zh-tw/detail?id=463901&indexCode=Culture_Place" }],
       "license": "街道 © OpenStreetMap contributors（ODbL）",
       "entry": "./?place=taipei", "extra": { "label": "五代今昔對照", "href": "compare.html?scene=taipei-station" }, "status": "live", "confidence": "B"
+    },
+    {
+      "id": "dadaocheng", "name": "大稻埕・迪化街", "nameEn": "Dadaocheng · Dihua Street", "aliases": ["大稻埕", "迪化街", "永樂町", "永樂町通", "永樂市場", "霞海城隍廟", "城隍廟", "永樂座", "貴德街", "延平北路", "太平町", "島都物語"],
+      "city": "臺北市", "district": "大同區", "lat": 25.05527, "lng": 121.51, "coordSource": "OSM（public/dadaocheng-map.js，霞海城隍廟一帶）",
+      "types": ["市場", "宗教建築", "河川水岸"], "themes": ["百貨與商業"], "buildingStatus": "現存", "tags": ["清末", "日治", "老街", "南北貨", "茶行", "城隍廟", "永樂座", "城隍祭", "臺北大空襲", "老好"],
+      "eras": [{ "year": "1884", "period": "qing" }, { "year": "1923", "period": "japanese" }, { "year": "1930", "period": "japanese" }, { "year": "1945", "period": "japanese" }, { "year": "今", "period": "modern" }], "eraFile": "dadaocheng",
+      "thumbnail": "thumbs/dadaocheng.jpg",
+      "summary": "同一條迪化街走過一百四十年：清末 1884 年的南街、建昌街已是茶葉與南北貨集散地，今西寧北路一帶還是寬水道；1930 年代的永樂町通兩側是紅磚、洗石子立面的長條街屋，霞海城隍廟、永樂市場與巷內的永樂座都在這一段，街西不遠就是淡水河岸；今天街屋尺度大致保留，市場改建成永樂布業商場，河岸被堤防隔開。街道配置參考《島都物語》的永樂町還原。",
+      "sources": [{ "label": "OpenStreetMap", "url": "https://www.openstreetmap.org/#map=18/25.0553/121.5100" }],
+      "license": "街道 © OpenStreetMap contributors（ODbL）",
+      "entry": "./?place=dadaocheng", "status": "live", "confidence": "C"
     },
     {
       "id": "taipei-basin", "name": "臺北盆地與府城", "nameEn": "Taipei Basin · Lake, Walled City, Metropolis", "aliases": ["臺北盆地三時代", "臺北湖", "台北湖", "康熙臺北湖", "臺北府城", "台北城", "清代臺北城", "五城門", "北門", "承恩門", "東門", "景福門", "南門", "麗正門", "小南門", "重熙門", "西門", "寶成門", "三線道", "忠孝橋引道", "北門廣場", "艋舺", "大稻埕"],
@@ -150,14 +161,15 @@
       "license": null, "entry": null, "status": "planned", "confidence": null
     },
     {
-      "id": "keelung-station", "name": "基隆驛", "nameEn": "Kīrun Station", "aliases": ["基隆車站", "基隆火車站"],
-      "city": "基隆市", "district": "仁愛區", "lat": 25.1316, "lng": 121.7384, "coordSource": "Wikipedia：Keelung railway station",
-      "types": ["車站"], "themes": ["臺灣鐵道百年", "港口"], "buildingStatus": "已改建", "tags": ["港口", "縱貫線起點"],
-      "eras": [{ "year": "1908", "period": "japanese" }, { "year": "今", "period": "modern" }],
-      "thumbnail": null,
-      "summary": "縱貫線北端的港口車站，2015 年遷建南站。",
-      "sources": [{ "label": "Wikipedia：Keelung railway station", "url": "https://en.wikipedia.org/wiki/Keelung_railway_station" }],
-      "license": null, "entry": null, "status": "planned", "confidence": null
+      "id": "keelung-station", "name": "基隆驛", "nameEn": "Kīrun Station", "aliases": ["基隆車站", "基隆火車站", "基隆驛", "雞籠火車票房", "基隆五代車站"],
+      "city": "基隆市", "district": "仁愛區", "lat": 25.132313, "lng": 121.739415, "coordSource": "OSM（第四代站房，今 ANIVERSE）",
+      "types": ["車站"], "themes": ["臺灣鐵道百年", "港口"], "buildingStatus": "已改建", "tags": ["港口", "縱貫線起點", "日治建築"],
+      "eras": [{ "year": "1891", "period": "qing" }, { "year": "1900", "period": "japanese" }, { "year": "1935", "period": "japanese" }, { "year": "1970", "period": "postwar" }, { "year": "今", "period": "modern" }],
+      "thumbnail": "thumbs/keelung-station.jpg",
+      "summary": "基隆車站五代站房：1891 清代雞籠火車票房、1900 明治木造站房（都在北邊牛稠港口）、1908 鐘塔紅磚驛舍、1967 大理石平頂站房（今 ANIVERSE）、2015 南站與北站。",
+      "sources": [{ "label": "Wikipedia：Keelung railway station", "url": "https://en.wikipedia.org/wiki/Keelung_railway_station" }, { "label": "維基百科：基隆車站", "url": "https://zh.wikipedia.org/wiki/基隆車站" }],
+      "license": "街道 © OpenStreetMap contributors（ODbL）", "entry": "./?place=keelung", "extra": { "label": "今昔對照", "href": "compare.html?scene=keelung-station" },
+      "status": "live", "confidence": "B", "street": true
     },
     {
       "id": "chiayi-station", "name": "嘉義驛", "nameEn": "Kagi Station", "aliases": ["嘉義車站", "嘉義火車站", "阿里山森林鐵路"],

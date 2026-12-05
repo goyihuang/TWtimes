@@ -118,3 +118,11 @@ button{font:inherit;color:inherit;cursor:pointer}
   .c-thumb{width:110px}
 }
 @media (max-width:520px){ .c-nav a:not([aria-current]):nth-child(n+3){display:none} .c-thumb{float:none;width:100%;margin:0 0 8px} }
+
+/* 時空手記：故事卡下方的老照片與史料（public/archives.js） */
+.c-notes{clear:both;margin:4px 0 10px;border-top:1px dashed var(--rule,#c8cab9);padding-top:6px}
+.c-notes summary{cursor:pointer;font-weight:700;color:var(--rust,#a34730)}.c-notes summary small{margin-left:8px;font-weight:400;color:var(--muted)}
+.c-note{display:grid;grid-template-columns:minmax(120px,38%) 1fr;gap:10px;margin:10px 0 0}
+.c-note img{width:100%;border-radius:3px;display:block}
+.c-note figcaption{display:flex;flex-direction:column;gap:4px;font-size:.9rem}.c-note figcaption b{font-size:.95rem}
+@media (max-width:620px){.c-note{grid-template-columns:1fr}}

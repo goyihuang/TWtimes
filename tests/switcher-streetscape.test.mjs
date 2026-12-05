@@ -12,7 +12,8 @@ for (const s of S) assert(REGIONS.some(r => r.cities.includes(s.city)), `${s.id}
 assert(regionOf('台南市') === 'south' && regionOf('花蓮縣') === 'east' && regionOf('金門縣') === 'islands', 'regionOf 臺/台');
 // 呈現方式與入口
 assert(modeOf(by('tainan-station')) === 'history3d' && sceneHref(by('tainan-station')) === './?place=tainan', 'live → 原本的 3D 場景');
-assert(modeOf(by('keelung-station')) === 'modern' && sceneHref(by('keelung-station')) === './?place=osm&id=keelung-station', '有座標的候選 → 現代街景');
+assert(modeOf(by('takao-railway')) === 'modern' && sceneHref(by('takao-railway')) === './?place=osm&id=takao-railway', '有座標的候選 → 現代街景');
+assert(modeOf(by('keelung-station')) === 'history3d' && sceneHref(by('keelung-station')) === './?place=keelung', '基隆車站五代場景上線');
 assert(modeOf(by('hsinchu-station')) === 'card' && sceneHref(by('hsinchu-station')).startsWith('./map.html#sel=hsinchu-station'), '座標待查 → 地圖圖鑑');
 // 已上線景點的 place key 不重複，且都能從網址找回
 const keys = S.filter(s => s.status === 'live').map(placeKey);

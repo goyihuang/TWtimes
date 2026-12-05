@@ -88,3 +88,43 @@
 .g-toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;background:var(--deep);color:var(--gold);padding:10px 16px;border-radius:20px;transition:.25s;pointer-events:none;z-index:9}
 .g-toast.on{opacity:1;transform:translate(-50%,0)}
 @media (prefers-reduced-motion:reduce){.g-mark,.g-big.stamp,.g-miss{animation:none}#gOld{transition:none}}
+
+/* ── 角色互動（companions.js） ── */
+.g-meets,.g-people{display:grid;gap:10px}
+.g-meet{display:flex;gap:12px;align-items:flex-end;width:100%;padding:10px 12px 0;border:1px solid var(--rule);border-radius:12px;background:linear-gradient(#fffdf5,#efe6d4);font:inherit;color:inherit;text-align:left;cursor:pointer;overflow:hidden}
+.g-meet>div{flex:1;padding-bottom:12px}
+.g-meet p{margin:3px 0 6px;font-size:13px;color:var(--muted);line-height:1.5}
+.g-meet em{font-style:normal;font-size:13px;color:var(--rust);font-weight:bold}
+.g-meet.hidden{align-items:center;padding:12px;cursor:default}
+.g-stand{height:150px;width:auto;flex:none;filter:drop-shadow(0 4px 4px rgba(0,0,0,.18));animation:gSway 4s ease-in-out infinite;transform-origin:bottom center}
+@keyframes gSway{50%{transform:rotate(1deg) translateY(-1px)}}
+.g-face{flex:none;width:52px;height:52px;border-radius:50%;object-fit:cover;border:2px solid var(--gold)}
+.g-face.dim{filter:grayscale(1) blur(2px);opacity:.7}
+.g-person{display:flex;gap:12px;padding:12px;border:1px solid var(--rule);border-radius:10px;background:var(--white)}
+.g-person>div{flex:1}.g-person small{display:block;color:var(--muted);font-size:12px;line-height:1.5;margin:2px 0 4px}
+.g-lv{display:block;font-size:12px;color:var(--rust);font-weight:bold}
+.g-meter{display:block;height:6px;border-radius:3px;background:#e6dccb;margin:3px 0;overflow:hidden}
+.g-meter i{display:block;height:100%;background:linear-gradient(90deg,#e58b7a,#c23a2b);border-radius:3px}
+.g-prow{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.g-chip{border:1px solid var(--ink);background:transparent;border-radius:14px;padding:4px 10px;font:inherit;font-size:12px;cursor:pointer;color:var(--ink)}
+.g-lock{font-size:12px;color:var(--muted)}
+.g-bag{display:flex;flex-wrap:wrap;gap:6px}
+.g-item{display:inline-flex;flex-direction:column;padding:6px 10px;border:1px solid var(--rule);border-radius:8px;background:var(--white);font:inherit;font-size:13px;color:inherit;text-align:left}
+.g-item small{font-size:11px;color:var(--muted)}
+.g-bag.pick{flex-direction:column}.g-bag.pick .g-item{cursor:pointer;width:100%}
+.g-pic img.g-peeker{position:absolute;inset:auto;width:auto;transform:translate(-50%,-100%);pointer-events:auto;cursor:pointer;filter:drop-shadow(0 3px 3px rgba(0,0,0,.4));animation:gPeek 3s ease-in-out infinite}
+.g-pic img.g-peeker.found{animation:none;pointer-events:none;opacity:.85;outline:3px solid #ffd166;outline-offset:2px;border-radius:6px}
+@keyframes gPeek{0%,70%,100%{opacity:.95}80%{opacity:.6}}
+.g-talk{width:min(480px,94vw);padding:0;border:0;border-radius:14px;background:var(--paper)}
+.g-talk::backdrop{background:rgba(20,30,25,.55)}
+.g-talk-in{padding:12px 14px 16px;position:relative;min-height:360px}
+.g-talk-top{display:flex;gap:10px;align-items:center}
+.g-talk-top>div{flex:1}.g-talk-top small{display:block;font-size:11px;color:var(--muted)}
+.g-talk-stand{display:block;height:230px;margin:6px auto 0;filter:drop-shadow(0 6px 6px rgba(0,0,0,.2));animation:gSway 4s ease-in-out infinite;transform-origin:bottom center}
+.g-line{margin:10px 0 0;padding:12px 14px;background:var(--white);border:1px solid var(--rule);border-radius:10px;line-height:1.7;font-family:var(--serif)}
+.g-plus{margin:8px 0 0;color:#c23a2b;font-weight:bold;text-align:center}
+.g-lvup{margin:8px 0 0;padding:8px;border-radius:8px;background:var(--gold);color:var(--deep);font-weight:bold;text-align:center}
+.g-row2{display:grid;gap:0}
+.g-yt{display:flex;align-items:center;gap:10px;margin-top:8px;padding:6px;border:1px solid var(--rule);border-radius:8px;background:var(--white);color:var(--rust);text-decoration:none;font-size:13px}
+.g-yt img{width:120px;aspect-ratio:16/9;object-fit:cover;border-radius:4px}
+.g-room{display:block;width:100%;margin-top:10px;border-radius:10px;border:1px solid var(--rule)}

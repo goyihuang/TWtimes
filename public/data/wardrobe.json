@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated": "2026-12-04",
+ "updated": "2026-12-05",
  "title": "臺灣年代衣櫥",
  "en": "A Wardrobe of Taiwan Through the Ages",
  "summary": "從荷西時期到戰後，每個年代的人穿什麼：頭髮、上衣、下身、配件，附 AI 影片提示詞（角色配方），片場、3D 行人共用同一份資料。",
@@ -164,6 +164,17 @@
     "#2a2a2c",
     "#f1ede4"
    ],
+   "kit": {
+    "g": "m",
+    "hair": "curly",
+    "arms": "long",
+    "pieces": [
+     "jacket:t",
+     "collar-wide:a",
+     "hat-wide:k"
+    ],
+    "w": 0.6
+   },
    "confidence": "B",
    "turntable": {
     "video": "wardrobe/voc-officer.mp4",
@@ -204,6 +215,17 @@
     "#4a3a2c",
     "#f3efe6"
    ],
+   "kit": {
+    "g": "f",
+    "hair": "bun",
+    "arms": "long",
+    "pieces": [
+     "longskirt:b",
+     "apron:a",
+     "collar-wide:a",
+     "bonnet:a"
+    ]
+   },
    "confidence": "B",
    "turntable": {
     "video": "wardrobe/dutch-woman.mp4",
@@ -244,6 +266,18 @@
     "#e6e1d4",
     "#1e1e20"
    ],
+   "kit": {
+    "g": "m",
+    "hair": "tonsure",
+    "arms": "wide",
+    "legs": "t",
+    "pieces": [
+     "robe:t",
+     "cape:a",
+     "sash:a"
+    ],
+    "w": 0.3
+   },
    "confidence": "B",
    "turntable": {
     "video": "wardrobe/dominican-friar.mp4",
@@ -284,6 +318,16 @@
     "#c9b994",
     "#3e3a33"
    ],
+   "kit": {
+    "g": "m",
+    "hair": "topknot",
+    "arms": "long",
+    "feet": "bare",
+    "pieces": [
+     "jacket:t",
+     "sash:a"
+    ]
+   },
    "confidence": "B"
   },
   {
@@ -318,6 +362,16 @@
     "#2a3340",
     "#f2efe8"
    ],
+   "kit": {
+    "g": "m",
+    "hair": "topknot",
+    "arms": "wide",
+    "pieces": [
+     "robe:t",
+     "sash:b",
+     "cap-square:b"
+    ]
+   },
    "confidence": "B",
    "turntable": {
     "video": "wardrobe/ming-scholar.mp4",
@@ -358,6 +412,16 @@
     "#9db07c",
     "#f0e3cf"
    ],
+   "kit": {
+    "g": "f",
+    "hair": "topknot",
+    "arms": "wide",
+    "pieces": [
+     "coat:t",
+     "longskirt:b",
+     "cape:a"
+    ]
+   },
    "confidence": "B",
    "turntable": {
     "video": "wardrobe/ming-lady.mp4",
@@ -398,6 +462,17 @@
     "#1d1d1d",
     "#d1ab68"
    ],
+   "kit": {
+    "g": "m",
+    "hair": "topknot",
+    "arms": "wide",
+    "pieces": [
+     "robe:t",
+     "sash:a",
+     "cap-square:k"
+    ],
+    "w": 0
+   },
    "confidence": "B",
    "turntable": {
     "video": "wardrobe/koxinga.mp4",
@@ -438,6 +513,18 @@
     "#8b8d8f",
     "#6e2b20"
    ],
+   "kit": {
+    "g": "m",
+    "hair": "short",
+    "arms": "long",
+    "legs": "b",
+    "pieces": [
+     "jacket:t",
+     "skirt:b",
+     "helmet:t"
+    ],
+    "w": 0.2
+   },
    "confidence": "C",
    "turntable": {
     "video": "wardrobe/iron-man.mp4",
@@ -478,6 +565,16 @@
     "#b7a37f",
     "#3b4a5a"
    ],
+   "kit": {
+    "g": "m",
+    "hair": "short",
+    "arms": "long",
+    "feet": "bare",
+    "pieces": [
+     "jacket:t",
+     "scarf-head:a"
+    ]
+   },
    "confidence": "C"
   },
   {
@@ -512,6 +609,17 @@
     "#3a4a6a",
     "#c9a45c"
    ],
+   "kit": {
+    "g": "m",
+    "hair": "queue",
+    "arms": "long",
+    "pieces": [
+     "robe:b",
+     "coat:t",
+     "hat-official:k"
+    ],
+    "w": 0.2
+   },
    "confidence": "B",
    "turntable": {
     "video": "wardrobe/qing-official.mp4",
@@ -552,6 +660,16 @@
     "#1f2937",
     "#d6cdb8"
    ],
+   "kit": {
+    "g": "m",
+    "hair": "queue",
+    "arms": "long",
+    "pieces": [
+     "robe:t",
+     "jacket:b",
+     "cap-melon:k"
+    ]
+   },
    "confidence": "B"
   },
   {
@@ -586,6 +704,16 @@
     "#e2d8bf",
     "#3a3530"
    ],
+   "kit": {
+    "g": "m",
+    "hair": "queue",
+    "arms": "long",
+    "pieces": [
+     "jacket:t",
+     "sash:a",
+     "scarf-head:#2c3440"
+    ]
+   },
    "confidence": "B",
    "turntable": {
     "video": "wardrobe/qing-sugar-worker.mp4",
@@ -626,6 +754,15 @@
     "#1e2e52",
     "#e8d9b0"
    ],
+   "kit": {
+    "g": "f",
+    "hair": "bun",
+    "arms": "wide",
+    "pieces": [
+     "jacket:t",
+     "longskirt:b"
+    ]
+   },
    "confidence": "B",
    "turntable": {
     "video": "wardrobe/hokkien-girl.mp4",
@@ -666,6 +803,16 @@
     "#8c5a3c",
     "#2f2b28"
    ],
+   "kit": {
+    "g": "m",
+    "hair": "long",
+    "arms": "short",
+    "legs": "skin",
+    "feet": "bare",
+    "pieces": [
+     "skirt:b"
+    ]
+   },
    "confidence": "B"
   },
   {
@@ -700,6 +847,16 @@
     "#1d1d1d",
     "#cbbf9f"
    ],
+   "kit": {
+    "g": "m",
+    "hair": "queue",
+    "arms": "long",
+    "pieces": [
+     "robe:t",
+     "vest:b",
+     "cap-melon:k"
+    ]
+   },
    "confidence": "A"
   },
   {
@@ -734,6 +891,15 @@
     "#d9e1ea",
     "#151515"
    ],
+   "kit": {
+    "g": "f",
+    "hair": "bun",
+    "arms": "wide",
+    "legs": "k",
+    "pieces": [
+     "coat:t"
+    ]
+   },
    "confidence": "A",
    "turntable": {
     "video": "wardrobe/hakka-woman.mp4",
@@ -774,6 +940,17 @@
     "#5b4c3a",
     "#7d8b5e"
    ],
+   "kit": {
+    "g": "m",
+    "hair": "queue",
+    "arms": "long",
+    "legs": "shorts",
+    "feet": "bare",
+    "pieces": [
+     "jacket:t",
+     "hat-bamboo:#c9b483"
+    ]
+   },
    "confidence": "A",
    "turntable": {
     "video": "wardrobe/farmer.mp4",
@@ -814,6 +991,18 @@
     "#c9b38a",
     "#3b2a1e"
    ],
+   "kit": {
+    "g": "m",
+    "age": "child",
+    "hair": "short",
+    "arms": "long",
+    "feet": "bare",
+    "pieces": [
+     "jacket:t",
+     "cap-student:t",
+     "bag:a"
+    ]
+   },
    "confidence": "A",
    "turntable": {
     "video": "wardrobe/kogakko-boy.mp4",
@@ -854,6 +1043,16 @@
     "#26262a",
     "#d1ab68"
    ],
+   "kit": {
+    "g": "m",
+    "hair": "short",
+    "arms": "long",
+    "legs": "t",
+    "pieces": [
+     "jacket:t",
+     "cap-student:t"
+    ]
+   },
    "confidence": "A",
    "turntable": {
     "video": "wardrobe/medical-student.mp4",
@@ -894,6 +1093,15 @@
     "#3b3b44",
     "#9b7b3f"
    ],
+   "kit": {
+    "g": "m",
+    "hair": "queue",
+    "arms": "long",
+    "pieces": [
+     "robe:b",
+     "jacket:t"
+    ]
+   },
    "confidence": "A"
   },
   {
@@ -928,6 +1136,15 @@
     "#7c2f3a",
     "#2b2b2b"
    ],
+   "kit": {
+    "g": "f",
+    "hair": "bun",
+    "arms": "wide",
+    "pieces": [
+     "jacket:t",
+     "hakama:b"
+    ]
+   },
    "confidence": "A",
    "turntable": {
     "video": "wardrobe/girl-student-1912.mp4",
@@ -968,6 +1185,18 @@
     "#e8dcc0",
     "#5a3b23"
    ],
+   "kit": {
+    "g": "m",
+    "hair": "short",
+    "arms": "long",
+    "legs": "t",
+    "pieces": [
+     "jacket:t",
+     "vest:t",
+     "tie:#6b2a2a",
+     "hat-fedora:b"
+    ]
+   },
    "confidence": "A",
    "turntable": {
     "video": "wardrobe/suit-gentleman.mp4",
@@ -1008,6 +1237,16 @@
     "#b08a4a",
     "#141414"
    ],
+   "kit": {
+    "g": "f",
+    "hair": "bob",
+    "arms": "short",
+    "legs": "skin",
+    "pieces": [
+     "qipao:t",
+     "parasol:b"
+    ]
+   },
    "confidence": "A",
    "turntable": {
     "video": "wardrobe/modern-girl.mp4",
@@ -1048,6 +1287,17 @@
     "#f2f0ea",
     "#8a1f2a"
    ],
+   "kit": {
+    "g": "f",
+    "hair": "bob",
+    "arms": "long",
+    "legs": "skin",
+    "pieces": [
+     "skirt:t",
+     "collar-sailor:t",
+     "bow:a"
+    ]
+   },
    "confidence": "A",
    "turntable": {
     "video": "wardrobe/schoolgirl-sailor.mp4",
@@ -1088,6 +1338,16 @@
     "#e0caa0",
     "#b4553c"
    ],
+   "kit": {
+    "g": "f",
+    "hair": "bun",
+    "arms": "wide",
+    "pieces": [
+     "coat:t",
+     "longskirt:b"
+    ],
+    "w": 0.5
+   },
    "confidence": "A",
    "turntable": {
     "video": "wardrobe/geiko.mp4",
@@ -1128,6 +1388,19 @@
     "#5a5a58",
     "#d8c9a3"
    ],
+   "kit": {
+    "g": "m",
+    "hair": "short",
+    "arms": "long",
+    "legs": "shorts",
+    "feet": "bare",
+    "pieces": [
+     "jacket:t",
+     "towel:w",
+     "hat-bamboo:a"
+    ],
+    "w": 0.6
+   },
    "confidence": "A",
    "turntable": {
     "video": "wardrobe/rickshaw-puller.mp4",
@@ -1168,6 +1441,16 @@
     "#6b6f73",
     "#c9c3b6"
    ],
+   "kit": {
+    "g": "f",
+    "hair": "short",
+    "hairColor": "#bdb9b1",
+    "arms": "long",
+    "pieces": [
+     "jacket:t",
+     "cape:a"
+    ]
+   },
    "confidence": "C",
    "turntable": {
     "video": "wardrobe/wartime-grandma.mp4",
@@ -1208,6 +1491,16 @@
     "#4d4630",
     "#2a2a2a"
    ],
+   "kit": {
+    "g": "m",
+    "hair": "short",
+    "arms": "long",
+    "legs": "b",
+    "pieces": [
+     "jacket:t",
+     "cap-student:t"
+    ]
+   },
    "confidence": "C"
   },
   {
@@ -1242,6 +1535,16 @@
     "#5b5a52",
     "#f2f0ea"
    ],
+   "kit": {
+    "g": "f",
+    "hair": "bob",
+    "arms": "long",
+    "legs": "b",
+    "pieces": [
+     "collar-sailor:a",
+     "bag:a"
+    ]
+   },
    "confidence": "C"
   },
   {
@@ -1276,6 +1579,14 @@
     "#55595e",
     "#1a1a1a"
    ],
+   "kit": {
+    "g": "m",
+    "hair": "short",
+    "arms": "long",
+    "pieces": [
+     "jacket:t"
+    ]
+   },
    "confidence": "C",
    "turntable": {
     "video": "wardrobe/zhongshan-clerk.mp4",
@@ -1316,6 +1627,14 @@
     "#5e5136",
     "#1f1f1f"
    ],
+   "kit": {
+    "g": "m",
+    "hair": "short",
+    "arms": "long",
+    "pieces": [
+     "cap-big:t"
+    ]
+   },
    "confidence": "C"
   },
   {
@@ -1350,6 +1669,16 @@
     "#141414",
     "#7a5b3a"
    ],
+   "kit": {
+    "g": "f",
+    "hair": "bob",
+    "arms": "short",
+    "legs": "skin",
+    "pieces": [
+     "skirt:b",
+     "bag:a"
+    ]
+   },
    "confidence": "C",
    "turntable": {
     "video": "wardrobe/postwar-schoolgirl.mp4",
@@ -1390,8 +1719,19 @@
     "#e3d6c0",
     "#2a2a2a"
    ],
+   "kit": {
+    "g": "f",
+    "hair": "bob",
+    "arms": "short",
+    "legs": "skin",
+    "pieces": [
+     "qipao:t",
+     "handbag:a"
+    ]
+   },
    "confidence": "C"
   }
  ],
- "paletteNote": "配色順序：上衣、下身、配件（3D 年代行人與人形色塊照這個順序上色）"
+ "paletteNote": "配色順序：上衣、下身、配件（3D 年代行人與人形色塊照這個順序上色）",
+ "kitNote": "kit＝3D 年代行人換裝用（src/shared/outfits.js）：g 性別、hair 髮型、arms 袖子、legs 腿色、feet 鞋、pieces 服裝件:色位（t 上衣 b 下身 a 配件＝palette 三色，w 白 k 黑或色碼）、w 出現在街上的權重（0＝不混進路人）。"
 }

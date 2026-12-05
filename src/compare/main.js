@@ -4,6 +4,7 @@ import { threeURL, imagePath, hasReal, realPath } from './links.js';
 import { eraTexts } from './eras.js';
 import { mountSiteNav, recentScene } from '../shared/site-nav.js';
 import { mountZukanTabs, markSeen } from '../shared/zukan.js';
+import { siteForScene, streetHref } from '../sites/index.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -116,6 +117,8 @@ async function update() {
   // 頁首「3D 街景」也到同一個年代與鏡位；年代記篩出這個景點的故事
   nav?.update(scene.id); const n3 = $('navScene'); if (n3) n3.href = $('back').getAttribute('href');
   $('toChron').href = './chronicle.html#sc=' + encodeURIComponent(scene.chronicle || scene.id);
+  // 同一個地點的全臺街景（主角建物與 3D 場景同一個模型，src/sites/）
+  { const site = siteForScene(scene.place), st = $('toStreet'); if (st) { st.hidden = !site; if (site) st.href = streetHref(site); } }
   $('hint').textContent = (mode === 'all' ? '這個取景的所有年代，依年代排列。' : mode === 'pair' ? '兩張全圖依序呈現。' : '左右拖曳，或用方向鍵移動分隔線。')
     + (a.render === false ? (scene.note || '館藏照片與情境圖的拍攝位置、比例各異。') : hasReal(scene) && look === 'real' ? '寫實圖是 AI 生成，已對齊 3D 同一個鏡位；標「3D」的年代寫實圖還沒做好。可切回「3D 重建」看考證版。' : '3D 畫面是同一個鏡位，點「在 3D 看這一年」可接著自己轉動鏡頭。');
   saveLink();

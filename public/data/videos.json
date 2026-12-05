@@ -1,22 +1,21 @@
 {
  "note": "果一ai想 YouTube 頻道的影片，網站影片頁與 3D 景點面板使用。tools/youtube/sync.mjs 每天從頻道 RSS 更新；places 依標題與說明自動比對 scene-registry 的景點名稱與別名，manualPlaces 為人工指定（同步時保留）。",
  "channel": "UCjpi2in-xi2DNlDk2W2xHrQ",
- "updated": "2026-12-04",
+ "updated": "2026-12-05",
  "videos": [
   {
    "id": "UEpuJg9VJvk",
    "title": "臺南車站 1912→2026｜同一個位置，五個年代｜臺灣歷史車站系列 EP1",
    "date": "2026-12-04",
-   "seconds": 37,
-   "manualPlaces": [
-    "tainan-station"
-   ],
+   "desc": "同一個位置、五個年代，看臺南車站怎麼一路變成今天的樣子。 00:00 1912 第一代木造臺南驛 00:06 1936 第二代臺南驛落成（二樓鐵道飯店） 00:13 1970 戰後府城門戶 00:19 2019 地下化前 00:26 2026 列車走入地下 00:30 配置圖：站房與月臺九十年沒動 #臺南車站 #台灣歷史 #今昔對照",
+   "short": false,
    "kind": "video",
    "places": [
     "tainan-station"
    ],
-   "desc": "同一個位置、五個年代，看臺南車站怎麼一路變成今天的樣子。先用 3D 依史料重建各年代站房、廣場與街道位置，再以 AI（Kling）轉成寫實畫面。AI 生成畫面，非原始影像。配樂：果一ai想（Suno 創作）。",
-   "short": false
+   "manualPlaces": [
+    "tainan-station"
+   ]
   },
   {
    "id": "rG7U4APdo5w",
@@ -300,6 +299,7 @@
    "desc": "一首歌配上ai想像的大稻埕舊時光河岸風景。",
    "kind": "mv",
    "places": [
+    "dadaocheng",
     "taipei-basin"
    ]
   },
@@ -325,6 +325,7 @@
    "desc": "試著將《南街殷賑》這幅台灣膠彩畫大師郭雪湖於1930年創作的經典畫作中大稻埕景象以趣味的方式融入音樂MV的場景中。",
    "kind": "mv",
    "places": [
+    "dadaocheng",
     "taipei-basin"
    ]
   },
@@ -335,6 +336,7 @@
    "seconds": 180,
    "kind": "mv",
    "places": [
+    "dadaocheng",
     "taipei-basin"
    ]
   },
@@ -387,6 +389,7 @@
    "seconds": 288,
    "kind": "video",
    "places": [
+    "dadaocheng",
     "taipei-basin"
    ]
   },

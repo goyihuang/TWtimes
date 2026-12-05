@@ -47,7 +47,7 @@ for (const m of Object.keys(SCREEN_MODES)) {
 }
 assert(Object.keys(SCREEN_MODES).every(k => TRANSITION_MODES[k] && isScreenMode(k)) && !isScreenMode('grow') && TRANSITION_MODES.cut, '全站轉場選單含像素轉場');
 assert(screenSeconds(3.2) > 1 && screenSeconds(3.2) < 2 && screenSeconds(20) === 2.6 && screenSeconds(0.1) === 0.6, '像素轉場時間 0.6–2.6 秒');
-for (const f of ['src/tainan/main.js', 'src/anping/main.js', 'src/shared/legacy-bridge.js']) assert(fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8').includes('SCREEN_MODES'), `${f} 列出像素轉場`);
+for (const f of ['src/shared/station-engine.js', 'src/anping/main.js', 'src/shared/legacy-bridge.js']) assert(fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8').includes('SCREEN_MODES'), `${f} 列出像素轉場`);
 assert(/twScreenTransition\?\.\(renderer\.domElement\)/.test(fs.readFileSync(new URL('../public/app.js', import.meta.url), 'utf8')), 'app.js 換年代時會呼叫像素轉場');
 
 // ── 看板樹 ──
