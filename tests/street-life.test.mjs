@@ -45,7 +45,7 @@ for (const id of ['sedan', 'hatch', 'suv', 'taxi', 'truck', 'bus', 'scooter']) {
 const routes = [{ pts: [[-50, 5], [50, 5]], y: 0.06, width: 1.8 }];
 const crowd = createCrowd({ routes, count: 40, seed: 2 });
 for (let i = 0; i < 300; i++) crowd.update(1 / 30);
-assert(crowd.count === 40 && crowd.group.children.length === 8, '行人 40 人、8 個部位各一組 InstancedMesh');
+assert(crowd.count === 40 && crowd.group.children.length >= 8 && crowd.group.children.length <= 30 && crowd.group.children.every(m => m.isInstancedMesh), `行人 40 人、每種部位／服裝件一組 InstancedMesh（${crowd.group.children.length} 組）`);
 assert(crowd.people.every(p => Number.isFinite(p.x) && Math.abs(p.z - 5) < 2.2), '行人都在人行道上');
 let close = 0; for (const a of crowd.people) for (const b of crowd.people) if (a !== b && Math.hypot(a.x - b.x, a.z - b.z) < 0.3) close++;
 assert(close <= 4, `行人會互相讓路（貼在一起 ${close / 2} 對）`);

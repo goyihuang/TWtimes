@@ -37,6 +37,12 @@
         "#2b3350",
         "#9fb3d6"
       ],
+      "kit3d": {
+        "g": "f",
+        "hair": "bob",
+        "hairColor": "#3a2a20",
+        "skin": "#e6c4a4"
+      },
       "looks": [
         {
           "id": "auto",
@@ -50,6 +56,19 @@
           "outfit": {
             "zh": "白色短袖制服襯衫、淺藍色領結、深藍百褶短裙、白短襪、白色帆布鞋",
             "en": "white short-sleeved school shirt with a light blue bow tie, navy pleated skirt, white ankle socks, white canvas sneakers"
+          },
+          "kit": {
+            "arms": "short",
+            "legs": "skin",
+            "pieces": [
+              "skirt:b",
+              "bow:a"
+            ],
+            "colors": {
+              "t": "#f4f4f2",
+              "b": "#2b3350",
+              "a": "#9fb3d6"
+            }
           }
         }
       ],
@@ -101,6 +120,12 @@
         "#6f93b8",
         "#ffffff"
       ],
+      "kit3d": {
+        "g": "f",
+        "hair": "long",
+        "hairColor": "#141312",
+        "skin": "#e3c1a1"
+      },
       "looks": [
         {
           "id": "today",
@@ -113,6 +138,16 @@
           "outfit": {
             "zh": "白色短袖 T 恤、反折淺藍高腰直筒牛仔褲、白色休閒鞋",
             "en": "plain white short-sleeved T-shirt, light blue high-waisted straight jeans with rolled cuffs, white sneakers"
+          },
+          "kit": {
+            "hair": "ponytail",
+            "arms": "short",
+            "legs": "b",
+            "colors": {
+              "t": "#f6f5f0",
+              "b": "#6f93b8",
+              "a": "#ffffff"
+            }
           },
           "ref": "cast/kikumoto-today.jpg"
         },
@@ -127,6 +162,19 @@
           "outfit": {
             "zh": "米白提花立領大襟短衫、寬袖、盤扣，深咖啡長百褶裙、白長襪、黑色瑪莉珍鞋，戴長項鍊與垂墜耳環",
             "en": "ivory jacquard high-collared dajin blouse with wide sleeves and frog buttons, long dark brown pleated skirt, white stockings, black Mary Jane shoes, long pendant necklace and drop earrings"
+          },
+          "kit": {
+            "hair": "bun",
+            "arms": "wide",
+            "pieces": [
+              "jacket:t",
+              "longskirt:b"
+            ],
+            "colors": {
+              "t": "#efe6d2",
+              "b": "#5a3e2c",
+              "a": "#c9a45c"
+            }
           },
           "ref": "cast/kikumoto-1920s.jpg"
         }
@@ -161,6 +209,12 @@
         "#c9b89f",
         "#9aa79a"
       ],
+      "kit3d": {
+        "g": "f",
+        "hair": "curly",
+        "hairColor": "#1a1716",
+        "skin": "#e0bd9c"
+      },
       "looks": [
         {
           "id": "today",
@@ -173,6 +227,20 @@
           "outfit": {
             "zh": "米白蕾絲領長袖襯衫、咖啡皮帶、米色打褶西裝褲、裸色高跟鞋、斜背皮包、細手錶",
             "en": "cream long-sleeved blouse with a lace collar, brown leather belt, beige pleated trousers, nude heels, brown shoulder bag, slim wristwatch"
+          },
+          "kit": {
+            "hair": "ponytail",
+            "arms": "long",
+            "legs": "b",
+            "pieces": [
+              "sash:a",
+              "handbag:a"
+            ],
+            "colors": {
+              "t": "#efe8dc",
+              "b": "#c9b89f",
+              "a": "#6b4a32"
+            }
           }
         },
         {
@@ -186,6 +254,19 @@
           "outfit": {
             "zh": "灰綠底淡粉花紋織錦長旗袍、短袖、盤扣、側開衩，裸色高跟鞋、手拿包",
             "en": "grey-green brocade ankle-length qipao with pale floral pattern, short sleeves, frog buttons and side slit, nude heels, small clutch"
+          },
+          "kit": {
+            "hair": "bun",
+            "arms": "short",
+            "legs": "skin",
+            "pieces": [
+              "qipao:t"
+            ],
+            "colors": {
+              "t": "#9aa79a",
+              "b": "#d9b7b0",
+              "a": "#d8c4a8"
+            }
           }
         },
         {
@@ -199,6 +280,20 @@
           "outfit": {
             "zh": "米白水手領長袖上衣、深藍領帶結、胸前校徽，深藍長百褶裙、白短襪、咖啡色樂福鞋，手抱書本",
             "en": "cream long-sleeved sailor-collar blouse with a navy ribbon tie and school badge, long navy pleated skirt, white socks, brown loafers, holding a book"
+          },
+          "kit": {
+            "hair": "braids",
+            "arms": "long",
+            "pieces": [
+              "longskirt:b",
+              "collar-sailor:b",
+              "tie:b"
+            ],
+            "colors": {
+              "t": "#efe8dc",
+              "b": "#24305a",
+              "a": "#24305a"
+            }
           }
         },
         {
@@ -212,6 +307,19 @@
           "outfit": {
             "zh": "淡灰綠底小花和服、淺桃色腰帶、白足袋、草履",
             "en": "pale sage-green kimono with small floral pattern, light peach obi, white tabi socks and zori sandals"
+          },
+          "kit": {
+            "hair": "bun",
+            "arms": "wide",
+            "pieces": [
+              "kimono:t",
+              "obi:a"
+            ],
+            "colors": {
+              "t": "#b7c2ad",
+              "b": "#b7c2ad",
+              "a": "#e9b9a6"
+            }
           }
         }
       ],
@@ -245,6 +353,12 @@
         "#e9e3d8",
         "#1c1c1c"
       ],
+      "kit3d": {
+        "g": "f",
+        "hair": "long",
+        "hairColor": "#121110",
+        "skin": "#e2bf9f"
+      },
       "looks": [
         {
           "id": "1960",
@@ -253,6 +367,19 @@
           "outfit": {
             "zh": "豹紋長袖排扣及膝洋裝、米白內搭、黑色長筒靴",
             "en": "leopard-print long-sleeved button-front knee-length coat dress over a cream top, black knee-high boots"
+          },
+          "kit": {
+            "arms": "long",
+            "legs": "k",
+            "pieces": [
+              "skirt:t",
+              "sash:k"
+            ],
+            "colors": {
+              "t": "#b48a52",
+              "b": "#e9e3d8",
+              "a": "#1c1c1c"
+            }
           }
         },
         {
@@ -266,6 +393,19 @@
           "outfit": {
             "zh": "灰藍立領大襟衫、盤扣、深青長裙，樸素內斂",
             "en": "grey-blue high-collared dajin blouse with frog buttons, long dark teal skirt, plain and modest"
+          },
+          "kit": {
+            "hair": "bun",
+            "arms": "wide",
+            "pieces": [
+              "jacket:t",
+              "longskirt:b"
+            ],
+            "colors": {
+              "t": "#6d8196",
+              "b": "#2c3d3e",
+              "a": "#1c1c1c"
+            }
           }
         },
         {
@@ -279,6 +419,18 @@
           "outfit": {
             "zh": "米白高領細褶 blouse、深藍長裙",
             "en": "cream high-necked pintucked blouse, long navy skirt"
+          },
+          "kit": {
+            "hair": "bun",
+            "arms": "long",
+            "pieces": [
+              "longskirt:b"
+            ],
+            "colors": {
+              "t": "#f0ebe0",
+              "b": "#263252",
+              "a": "#1c1c1c"
+            }
           }
         },
         {
@@ -288,6 +440,18 @@
           "outfit": {
             "zh": "米白長袖襯衫、深咖啡皮帶、米色寬褲",
             "en": "cream long-sleeved shirt, dark brown belt, beige wide-leg trousers"
+          },
+          "kit": {
+            "arms": "long",
+            "legs": "b",
+            "pieces": [
+              "sash:a"
+            ],
+            "colors": {
+              "t": "#efe9de",
+              "b": "#d9c9ad",
+              "a": "#4a3326"
+            }
           }
         }
       ],
@@ -322,6 +486,12 @@
         "#7e6d58",
         "#5a3a24"
       ],
+      "kit3d": {
+        "g": "m",
+        "hair": "short",
+        "hairColor": "#151413",
+        "skin": "#d4ad8c"
+      },
       "looks": [
         {
           "id": "1935",
@@ -330,6 +500,21 @@
           "outfit": {
             "zh": "淺咖啡粗呢三件式西裝、白襯衫、斜紋領帶、胸袋方巾、咖啡色皮鞋",
             "en": "light brown tweed three-piece suit, white shirt, patterned tie, pocket square, brown leather oxfords"
+          },
+          "kit": {
+            "arms": "long",
+            "legs": "t",
+            "pieces": [
+              "jacket:t",
+              "vest:t",
+              "tie:#5a3a24",
+              "hat-fedora:#d9cdb2"
+            ],
+            "colors": {
+              "t": "#9c8a72",
+              "b": "#7e6d58",
+              "a": "#5a3a24"
+            }
           }
         }
       ],
@@ -364,6 +549,12 @@
         "#d9cdb8",
         "#c8b8a0"
       ],
+      "kit3d": {
+        "g": "f",
+        "hair": "bob",
+        "hairColor": "#181615",
+        "skin": "#e0bd9c"
+      },
       "looks": [
         {
           "id": "1935",
@@ -372,6 +563,18 @@
           "outfit": {
             "zh": "淡灰綠底花卉刺繡長旗袍、短袖、側開衩、珍珠耳環、金手鍊、米色高跟鞋",
             "en": "pale grey-green ankle-length qipao with embroidered flowers, short sleeves and side slit, pearl earrings, gold bracelet, beige heels"
+          },
+          "kit": {
+            "arms": "short",
+            "legs": "skin",
+            "pieces": [
+              "qipao:t"
+            ],
+            "colors": {
+              "t": "#b9b7a2",
+              "b": "#d9cdb8",
+              "a": "#c8b8a0"
+            }
           }
         }
       ],
@@ -405,6 +608,13 @@
         "#efe6d6",
         "#d8c8b0"
       ],
+      "kit3d": {
+        "g": "m",
+        "age": "baby",
+        "hair": "short",
+        "hairColor": "#1b1918",
+        "skin": "#ebcbb0"
+      },
       "looks": [
         {
           "id": "1935",
@@ -413,10 +623,20 @@
           "outfit": {
             "zh": "米白短袖針織連身衣、米色小布鞋，被母親抱在懷裡",
             "en": "cream short-sleeved knit romper and beige baby booties, held in his mother's arms"
+          },
+          "kit": {
+            "arms": "short",
+            "legs": "skin",
+            "colors": {
+              "t": "#efe6d6",
+              "b": "#efe6d6",
+              "a": "#d8c8b0"
+            }
           }
         }
       ],
       "wardrobe": []
     }
-  ]
+  ],
+  "kitNote": "kit3d／look.kit＝3D 換裝用（src/shared/outfits.js）：主角自己的髮型、髮色、膚色固定；換穿衣櫥服裝時衣服照衣櫥人物的 kit。"
 }
