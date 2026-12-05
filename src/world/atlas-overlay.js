@@ -14,6 +14,7 @@ import { showCredits, creditsOf } from '../shared/credits.js';
 import { parseCommand, speechCtor, listenOnce } from '../shared/commands.js';
 import { loadEntries, searchAll, bestPlace, histForYear, setSearchHandler, KINDS } from '../shared/site-search.js';
 import { mountDossier } from './dossier-ui.js';
+import { LC_YEARS, lcId, lcYearOf, loadLandcover, lcSummary } from './landcover.js';
 import { ISLAND_VIEW } from './start.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -26,6 +27,13 @@ export function mapHref({ lat, lng, d }, hist, sel) {
   p.set('v', `${lat.toFixed(4)},${lng.toFixed(4)},${distToZoom(d)}`);
   if (hist) p.set('hist', hist);
   return './map.html#' + p.toString();
+}
+
+// 資料上色選單：土地覆蓋九個年份放在同一組
+function lensOptions(layers) {
+  const lens = layers.filter(l => l.kind === 'lens'), opt = l => `<option value="${l.id}">${esc(l.label)}</option>`;
+  const lc = lens.filter(l => l.group === 'landcover');
+  return lens.filter(l => l.group !== 'landcover').map(opt).join('') + (lc.length ? `<optgroup label="臺灣百年土地覆蓋（拖年份看變化）">${lc.map(opt).join('')}</optgroup>` : '');
 }
 
 export async function mountAtlasOverlay(api, { base = document.baseURI, currentId = null, ui = {} } = {}) {
@@ -72,9 +80,16 @@ export async function mountAtlasOverlay(api, { base = document.baseURI, currentI
         <p class="fine">中研院百年歷史地圖是非商業授權（CC BY-NC），放在<b>學習區</b>：那裡不放贊助與委託。</p>
         <a class="wa-btn wa-learn" href="${esc(learnHref(location.href))}">到學習區疊古地圖 ↗</a><select id="waHist" hidden></select><input id="waOp" type="range" min="0.1" max="1" step="0.05" hidden><p id="waNote" hidden></p></section>`}
         <section class="wa-sec wa-lens"><b>資料上色</b>
-        <label>用開放資料替山形上色<select id="waLens"><option value="">（不上色）</option>${api.historyLayers.filter(l => l.kind === 'lens').map(l => `<option value="${l.id}">${esc(l.label)}</option>`).join('')}</select></label>
+        <label>用開放資料替山形上色<select id="waLens"><option value="">（不上色）</option>${lensOptions(api.historyLayers)}</select></label>
+        <div class="wa-lc" id="waLc" hidden>
+          <div class="wa-lc-row"><button id="waLcPlay" class="wa-btn" type="button" aria-label="從 1904 播到 2015">▶ 播放</button><b id="waLcYear"></b></div>
+          <input id="waLcSlider" type="range" min="0" max="${LC_YEARS.length - 1}" step="1" aria-label="土地覆蓋年份" list="waLcTicks">
+          <div class="wa-lc-ticks" aria-hidden="true">${LC_YEARS.map(y => `<span>${String(y).slice(2)}</span>`).join('')}</div>
+          <div class="wa-lc-bar" id="waLcBar" aria-label="各類土地比例"></div>
+          <p class="fine" id="waLcStat"></p>
+        </div>
         <ul class="wa-legend" id="waLegend" hidden></ul><p class="fine" id="waLensNote"></p>
-        <p class="fine">和古地圖同時只能疊一層；透明度共用上面的滑桿。<a href="./about.html#src-boch">出處 ↗</a></p></section>
+        <p class="fine">和古地圖同時只能疊一層；透明度共用上面的滑桿。<a href="./about.html#sources">出處 ↗</a></p></section>
         ${overlays.map(o => `<section class="wa-sec" data-overlay="${esc(o.id)}"></section>`).join('')}
         <section class="wa-sec"><label class="row"><input id="waModern" type="checkbox"> 顯示現代建物與道路</label></section>
         <p class="fine" id="waCredits"></p>
@@ -174,12 +189,33 @@ export async function mountAtlasOverlay(api, { base = document.baseURI, currentI
     $('waNote').textContent = !lens && L?.note || '';
     $('waLensNote').textContent = lens ? L.note : '';
     const lg = $('waLegend'); lg.hidden = !lens; lg.innerHTML = lens ? L.legend.map(x => `<li><i style="background:${x.color}"></i>${esc(x.label)}</li>`).join('') : '';
+    lcSync(L);
     lb.classList.toggle('on', !!L || !!heritage?.on || !!temples?.on); lb.textContent = L ? (lens ? '圖層・資料' : `圖層・${L.year}`) : '圖層';
     credits(); syncSoon();
   };
   ls.onchange = () => { api.setHistory(ls.value || null, ls.value ? Math.max(+op.value, 0.85) : +op.value); if (ls.value) op.value = api.state.histOp; hs.value = ''; note(); };
   hs.onchange = () => { ls.value = ''; api.setHistory(hs.value || null, +op.value); if (hs.value && api.state.modern) { mo.checked = false; api.setModern(false); } if (!hs.value && !api.state.modern) { mo.checked = true; api.setModern(true); } note(); };
   op.oninput = () => { api.setHistoryOpacity(+op.value); syncSoon(); };
+  // ── 土地覆蓋：年份滑桿＋播放＋各類比例條（選了任一年份才出現） ──
+  const lcBox = $('waLc'), lcS = $('waLcSlider'), lcPlay = $('waLcPlay'); let lcMeta = null, lcTimer = null;
+  loadLandcover(base).then(m => { lcMeta = m; if (!m) root.querySelectorAll('#waLens optgroup').forEach(g => g.remove()); lcSync(api.historyLayers.find(l => l.id === api.state.hist)); });
+  function lcSync(L) {
+    const y = lcYearOf(L?.id); lcBox.hidden = !y || !lcMeta; if (lcBox.hidden) { lcStop(); return; }
+    lcS.value = LC_YEARS.indexOf(y); $('waLcYear').textContent = `${y} 年`;
+    const sm = lcSummary(lcMeta, y);
+    $('waLcBar').innerHTML = sm ? L.legend.map(c => `<i style="background:${c.color};flex:${(sm.share[c.id] || 0).toFixed(4)}" title="${esc(c.label)} ${Math.round((sm.share[c.id] || 0) * 100)}%"></i>`).join('') : '';
+    $('waLcStat').textContent = sm ? `建成區 ${sm.built.toLocaleString()} km²（占 ${(sm.share.built * 100).toFixed(1)}%）${sm.builtX && y !== lcMeta.years[0] ? `，是 ${lcMeta.years[0]} 年的 ${sm.builtX.toFixed(1)} 倍` : ''}；森林占 ${Math.round(sm.share.forest * 100)}%、農地占 ${Math.round(sm.share.farm * 100)}%。` : '';
+  }
+  const lcSet = i => { ls.value = lcId(LC_YEARS[i]); api.setHistory(ls.value, api.state.histOp); note(); };
+  lcS.oninput = () => { lcStop(); lcSet(+lcS.value); };
+  function lcStop() { clearInterval(lcTimer); lcTimer = null; lcPlay.textContent = '▶ 播放'; }
+  lcPlay.onclick = () => {
+    if (lcTimer) return lcStop();
+    let i = +lcS.value >= LC_YEARS.length - 1 ? 0 : +lcS.value; lcSet(i);
+    lcPlay.textContent = '❚❚ 暫停';
+    lcTimer = setInterval(() => { i++; if (i >= LC_YEARS.length) return lcStop(); lcSet(i); }, 1800);
+  };
+
   mo.onchange = () => { api.setModern(mo.checked); syncSoon(); };
 
   // ── 資料圖層（overlays.json）：目前有文化資產；新的 kind 在這裡接 ──

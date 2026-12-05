@@ -4,6 +4,7 @@
 import * as T from 'three';
 import { HISTORY_LAYERS, historyLayersFor } from '../atlas/layers.js';
 import { dataLenses } from './data-lens.js';
+import { landcoverLenses } from './landcover.js';
 
 export { HISTORY_LAYERS };
 const BLANK = (() => { const t = new T.DataTexture(new Uint8Array(4), 1, 1); t.needsUpdate = true; return t; })();
@@ -25,7 +26,7 @@ export function createHistory({ onChange, base } = {}) {
   const uOp = { value: 0 };
   // 古地圖＋資料上色（data-lens.js，kind: 'lens'，自己在 canvas 上畫，不抓圖磚）共用同一個貼圖槽
   // 中研院古地圖只在學習區（?learn=1）；資料上色（開放資料）到處都有
-  const LAYERS = [...historyLayersFor(), ...dataLenses(base)];
+  const LAYERS = [...historyLayersFor(), ...dataLenses(base), ...landcoverLenses(base)];
   let layer = null, busy = 0; const MAX = 4;
   const imgCache = new Map(); // url → Promise<ImageBitmap|null>
   const img = url => {
