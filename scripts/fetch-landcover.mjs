@@ -12,7 +12,18 @@ import { deflateSync } from 'node:zlib';
 import { readNetCDF } from './lib/netcdf3.mjs';
 
 export const YEARS = [1904, 1924, 1956, 1982, 1994, 2000, 2005, 2010, 2015];
-const ZENODO = y => `https://zenodo.org/records/1256484/files/${y}_500m_6PFT.nc?download=1`;
+// Zenodo 對沒有 User-Agent 的請求會回 403；兩個網址輪流試
+const ZENODO = y => [`https://zenodo.org/api/records/1256484/files/${y}_500m_6PFT.nc/content`, `https://zenodo.org/records/1256484/files/${y}_500m_6PFT.nc?download=1`];
+const UA = { 'User-Agent': 'twtimes-landcover/1.0 (+https://twtimes.pages.dev)', Accept: 'application/octet-stream,*/*' };
+async function download(y) {
+  let last = '';
+  for (const u of ZENODO(y)) for (let k = 0; k < 3; k++) {
+    try { const r = await fetch(u, { headers: UA, signal: AbortSignal.timeout(120000) }); if (r.ok) return new Uint8Array(await r.arrayBuffer()); last = `HTTP ${r.status}`; }
+    catch (e) { last = e.message; }
+    await new Promise(res => setTimeout(res, 2000 * (k + 1)));
+  }
+  throw new Error(`${y} 下載失敗 ${last}`);
+}
 const OUT = 'public/data/landcover';
 // 原檔 LU_TYPE 代碼 → 調色盤索引（0 留給透明）
 export const CLASSES = [
@@ -125,8 +136,7 @@ async function main() {
   try {
     if (files.length) for (const f of files) { const y = +(/(\d{4})/.exec(f.split('/').pop())?.[1]); if (!YEARS.includes(y)) throw new Error(`看不出 ${f} 的年份`); years.push({ year: y, data: readYear(readFileSync(f)) }); }
     else for (const y of YEARS) {
-      const r = await fetch(ZENODO(y), { signal: AbortSignal.timeout(120000) }); if (!r.ok) throw new Error(`${y} 下載失敗 HTTP ${r.status}`);
-      years.push({ year: y, data: readYear(new Uint8Array(await r.arrayBuffer())) }); console.log('已下載', y);
+      years.push({ year: y, data: readYear(await download(y)) }); console.log('已下載', y);
     }
   } catch (e) {
     if (soft && existsSync(`${OUT}/landcover.json`)) { console.warn('下載失敗，沿用現有資料：', e.message); return; }
