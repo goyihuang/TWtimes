@@ -2,6 +2,8 @@
 
 [進入今昔街影](https://goyihuang.github.io/TWtimes/)：首頁直接是 3D 街景（臺南驛前），上方景點列可切換全部景點，Ctrl＋K 開景點目錄；[全臺地圖](https://goyihuang.github.io/TWtimes/map.html)可在地圖、圖鑑與時間軸上找景點、疊中研院百年歷史地圖。也可用 `?place=` 直接開啟，例如[臺北車站](https://goyihuang.github.io/TWtimes/?place=taipei)、[高雄車站](https://goyihuang.github.io/TWtimes/?place=kaohsiung)、[安平・大員](https://goyihuang.github.io/TWtimes/?place=anping)。
 
+
+**共用知識庫**：看過的 skill、工具、參考網站、資料來源，以及平台建立過程與其他專案取用方式，集中在 [docs/knowledge/](docs/knowledge/README.md)。
 ## 首頁、景點切換與現代街景
 
 - 根目錄直接開 3D 街景，導覽卡介紹景點列、景點目錄與全臺地圖。
