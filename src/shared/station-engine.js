@@ -10,6 +10,7 @@ import { Post } from '../yuanshan/post.js';
 import { createEraGrow, eraScrubber, TRANSITION } from '../shared/era-grow.js';
 import { SCREEN_MODES, isScreenMode, screenTransition, screenSeconds } from '../shared/pixel-transition.js';
 import { OSM_CREDIT } from '../shared/credits.js';
+import { setCrowdWeather } from './crowd.js';
 import { cloudTex, rng } from '../tainan/kit.js';
 import { fitNear } from './depth.js';
 
@@ -129,7 +130,7 @@ export async function createStationScene(canvas, ui = {}, cfg) {
     // 雨天濕面：降低粗糙度、壓暗底色，讓天空與燈光倒映
     const wet = w === 'rain' ? 1 : w === 'fog' ? 0.3 : 0;
     for (const { m, rough, color } of [...e.wetMats, ...stationWet]) { m.roughness = rough * (1 - wet * 0.72); m.color.copy(color).multiplyScalar(1 - wet * 0.32); }
-    rain.visible = w === 'rain';
+    rain.visible = w === 'rain'; setCrowdWeather(w);   // 行人下雨撐傘
     post.bloom.strength = 0.08 + n * 0.28; post.bloom.threshold = 3.0 - n * 1.6; post.bloom.radius = 0.45;
     const gu = post.grade.uniforms; gu.uSunVis.value = 0;
     for (const t of clockFaces) { const g = t.image.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, 256, 96); g.fillStyle = '#fff'; g.font = '900 72px monospace'; g.textAlign = 'center'; g.fillText(String(Math.floor(state.hour)).padStart(2, '0') + ':' + String(Math.round(state.hour % 1 * 60)).padStart(2, '0'), 128, 74); t.needsUpdate = true; }

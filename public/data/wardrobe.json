@@ -28,8 +28,7 @@
    "en": "Indigenous Peoples",
    "years": "依族群",
    "chronicle": "prehistory",
-   "status": "soon",
-   "note": "依族群分頁（泰雅 Atayal、排灣 Paiwan、阿美 Amis…），不依年代。照片只取正裝與日常、標正確族名，整理中。"
+   "note": "依族群分，不依年代：阿美 Amis（Pangcah）、泰雅 Atayal、排灣 Paiwan、布農 Bunun 先做男女盛裝 3D 造型（信心 C，待用博物館典藏校正）。照片只取正裝與日常、標正確族名。"
   },
   {
    "id": "dutch",
@@ -132,6 +131,419 @@
   }
  ],
  "personas": [
+  {
+   "id": "amis-man",
+   "period": "indigenous",
+   "name": "阿美族 男子盛裝",
+   "en": "Amis (Pangcah) man in festival dress",
+   "who": {
+    "zh": "阿美族青年男子",
+    "en": "young Amis man"
+   },
+   "parts": {
+    "head": {
+     "zh": "白色羽毛頭冠（依年齡階層）",
+     "en": "white feather headdress marking his age grade"
+    },
+    "top": {
+     "zh": "紅色短上衣、白珠串項鍊",
+     "en": "short red jacket with a white bead necklace"
+    },
+    "bottom": {
+     "zh": "黑色腰裙、赤腳",
+     "en": "black waist skirt, barefoot"
+    },
+    "acc": {
+     "zh": "斜背情人袋（alufo）",
+     "en": "alufo side bag worn across the body"
+    }
+   },
+   "palette": [
+    "#b8282a",
+    "#1d1d1f",
+    "#e8e0cc"
+   ],
+   "kit": {
+    "g": "m",
+    "hair": "short",
+    "arms": "short",
+    "legs": "skin",
+    "feet": "bare",
+    "pieces": [
+     "kilt:b",
+     "feather-crown:w",
+     "beads:a",
+     "pouch:#d8c8a0"
+    ]
+   },
+   "confidence": "C",
+   "people": {
+    "zh": "阿美族",
+    "en": "Amis / Pangcah"
+   },
+   "note": "依族群常見盛裝特徵概括，部落、地區、年齡階層與身分不同差異很大；之後用博物館典藏與族人提供的正裝、日常照片逐一校正。"
+  },
+  {
+   "id": "amis-woman",
+   "period": "indigenous",
+   "name": "阿美族 女子盛裝",
+   "en": "Amis (Pangcah) woman in festival dress",
+   "who": {
+    "zh": "阿美族婦女",
+    "en": "Amis woman"
+   },
+   "parts": {
+    "head": {
+     "zh": "長髮、彩色花環頭飾",
+     "en": "long hair with a colourful floral headpiece"
+    },
+    "top": {
+     "zh": "紅色長袖上衣，胸前珠繡亮片",
+     "en": "red long-sleeved top with beadwork and sequins on the chest"
+    },
+    "bottom": {
+     "zh": "黑色及膝裙、白色鑲邊，綁腿腳套",
+     "en": "black knee-length skirt with white trim, leg wraps"
+    },
+    "acc": {
+     "zh": "白珠串項鍊",
+     "en": "white bead necklace"
+    }
+   },
+   "palette": [
+    "#c0242b",
+    "#1d1d1f",
+    "#e8c23a"
+   ],
+   "kit": {
+    "g": "f",
+    "hair": "long",
+    "arms": "long",
+    "legs": "b",
+    "pieces": [
+     "skirt:b",
+     "hem:#e8e0cc",
+     "flower-crown:a",
+     "beads:#e8e0cc"
+    ]
+   },
+   "confidence": "C",
+   "people": {
+    "zh": "阿美族",
+    "en": "Amis / Pangcah"
+   },
+   "note": "依族群常見盛裝特徵概括，部落、地區、年齡階層與身分不同差異很大；之後用博物館典藏與族人提供的正裝、日常照片逐一校正。"
+  },
+  {
+   "id": "atayal-man",
+   "period": "indigenous",
+   "name": "泰雅族 男子長衣",
+   "en": "Atayal man in a woven long tunic",
+   "who": {
+    "zh": "泰雅族男子",
+    "en": "Atayal man"
+   },
+   "parts": {
+    "head": {
+     "zh": "紅色織紋頭帶",
+     "en": "red woven headband"
+    },
+    "top": {
+     "zh": "白底苧麻無袖長衣，紅色菱形與橫條織紋",
+     "en": "sleeveless white ramie long tunic with red diamond and stripe weaving"
+    },
+    "bottom": {
+     "zh": "長衣及膝、赤腳",
+     "en": "knee-length tunic, barefoot"
+    },
+    "acc": {
+     "zh": "斜背小袋",
+     "en": "small shoulder bag"
+    }
+   },
+   "palette": [
+    "#e9e2cf",
+    "#a8262a",
+    "#2a2a2a"
+   ],
+   "kit": {
+    "g": "m",
+    "hair": "short",
+    "arms": "bare",
+    "legs": "skin",
+    "feet": "bare",
+    "pieces": [
+     "coat:t",
+     "stripes:b",
+     "headband:b",
+     "pouch:#c9b994"
+    ]
+   },
+   "confidence": "C",
+   "people": {
+    "zh": "泰雅族",
+    "en": "Atayal"
+   },
+   "note": "依族群常見盛裝特徵概括，部落、地區、年齡階層與身分不同差異很大；之後用博物館典藏與族人提供的正裝、日常照片逐一校正。"
+  },
+  {
+   "id": "atayal-woman",
+   "period": "indigenous",
+   "name": "泰雅族 女子盛裝",
+   "en": "Atayal woman in woven dress",
+   "who": {
+    "zh": "泰雅族婦女",
+    "en": "Atayal woman"
+   },
+   "parts": {
+    "head": {
+     "zh": "長髮、紅色頭帶",
+     "en": "long hair with a red headband"
+    },
+    "top": {
+     "zh": "白底方衣，紅色挑花織紋",
+     "en": "white square-cut top with red supplementary-weft patterns"
+    },
+    "bottom": {
+     "zh": "及膝圍裙、紅色下擺，綁腿",
+     "en": "knee-length wrap skirt with red hem, leg wraps"
+    },
+    "acc": {
+     "zh": "白色貝珠",
+     "en": "white shell beads"
+    }
+   },
+   "palette": [
+    "#e9e2cf",
+    "#a8262a",
+    "#efebe2"
+   ],
+   "kit": {
+    "g": "f",
+    "hair": "long",
+    "arms": "long",
+    "legs": "b",
+    "pieces": [
+     "stripes:b",
+     "skirt:t",
+     "hem:b",
+     "headband:b",
+     "beads:a"
+    ]
+   },
+   "confidence": "C",
+   "people": {
+    "zh": "泰雅族",
+    "en": "Atayal"
+   },
+   "note": "依族群常見盛裝特徵概括，部落、地區、年齡階層與身分不同差異很大；之後用博物館典藏與族人提供的正裝、日常照片逐一校正。"
+  },
+  {
+   "id": "paiwan-man",
+   "period": "indigenous",
+   "name": "排灣族 男子盛裝",
+   "en": "Paiwan man in embroidered dress",
+   "who": {
+    "zh": "排灣族男子",
+    "en": "Paiwan man"
+   },
+   "parts": {
+    "head": {
+     "zh": "頭帶（飾物依身分）",
+     "en": "headband (ornaments follow social rank)"
+    },
+    "top": {
+     "zh": "黑底長袖上衣，紅黃綠十字繡",
+     "en": "black long-sleeved top with red, yellow and green cross-stitch"
+    },
+    "bottom": {
+     "zh": "黑色短裙、綁腿",
+     "en": "black short skirt with leg wraps"
+    },
+    "acc": {
+     "zh": "琉璃珠項鍊、檳榔袋",
+     "en": "glass bead necklace, betel-nut bag"
+    }
+   },
+   "palette": [
+    "#1d1d1f",
+    "#1d1d1f",
+    "#c9a227"
+   ],
+   "kit": {
+    "g": "m",
+    "hair": "short",
+    "arms": "long",
+    "legs": "b",
+    "pieces": [
+     "stripes:#c9502a",
+     "kilt:b",
+     "headband:a",
+     "beads:#c9502a",
+     "pouch:#2a2a2a"
+    ]
+   },
+   "confidence": "C",
+   "people": {
+    "zh": "排灣族",
+    "en": "Paiwan"
+   },
+   "note": "依族群常見盛裝特徵概括，部落、地區、年齡階層與身分不同差異很大；之後用博物館典藏與族人提供的正裝、日常照片逐一校正。"
+  },
+  {
+   "id": "paiwan-woman",
+   "period": "indigenous",
+   "name": "排灣族 女子盛裝",
+   "en": "Paiwan woman in embroidered dress",
+   "who": {
+    "zh": "排灣族婦女",
+    "en": "Paiwan woman"
+   },
+   "parts": {
+    "head": {
+     "zh": "盤髮、花冠",
+     "en": "hair up with a flower crown"
+    },
+    "top": {
+     "zh": "黑色長衣，袖口與胸前十字繡",
+     "en": "black long dress with cross-stitch at the cuffs and chest"
+    },
+    "bottom": {
+     "zh": "黑色長裙、彩繡下擺",
+     "en": "black long skirt with an embroidered hem"
+    },
+    "acc": {
+     "zh": "琉璃珠項鍊",
+     "en": "glass bead necklace"
+    }
+   },
+   "palette": [
+    "#1d1d1f",
+    "#1d1d1f",
+    "#e8c23a"
+   ],
+   "kit": {
+    "g": "f",
+    "hair": "bun",
+    "arms": "long",
+    "pieces": [
+     "longskirt:t",
+     "hem-long:#c9502a",
+     "stripes:#3d7a4a",
+     "flower-crown:a",
+     "beads:#c9502a"
+    ]
+   },
+   "confidence": "C",
+   "people": {
+    "zh": "排灣族",
+    "en": "Paiwan"
+   },
+   "note": "依族群常見盛裝特徵概括，部落、地區、年齡階層與身分不同差異很大；之後用博物館典藏與族人提供的正裝、日常照片逐一校正。"
+  },
+  {
+   "id": "bunun-man",
+   "period": "indigenous",
+   "name": "布農族 男子",
+   "en": "Bunun man",
+   "who": {
+    "zh": "布農族男子",
+    "en": "Bunun man"
+   },
+   "parts": {
+    "head": {
+     "zh": "短髮",
+     "en": "short hair"
+    },
+    "top": {
+     "zh": "白色無袖長背心，背面菱形彩紋",
+     "en": "sleeveless white vest with coloured diamond patterns on the back"
+    },
+    "bottom": {
+     "zh": "黑色腰裙、赤腳",
+     "en": "black waist skirt, barefoot"
+    },
+    "acc": {
+     "zh": "皮製小袋",
+     "en": "small leather pouch"
+    }
+   },
+   "palette": [
+    "#ece6d6",
+    "#1d1d1f",
+    "#8a6e4a"
+   ],
+   "kit": {
+    "g": "m",
+    "hair": "short",
+    "arms": "bare",
+    "legs": "skin",
+    "feet": "bare",
+    "pieces": [
+     "vest:t",
+     "stripes:#3a4a7a",
+     "kilt:b",
+     "pouch:a"
+    ]
+   },
+   "confidence": "C",
+   "people": {
+    "zh": "布農族",
+    "en": "Bunun"
+   },
+   "note": "依族群常見盛裝特徵概括，部落、地區、年齡階層與身分不同差異很大；之後用博物館典藏與族人提供的正裝、日常照片逐一校正。"
+  },
+  {
+   "id": "bunun-woman",
+   "period": "indigenous",
+   "name": "布農族 女子",
+   "en": "Bunun woman",
+   "who": {
+    "zh": "布農族婦女",
+    "en": "Bunun woman"
+   },
+   "parts": {
+    "head": {
+     "zh": "深色頭巾",
+     "en": "dark head cloth"
+    },
+    "top": {
+     "zh": "深藍長袖上衣，滾邊彩紋",
+     "en": "dark blue long-sleeved top with coloured trim"
+    },
+    "bottom": {
+     "zh": "黑色及膝腰裙、紅色下擺",
+     "en": "black knee-length skirt with a red hem"
+    },
+    "acc": {
+     "zh": "黃色織帶",
+     "en": "yellow woven band"
+    }
+   },
+   "palette": [
+    "#24324f",
+    "#1d1d1f",
+    "#c9a227"
+   ],
+   "kit": {
+    "g": "f",
+    "hair": "long",
+    "arms": "long",
+    "legs": "b",
+    "pieces": [
+     "skirt:b",
+     "hem:#c9502a",
+     "stripes:a",
+     "scarf-head:#2a3a5c"
+    ]
+   },
+   "confidence": "C",
+   "people": {
+    "zh": "布農族",
+    "en": "Bunun"
+   },
+   "note": "依族群常見盛裝特徵概括，部落、地區、年齡階層與身分不同差異很大；之後用博物館典藏與族人提供的正裝、日常照片逐一校正。"
+  },
   {
    "id": "voc-officer",
    "period": "dutch",
@@ -1154,6 +1566,53 @@
    }
   },
   {
+   "id": "pole-peddler",
+   "period": "jp-early",
+   "name": "挑擔小販",
+   "en": "street peddler with a carrying pole",
+   "who": {
+    "zh": "中年漢人男子",
+    "en": "middle-aged Han Chinese man"
+   },
+   "parts": {
+    "head": {
+     "zh": "短髮、斗笠",
+     "en": "short hair under a conical hat"
+    },
+    "top": {
+     "zh": "粗布短衫",
+     "en": "coarse cotton short jacket"
+    },
+    "bottom": {
+     "zh": "及膝水褲、赤腳",
+     "en": "knee-length trousers, barefoot"
+    },
+    "acc": {
+     "zh": "竹扁擔挑兩個竹籃",
+     "en": "bamboo carrying pole with two baskets"
+    }
+   },
+   "palette": [
+    "#a89a7c",
+    "#4f4a40",
+    "#c9b483"
+   ],
+   "kit": {
+    "g": "m",
+    "hair": "short",
+    "arms": "long",
+    "legs": "shorts",
+    "feet": "bare",
+    "act": "pole",
+    "pieces": [
+     "jacket:t",
+     "hat-bamboo:a"
+    ],
+    "w": 0.8
+   },
+   "confidence": "A"
+  },
+  {
    "id": "suit-gentleman",
    "period": "jp-modern",
    "name": "西裝紳士",
@@ -1730,6 +2189,51 @@
     ]
    },
    "confidence": "C"
+  },
+  {
+   "id": "market-mother",
+   "period": "postwar",
+   "name": "提菜籃的主婦",
+   "en": "housewife with a market basket",
+   "who": {
+    "zh": "中年婦人",
+    "en": "middle-aged woman"
+   },
+   "parts": {
+    "head": {
+     "zh": "燙捲短髮",
+     "en": "short permed hair"
+    },
+    "top": {
+     "zh": "碎花短袖襯衫",
+     "en": "short-sleeved floral blouse"
+    },
+    "bottom": {
+     "zh": "深色及膝裙、塑膠拖鞋",
+     "en": "dark knee-length skirt, plastic slippers"
+    },
+    "acc": {
+     "zh": "竹編菜籃",
+     "en": "woven bamboo market basket"
+    }
+   },
+   "palette": [
+    "#c7b9a0",
+    "#3e4248",
+    "#a08850"
+   ],
+   "kit": {
+    "g": "f",
+    "hair": "curly",
+    "arms": "short",
+    "legs": "skin",
+    "act": "basket",
+    "pieces": [
+     "skirt:b"
+    ],
+    "w": 1
+   },
+   "confidence": "A"
   }
  ],
  "paletteNote": "配色順序：上衣、下身、配件（3D 年代行人與人形色塊照這個順序上色）",

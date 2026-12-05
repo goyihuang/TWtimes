@@ -11,6 +11,9 @@ if (window.THREE) window.eraGrow = createEraGrow(window.THREE);
 // 像素風轉場：app.js 換年代前呼叫；目前設定不是像素轉場時回傳 false，照舊走「建物長出」
 window.twScreenTransition = canvas => { if (!isScreenMode(TRANSITION.mode)) return false; screenTransition(canvas, { mode: TRANSITION.mode, seconds: screenSeconds(TRANSITION.seconds) }); return true; };
 
+// 街上行人與年代人群換成共用換裝行人（src/shared/legacy-crowd.js；依年代穿衣服、Blender 素體）
+import('./legacy-crowd.js').then(m => m.installLegacyCrowd()).catch(err => console.warn('換裝行人載入失敗，保留舊人形', err));
+
 const SA = () => window.streetAtlas;
 
 function eras() {

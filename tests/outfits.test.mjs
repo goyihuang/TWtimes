@@ -2,8 +2,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as T from 'three';
-import { PIECES, HAIRS, validateKit, crowdLooks, leadLook, dressList, personaLook, periodsOfEra, MODERN_KITS } from '../src/shared/outfits.js';
-import { createCrowd, legSwing } from '../src/shared/crowd.js';
+import { PIECES, HAIRS, validateKit, crowdLooks, leadLook, dressList, personaLook, periodsOfEra, MODERN_KITS, ACTS, piecesOf, makeLook } from '../src/shared/outfits.js';
+import { createCrowd, legSwing, setCrowdWeather } from '../src/shared/crowd.js';
+import { eraOfYear, eraOfGroup } from '../src/shared/legacy-crowd.js';
 import { ASSETS } from '../src/studio/catalog.js';
 
 const read = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
@@ -21,7 +22,7 @@ assert.ok(new Set(wardrobe.personas.map(p => p.kit.hair)).has('queue'), '清代�
 // 幾何：每件都在人身上（腳底 0 到頭頂 2.1 m 以內、左右半徑 0.5 m 內，陽傘 0.7）
 for (const [id, P] of Object.entries(PIECES)) {
   const g = P.geo(); g.computeBoundingBox(); const b = g.boundingBox;
-  assert.ok(b.min.y >= -0.01 && b.max.y <= 2.1 && Math.max(-b.min.x, b.max.x, -b.min.z, b.max.z) <= (id === "parasol" ? 0.7 : 0.5), `${id} 範圍合理`);
+  assert.ok(b.min.y >= -0.01 && b.max.y <= 2.1 && Math.max(-b.min.x, b.max.x, -b.min.z, b.max.z) <= (["parasol", "umbrella"].includes(id) ? 0.7 : id === "pole" ? 1.0 : 0.5), `${id} 範圍合理`);
   assert.ok(g.attributes.color, `${id} 有頂點色`);
 }
 
@@ -75,4 +76,47 @@ for (const d of dressList(xt('1935'))) assert.ok(st.people[0].B[d.bone], d.key +
 assert.ok(ASSETS.find(x => x.id === 'lead3d') && ASSETS.find(x => x.id === 'crowd-era'), '片場有固定主角 3D 與依年代行人');
 assert.ok(read('wardrobe.html').includes('id="fit"') && read('src/wardrobe/main.js').includes('data-fit3d'), '衣櫥頁有 3D 試衣間與每張卡的 3D 試穿');
 assert.ok(read('src/changhua/scenery.js').includes("era.year"), '彰化依年份換裝');
-console.log('outfits：服裝件、衣櫥 kit、主角換裝、片場人物檢查通過');
+
+// ── 第三期 ──
+// 原住民族：四族男女，標族名，kit 合法；年代格不再是「整理中」
+const ind = wardrobe.personas.filter(p => p.period === 'indigenous');
+for (const zh of ['阿美族', '泰雅族', '排灣族', '布農族']) {
+  const two = ind.filter(p => p.people?.zh === zh);
+  assert.deepEqual(two.map(p => p.kit.g).sort(), ['f', 'm'], zh + ' 男女各一');
+  for (const p of two) assert.ok(p.name.startsWith(zh), p.id + ' 名稱有正確族名');
+}
+for (const p of ind) assert.deepEqual(validateKit(p.kit, p.id), []);
+assert.ok(!wardrobe.periods.find(x => x.id === 'indigenous').status, '原住民族格已開放');
+// 原住民族不會混進街上年代路人
+for (const era of ['1900', '1936', 'qing', 'dutch']) assert.ok(!crowdLooks(era, wardrobe, 60, 3).some(L => ind.some(p => p.id === L.id)), era + ' 路人沒有原住民族盛裝');
+// 現代穿著變多，有制服、上班族、小孩、提籃
+assert.ok(MODERN_KITS.length >= 20 && MODERN_KITS.some(k => k.age === 'child') && MODERN_KITS.some(k => k.act === 'basket'), '現代穿著 20 款以上');
+// 動作：道具自動加上、手臂姿勢
+for (const [id, A] of Object.entries(ACTS)) { assert.ok(PIECES[A.piece], id + ' 有道具'); assert.ok(A.L || A.R, id + ' 有手臂姿勢'); }
+assert.ok(piecesOf({ g: 'm', act: 'pole', pieces: ['jacket:t'] }).some(s => s.startsWith('pole:')), '挑扁擔自動加扁擔');
+assert.ok(wardrobe.personas.some(p => p.kit.act === 'pole') && wardrobe.personas.some(p => p.kit.act === 'basket'), '衣櫥有挑擔、提籃的人');
+assert.ok(dressList(makeLook({ g: 'f', act: 'umbrella' }, null)).some(d => d.key === 'p:umbrella'), '撐傘的人畫出傘');
+// 下雨：跟著天氣的行人七成撐傘；停雨收傘
+{
+  const c = createCrowd({ zones: [{ x0: 0, x1: 30, z0: 0, z1: 30 }], count: 60, seed: 4, era: 'now', figures: false });
+  const umb = () => c.people.filter(p => p.act === ACTS.umbrella).length;
+  const before = umb(); setCrowdWeather('rain'); c.update(0.05);
+  assert.ok(umb() > 30 && umb() > before, `下雨撐傘 ${umb()}/60`);
+  setCrowdWeather('clear'); c.update(0.05); assert.equal(umb(), before, '停雨收傘');
+  const y = c.people.find(p => p.act === ACTS.umbrella);
+  if (y) assert.ok(y.B.foreR.elements[13] > 0.9, '撐傘的手舉在胸前');
+}
+// 舊街景接手：站位＋路線混用，路線可指定人數
+{
+  const c = createCrowd({ routes: [{ pts: [[0, 0], [20, 0]], n: 5 }, { pts: [[0, 10], [30, 10]], n: 3 }], spots: [{ x: 5, z: 5, yaw: 1 }], count: 8, seed: 2, figures: false });
+  assert.equal(c.count, 9, '8 個走路＋1 個等人');
+  assert.equal(c.people.filter(p => p.R && p.R.pts[1][0] === 20).length, 5, '第一條路 5 人');
+}
+assert.equal(eraOfYear('1923'), '1923'); assert.equal(eraOfYear('1986'), 'now'); assert.equal(eraOfYear('1975'), '1970');
+assert.equal(eraOfGroup({ name: '大稻埕 crowd-1884' }), '1884'); assert.equal(eraOfGroup({ name: '大稻埕 crowd-today' }), 'now');
+assert.equal(eraOfGroup({ name: '', parent: { name: '臺北城 town-1891' } }), '1891');
+const ped = read('public/pedestrians.js'), es = read('public/era-scene.js');
+assert.ok(ped.includes('window.twCrowd') && es.includes('window.twCrowd') && es.includes('twCrowdTick'), '舊街景行人、年代人群交給共用換裝行人');
+assert.ok(read('src/shared/legacy-bridge.js').includes('legacy-crowd.js'), '首頁舊引擎載入換裝行人');
+assert.ok(read('src/shared/station-engine.js').includes('setCrowdWeather') && read('src/streetscape/main.js').includes('setCrowdWeather'), '新引擎換天氣時通知行人');
+console.log('outfits：服裝件、衣櫥 kit、主角換裝、片場人物、第三期（原住民族、現代穿著、動作、下雨撐傘、舊街景接手）檢查通過');

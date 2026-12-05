@@ -10,8 +10,7 @@
 // 部位座標：腳底 y=0、人高約 1.66 m、臉朝 +z；身上的件跟著軀幹（torso）動，帽子頭髮跟著頭（head）。
 // 不用 AI 生成模型；之後第二期 Blender 手工素體可替換這裡的幾何，kit 資料不變。
 
-import * as T from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { T, mergeGeos } from './three-ns.js';
 import { autoLook, leadById, WARDROBE_LOOK } from './cast.js';
 
 // ── 幾何小工具（頂點色：白＝乘上每人顏色；固定色直接寫進頂點）──
@@ -21,7 +20,7 @@ export function tint(g, c = 0xffffff) {
   for (let i = 0; i < n; i++) a.set([col.r, col.g, col.b], i * 3);
   g.setAttribute('color', new T.BufferAttribute(a, 3)); g.deleteAttribute('uv'); return g;
 }
-const merge = list => mergeGeometries(list.map(g => (g.index ? g.toNonIndexed() : g)));
+const merge = mergeGeos;
 export const cyl = (rt, rb, h, y, seg = 7, c = 0xffffff, sz = 1, open = false) => tint(new T.CylinderGeometry(rt, rb, h, seg, 1, open).scale(1, 1, sz).translate(0, y, 0), c);
 const ball = (r, x, y, z, sx = 1, sy = 1, sz = 1, c = 0xffffff, w = 8, h = 6) => tint(new T.SphereGeometry(r, w, h).scale(sx, sy, sz).translate(x, y, z), c);
 const box = (w, h, d, x, y, z, c = 0xffffff) => tint(new T.BoxGeometry(w, h, d).translate(x, y, z), c);
@@ -87,6 +86,23 @@ export const PIECES = {
   'scarf-head': { bone: 'head', label: '頭巾', hideHair: true, geo: () => tint(new T.SphereGeometry(0.115, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.56).scale(0.98, 1.05, 1.06).translate(0, 1.615, -0.012)) },
   bonnet: { bone: 'head', label: '白麻小帽', hideHair: true, geo: () => shell(0.118, Math.PI * 0.62, 1.62, -0.02, 0.98, 1.05, 1.05, 1.4) },
   helmet: { bone: 'head', label: '盔', hideHair: true, geo: () => merge([tint(new T.SphereGeometry(0.13, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.55).translate(0, 1.62, 0)), ball(0.02, 0, 1.76, 0, 1, 1.6, 1)]) },
+  // 原住民族服飾件（第三期）：頭帶、羽冠、花環、項鍊珠串、斜背小袋（阿美 alufo 情人袋、檳榔袋）、胸前橫紋、下擺飾帶、腰裙
+  headband: { bone: 'head', label: '頭帶額帶', geo: () => cyl(0.112, 0.112, 0.045, 1.655, 12, 0xffffff, 1.04, true) },
+  'feather-crown': { bone: 'head', label: '羽冠', geo: () => merge([cyl(0.115, 0.115, 0.06, 1.66, 12, 0xffffff, 1.04, true), ...[-0.5, -0.25, 0, 0.25, 0.5].map(a => tint(new T.ConeGeometry(0.022, 0.3, 4).scale(1, 1, 0.35).rotateZ(-a * 0.5).translate(Math.sin(a) * 0.1, 1.82, -0.02 + Math.cos(a) * 0.03), 0xf2efe6))]) },
+  'flower-crown': { bone: 'head', label: '花環頭飾', geo: () => merge(Array.from({ length: 10 }, (_, i) => { const a = i / 10 * Math.PI * 2; return ball(0.026, Math.sin(a) * 0.112, 1.69, Math.cos(a) * 0.115 - 0.01, 1, 0.8, 1, 0xffffff, 6, 4); })) },
+  beads: { bone: 'torso', label: '珠串項鍊', geo: () => merge(Array.from({ length: 14 }, (_, i) => { const a = (i / 13 - 0.5) * Math.PI * 1.15; return ball(0.018, Math.sin(a) * 0.15, 1.36 + (1 - Math.cos(a)) * 0.09, Math.cos(a) * 0.112, 1, 1, 1, 0xffffff, 5, 4); })) },
+  pouch: { bone: 'torso', rigid: true, label: '斜背小袋', geo: () => merge([box(0.15, 0.16, 0.03, -0.21, 0.9, 0.05), tint(new T.BoxGeometry(0.025, 0.66, 0.01).rotateZ(0.7).translate(-0.02, 1.2, 0.118))]) },
+  stripes: { bone: 'torso', label: '胸前橫紋', geo: () => merge([cyl(0.193, 0.19, 0.035, 1.3, 9, 0xffffff, 0.64), cyl(0.188, 0.185, 0.035, 1.2, 9, 0xffffff, 0.64), cyl(0.18, 0.176, 0.035, 1.1, 9, 0xffffff, 0.66)]) },
+  hem: { bone: 'torso', label: '裙襬飾帶（及膝裙）', geo: () => cyl(0.268, 0.276, 0.07, 0.48, 12, 0xffffff, 0.82) },
+  'hem-long': { bone: 'torso', label: '裙襬飾帶（長裙）', geo: () => cyl(0.296, 0.304, 0.09, 0.14, 12, 0xffffff, 0.84) },
+  kilt: { bone: 'torso', label: '腰裙', geo: () => cyl(0.18, 0.24, 0.3, 0.84, 10, 0xffffff, 0.78) },
+  // 動作道具（kit.act 擺手臂；道具綁軀幹，身體座標就是拿著的位置）
+  umbrella: { bone: 'torso', rigid: true, label: '雨傘', geo: () => merge([tint(new T.ConeGeometry(0.5, 0.2, 12, 1, true).translate(0, 0.1, 0).rotateX(-0.12).translate(0.1, 1.86, 0.14)), cyl(0.009, 0.009, 0.92, 0, 4, 0x2e2a26).rotateX(-0.3).translate(0.16, 1.55, 0.3)]) },
+  pole: { bone: 'torso', rigid: true, label: '扁擔挑籃', geo: () => merge([
+    cyl(0.018, 0.018, 1.7, 0, 5, 0xb09a62).rotateX(Math.PI / 2).translate(0.17, 1.47, 0.05),
+    ...[-0.7, 0.8].flatMap(z => [cyl(0.17, 0.14, 0.24, 0.62, 10, 0xffffff).translate(0.17, 0, z), cyl(0.004, 0.004, 0.74, 1.11, 3, 0x6b5a3e).translate(0.17, 0, z)]),
+  ]) },
+  basket: { bone: 'torso', rigid: true, label: '提籃', geo: () => merge([cyl(0.15, 0.12, 0.16, 0.68, 10).translate(-0.25, 0, 0.1), tint(new T.TorusGeometry(0.12, 0.008, 4, 10, Math.PI).translate(-0.25, 0.76, 0.1))]) },
   parasol: { bone: 'torso', label: '陽傘', geo: () => merge([tint(new T.ConeGeometry(0.42, 0.16, 12, 1, true).translate(0.22, 1.98, 0.1)), cyl(0.008, 0.008, 0.95, 1.5, 4, 0x3a3027).translate(0.22, 0, 0.1)]) },
 };
 
@@ -104,6 +120,20 @@ export const HAIRS = {
   curly: { label: '及肩捲髮', geo: () => merge([CAP(), shell(0.125, Math.PI * 0.74, 1.59, -0.016, 1.06, 1.12, 1.08, 1.5)]) },
   tonsure: { label: '剃頂髮', geo: () => shell(0.109, Math.PI * 0.55, 1.6, -0.01, 0.98, 1.0, 1.03, 1.3) },
 };
+
+// 動作（kit.act）：道具＋手臂姿勢（crowd.js 依這裡擺手臂；arm＝[上臂前後, 前臂彎] 弧度，負＝往前）
+export const ACTS = {
+  umbrella: { label: '撐傘', piece: 'umbrella', R: [-0.35, -1.1] },
+  pole: { label: '挑扁擔', piece: 'pole', R: [-0.9, -1.2], swing: 0.3 },
+  basket: { label: '提籃子', piece: 'basket', L: [-0.08, -0.12] },
+};
+
+/** 一套 kit 實際要畫的服裝件（動作的道具自動加上；actColor 指定道具顏色） */
+export function piecesOf(kit) {
+  const A = kit.act && ACTS[kit.act], list = kit.pieces || [];
+  if (!A || list.some(s => splitPiece(s)[0] === A.piece)) return list;
+  return [...list, A.piece + ':' + (kit.actColor || (A.piece === 'umbrella' ? 'a' : '#a08850'))];
+}
 
 const SLOT = { t: 0, b: 1, a: 2 };
 const FIXED = { w: '#efebe2', k: '#1b1b1d' };
@@ -124,7 +154,8 @@ export function validateKit(kit, where = '') {
   if (!kit) return [`${where} 沒有 kit`];
   if (!['m', 'f'].includes(kit.g)) errs.push(`${where} g 要是 m 或 f`);
   if (kit.hair && !HAIRS[kit.hair]) errs.push(`${where} 髮型 ${kit.hair} 不存在`);
-  if (kit.arms && !['long', 'short', 'wide'].includes(kit.arms)) errs.push(`${where} 袖子 ${kit.arms} 不對`);
+  if (kit.arms && !['long', 'short', 'wide', 'bare'].includes(kit.arms)) errs.push(`${where} 袖子 ${kit.arms} 不對`);
+  if (kit.act && !ACTS[kit.act]) errs.push(`${where} 動作 ${kit.act} 不存在`);
   if (kit.feet && !['shoe', 'bare'].includes(kit.feet)) errs.push(`${where} 鞋 ${kit.feet} 不對`);
   if (kit.legs && !/^(t|b|a|k|w|skin|shorts|#[0-9a-f]{6})$/i.test(kit.legs)) errs.push(`${where} 腿 ${kit.legs} 不對`);
   for (const s of kit.pieces || []) {
@@ -148,6 +179,18 @@ export const MODERN_KITS = [
   { g: 'f', hair: 'bob', arms: 'long', pieces: ['longskirt:b'], w: 1 },
   { g: 'f', hair: 'long', arms: 'short', pieces: ['backpack:a'], w: 1 },
   { g: 'f', hair: 'ponytail', arms: 'long', pieces: ['handbag:a'], w: 1 },
+  // 第三期：上班族、制服學生、洋裝、長輩、外送、菜市場、遮陽傘、小孩
+  { g: 'm', hair: 'short', arms: 'long', legs: '#2b2f36', pieces: ['jacket:#2b2f36', 'tie:#6b2a2a', 'handbag:k'], w: 1.2 },       // 西裝上班族
+  { g: 'f', hair: 'bob', arms: 'long', legs: 'skin', pieces: ['jacket:#2b2f36', 'skirt:#2b2f36', 'handbag:a'], w: 0.8 },       // 套裝
+  { g: 'm', hair: 'short', arms: 'short', legs: '#24324f', pieces: ['backpack:#24324f'], w: 1, palette: ['#f2f2ee', '#24324f', '#24324f'] },   // 高中男生制服
+  { g: 'f', hair: 'ponytail', arms: 'short', legs: 'skin', pieces: ['skirt:#5a6f8f', 'bow:#7a2430', 'backpack:#24324f'], w: 1, palette: ['#f2f2ee', '#5a6f8f', '#24324f'] },  // 高中女生制服
+  { g: 'f', hair: 'long', arms: 'short', legs: 'skin', pieces: ['qipao:t'], w: 0.8 },                                             // 連身洋裝
+  { g: 'm', hair: 'short', hairColor: '#bdb9b1', arms: 'short', pieces: ['hat-wide:#c9b994'], w: 1 },                             // 戴漁夫帽的阿伯
+  { g: 'f', hair: 'curly', hairColor: '#8f8a84', arms: 'short', act: 'basket', w: 1 },                                             // 提菜籃的阿嬤
+  { g: 'm', hair: 'short', arms: 'long', pieces: ['helmet:#e8e4da', 'backpack:#2f8f6a'], w: 0.6 },                               // 外送員
+  { g: 'f', hair: 'long', arms: 'short', act: 'umbrella', actColor: '#e8e4da', w: 0.8 },                                         // 撐遮陽傘
+  { g: 'm', age: 'child', hair: 'short', arms: 'short', legs: 'shorts', pieces: ['cap-ball:a'], w: 0.6 },                       // 小孩
+  { g: 'f', age: 'child', hair: 'ponytail', arms: 'short', legs: 'skin', pieces: ['skirt:b'], w: 0.5 },
 ];
 // 衣櫥還沒載入時先用的舊年代路人（載入後換成衣櫥人物）
 const OLD_KITS = [
@@ -194,7 +237,7 @@ export const personaLook = (p, r, opt = {}) => makeLook(p.kit, p.palette, r, { i
 export function crowdLooks(era, wardrobe, n, seed = 1) {
   const r = rnd(seed * 131 + 7), out = [];
   const ids = periodsOfEra(era);
-  const modern = () => { const k = pickW(MODERN_KITS, r); return makeLook(k, MODERN_PALETTES[(r() * MODERN_PALETTES.length) | 0], r); };
+  const modern = () => { const k = pickW(MODERN_KITS, r); return makeLook(k, k.palette || MODERN_PALETTES[(r() * MODERN_PALETTES.length) | 0], r); };
   if (!ids) { for (let i = 0; i < n; i++) out.push(modern()); return out; }
   if (!wardrobe?.personas) { for (let i = 0; i < n; i++) { const k = OLD_KITS[(r() * OLD_KITS.length) | 0]; out.push(makeLook(k, k.palette, r)); } return out; }
   const pools = ids.map(id => wardrobe.personas.filter(p => p.period === id && p.kit && (p.kit.w ?? 1) > 0));
@@ -248,19 +291,20 @@ export function geometries() {
  */
 export function dressList(look) {
   const G = geometries(), { kit, colors } = look, out = [];
-  const arm = kit.arms === 'short' ? 'armShort' : kit.arms === 'wide' ? 'armWide' : 'arm';
+  const arm = kit.arms === 'short' || kit.arms === 'bare' ? 'armShort' : kit.arms === 'wide' ? 'armWide' : 'arm';
+  const armC = kit.arms === 'bare' ? colors.s : colors.t;
   const legC = kit.legs === 'skin' ? colors.s : kit.legs === 'shorts' ? colors.b : slotColor(kit.legs || 'b', colors);
   const shinC = kit.legs === 'shorts' ? colors.s : legC;
   const shin = kit.feet === 'bare' ? 'shinBare' : 'shin';
   out.push({ key: 'torso', geo: G.body.torso, bone: 'torso', color: colors.t });
   out.push({ key: 'head', geo: G.body.head, bone: 'head', color: colors.s });
   for (const s of ['L', 'R']) {
-    out.push({ key: arm, geo: G.body[arm], bone: 'arm' + s, color: colors.t });
+    out.push({ key: arm, geo: G.body[arm], bone: 'arm' + s, color: armC });
     out.push({ key: 'thigh', geo: G.body.thigh, bone: 'thigh' + s, color: legC });
     out.push({ key: shin, geo: G.body[shin], bone: 'shin' + s, color: shinC });
   }
   let hideHair = false;
-  for (const s of kit.pieces || []) {
+  for (const s of piecesOf(kit)) {
     const [id, slot] = splitPiece(s), P = PIECES[id]; if (!P) continue;
     if (P.hideHair) hideHair = true;
     out.push({ key: 'p:' + id, geo: G.pieces[id], bone: P.bone, color: slotColor(slot, colors) });
