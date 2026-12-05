@@ -5,8 +5,10 @@
 // 新增地點：做好模型與 geo（位置、方位、外框）→ 在下面加一筆 → npm test。說明見 docs/sites.md。
 import * as TAINAN from './tainan-station-geo.js';
 import { ERAS as TAINAN_ERAS } from '../tainan/eras.js';
+import * as CHANGHUA from './changhua-station-geo.js';
+import { ERAS as CHANGHUA_ERAS } from '../changhua/eras.js';
 import { ERAS as ANPING_ERAS } from '../anping/eras.js';
-import { TAICHUNG, TAIPEI, KAOHSIUNG, CHANGHUA } from './legacy-geo.js';
+import { TAICHUNG, TAIPEI, KAOHSIUNG } from './legacy-geo.js';
 
 import { ERA_PARAM } from '../shared/registry.js';
 
@@ -40,17 +42,6 @@ export const SITES = [
     build: legacy('kaohsiung-station'),
     sources: ['與「高雄驛」3D 場景共用同一個建模程式（public/kaohsiung-station.js）', '屋頂與雙塔依 OSM 外框、立面依照片判讀'],
   },
-  {
-    id: 'changhua-station', name: '彰化車站與扇形車庫', place: 'changhua-station', scene: 'changhua',
-    geo: CHANGHUA, height: 14, grade: 'B', year: 1922, dropLast: false,
-    eras: [
-      { id: 'past', year: '1930 年代', name: '彰化驛', en: 'SHŌKA STATION · 1930s', story: '日治時期的彰化驛與站前廣場。', evidence: [], href: q('changhua', 'past') },
-      { id: 'roundhouse', year: '1930 年代', name: '彰化機關庫', en: 'CHANGHUA ROUNDHOUSE · 1930s', story: '扇形車庫與轉車臺，蒸汽機車進庫整備。', evidence: [], href: q('roundhouse', 'past') },
-    ],
-    eraHref: e => e.href,
-    build: legacy('changhua-station'),
-    sources: ['與「彰化驛」「彰化機關庫」3D 場景共用同一個建模程式（public/changhua-rail.js）', '平面依 OSM'],
-  },
   // 只接時間軸（街區尺度的場景，主角是整條街或整座城，現代街景沿用 OSM）
   {
     id: 'anping-zeelandia', name: '安平古堡・熱蘭遮城與大員市鎮', place: 'anping-zeelandia', scene: 'anping',
@@ -59,6 +50,18 @@ export const SITES = [
   {
     id: 'dadaocheng', name: '大稻埕・迪化街', place: 'taipei-dihua', scene: 'dadaocheng',
     eraFile: 'dadaocheng', eraHref: e => q('dadaocheng', e.id), sources: ['「大稻埕・迪化街」年代場景（public/data/eras/dadaocheng.json）'],
+  },
+  {
+    id: 'changhua-station', name: '彰化車站（1959 第三代站房）', place: 'changhua-station', scene: 'changhua',
+    geo: CHANGHUA, eras: CHANGHUA_ERAS, height: 18, grade: 'A', year: 1959, eraHref: e => q('changhua', e.id),
+    load: () => import('./changhua-station.js'),
+    sources: ['與「彰化站・扇形車庫」五年代 3D 場景共用同一個積木模型（src/sites/changhua-station.js）', '外觀依該場景最新年代（2021 年後新立面）', '外框與方位：OSM way「彰化車站」'],
+  },
+  {
+    id: 'changhua-roundhouse', name: '彰化扇形車庫（1922）', place: 'changhua-station', scene: 'changhua', sceneShot: 'roundhouse', timeline: false, nearRadius: 520,   // 同一場景，時間軸由上一筆列出；車庫在站房東北約 480 m
+    geo: CHANGHUA.ROUNDHOUSE_GEO, eras: CHANGHUA_ERAS, eraHref: e => q('changhua', e.id), height: 11, grade: 'A', year: 1922,
+    load: () => import('./changhua-roundhouse.js'),
+    sources: ['與「彰化站・扇形車庫」3D 場景共用同一個積木模型（src/sites/changhua-roundhouse.js）', '十二股庫門依 OSM 軌道末端、庫深依 OSM 外框'],
   },
 ];
 
@@ -86,7 +89,7 @@ export async function siteEras(site, read = fetchEras) {
 export async function pastErasForPlace(place, read) {
   const out = [];
   for (const site of sitesForPlace(place)) {
-    if (!site.scene) continue;
+    if (!site.scene || site.timeline === false) continue;
     let list; try { list = await siteEras(site, read); } catch (e) { console.warn('年代資料讀取失敗', site.id, e); continue; }
     if (site.dropLast !== false) list = list.slice(0, -1);
     for (const e of list) out.push({ ...e, site: site.id, goto: site.eraHref(e) });
@@ -100,6 +103,7 @@ export async function loadSiteModel(site, era, hooks = {}) {
   if (site.build) return site.build();   // 每次重新蓋一份，不共用快取
   era = era || modernEra(site);
   const mod = await site.load();
+  if (mod.buildSite) return mod.buildSite(era, hooks);   // 積木程序化模型（彰化）：不需要 GLB
   const file = site.geo.MODELS[era.station] || Object.values(site.geo.MODELS)[0];
   if (!cache.has(file)) {
     const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');

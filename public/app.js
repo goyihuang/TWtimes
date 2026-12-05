@@ -204,6 +204,8 @@ $('destination').value=String(index);$('taipeiLenses').hidden=city!=='kaohsiung'
 
 function choose(i){
  if(!places[i])return;
+ // 彰化站與扇形車庫已改為獨立的五年代場景（src/changhua），整頁換過去
+ if(places[i].city==='changhua'){location.assign('?place='+places[i].key);return}
  // 別的城市圖資還沒載：先補載再切（見 index.html loadLegacyCity）
  if(!cities[cityOf(i)].map&&window.loadLegacyCity){document.body.classList.add('city-loading');window.loadLegacyCity(cityOf(i)).then(()=>{document.body.classList.remove('city-loading');if(cities[cityOf(i)].map)choose(i)},()=>document.body.classList.remove('city-loading'));return}
  shotNo=0;eraGrowFinish();
@@ -294,7 +296,7 @@ const tainanOption=document.createElement('optgroup');tainanOption.label='臺南
 [...$('destination').querySelectorAll('optgroup')].find(g=>g.label==='臺北')?.append(new Option('圓山・劍潭','yuanshan'));
 $('tainanCity').onclick=()=>location.assign('?place=tainan');
 $('destination').onchange=e=>/^\d+$/.test(e.target.value)?browsePlace(Number(e.target.value)):location.assign('?place='+e.target.value);
-const MODULE_PLACES=['tainan','anping','yuanshan','osm','tw'];
+const MODULE_PLACES=['tainan','changhua','roundhouse','anping','yuanshan','osm','tw'];
 {const u=new URL(location.href),g=u.searchParams.get('generation');if(u.searchParams.get('place')==='taipei'&&g&&!u.searchParams.has('year')){u.searchParams.set('year',{1:'1891',2:'1901',3:'1941',4:'1986',5:'today'}[g]||'today');u.searchParams.delete('generation');history.replaceState(null,'',u)}}   // 舊五代站房網址
 if(!MODULE_PLACES.includes(new URLSearchParams(location.search).get('place'))){updateLabels();requestAnimationFrame(()=>setTimeout(start,0))}
 window.saveTainanPhoto=(canvas,title)=>{

@@ -19,6 +19,6 @@ io([{ isIntersecting: false }]); loop(48); loop(64); assert.equal(drawn, 2, '捲
 io([{ isIntersecting: true }]); let t = 100; for (let i = 0; i < 95; i++) loop(t += 60);
 assert.equal(pr, 1.25, '連續卡頓會降像素比'); assert.equal(resized, 1, '降了之後要重設畫布與後製大小');
 assert.equal(governRenderer(r, { win }), st, '同一個 renderer 不重複包');
-// 五個 3D 引擎都接上
-for (const f of ['tainan', 'anping', 'streetscape', 'world', 'yuanshan']) assert.match(readFileSync(`src/${f}/main.js`, 'utf8'), /governRenderer\(/, f + ' 沒接上繪圖節流');
+// 五個 3D 引擎都接上（臺南、彰化共用車站引擎）
+for (const f of ['shared/station-engine.js', 'anping/main.js', 'streetscape/main.js', 'world/main.js', 'yuanshan/main.js']) assert.match(readFileSync(`src/${f}`, 'utf8'), /governRenderer\(/, f + ' 沒接上繪圖節流');
 console.log('render-governor ok');

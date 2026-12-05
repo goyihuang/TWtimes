@@ -30,7 +30,7 @@ const M4 = (x, y, z, ry = 0, s = 1, sy = s) => new T.Matrix4().compose(new T.Vec
 function boxG(w, h, d, x, y, z, c) { const g = new T.BoxGeometry(w, h, d); g.translate(x, y + h / 2, z); return paint(g, c); }
 function cylG(r0, r1, h, x, y, z, c, seg = 10, rx = 0, rz = 0) { const g = new T.CylinderGeometry(r1, r0, h, seg); if (rx) g.rotateX(rx); if (rz) g.rotateZ(rz); g.translate(x, y + (rx || rz ? 0 : h / 2), z); return paint(g, c); }
 
-function canopyGeo(seed, r) {
+export function canopyGeo(seed, r) {
   const ico = new T.IcosahedronGeometry(1, 3); ico.deleteAttribute('normal'); ico.deleteAttribute('uv'); const g = mergeVertices(ico), p = g.attributes.position, rnd = rng(seed), col = [];
   const base = new T.Color(r() > 0.5 ? 0x4f6b3a : 0x5d7440);
   for (let i = 0; i < p.count; i++) {
@@ -40,7 +40,7 @@ function canopyGeo(seed, r) {
   }
   g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); return g;
 }
-function palmGeo() {
+export function palmGeo() {
   const parts = [cylG(0.38, 0.3, 14, 0, 0, 0, 0x9c978c, 9)];
   parts.push(cylG(0.32, 0.36, 2.2, 0, 14, 0, 0x6f8a3c, 9));                  // 冠莖（大王椰子）
   for (let k = 0; k < 11; k++) {
@@ -54,7 +54,7 @@ function palmGeo() {
   return merge(parts);
 }
 // 車輛（長軸 +x）
-function vehicleGeo(kind, c) {
+export function vehicleGeo(kind, c) {
   const wheel = (x, z, r = 0.34, w = 0.22) => cylG(r, r, w, x, r, z, 0x1e1f1f, 12, Math.PI / 2);
   if (kind === 'car') return merge([boxG(4.3, 0.75, 1.75, 0, 0.32, 0, c), boxG(2.3, 0.62, 1.6, -0.2, 1.07, 0, c), boxG(2.25, 0.5, 1.62, -0.2, 1.1, 0, 0x2b3438), wheel(1.35, 0.8), wheel(-1.35, 0.8), wheel(1.35, -0.8), wheel(-1.35, -0.8)]);
   if (kind === 'oldcar') return merge([boxG(3.9, 0.7, 1.6, 0, 0.45, 0, c), boxG(1.9, 0.95, 1.5, -0.6, 1.15, 0, c), boxG(1.8, 0.5, 1.52, -0.6, 1.35, 0, 0x222826), wheel(1.25, 0.78, 0.4), wheel(-1.3, 0.78, 0.4), wheel(1.25, -0.78, 0.4), wheel(-1.3, -0.78, 0.4)]);
@@ -369,13 +369,13 @@ function vehicleParts(kind, c) {
   if (kind === 'rickshaw') return { body: toX(bake(makeRickshaw(T))), tint: false };
   return { body: vehicleGeo(kind, c), tint: true };
 }
-function buildTraffic(g, era, r, movers) {
+export function buildTraffic(g, era, r, movers, lanes = tainanLanes(era), crosswalk = true) {
   const types = { rickshaw: [['rickshaw', 0x2b2521, 10]], early: [['bike', 0x3f4b55, 10], ['oldcar', 0x1d1f1f, 3], ['oldbus', 0x5a6e5c, 1], ['rickshaw', 0x2b2521, 4]], postwar: [['bus', 0xd9c9a2, 3], ['scooter', 0x9a3b2e, 14], ['car', 0x2f4f6f, 6], ['bike', 0x3f4b55, 8], ['car', 0xd8d1bf, 3]], modern: [['bus', 0xf0f0ec, 3], ['scooter', 0x777b7f, 24], ['car', 0xf0f0f0, 7], ['car', 0x2a2f33, 7], ['taxi', 0xf2c21c, 4], ['car', 0x8c1f22, 3]] }[era.traffic];
-  const lanes = tainanLanes(era), all = [];
+  const all = [];
   for (const [kind, color, n] of types) {
     const P = vehicleParts(kind, 0xffffff), list = [];
     for (let i = 0; i < n; i++) {
-      const ln = lanes[lanes.length - 1].id !== 'plaza' && r() < 0.45 ? lanes[lanes.length - 1] : lanes[lanes.length - 1].id === 'plaza' && r() < 0.25 ? lanes[lanes.length - 1] : lanes[(r() * (lanes.length - 1)) | 0];
+      const ln = lanes.length === 1 ? lanes[0] : lanes[lanes.length - 1].id !== 'plaza' && r() < 0.45 ? lanes[lanes.length - 1] : lanes[lanes.length - 1].id === 'plaza' && r() < 0.25 ? lanes[lanes.length - 1] : lanes[(r() * (lanes.length - 1)) | 0];
       const [len, v0] = VEH[kind] || [4, 8], slow = ln.id === 'ring' ? 0.7 : ln.id === 'plaza' ? 0.45 : 1;
       list.push({ kind, ln, u: r() * ln.loop.len, v: 0, v0: v0 * slow * (0.85 + r() * 0.3), L: len, i });
     }
@@ -386,7 +386,7 @@ function buildTraffic(g, era, r, movers) {
     for (const v of list) { v.body = body; v.lights = lights; all.push(v); }
   }
   // 站前斑馬線（柏油路年代）：車子紅燈停在線前
-  if (era.roads === 'asphalt') { const zb = []; for (let z = 35; z < 47.4; z += 0.9) zb.push(boxG(4, 0.012, 0.45, 0, 0.075, z, 0xf2f2ee)); g.add(shade(new T.Mesh(merge(zb), std({ vertexColors: true, roughness: 0.7 })), false)); }
+  if (crosswalk && era.roads === 'asphalt') { const zb = []; for (let z = 35; z < 47.4; z += 0.9) zb.push(boxG(4, 0.012, 0.45, 0, 0.075, z, 0xf2f2ee)); g.add(shade(new T.Mesh(merge(zb), std({ vertexColors: true, roughness: 0.7 })), false)); }
   // 起始位置拉開，避免疊在一起
   for (const ln of lanes) { const vs = all.filter(v => v.ln === ln).sort((a, b) => a.u - b.u); let last = -Infinity; for (const v of vs) { if (v.u - last < v.L + 4) v.u = last + v.L + 4; last = v.u; } }
   const m = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), pos = new T.Vector3(), one = new T.Vector3(1, 1, 1);

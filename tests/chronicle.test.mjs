@@ -4,6 +4,7 @@ import { periodOf, goKind, goHref, goLabel, filterStories, sortStories, ERA_PARA
 import { placeKey } from '../src/shared/registry.js';
 import { ERAS as ANPING } from '../src/anping/eras.js';
 import { ERAS as TAINAN } from '../src/tainan/eras.js';
+import { ERAS as CHANGHUA } from '../src/changhua/eras.js';
 import { ERAS as YUANSHAN } from '../src/yuanshan/eras.js';
 const read = f => JSON.parse(fs.readFileSync(new URL(`../public/data/${f}`, import.meta.url)));
 const has = f => fs.existsSync(new URL(`../public/data/${f}`, import.meta.url));
@@ -21,7 +22,8 @@ const ERAS_OF = {
   station: eraFile('taichung-station'),
   ...Object.fromEntries(['taipei', 'beimen', 'dongmen', 'nanmen', 'xiaonanmen', 'ximen'].map(k => [k, eraFile('taipei-walls')])),
   tainan: ids(TAINAN), anping: ids(ANPING), yuanshan: ids(YUANSHAN), dadaocheng: eraFile('dadaocheng'),
-  ...Object.fromEntries(['river', 'market', 'changhua', 'roundhouse', 'kaohsiung'].map(k => [k, ['past', 'now']])),
+  changhua: ids(CHANGHUA), roundhouse: ids(CHANGHUA),
+  ...Object.fromEntries(['river', 'market', 'kaohsiung'].map(k => [k, ['past', 'now']])),
 };
 // 舊版 app.js 的地點 key 都要存在
 const appPlaces = new Set([...fs.readFileSync(new URL('../public/app.js', import.meta.url), 'utf8').matchAll(/key:'([a-z]+)'/g)].map(m => m[1]));

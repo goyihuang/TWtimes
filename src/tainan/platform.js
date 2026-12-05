@@ -10,7 +10,7 @@ try {
   const { createTainan } = await import('./main.js');
   api = await createTainan(canvas, panel.ui);
 } catch (err) { showLoadError('臺南街景', err); throw err; }
-window.tainan = api;   // 供測試與除錯
+window.tainan = api; window.stationScene = api;   // 供測試、短片算圖與除錯
 panel.bind(api);
 
 el('sourceBtn').onclick = () => openDialog('TAINAN STATION', '臺南站房與街區：資料來源', `<p>站房：依館藏落成照、明信片與 2009／2024 年照片，以 Blender 重建（tools/blender/tainan_station_1936.py、tainan_station_1900.py）。樓高與出挑為照片比例推估。</p><p>街廓與路網：© OpenStreetMap contributors（ODbL），僅用於現代年代；1920–1970 年代街屋以主要道路兩側位置示意密度，非當年測繪。</p><p>2026 年現況：交通部鐵道局 2026-10-19 新聞稿（地下化第一階段通車）、聯合新聞網 2026-03-26（古蹟修復停擺、站體包覆）。</p><p>館藏照片授權未確認，僅作建模參考，未於網站轉載。</p>`);

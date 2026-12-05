@@ -43,12 +43,12 @@ for (const s of modelSites()) {
   const fps = footprintsOf(s);
   assert(fps.length && fps.every(r => r.length >= 3), `${s.id} 有外框（拿掉重疊的 OSM 方塊）`);
   const pose = s.geo.worldPose(projector(registry.scenes.find(r => placeKey(r) === s.scene).lat, registry.scenes.find(r => placeKey(r) === s.scene).lng));
-  assert(Math.hypot(pose.cx, pose.cz) < 60, `${s.id} 放在地點附近（離中心 ${Math.hypot(pose.cx, pose.cz).toFixed(0)} m）`);
+  assert(Math.hypot(pose.cx, pose.cz) < (s.nearRadius || 60), `${s.id} 放在地點附近（離中心 ${Math.hypot(pose.cx, pose.cz).toFixed(0)} m）`);
 }
 // 時間軸：每處的歷史年代都能直接開到那個場景的那一年
 {
   const want = { 'taichung-station': ['./?place=station&year=1930', 5], 'taipei-station': ['./?place=taipei&year=1891', 4], 'kaohsiung-station': ['./?place=kaohsiung&era=past', 1],
-    'changhua-station': ['./?place=changhua&era=past', 2], 'anping-zeelandia': ['./?place=anping&era=1644', 3], 'taipei-dihua': ['./?place=dadaocheng&year=1884', 2], 'tainan-station': ['./?place=tainan&era=1920', 4] };
+    'changhua-station': ['./?place=changhua&era=1905', 4], 'anping-zeelandia': ['./?place=anping&era=1644', 3], 'taipei-dihua': ['./?place=dadaocheng&year=1884', 4], 'tainan-station': ['./?place=tainan&era=1920', 4] };
   for (const [place, [first, n]] of Object.entries(want)) {
     const eras = await pastErasForPlace(place, readEras);
     assert(eras.length === n && eras[0].goto === first, `${place} 街景時間軸 ${eras.length} 個歷史年代，第一個 ${eras[0]?.goto}`);
