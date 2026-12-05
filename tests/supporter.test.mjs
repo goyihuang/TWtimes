@@ -36,6 +36,7 @@ assert.equal(await emailKey('nope'), null);
 // Ko-fi 付款 → 天數
 assert.equal(grantDays({ type: 'Subscription', amount: '3.00' }), 35);
 assert.equal(grantDays({ type: 'Donation', amount: '3.00' }), 31);
+assert.equal(grantDays({ type: 'Tip', amount: '3.00' }), 31, 'Ko-fi 單次贊助的 type 是 Tip');
 assert.equal(grantDays({ type: 'Donation', amount: '1.00' }, { KOFI_MIN_AMOUNT: '3' }), 0);
 assert.equal(grantDays({ type: 'Donation', amount: '5' }, { KOFI_DONATION_DAYS: '0' }), 0);
 assert.equal(grantDays({ type: 'Commission' }), 0);
