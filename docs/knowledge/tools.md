@@ -42,10 +42,11 @@
 | Cloudflare Pages | <https://pages.cloudflare.com> | 網站主機（可商用） | 網站 | 免費 | 已用 | — | twtimes.pages.dev（來自今昔） |
 | satellite.js | <https://github.com/shashwatak/satellite-js> | 真實衛星過境 | 網站 | MIT | 待辦 | — | ㉒（來自今昔） |
 | Ko-fi | <https://ko-fi.com> | 贊助 | 網站、放送台 | 服務條款 | 已用 | — | 今昔網站贊助按鈕（來自今昔） |
-| Tripo MCP | <https://github.com/Tripo-Developer/tripo-mcp> | 自然語言生成 3D 模型並匯入 Blender | 影像生成 | MIT；需 Tripo 付費點數 | 付費選項 | [評估](evals/3D角色製作工具鏈-評估.md) | 2026-12-03（來自今昔） |
+| Tripo MCP | <https://github.com/Tripo-Developer/tripo-mcp> | 自然語言生成 3D 模型並匯入 Blender | 影像生成 | MIT；需 Tripo 付費點數 | 付費選項 | [評估](evals/3D角色製作工具鏈-評估.md) | 2026-12-03（來自今昔）；實作經驗：角色要 3–4 張同尺寸同地線白底視圖，出來的 GLB 無骨架，小道具適合批量做（來自影視台） |
 | ComfyUI-Tripo | <https://github.com/Tripo-Developer/ComfyUI-Tripo> | ComfyUI 節點串生成、貼圖、分件、綁骨 | 影像生成 | MIT；呼叫付費 API | 付費選項 | [評估](evals/3D角色製作工具鏈-評估.md) | 2026-12-03（來自今昔） |
 | awe 引擎 | <https://github.com/oncyberio/awe> | Rapier 物理角色控制、VRM 人偶、程式生成走跑跳動畫 | 遊戲 | MIT | 借構想 | [評估](evals/opengeoworld-評估.md) | 2026-12-05，開放世界底層參考（來自今昔） |
 | Toonflow（HBAI-Ltd） | <https://github.com/HBAI-Ltd/Toonflow-app> | 自架的 AI 短劇／漫劇工具：小說→劇本→分鏡→素材→生圖生影片，無限畫布 | 劇本、影像生成 | MIT（v1.0.8–1.1.8 為 Apache-2.0 附條款，更早 AGPL-3.0） | 借構想 | [評估](evals/劇本平台參考工具-評估.md) | 2026-12-05：借「改編策略＋角色／場景／道具自動清單」；不當底座（無登入保護、要自架、影片走付費 API）（來自影視台） |
 | Dreamina CLI（即夢國際版） | <https://dreamina.capcut.com/zh-tw/tools/dreamina-cli> | 命令列呼叫 Seedance 2.0／2.5 文生／圖生影片、首尾幀、多模態參考 | 影像生成 | 付費服務（扣帳號點數） | 付費選項 | [評估](evals/劇本平台參考工具-評估.md) | 劇本平台第 9d 期本機生成橋主力；網頁版 Seedance 2.0 全方位參考 720P 約 17 點／秒（2026-12-05 實測）；Windows 支援待核（來自影視台） |
-| Topaz Video | <https://www.topazlabs.com> | 影片放大、補幀 | 影像生成、放送台、片場 | 付費軟體；[API 另計](https://developer.topazlabs.com/getting-started/pricing) | 付費選項 | — | 劇本平台後製：選定的生成結果交給本機 Topaz 處理（來自影視台） |
+| Topaz Video | <https://www.topazlabs.com> | 影片放大、補幀 | 影像生成、放送台、片場 | 付費軟體；[API 另計](https://developer.topazlabs.com/getting-started/pricing) | 付費選項 | — | 劇本平台後製：選定的生成結果交給本機 Topaz 處理（來自影視台）；加顆粒時不要跑 denoise |
+| DaVinci Resolve（免費版） | <https://www.blackmagicdesign.com/products/davinciresolve> | 剪輯、調色、Fusion 震動；匯入 FCPXML 時間軸 | 片場、影像生成、放送台 | 免費版（Studio 付費） | 本機工具 | [評估](evals/AI短片製作流程手冊-評估.md) | 免費版 Film Grain 會出浮水印，改疊顆粒素材；FCPXML 匯入後合成模式要逐層確認（來自影視台） |
 
