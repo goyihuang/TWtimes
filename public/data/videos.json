@@ -12,6 +12,9 @@
    "kind": "video",
    "places": [
     "tainan-station"
+   ],
+   "manualPlaces": [
+    "tainan-station"
    ]
   },
   {
