@@ -13,11 +13,13 @@ export * from './changhua-station-geo.js';
 // ── 貼圖 ──
 const texCache = new Map();
 const once = (key, f) => { if (!texCache.has(key)) texCache.set(key, f()); return texCache.get(key); };
-function signTex(text, { w = 1024, h = 160, bg = '#e9e4d6', fg = '#1f3f7a', font = '900 120px "Noto Serif TC","Songti TC",serif', sub, subFont = '700 52px sans-serif' } = {}) {
-  return once('sign' + text + bg + fg + font + (sub || ''), () => drawTexture(w, h, (g, W, H) => {
+function signTex(text, { w = 1024, h = 160, bg = '#e9e4d6', fg = '#1f3f7a', font = '900 120px "Noto Serif TC","Songti TC",serif', sub, subFont = '700 52px sans-serif', halo } = {}) {
+  return once('sign' + text + bg + fg + font + (sub || '') + (halo || ''), () => drawTexture(w, h, (g, W, H) => {
     if (bg) { g.fillStyle = bg; g.fillRect(0, 0, W, H); } else g.clearRect(0, 0, W, H);
-    g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = font; g.fillText(text, W / 2, sub ? H * 0.38 : H * 0.54, W * 0.96);
-    if (sub) { g.font = subFont; g.fillText(sub, W / 2, H * 0.8, W * 0.9); }
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+    const put = (t, f, y, mw, lw) => { g.font = f; if (halo) { g.strokeStyle = halo; g.lineWidth = lw; g.strokeText(t, W / 2, y, mw); } g.fillStyle = fg; g.fillText(t, W / 2, y, mw); };
+    put(text, font, sub ? H * 0.38 : H * 0.54, W * 0.96, 22);
+    if (sub) put(sub, subFont, H * 0.8, W * 0.9, 12);
   }));
 }
 // 1918 中央山牆：真壁（木骨外露）與三個橢圓窗
@@ -213,7 +215,7 @@ function station1959(k, era, hooks) {
     out.sign = { text: '彰化車站', sub: 'CHANGHUA STATION', at: [0, 15.2, front + 0.52], w: 14.2, h: 2.6, bg: '#dccfb1', fg: '#2c4fa0' };
     out.logos = [[-12.5, 7.0], [12.5, 7.0]];
   } else {
-    out.sign = { text: '彰化車站', sub: 'Changhua Station', at: [0.4, 12.6, front + 0.56], w: 13.2, h: 3.4, bg: null, fg: '#2e68c8' };
+    out.sign = { text: '彰化車站', sub: 'Changhua Station', at: [0.4, 12.6, front + 0.56], w: 13.2, h: 3.4, bg: null, fg: '#1f5fd6', halo: 'rgba(240,244,250,.92)' };   // 藍字嵌在菱格玻璃後：加淺色描邊才讀得到
   }
   return out;
 }
@@ -226,7 +228,7 @@ export function buildStation(era, hooks = {}) {
   const g = k.finish('彰化站房-' + (era.skin || st));
   if (typeof document === 'undefined') return g;
   if (info.sign) {
-    const s = info.sign, tx = signTex(s.text, { bg: s.bg, fg: s.fg, sub: s.sub, h: s.sub ? 220 : 160 });
+    const s = info.sign, tx = signTex(s.text, { bg: s.bg, fg: s.fg, sub: s.sub, halo: s.halo, h: s.sub ? 220 : 160 });
     const m = new T.Mesh(new T.PlaneGeometry(s.w, s.h), signMat(tx, hooks)); if (!s.bg) { m.material.transparent = true; }
     m.position.set(...s.at); g.add(m);
   }

@@ -20,6 +20,18 @@
       "eraParam": "era",
       "compare": "compare.html?scene=tainan-station",
       "stills": "compare/tainan-station/{era}-aerial.jpg"
+    },
+    {
+      "id": "changhua-station",
+      "series": "stations",
+      "episode": 2,
+      "title": "彰化站・百年",
+      "kicker": "臺灣歷史車站系列 第 2 集",
+      "lede": "1905 年的木造小站、1918 年唐破風大屋頂、1959 年塔頂「站車化彰」，到今天的菱格玻璃立面；站後那座 1922 年的扇形車庫，一百年來一直在原地。往下捲，鏡頭從彰化上空降到站前，一路穿越五個年代。",
+      "eras": "data/series/changhua-station.eras.json",
+      "eraParam": "era",
+      "compare": "compare.html?scene=changhua-station",
+      "stills": "compare/changhua-station/{era}-aerial.jpg"
     }
   ]
 }

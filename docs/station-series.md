@@ -27,6 +27,7 @@ Reel 與故事頁算圖工具會找 `window.stationScene`，所以用車站引�
 5. **拍對照圖**：`npm run build && npx vite preview --port 4173 &`，`node tools/compare/shoot.mjs <場景> --force`。三個鏡位：站前正面、空拍、正上方配置圖。
 6. **故事頁**：`public/data/stories.json` 加一筆（`series: "stations"`、`episode`）；`tools/story/flights.json` 加航線；`node tools/story/render-flight.mjs <場景>` 算出捲動影片。
 7. **Reel**：`node tools/series/reel.mjs <場景>`（9:16、每年代一段、年代字卡、配置圖段落、結尾網址卡）。配樂用使用者自己的 Suno 曲（訂閱期間生成可商用）；要生成新曲或 AI 影片片段前先估點數、經使用者同意。
+7a. **拍攝用參考幀**：`tools/series/reels.json` 的 `refShots` 列鏡位，`node tools/series/ref-frames.mjs <場景>` 逐年代拍 16:9（1920×1080）乾淨畫面到 `public/series/<場景>/ref/<年代>-<鏡位>-wide.jpg`（`--tall` 出 9:16、`--shot=front` 只拍某鏡位）。給影片製作當首尾幀與剪輯對位。
 7b. **可靈高品質版（選用，要扣點）**：3D 算圖當參考幀，讓 AI 影片構圖與年代正確。
    - 每個年代從 3D 拍一張 9:16「站前正面」（`tools/compare/shoot.mjs` 或 Reel 的第一格），站房、廣場、街廓位置都對。
    - 可靈圖生圖把 3D 畫面轉成寫實照片風（保留構圖，加年代人物、車輛；人物服裝用年代衣櫥的角色配方詞表，跨集一致）。
@@ -43,7 +44,7 @@ Reel 與故事頁算圖工具會找 `window.stationScene`，所以用車站引�
 |---|---|---|---|
 | 0 | 臺中驛 | 已發 Reel（2026-12-03，1.5 萬觀看） | AI 影像＋3D 結尾；系列前導 |
 | 1 | 臺南驛 | 已發 FB、YouTube | 1920／1936／1970／2019／2026 五年代 |
-| 2 | 彰化站＋扇形車庫 | 3D 年代場景完成（2026-12-05），影片預計 12/25 發 | `?place=changhua`，1905／1935／1959／2019／2026 五年代；站房、車庫積木手工重建 |
+| 2 | 彰化站＋扇形車庫 | 3D 場景、故事頁、參考幀完成（2026-12-05），影片預計 12/25 發 | `?place=changhua`，1905／1935／1959／2019／2026 五年代；站房、車庫積木手工重建 |
 | 候選 | 屏東站 | 觀眾留言點名（12-03） | 需新建 |
 | 3 候選 | 基隆車站五代 | 3D 年代場景完成（2026-12-05） | `?place=keelung`，1891／1900／1935／1970／2026；FB「基隆五代」反應好 |
 | 候選 | 高雄、臺北、新竹 | 3D 場景或模型已有 | |
