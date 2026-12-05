@@ -10,8 +10,8 @@ export const GOD_GROUPS = [
   { id: 'tudi', label: '土地公', color: '#b07a2a', re: /福德|土地|伯公|后土/ },
   { id: 'mazu', label: '媽祖', color: '#d2386c', re: /天上聖母|媽祖|天后|天妃/ },
   { id: 'buddha', label: '佛、菩薩', color: '#e0a400', re: /佛|菩薩|觀音|觀世音|地藏|彌勒|如來|世尊/ },
-  { id: 'xuantian', label: '玄天上帝', color: '#3a5fa8', re: /玄天|上帝爺|北極/ },
-  { id: 'guan', label: '關聖帝君', color: '#b3261e', re: /關聖|關公|關帝|恩主公|協天/ },
+  { id: 'xuantian', label: '玄天上帝', color: '#3a5fa8', re: /玄天|上帝爺|北極|真武/ },
+  { id: 'guan', label: '關聖帝君', color: '#b3261e', re: /關聖|關公|關帝|恩主公|協天|文衡/ },
   { id: 'wangye', label: '王爺、千歲', color: '#6b3fa0', re: /王爺|千歲|府王|代天|池府|李府|吳府|朱府|范府|溫府|邢府|五府/ },
   { id: 'baosheng', label: '保生大帝', color: '#2f8a5b', re: /保生|大道公|吳真人/ },
   { id: 'other', label: '其他神祇', color: '#7d8590', re: /.*/ },
@@ -88,11 +88,13 @@ export function compactTemple(rec) {
   const name = normName(pick(rec, /寺廟名稱|^名稱$|TempleName|^Name$/i));
   const lng = Number(pick(rec, /WGS84X|經度|^lng$|longitude/i)), lat = Number(pick(rec, /WGS84Y|緯度|^lat$|latitude/i));
   if (!name || !(lat > 21.7 && lat < 26.5 && lng > 118 && lng < 122.2)) return null;
-  const [city, dist] = splitArea(pick(rec, /行政區|縣市|^區域$/));
-  const addrCity = splitArea(pick(rec, /地址|Address/i))[0];
+  let [city, dist] = splitArea(pick(rec, /行政區|區別|縣市|^區域$/));
+  const [addrCity, rest] = splitArea(pick(rec, /地址|Address/i));
+  // 行政區欄只有縣市時，鄉鎮區從地址取（只取到鄉鎮區，不保留門牌）
+  if (!dist && (addrCity === city || !/[縣市]$/.test(city))) dist = (rest.match(/^(.{1,4}?[區鄉鎮市])/) || [])[1] || '';
   return {
     name, god: pick(rec, /主祀神|主祀|Deity/i).replace(/\s+/g, '') || '（未登記）',
-    religion: pick(rec, /教別|宗教/) || '', city: /[縣市]$/.test(city) ? city : addrCity, dist,
+    religion: pick(rec, /^教別$|^宗教別$/) || '', city: /[縣市]$/.test(city) ? city : addrCity, dist,
     lng: Math.round(lng * 1e5) / 1e5, lat: Math.round(lat * 1e5) / 1e5,
   };
 }
@@ -104,7 +106,7 @@ export function compactFestival(rec) {
   const m = ds.match(/(\d{1,2})\s*[\/月.-]\s*(\d{1,2})/);
   if (!name || !org || !m) return null;
   const mm = +m[1], dd = +m[2]; if (!(mm >= 1 && mm <= 12 && dd >= 1 && dd <= 31)) return null;
-  return { name, org, md: [mm, dd], solar: /國曆|陽曆|西曆/.test(ds + name), city: splitArea(pick(rec, /地址|行政區/))[0] };
+  return { name, org, md: [mm, dd], solar: /國曆|陽曆|西曆/.test(ds + name), city: splitArea(pick(rec, /區別|行政區|地址/))[0] };
 }
 /** 慶典對到寺廟：同名（同縣市優先）；回傳寺廟索引或 -1 */
 export function matchTemple(fest, index) {
