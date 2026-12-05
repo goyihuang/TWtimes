@@ -41,6 +41,9 @@ export async function bakeSet(api, { maxTex = 1024 } = {}) {
   const roots = bakeRoots(api);
   if (!roots.length) throw new Error('這個場景沒有可帶走的模型');
   await texturesReady(roots);
+  // 先換上看板樹的代理模型再補 pivot：代理是匯出前才加進場景的，晚一步補會漏掉，匯出時讀 undefined.x 失敗
+  //（2026-12-06 片場大稻埕底景「Cannot read properties of undefined (reading 'x')」）
+  const restoreTrees = swapTreesForExport(roots);
   const patched = [], hidden = [];
   for (const r of roots) r.traverse(o => {
     if (o.pivot === undefined) { o.pivot = null; patched.push(o); }
@@ -48,7 +51,15 @@ export async function bakeSet(api, { maxTex = 1024 } = {}) {
     if (o.visible && (o.isLight || o.isSprite || o.isPoints || o.userData?.noBake)) { o.visible = false; hidden.push(o); }
   });
   const { GLTFExporter } = await import('three/addons/exporters/GLTFExporter.js');
-  let glb; const restoreTrees = swapTreesForExport(roots);
+  // 舊引擎的場景在匯出期間還會陸續加物件（等上面 import 時就可能插進來），逐一補會漏：
+  // 直接在舊版 Object3D 的原型上補 pivot = null，匯出完再拿掉
+  const protos = [];
+  for (const r of roots) r.traverse(o => {
+    let pr = Object.getPrototypeOf(o);
+    while (pr && !Object.prototype.hasOwnProperty.call(pr, 'traverse')) pr = Object.getPrototypeOf(pr);
+    if (pr && !('pivot' in pr) && !protos.includes(pr)) { pr.pivot = null; protos.push(pr); }
+  });
+  let glb;
   try {
     const ex = new GLTFExporter();
     // userData 會寫進 GLB 的 extras：舊引擎把整張街區地圖掛在這裡（臺中驛多 60 MB），片場用不到，整個略過
@@ -57,6 +68,7 @@ export async function bakeSet(api, { maxTex = 1024 } = {}) {
   } finally {
     restoreTrees();
     for (const o of patched) delete o.pivot;
+    for (const pr of protos) delete pr.pivot;
     for (const o of hidden) o.visible = true;
   }
   return { glb, meta: bakeMeta(api) };
