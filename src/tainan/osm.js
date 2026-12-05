@@ -2,8 +2,8 @@
 // 本地座標：x 沿站房長軸（面向站房正面往右為 +x）、z 朝站前（北門路／成功路方向）；單位公尺。
 // 原點為 OSM relation 6477070（臺南火車站）外框中心，站房後牆 way 436251041 定方位。
 import { aboveGround } from '../streetscape/rules.js';
-export const ORIGIN = { lon: 120.2125815, lat: 22.9971425 };
-const ANGLE = Math.atan2(84 * 111320 * Math.cos(ORIGIN.lat * Math.PI / 180), 452 * 110540);
+import { ORIGIN, ANGLE } from '../sites/tainan-station-geo.js';   // 站房位置只登記一份（街景、年代場景共用）
+export { ORIGIN };
 const KX = 111320 * Math.cos(ORIGIN.lat * Math.PI / 180), KY = 110540;
 
 export function toLocal(lon, lat) {
