@@ -37,7 +37,7 @@
 
 | 名稱 | 內容 |
 |---|---|
-| `TOKEN_SECRET` | 40 字以上亂碼（簽章金鑰；換掉＝所有通行證失效） |
+| `TOKEN_SECRET` | 40 字以上亂碼（少於 16 字會拒絕）（簽章金鑰；換掉＝所有通行證失效） |
 | `SUPPORTER_CODE` | 本月通行碼，例 `TW-1226-XXXX`；換月時可暫放兩組，逗號分隔 |
 | `KOFI_VERIFY_TOKEN` | Ko-fi 後台 Webhooks 頁的 Verification Token |
 | `SUPPORTER_PACKS` | （選填）素材包 JSON：`[{"name":"臺南驛 4K 劇照","note":"五年代","url":"https://drive.google.com/..."}]` |
@@ -45,7 +45,7 @@
 
 **繫結 → KV 命名空間**：先在 Workers & Pages → KV 建一個 `twtimes-supporters`，再到 twtimes 專案「繫結」加 KV，變數名稱 `SUPPORTERS`。
 
-改完要**重新部署**一次（部署 → 最新一筆 → 重試部署）才會生效。
+改完要對**最新一筆正式部署**按「重試部署」（排隊中的部署不會吃到新設定）（部署 → 最新一筆 → 重試部署）才會生效。
 
 ## Ko-fi 設定
 

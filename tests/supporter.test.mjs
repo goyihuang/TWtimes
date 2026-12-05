@@ -65,6 +65,7 @@ res = await redeem({ request: req({ email: 'fan@example.com' }), env });
 assert.equal(res.status, 200); assert.equal((await res.json()).via, 'kofi');
 assert.equal((await redeem({ request: req({ email: 'other@example.com' }), env })).status, 404);
 assert.equal((await redeem({ request: req({ code: 'x' }), env: {} })).status, 503, '還沒設定金鑰就回 503');
+assert.equal((await redeem({ request: req({ code: 'tw 2026 dec' }, '2.2.2.2'), env: { ...env, TOKEN_SECRET: 'short' } })).status, 503, '金鑰太短回 503 說明，不要當掉');
 for (let i = 0; i < 25; i++) res = await redeem({ request: req({ code: 'GUESS' + i }, '9.9.9.9'), env });
 assert.equal(res.status, 429, '亂猜要限流');
 assert.equal((await check({ request: req({ token: t1 }), env })).status, 200);
