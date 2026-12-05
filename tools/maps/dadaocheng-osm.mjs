@@ -41,10 +41,10 @@ export function project(c, P) {
 }
 export const distToLine = (c, P) => project(c, P).d;
 
-// 迪化街一段（永樂町通）：南京西路口到涼州街口，OSM 中心線
-export const DIHUA = [[-256, -1399], [-263, -1408], [-265, -1419], [-280, -1589], [-299, -1748], [-313, -1893], [-318, -1900], [-340, -2042], [-351, -2151]];
-// 精緻段（立面店屋）：南京西路口以北到民生西路口，含永樂市場、霞海城隍廟
-export const FOCUS = { from: 14, to: 352 };   // 沿 DIHUA 的長度（m）
+// 迪化街一段（永樂町通）：南京西路口往北過涼州街到 342 巷以北，OSM 中心線
+export const DIHUA = [[-256, -1399], [-263, -1408], [-265, -1419], [-280, -1589], [-299, -1748], [-313, -1893], [-318, -1900], [-340, -2042], [-351, -2151], [-360, -2437]];
+// 精緻段（立面店屋）：南京西路口以北到 312 巷以北，含永樂市場、霞海城隍廟，北段到老好（迪化街一段 300 號，約沿線 850 m、西側）
+export const FOCUS = { from: 14, to: 930 };   // 沿 DIHUA 的長度（m）
 // 地標位置（場景本地公尺）
 export const SITES = {
   // market、temple 由 readOsm() 依名稱取 OSM 輪廓：永樂布業商場（1908 年市場同一塊地）、霞海城隍廟
@@ -77,3 +77,5 @@ export const PONDS_1884 = [
 export const pondRing = ({ at, r }, pad = 0, n = 20) => Array.from({ length: n }, (_, i) => { const a = i / n * Math.PI * 2; return [r2(at[0] + Math.cos(a) * (r[0] + pad)), r2(at[1] + Math.sin(a) * (r[1] + pad))]; });
 // 清末已有的街：南街／中北街（今迪化街一段）、建昌街（今貴德街）與兩街之間通往河邊的小巷
 export const QING_ROAD = /^(迪化街一段|貴德街)$|^迪化街一段\d+巷$/;
+// 老好（迪化街一段 300 號，2027/1 聯展場地）：280 巷與 312 巷之間的西側（示意 C，門牌位置未逐戶核對）
+export const LAOHAO = { s: 852, side: -1 };

@@ -13,6 +13,14 @@
     }
   },
   "eras": {
+    "dadaocheng": {
+      "allow": [
+        { "a": "war-1945·box:rubble", "b": "war-1945·box:rubble", "why": "空襲瓦礫堆本來就是磚塊、木料互相疊在一起" },
+        { "a": "war-1945·box:rubble", "b": "war-1945·wall:ruin", "why": "瓦礫堆靠著斷牆" },
+        { "a": "war-1945·wall:ruin", "b": "war-1945·wall:ruin", "why": "燒毀店屋的斷牆在轉角相接" }
+      ],
+      "hanging": ["festival-1923·box:sedan"]
+    },
     "taipei-walls": {
       "allow": [
         {

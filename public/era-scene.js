@@ -397,6 +397,29 @@
           for (const o of [-.75, 0, .75]) { const ox = -Math.sin(ya) * o, oz = -Math.cos(ya) * o; box(g, wm, (x + n[0]) / 2 + ox, h - .4, (z + n[1]) / 2 + oz, L, .025, .025, ya); }
         });
       },
+      // 燈籠串：lines 每條 [[x,z],[x,z]] 跨街拉一條繩，間隔 step 掛一個燈籠（略下垂）；colors 輪流。InstancedMesh 一次繪製
+      lanterns(g, it) {
+        const h = it.h ?? 6, step = it.step ?? 1.6, sag = it.sag ?? .6, spots = [], wm = mat('#3a3028');
+        for (const [[ax, az], [bx, bz]] of it.lines) {
+          const L = Math.hypot(bx - ax, bz - az), ya = Math.atan2(-(bz - az), bx - ax), n = Math.max(1, Math.floor(L / step));
+          box(g, wm, (ax + bx) / 2, h - sag * .5, (az + bz) / 2, L, .03, .03, ya);
+          for (let k = 1; k < n; k++) { const t = k / n; spots.push([ax + (bx - ax) * t, h - sag * 4 * t * (1 - t) - .35, az + (bz - az) * t]); }
+        }
+        if (!spots.length) return;
+        const cols = it.colors || ['#c8302a', '#d9a43a'], c = new T.Color(), o = new T.Object3D();
+        geos.lantern ||= new T.SphereGeometry(1, 8, 6);
+        const im = new T.InstancedMesh(geos.lantern, new T.MeshStandardMaterial({ roughness: .6, emissive: '#5a1a0a', emissiveIntensity: .6 }), spots.length);
+        spots.forEach(([x, y, z], i) => { o.position.set(x, y, z); o.scale.set(.26, .34, .26); o.updateMatrix(); im.setMatrixAt(i, o.matrix); im.setColorAt(i, c.set(cols[i % cols.length])); });
+        im.castShadow = true; g.add(im);
+      },
+      // 煙柱：at 起點往上 h 公尺，一串越往上越大、越淡的灰球（略隨風飄 drift [dx,dz]）；InstancedMesh 半透明
+      smoke(g, it) {
+        const [x0, z0] = it.at, h = it.h ?? 40, n = it.n ?? 14, [dx, dz] = it.drift || [6, -3], o = new T.Object3D();
+        let seed = it.seed ?? 3; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+        const im = new T.InstancedMesh(geos.ball, new T.MeshStandardMaterial({ color: it.color || '#4a4744', roughness: 1, transparent: true, opacity: it.opacity ?? .55, depthWrite: false }), n);
+        for (let i = 0; i < n; i++) { const t = i / (n - 1), r = (it.r ?? 2.5) * (1 + t * 2.6); o.position.set(x0 + dx * t * t + (rnd() - .5) * r * 1.4, (it.y ?? 2) + t * h + (rnd() - .5) * r, z0 + dz * t * t + (rnd() - .5) * r * 1.4); o.scale.setScalar(r); o.updateMatrix(); im.setMatrixAt(i, o.matrix); }
+        g.add(im);
+      },
       // 合併：items 裡的圖項先蓋在暫存群組，再依材質合併成一個網格（攤販、電線桿這類很多小方塊的東西，省 draw call）
       merged(g, it) {
         const tmp = new T.Group(); for (const sub of it.items) add(tmp, sub); tmp.updateMatrixWorld(true);

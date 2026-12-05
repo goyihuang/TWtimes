@@ -2,7 +2,7 @@
 // 地圖：public/dadaocheng-map.js（tools/maps/dadaocheng-map.mjs）。座標：臺北府城地圖本地公尺（原點 121.5128E、25.0412N），x 往東、z 往南。
 // 街道配置參考使用者原創作品《島都物語》（1920–30 年代永樂町街道還原）與 OSM；建物都用積木重建，不用 AI 生成模型。
 import { readFileSync, writeFileSync } from 'node:fs';
-import { readOsm, DIHUA, FOCUS, SITES, BANK, CANAL, CANAL_W, BANK_1884, CANAL_1884, CANAL_1884_W, PONDS_1884, pondRing, inRiver1884, hash, r2, project, distToLine } from '../maps/dadaocheng-osm.mjs';
+import { readOsm, roadWidth as WIDTH_OF, LAOHAO, DIHUA, FOCUS, SITES, BANK, CANAL, CANAL_W, BANK_1884, CANAL_1884, CANAL_1884_W, PONDS_1884, pondRing, inRiver1884, hash, r2, project, distToLine } from '../maps/dadaocheng-osm.mjs';
 
 readOsm();   // 填 SITES.market、SITES.temple
 const centre = p => p.reduce((s, q) => [s[0] + q[0] / p.length, s[1] + q[1] / p.length], [0, 0]);
@@ -11,6 +11,8 @@ const area2 = p => p.reduce((a, v, i) => a + v[0] * p[(i + 1) % p.length][1] - p
 
 // 迪化街精緻段兩側的立面店屋（臨街 20 m；後段由地圖的 pastBuildings 接上）。巷口留空，市場、城隍廟前不蓋
 const LANES = [-1443, -1490, -1534, -1540, -1589, -1597, -1605];   // 迪化街一段 14、32、46 巷、永昌街、72 巷、72 巷 8 弄 與迪化街交會的 z（約）
+// 精緻段內與迪化街交會的路（民生西路、歸綏街、涼州街、各巷）：沿線位置 s 前後留空
+const CROSS = (() => { const o = readOsm(), out = []; for (const r of o.roads) { if (r.name === '迪化街一段') continue; for (const q of r.points) { const p = project(q, DIHUA); if (p.d < 9 && p.s > FOCUS.from && p.s < FOCUS.to) out.push([p.s, (WIDTH_OF(r) / 2) + 1.5]); } } return out; })();
 const nearSite = Q => [SITES.market, SITES.temple].some(P => Q.some(q => inPoly(q, P)) || P.some(q => inPoly(q, Q)) || Q.some(q => P.some(s => Math.hypot(s[0] - q[0], s[1] - q[1]) < 3)));
 // 招牌：《島都物語》配置圖的店家（喫茶店、布料店、中藥行、名產店、茶棧、西藥店）與遊戲裡的招牌，加上大稻埕常見行業
 // 1930 年代永樂町店舖地圖（使用者提供，類似大稻埕商店街圖）上讀得到的店名＋《島都物語》遊戲招牌；逐棟位置未對（C），只取店名
@@ -19,7 +21,7 @@ const SIGNS_TODAY = ['南北貨', '布行', '中藥', '茶行', '乾貨', '咖�
 // 2026-12-04 依《島都物語》遊戲畫面與 1923 年迪化街明信片修正：街道較寬（立面間約 12 m）、兩側明溝，
 // 二三層樓房為主、平頂女兒牆／欄杆／巴洛克山頭（不是三角山牆），紅磚、洗石子、灰色石材混搭，亭仔腳只有部分
 export const FRONT_OFF = 6, FRONT_DEPTH = 18.5;
-const signsOut = { 0: [], 1: [] };
+const signsOut = { 0: [], 1: [] }, signHouse = { 0: [], 1: [] };   // signHouse：每塊招牌掛在第幾棟店屋（1945 燒毀的店屋招牌一起拿掉）
 function shops(modern) {
   const list = []; let n = 0, acc = 0;
   for (let i = 0; i < DIHUA.length - 1; i++) {
@@ -30,6 +32,7 @@ function shops(modern) {
       const off = FRONT_OFF, d = FRONT_DEPTH;
       const p0 = [ax + ux * (t - w) + vx * side * off, az + uz * (t - w) + vz * side * off], p1 = [p0[0] + ux * w, p0[1] + uz * w];
       const p2 = [p1[0] + vx * side * d, p1[1] + vz * side * d], p3 = [p0[0] + vx * side * d, p0[1] + vz * side * d];
+      if (CROSS.some(([c, h]) => s + w > c - h && s < c + h)) continue;
       if (LANES.some(z => Math.min(p0[1], p1[1]) - 3 < z && Math.max(p0[1], p1[1]) + 3 > z)) continue;
       let Q = [p0, p1, p2, p3].map(q => q.map(r2));
       if (nearSite(Q)) continue;
@@ -43,6 +46,7 @@ function shops(modern) {
       if (hash(n + 23) < .55) {
         const names = modern ? SIGNS_TODAY : SIGNS_1930, text = names[Math.floor(hash(n + 29) * names.length)];
         const nx = -vx * side, nz = -vz * side, at = [r2(p0[0] + ux * w * .2 + nx * .9), r2(p0[1] + uz * w * .2 + nz * .9)];
+        signHouse[+modern].push(list.length - 1);
         signsOut[+modern].push({ type: 'sign', text, at, y: r2(floors > 1 ? 5.4 : 3.2), h: r2(text.length * 1.05 + .3), yaw: r2(Math.atan2(-nz, nx) * 1000) / 1000, color: ['#1f2a33', '#5a1f1a', '#f0e6cf', '#2f3d2e'][Math.floor(hash(n + 51) * 4)], ink: hash(n + 51) < .75 && hash(n + 51) >= .5 ? '#1c1c1c' : '#f3ecd8' });
       }
     }
@@ -176,6 +180,17 @@ const eras = [
     ],
   },
   {
+    id: '1923', year: '1923', world: 0, groups: ['town-1930', 'river-1930', 'market-1930', 'temple', 'tank-1930', 'shops-1930', 'street-1930', 'festival-1923', 'crowd-1923'],
+    name: '大稻埕・城隍祭', short: '霞海城隍遶境',
+    story: '大正年間，每年農曆五月十三霞海城隍誕辰，是臺北最盛大的祭典，俗話說「五月十三人看人」。永樂町通家家戶戶掛起燈籠，神轎從廟前出發，八將、旗隊、鑼鼓與陣頭一路往南，兩側街屋的亭仔腳與樓上擠滿看熱鬧的人，各地信徒搭火車、坐船湧進大稻埕。這一年永樂座還沒蓋（1924 年開幕），市場前與廟埕擠得水洩不通。',
+    evidence: [
+      ['霞海城隍廟位置', 'A', 'OpenStreetMap；1859 年建廟，原址至今'],
+      ['城隍遶境日期與盛況', 'B', '農曆五月十三霞海城隍誕辰遶境，日治時為臺北最大祭典（「五月十三人看人」）'],
+      ['燈籠、神轎、八將、旗隊位置', 'C', '示意；氣氛參考使用者原創作品《島都物語》'],
+      ['街屋、市場', 'C', '沿用 1930 年代場景（1923 明信片中街屋已多為二三層洋樓立面）'],
+    ],
+  },
+  {
     id: '1930', year: '1930', world: 0, groups: ['town-1930', 'river-1930', 'market-1930', 'temple', 'tank-1930', 'theatre', 'shops-1930', 'street-1930', 'crowd-1930'],
     name: '大稻埕・永樂町', short: '永樂町通與永樂市場',
     story: '昭和初年的永樂町通（今迪化街），是全臺南北貨、布匹、茶葉、中藥材的集散街。兩側是面寬五六公尺、進深數十公尺的長條街屋，前店後居，二三層的紅磚與洗石子立面，樓頂是女兒牆、欄杆或巴洛克山頭，滿街直立招牌、電線桿與帆布攤。霞海城隍廟香火鼎盛，每年農曆五月十三的城隍遶境是臺北最熱鬧的祭典；隔壁的永樂市場是大稻埕最大的公設市場，巷子裡的永樂座（1924）上演歌仔戲、京戲與新劇。街西不遠就是淡水河岸，貴德街一帶的洋行、茶行面河而立；港町與永樂町之間還有一條河道，小舟載著茶箱往返茶行與碼頭。',
@@ -193,6 +208,17 @@ const eras = [
     ],
   },
   {
+    id: '1945', year: '1945', world: 0, groups: ['town-1930', 'river-1930', 'market-1930', 'temple', 'tank-1930', 'theatre', 'shops-1945', 'street-1945', 'war-1945', 'crowd-1945'],
+    name: '大稻埕・空襲', short: '臺北大空襲',
+    story: '1945 年 5 月 31 日，美軍對臺北進行戰爭期間最猛烈的轟炸，城內總督府一帶受創最重，大稻埕也有街屋中彈起火。永樂町通上幾處店屋只剩焦黑的斷牆與瓦礫，濃煙往河岸飄；街上行人稀少，穿國民服、燈籠褲的居民在店前備著防火用水，市場前院挖了防空壕，廟埕堆起沙包。幾個月後戰爭結束，這條街慢慢恢復成南北貨的集散地。',
+    evidence: [
+      ['臺北大空襲日期', 'A', '1945 年 5 月 31 日美軍轟炸臺北'],
+      ['大稻埕中彈位置與毀損棟數', 'C', '示意：只挑四處、各燒毀附近幾棟店屋，不是實際中彈紀錄'],
+      ['防空壕、沙包、防火用水', 'C', '戰時常見設施，位置示意'],
+      ['街屋、市場、永樂座', 'C', '沿用 1930 年代場景'],
+    ],
+  },
+  {
     id: 'today', year: '今', world: 1, groups: ['temple-today', 'shops-today', 'street-today', 'crowd-today'],
     name: '大稻埕・迪化街', short: '老街與永樂市場',
     story: '迪化街一段大致保留了日治時期的街屋尺度與立面，是臺北最完整的老街之一，南北貨、布行、中藥行與文創小店並存；年節前的年貨大街人潮擠滿整條街。霞海城隍廟仍在原址，月老殿吸引大批求姻緣的旅客。永樂市場在 1985 年改建成九層樓的永樂布業商場，樓上是臺北最大的布市。永樂座早已拆除，河岸則被戰後築起的堤防與環河快速道路隔開。當年運茶小舟往來的港町河道也已填平，就是今天的西寧北路。',
@@ -207,6 +233,59 @@ const eras = [
 ];
 
 const SHOPS_1930 = shops(false), SHOPS_TODAY = shops(true);   // 先排店屋：直立招牌（signsOut）在這裡產生
+
+// ── 1923 城隍祭（農曆五月十三霞海城隍遶境，參考《島都物語》）：跨街燈籠串、廟前到市場的遶境隊伍、兩側看熱鬧人潮；永樂座 1924 才開，不放 ──
+const sOf = q => project(q, DIHUA).s, S_TEMPLE = r2(sOf(TM)), S_MARKET = r2(sOf(centre(SITES.market)));
+const crossLine = (s, h = FRONT_OFF - .4) => [along(s, -1, h), along(s, 1, h)];
+const yawAt = s => { const p = pointAt(s); return r2(Math.atan2(p.vx, p.vz) * 1000) / 1000; };   // 沿街方向（box 的 z 軸順著街）
+const FEST_LINES = []; for (let s = FOCUS.from + 8; s < 560; s += 9) if (!CROSS.some(([c, h]) => Math.abs(s - c) < h + 1)) FEST_LINES.push(crossLine(s));
+// 遶境隊伍：神轎（紅轎身＋頂）、八將（彩面，以亮色人群示意）、旗隊、鑼鼓；從廟前往南走在街心
+const PROCESSION = (() => {
+  const out = [], s0 = S_TEMPLE - 14;
+  [0, 1].forEach(k => { const s = s0 - k * 26, [x, z] = along(s, 1, 0), yaw = yawAt(s);
+    out.push({ type: 'box', at: [x, z], y: 1.55, size: [1.3, 1.5, 1.7], mat: '@sedan', yaw, name: 'sedan' }, { type: 'box', at: [x, z], y: 2.45, size: [1.6, .3, 2], mat: '@gold', yaw, name: 'sedan' },
+      ...[-1, 1].map(side => ({ type: 'box', at: along(s, side * .75, 0), y: 1.05, size: [.1, .1, 4.4], mat: '@pole', yaw, name: 'sedan' }))); });
+  for (let k = 0; k < 8; k++) { const s = s0 - 60 - k * 5, side = k % 2 ? 1 : -1, [x, z] = along(s, side, 1.6);
+    out.push({ type: 'cylinder', at: [x, z], y: 2.6, r: .05, h: 5.2, mat: '@pole' }, { type: 'box', at: [r2(x), r2(z)], y: 4.4, size: [.05, 1.6, .9], mat: k % 3 ? '@flagred' : '@flaggold', yaw: yawAt(s) }); }
+  return out;
+})();
+const FEST_CROWD = ['#c8302a', '#2a5a8a', '#e8d84a', '#1f2226', '#f0e6cf', '#3a7a4a', '#d9a43a'];
+const crowdBand = (side, from, to, count, seed, cols) => ({ type: 'crowd', points: Array.from({ length: count }, (_, i) => along(from + hash(seed * 100 + i) * (to - from), side, 3 + hash(seed * 100 + i + 50) * 2.2)), colors: cols, seed });
+
+// ── 1945 臺北大空襲（5 月 31 日）：部分店屋中彈燒毀（只剩斷牆與瓦礫、冒煙），其餘照舊；沙包、防火水桶、防空壕，行人稀少 ──
+// 中彈位置為示意（C）：大稻埕受損比城內輕，這裡只挑四處、各毀掉附近幾棟
+const HITS = [130, 395, 610, 790].map((s, i) => ({ s, side: i % 2 ? 1 : -1, r: 9 + i % 2 * 4 }));
+const RUINED = new Set(SHOPS_1930.map((b, i) => [i, b]).filter(([, b]) => HITS.some(h => { const c = centre(b.p); const p = project(c, DIHUA); return Math.abs(p.s - h.s) < h.r && Math.sign(-(c[0] - pointAt(p.s).x) * pointAt(p.s).vx - (c[1] - pointAt(p.s).z) * pointAt(p.s).vz) === -h.side || Math.abs(p.s - h.s) < h.r * .45; })).map(([i]) => i));
+const RUINS = [...RUINED].flatMap(i => { const Q = SHOPS_1930[i].p, n = 9000 + i, out = [];
+  // 側牆與後牆剩下高低不齊的斷牆，臨街面只剩兩截
+  for (const [a, b, k] of [[Q[1], Q[2], 1], [Q[2], Q[3], 2], [Q[3], Q[0], 3]]) out.push({ type: 'wall', points: [a, b], h: r2(1.4 + hash(n + k) * 3.6), w: .35, mat: hash(n + k + 5) < .5 ? '@charred' : '@brickburnt', crenel: false, name: 'ruin' });
+  const [a, b] = [Q[0], Q[1]], m = t => [r2(a[0] + (b[0] - a[0]) * t), r2(a[1] + (b[1] - a[1]) * t)];
+  out.push({ type: 'wall', points: [a, m(.22)], h: r2(2 + hash(n + 9) * 3), w: .35, mat: '@brickburnt', crenel: false, name: 'ruin' }, { type: 'wall', points: [m(.8), b], h: r2(1 + hash(n + 11) * 2), w: .35, mat: '@charred', crenel: false, name: 'ruin' });
+  // 瓦礫：屋內散落的磚堆與焦黑木料
+  const c = centre(Q);
+  for (let k = 0; k < 7; k++) { const t = hash(n + 20 + k), u = hash(n + 40 + k), at = [r2(Q[0][0] + (Q[1][0] - Q[0][0]) * (.2 + t * .6) + (Q[3][0] - Q[0][0]) * (.15 + u * .6)), r2(Q[0][1] + (Q[1][1] - Q[0][1]) * (.2 + t * .6) + (Q[3][1] - Q[0][1]) * (.15 + u * .6))];
+    out.push({ type: 'box', at, y: .35, size: [r2(.8 + hash(n + 60 + k) * 1.4), .7, r2(.8 + hash(n + 70 + k) * 1.2)], mat: k % 3 ? '@rubble' : '@charred', yaw: r2(hash(n + 80 + k) * 3), name: 'rubble' }); }
+  void c; return out; });
+const SMOKES = HITS.map((h, i) => ({ type: 'smoke', at: along(h.s, h.side, FRONT_OFF + 8), h: 34 + i * 6, n: 26, r: 2, opacity: .42, seed: 11 + i, drift: [10, -6] }));
+const WAR_PROPS = [
+  // 城隍廟前、市場口的沙包牆
+  ...[-4, 4].map(o => ({ type: 'box', at: [r2(TM[0] - 8.5), r2(TM[1] + o)], y: .55, size: [1, 1.1, 3.2], mat: '@sack' })),
+  { type: 'box', at: [-252, -1534], y: .55, size: [1, 1.1, 4], mat: '@sack' },
+  // 防空壕：市場前院的覆土壕（土堆＋入口）
+  { type: 'box', at: [-243, -1512], y: .7, size: [5, 1.4, 9], mat: '@earth', yaw: .09 }, { type: 'box', at: [-245.6, -1512], y: .55, size: [.4, 1.1, 1.2], mat: '@charred', yaw: .09 },
+  // 防火用水桶：沿街每隔一段一個
+  ...Array.from({ length: 16 }, (_, i) => { const s = FOCUS.from + 30 + i * 55, side = i % 2 ? 1 : -1; return { type: 'cylinder', at: along(s + 6, side, FRONT_OFF - 1), y: .45, r: .45, h: .9, mat: '@bucket' }; }),
+];
+const WAR = ['#6b6a4a', '#3e3a35', '#55524a', '#2f2d2a', '#7a7462', '#4a4a3e'];
+const SHOPS_1945 = SHOPS_1930.filter((_, i) => !RUINED.has(i));
+function streetItems(signs) { return [
+    { type: 'strip', points: sideLine(1, FRONT_OFF - .6), w: .7, y: .2, mat: '@gutter' },
+    { type: 'strip', points: sideLine(-1, FRONT_OFF - .6), w: .7, y: .2, mat: '@gutter' },
+    ...signs,
+    // 電線桿與街邊攤販（遊戲畫面裡沿街的帆布攤）合併成少數網格
+    { type: 'merged', items: [{ type: 'poles', points: sideLine(1, FRONT_OFF - 1.8), step: 28, h: 8.5 }, // 電線桿在 sideLine 每個頂點（每 12 m）一根：攤子放在兩根桿子中間
+    ...Array.from({ length: 10 }, (_, i) => [FOCUS.from + 12 * Math.round((20 + i * 31) / 12) + 6, i]).map(([s, i]) => { const side = i % 2 ? 1 : -1; return { type: 'stall', at: along(s, side, FRONT_OFF - 3.3), yaw: r2(Math.atan2(-pointAt(s).vz, pointAt(s).vx) * 1000) / 1000, size: [2.6, 1.6], canvas: ['#d9ccad', '#c9a978', '#e2d8c2'][i % 3] }; })] },
+]; }
 const groups = {
   'river-1930': { world: 0, items: [
     { type: 'surface', points: RIVER, y: .2, mat: '@water', period: 10 },
@@ -258,14 +337,10 @@ const groups = {
     { type: 'merged', items: [...Array.from({ length: 14 }, (_, i) => ({ type: 'stall', at: [-255 + (i % 2) * 7 + (i % 4 > 1 ? 1.2 : 0), -1497 - Math.floor(i / 2) * 9], yaw: 1.571, size: [2.8, 2], canvas: ['#d9ccad', '#c9a978', '#e2d8c2', '#b89a6a'][i % 4] })),
     ...Array.from({ length: 8 }, (_, i) => ({ type: 'box', at: [-246 + (i % 3) * 1.2, -1548 - i * 2.2], y: .35, size: [1.1, .7, .7], mat: '@sack' }))] },
   ] },
-  'street-1930': { world: 0, items: [
-    { type: 'strip', points: sideLine(1, FRONT_OFF - .6), w: .7, y: .2, mat: '@gutter' },
-    { type: 'strip', points: sideLine(-1, FRONT_OFF - .6), w: .7, y: .2, mat: '@gutter' },
-    ...signsOut[0],
-    // 電線桿與街邊攤販（遊戲畫面裡沿街的帆布攤）合併成少數網格
-    { type: 'merged', items: [{ type: 'poles', points: sideLine(1, FRONT_OFF - 1.4), step: 28, h: 8.5 }, ...Array.from({ length: 10 }, (_, i) => { const s = FOCUS.from + 20 + i * 31, side = i % 2 ? 1 : -1; return { type: 'stall', at: along(s, side, FRONT_OFF - 3.3), yaw: r2(Math.atan2(-pointAt(s).vz, pointAt(s).vx) * 1000) / 1000, size: [2.6, 1.6], canvas: ['#d9ccad', '#c9a978', '#e2d8c2'][i % 3] }; })] },
-  ] },
-  'street-today': { world: 1, items: [...signsOut[1]] },
+  'street-1930': { world: 0, items: streetItems(signsOut[0]) },
+  'street-1945': { world: 0, items: streetItems(signsOut[0].filter((_, k) => !RUINED.has(signHouse[0][k]))) },
+  // 老好（迪化街一段 300 號，2027/1 聯展場地）：門口一塊直立招牌（位置示意 C）
+  'street-today': { world: 1, items: [...signsOut[1], (() => { const p = pointAt(LAOHAO.s), nx = -p.vx * LAOHAO.side, nz = -p.vz * LAOHAO.side; return { type: 'sign', text: '老好', at: along(LAOHAO.s, LAOHAO.side, FRONT_OFF - .9), y: 4.2, h: 2.4, yaw: r2(Math.atan2(-nz, nx) * 1000) / 1000, color: '#f3ead6', ink: '#2a2420', name: 'laohao' }; })()] },
   // 霞海城隍廟：依正面老照片、建築圖解與等角插畫—主殿面寬約 7 m（拜殿＋較高的正殿兩落燕尾脊），南側偏殿；日治時偏殿旁有圓筒水塔
   temple: { world: 0, items: [
     { type: 'temple', at: [TM[0], r2(TM[1] - 2.6)], size: [7, 13], yaw: 1.571, side: -1, sideW: 5, text: '城隍廟' },
@@ -283,6 +358,20 @@ const groups = {
     { type: 'box', at: [TH.at[0], r2(TH.at[1] + TH.size[1] / 2 + 3.6)], y: 3.6, size: [TH.size[0] * .7, .3, 4], mat: '@stucco' },
     { type: 'sign', text: '永樂座', at: [TH.at[0], r2(TH.at[1] + TH.size[1] / 2 + 1.8)], y: 9.5, h: 4.2, yaw: 0, color: '#6b1f1a', ink: '#f2dfae' },
   ] },
+  'festival-1923': { world: 0, items: [
+    { type: 'lanterns', lines: FEST_LINES, h: 6.4, step: 1.3, sag: .5 },
+    { type: 'merged', items: PROCESSION },
+  ] },
+  'crowd-1923': { world: 0, items: [
+    crowdBand(-1, S_TEMPLE - 120, S_TEMPLE + 60, 170, 61, FEST_CROWD), crowdBand(1, S_TEMPLE - 120, S_TEMPLE + 60, 170, 62, FEST_CROWD),
+    { type: 'crowd', rect: { at: [r2(TM[0] - 12), TM[1]], size: [8, 16] }, count: 50, colors: FEST_CROWD, seed: 63 },
+    // 隊伍裡的八將與鑼鼓（街心）
+    { type: 'crowd', points: Array.from({ length: 24 }, (_, i) => along(S_TEMPLE - 30 - i * 2.4, i % 2 ? .7 : -.7, 0)), colors: ['#d9a43a', '#c8302a', '#1f2226', '#f0e6cf'], seed: 64 },
+    streetCrowd(TAISHO, 160, 65),
+  ] },
+  'shops-1945': { world: 0, items: [{ type: 'shophouses', list: SHOPS_1945, seed: 'dd30-' }] },
+  'war-1945': { world: 0, items: [{ type: 'merged', items: [...RUINS, ...WAR_PROPS] }, ...SMOKES] },
+  'crowd-1945': { world: 0, items: [streetCrowd(WAR, 70, 71), { type: 'crowd', rect: { at: [r2(TM[0] - 12), TM[1]], size: [8, 14] }, count: 8, colors: WAR, seed: 73 }] },
   'shops-1930': { world: 0, items: [{ type: 'shophouses', list: SHOPS_1930, seed: 'dd30-' }] },
   'shops-today': { world: 1, items: [{ type: 'shophouses', list: SHOPS_TODAY, modern: true, seed: 'ddnow-' }] },
   'crowd-1930': { world: 0, items: [
@@ -301,6 +390,8 @@ const out = {
   note: '由 tools/eras/dadaocheng.mjs 產生，改配置請改產生器再執行。座標為臺北府城地圖本地公尺（public/dadaocheng-map.js）。',
   frame: { x: 0, y: 0, z: 0, yaw: 0 },
   materials: {
+    sedan: { color: '#a8241c', roughness: .6 }, gold: { color: '#c9a03a', roughness: .4, metalness: .4 }, pole: { color: '#5a4636', roughness: .9 }, flagred: { color: '#b8322a', roughness: .9, double: true }, flaggold: { color: '#d9b03a', roughness: .9, double: true },
+    charred: { color: '#2e2a26', roughness: 1 }, brickburnt: { color: '#6e4a3a', tex: 'brick', roughness: 1 }, rubble: { color: '#8a7a68', roughness: 1 }, earth: { color: '#7a6a50', tex: 'gravel', roughness: 1 }, bucket: { color: '#4a4a48', roughness: .6, metalness: .3 },
     teabox: { color: '#9b7a4e', roughness: .9 },
     canal: { color: '#2f4a46', roughness: .12, metalness: .25, waves: .7, lift: 5 },
     mudbank: { color: '#7c6f58', tex: 'gravel', roughness: .95 }, grassbank: { color: '#7f8f5e', roughness: .95, lift: 3 }, plank: { color: '#7a5f42', roughness: .9 },
