@@ -8,6 +8,9 @@ import { createKit } from '../landmarks/kit.js';
 import GEN from './gen-assets.json' with { type: 'json' };
 import { createCrowd } from '../shared/crowd.js';
 import { leadLook, makeLook, MODERN_KITS, MODERN_PALETTES } from '../shared/outfits.js';
+import { buildStation as buildChanghuaStation } from '../sites/changhua-station.js';
+import { buildSite as buildChanghuaRoundhouse } from '../sites/changhua-roundhouse.js';
+import { ERAS as CHANGHUA_ERAS } from '../changhua/eras.js';
 
 export const CATS = { shop: '街屋', landmark: '站房地標', gate: '城門城牆', block: '量體', ground: '道路地坪', nature: '植栽水景', prop: '街道道具', people: '人物' };
 export const ERAS = { qing: '清代', japan: '日治', postwar: '戰後', now: '現代', any: '通用' };
@@ -96,6 +99,15 @@ export const ASSETS = [
   { id: 'tainan-canopy', name: '月臺雨棚（臺南驛）', cat: 'landmark', era: ['japan', 'postwar'], year: '1936', note: '臺南驛月臺的鋼構雨棚 GLB。', glb: 'models/tainan-canopy.glb', origin: { href: './?place=tainan', label: '臺南驛前' }, params: {} },
 
   { id: 'keelung-1908', name: '基隆驛（1908 第三代站房）', cat: 'landmark', era: ['japan', 'postwar'], year: '1908', note: '依 1/200 正、背立面圖與彩色明信片建模（specs/keelung-station-1908.json）；比例以一樓約 5 m 推估，全寬約 37 m，深度依 168 坪推估。中央曲面屋頂、圓老虎窗、雨庇鐵花還沒做。', glb: 'models/keelung-station-1908.glb', params: {} },
+  // 彰化站四代站房＋扇形車庫：與 3D 年代場景 ?place=changhua、全臺街景同一組積木模型（src/sites/changhua-*.js）
+  ...[['changhua-1905', '彰化驛（1905 第一代木造站房）', ['japan'], '1905', '1905', '縱貫線通車時的木造平房站：四坡瓦頂、整排雨庇、山牆玄關（館藏照片比例推估）。'],
+    ['changhua-1918', '彰化驛（1918 第二代唐破風站房）', ['japan'], '1918', '1935', '三棟腰折大屋頂並列、中央山牆三個橢圓窗、唐破風玄關（日治明信片〈彰化停車場〉）。'],
+    ['changhua-1959', '彰化車站（1959 第三代站房）', ['postwar'], '1959', '1959', '鋼筋混凝土站房：中央塔樓格子窗、兩層側翼、前方連續弧形雨庇（民國 48 年照片）。'],
+    ['changhua-2021', '彰化車站（2021 新立面・現況）', ['now'], '2021', '2026', '同一棟第三代站房，2021 年後換深灰框與菱格玻璃立面。']]
+    .map(([id, name, era, year, eraId, note]) => ({ id, name, cat: 'landmark', era, year, note: note + '積木手工重建，與彰化站 3D 年代場景共用同一個模型。', credit: OSM_CREDIT, origin: { href: './?place=changhua&era=' + eraId, label: '彰化站五年代' },
+      params: {}, build: T => centerOnGround(T, buildChanghuaStation(CHANGHUA_ERAS.find(e => e.id === eraId))) })),
+  { id: 'changhua-roundhouse-1922', name: '彰化扇形車庫（1922）', cat: 'landmark', era: ['japan', 'postwar', 'now'], year: '1922', note: '十二股扇形車庫與轉車臺，庫門依 OSM 軌道末端、庫深依 OSM 外框。與彰化站 3D 年代場景共用同一個積木模型。', credit: OSM_CREDIT, origin: { href: './?place=roundhouse&era=1935', label: '彰化扇形車庫' },
+    params: {}, build: T => centerOnGround(T, buildChanghuaRoundhouse(CHANGHUA_ERAS.find(e => e.id === '1935'))) },
   // ── 全臺街景的程序化地標（src/landmarks，街景與片場同一套建造器）──
   ...LANDMARKS.map(L => ({ id: 'lm-' + L.id, name: L.name, cat: 'landmark', era: L.year < 1945 ? ['japan', 'postwar', 'now'] : ['postwar', 'now'], year: String(L.year),
     note: '全臺街景裡取代 OSM 方塊的程序化地標。' + (L.sources || []).join('；') + '。', credit: OSM_CREDIT, origin: L.place ? { href: './?place=osm&id=' + L.place, label: '全臺街景' } : undefined, params: {},

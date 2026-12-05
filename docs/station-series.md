@@ -15,6 +15,34 @@ Reel 與故事頁算圖工具會找 `window.stationScene`，所以用車站引�
 
 **連結方向**：FB 貼文 → 故事頁（`twtimes.pages.dev/story.html?id=<場景>`）→ 3D 各年代、今昔對照、YouTube 影片。影片結尾卡寫網址；故事頁的影片區自動列出同景點的 YouTube 影片（`videos.json` 的 scene 欄位）。
 
+## 分工：放送台出片，網站資產回這個專案
+
+專案拆分後（2026-12-05），**影片與發布**歸「放送台」專案（可靈生成、剪輯、FB／YouTube 文案與排程），**網站上的 2D／3D 資產**全部由這個 repo（今昔時空專案）做。每集的流程：
+
+1. 這個專案先做完下面「網站資產清單」①–⑨，開 PR 合併上線。
+2. 把參考幀（⑨）與故事頁網址交給放送台，放送台拿去做影片。
+3. 影片發布後，放送台把 YouTube／FB 網址回報這個專案，這邊補⑩（`videos.json`）與集數表，必要時用影片截圖做寫實對照（⑪）。
+
+放送台不改這個 repo；這個專案也不直接發片。任一邊發現另一邊缺東西，經協調者轉交，不自己跨過去做。
+
+### 每集網站資產清單（以 EP1 臺南驛為準）
+
+| # | 資產 | 位置 | EP1 臺南 | EP2 彰化 |
+|---|---|---|---|---|
+| ① | 3D 年代場景（站房逐年代、周邊街廓） | `src/<站>/`、`src/sites/` | PR #95 | PR #125 |
+| ② | 今昔對照圖：站前正面、空拍、正上方配置圖（plan） | `public/compare/<場景>/`、`compare.json` | ✓ | ✓（車庫另有 front／bird） |
+| ③ | 故事頁＋捲動影片（橫、直） | `stories.json`、`public/story/<場景>/` | ✓ | PR #131 |
+| ④ | 故事頁年代檔 | `public/data/series/<場景>.eras.json`（`tools/series/export-eras.mjs`） | ✓ | ✓ |
+| ⑤ | 全臺街景接精緻模型（同一模型） | `src/sites/index.js` | PR #122 | PR #125 |
+| ⑥ | 年代記：每個年代一則 | `public/data/chronicle.json` | 5 則 | 5 則＋車庫 1 則（本 PR 補） |
+| ⑦ | 圖鑑建物（各代站房一個版本）＋縮圖 | `buildings.json`、`src/studio/catalog.js`、`public/thumbs/buildings/`（`tools/buildings/thumbs.mjs`） | ✓ | 站房四代＋扇形車庫（本 PR 補） |
+| ⑧ | 場景小互動：蓋章、鴿子、人力車、祭典煙火 | `public/data/wonders.json` | ✓ | 4 枚章（本 PR 補） |
+| ⑨ | 影片用參考幀與 Reel 分鏡 | `public/series/<場景>/ref/`、`tools/series/reels.json` | ✓ | PR #131（23 張） |
+| ⑩ | 影片頁、故事頁影片區 | `public/data/videos.json`（`manualPlaces` 填場景 id） | ✓ UEpuJg9VJvk | **待發片後補** |
+| ⑪ | 寫實對照（AI 影像對齊 3D 同鏡位，選用） | `tools/compare/real-align.json` → `public/compare/<場景>/real/` | ✓ | 待放送台可靈成品 |
+
+⑩ 的補法：YouTube 發布後 `tools/youtube/sync.mjs` 會從頻道 RSS 抓到新片，標題含「彰化」會自動比對到景點；再手動在那筆加 `"manualPlaces": ["changhua-station", "changhua-roundhouse"]`（同步時保留），故事頁 `story.html?id=changhua-station` 的影片區就會出現。FB 網址記在集數表。
+
 ## 每集 checklist
 
 1. **選站**：優先觀眾留言點名的車站（FB 留言、私訊）；網站已有 3D 場景的先做。
@@ -26,6 +54,10 @@ Reel 與故事頁算圖工具會找 `window.stationScene`，所以用車站引�
    - 歷史街廓：只在主要道路兩側示意密度，標 C；有古地圖或航照再升級。
 5. **拍對照圖**：`npm run build && npx vite preview --port 4173 &`，`node tools/compare/shoot.mjs <場景> --force`。三個鏡位：站前正面、空拍、正上方配置圖。
 6. **故事頁**：`public/data/stories.json` 加一筆（`series: "stations"`、`episode`）；`tools/story/flights.json` 加航線；`node tools/story/render-flight.mjs <場景>` 算出捲動影片。
+6a. **年代記、圖鑑、小互動**：`chronicle.json` 每年代一則（`go` 指回場景年代）；`src/studio/catalog.js` 登記各代站房（程序化模型直接呼叫 `src/sites/<站>.js`），`buildings.json` 加一筆再跑 `node tools/buildings/thumbs.mjs`；`wonders.json` 加 3–4 枚章（用 `twWonders.pick` 對座標）。跑 `node tests/buildings.test.mjs`、`chronicle.test.mjs`、`wonders.test.mjs`。
+
+> 第 7–8、10 步（影片、FB 文案、發布）由放送台專案做；這個專案只負責交出參考幀與故事頁網址，發片後回填 `videos.json`。
+
 7. **影片**：`node tools/series/reel.mjs <場景>` 出 16:9 主版本（預設），加 `--aspect 9:16` 出直式版（每年代一段、年代字卡、配置圖段落、結尾網址卡）。配樂用使用者自己的 Suno 曲（訂閱期間生成可商用）；要生成新曲或 AI 影片片段前先估點數、經使用者同意。
 7a. **拍攝用參考幀**：`tools/series/reels.json` 的 `refShots` 列鏡位，`node tools/series/ref-frames.mjs <場景>` 逐年代拍 16:9（1920×1080）乾淨畫面到 `public/series/<場景>/ref/<年代>-<鏡位>-wide.jpg`（`--tall` 出 9:16、`--shot=front` 只拍某鏡位）。給影片製作當首尾幀與剪輯對位。
 7b. **可靈高品質版（選用，要扣點）**：3D 算圖當參考幀，讓 AI 影片構圖與年代正確。
@@ -44,7 +76,7 @@ Reel 與故事頁算圖工具會找 `window.stationScene`，所以用車站引�
 |---|---|---|---|
 | 0 | 臺中驛 | 已發 Reel（2026-12-03，1.5 萬觀看） | AI 影像＋3D 結尾；系列前導 |
 | 1 | 臺南驛 | 已發（12-04 FB 直式 Reel＋橫式版、YouTube UEpuJg9VJvk） | 1920／1936／1970／2019／2026 五年代；可靈 16:9＋9:16 各 260 點 |
-| 2 | 彰化站＋扇形車庫 | 3D 場景、故事頁、參考幀完成（2026-12-05），影片預計 12/25 發 | `?place=changhua`，1905／1935／1959／2019／2026 五年代；站房、車庫積木手工重建 |
+| 2 | 彰化站＋扇形車庫 | 網站資產①–⑨完成（2026-12-05），影片由放送台製作、預計 12/25 發；發片後補⑩⑪ | `?place=changhua`，1905／1935／1959／2019／2026 五年代；站房、車庫積木手工重建 |
 | 候選 | 屏東站 | 觀眾留言點名（12-03） | 需新建 |
 | 3 候選 | 基隆車站五代 | 3D 年代場景完成（2026-12-05） | `?place=keelung`，1891／1900／1935／1970／2026；FB「基隆五代」反應好 |
 | 候選 | 高雄、臺北、新竹 | 3D 場景或模型已有 | |

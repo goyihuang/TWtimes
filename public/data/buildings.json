@@ -1,9 +1,9 @@
 {
   "version": 1,
-  "updated": "2026-11-30",
+  "updated": "2026-12-05",
   "note": "建物身分表：一棟真實建物（或一種街屋樣式）一筆，把同一棟不同年代的模型串成 versions。模型本身只登記在片場建物庫 src/studio/catalog.js（asset 欄位填它的 id），建物檢視器、片場、街景都讀同一份。scene 填 scene-registry 的景點 id；street 是進 3D 街景的網址（只填已存在的頁面）。grade：A 有實測或原圖面、B 依照片與公開尺寸重建、C 示意。說明見 docs/buildings.md。",
   "license": "模型為本專案依圖面、照片與公開尺寸重建（程序化或 Blender），隨網站以 MIT 授權釋出；平面對位使用 © OpenStreetMap contributors（ODbL）。出處欄列的是考證依據，不代表引用其圖像。",
-  "featured": ["presidential-office", "keelung-station", "taichung-station", "tainan-prefecture-hall", "cks-memorial-hall", "taipei-beimen", "tainan-station", "national-theater", "shophouse", "taipei-dongmen", "taipei-station", "taipei-ximen", "national-concert-hall", "taipei-nanmen", "taipei-xiaonanmen"],
+  "featured": ["presidential-office", "keelung-station", "taichung-station", "tainan-prefecture-hall", "cks-memorial-hall", "taipei-beimen", "tainan-station", "changhua-station", "changhua-roundhouse", "national-theater", "shophouse", "taipei-dongmen", "taipei-station", "taipei-ximen", "national-concert-hall", "taipei-nanmen", "taipei-xiaonanmen"],
   "types": ["車站", "官署", "城門", "紀念建築", "表演廳", "街屋", "摩天大樓"],
   "buildings": [
     {
@@ -38,6 +38,27 @@
         { "asset": "tainan-1936", "year": 1936, "label": "第二代站房（現存）", "street": "./?place=tainan&era=1936" }
       ],
       "sources": [{ "label": "docs/tainan-evidence.md（考證筆記）" }, { "label": "OpenStreetMap（平面對位）", "url": "https://www.openstreetmap.org/copyright" }]
+    },
+    {
+      "id": "changhua-station", "name": "彰化車站", "nameEn": "Changhua Station", "city": "彰化縣", "district": "彰化市", "lat": 24.08156, "lng": 120.538382,
+      "type": "車站", "status": "已改建", "scene": "changhua-station", "compare": "changhua-station", "grade": "B", "cover": 1,
+      "summary": "1905 年縱貫線通車的木造小站，1918 年改建唐破風站房，1959 年換成今日的混凝土站房，2021 年後再換新立面。",
+      "versions": [
+        { "asset": "changhua-1905", "year": 1905, "label": "第一代木造站房", "street": "./?place=changhua&era=1905" },
+        { "asset": "changhua-1918", "year": 1918, "label": "第二代唐破風站房", "street": "./?place=changhua&era=1935" },
+        { "asset": "changhua-1959", "year": 1959, "label": "第三代混凝土站房", "street": "./?place=changhua&era=1959" },
+        { "asset": "changhua-2021", "year": 2021, "label": "第三代站房新立面（現況）", "street": "./?place=changhua&era=2026" }
+      ],
+      "sources": [{ "label": "src/changhua/eras.js 各年代依據與可信度（館藏照片、日治明信片、臺鐵站史）" }, { "label": "OpenStreetMap（站房外框與方位）", "url": "https://www.openstreetmap.org/copyright" }]
+    },
+    {
+      "id": "changhua-roundhouse", "name": "彰化扇形車庫", "nameEn": "Changhua Roundhouse", "city": "彰化縣", "district": "彰化市", "lat": 24.085564, "lng": 120.540182,
+      "type": "車站", "status": "現存", "scene": "changhua-roundhouse", "compare": "changhua-roundhouse", "grade": "A",
+      "summary": "1922 年啟用的十二股扇形車庫，圍著一座轉車臺，是臺灣僅存仍在使用的一座。",
+      "versions": [
+        { "asset": "changhua-roundhouse-1922", "year": 1922, "label": "十二股扇形車庫與轉車臺", "street": "./?place=roundhouse&era=1935" }
+      ],
+      "sources": [{ "label": "OpenStreetMap（軌道、庫門與外框）", "url": "https://www.openstreetmap.org/copyright" }, { "label": "報導者 2022、聯合新聞網 2025（啟用年與股數）" }]
     },
     {
       "id": "tainan-prefecture-hall", "name": "臺南州廳", "nameEn": "Tainan Prefecture Hall", "city": "臺南市", "district": "中西區", "lat": 22.991667, "lng": 120.204444,
