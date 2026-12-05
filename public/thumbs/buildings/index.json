@@ -32,6 +32,28 @@
   "bytes": 193940,
   "v": "mx5j4cvk"
  },
+ "changhua-station": {
+  "size": [
+   70,
+   26.3,
+   17.1
+  ],
+  "tris": 1894,
+  "minY": 0,
+  "bytes": null,
+  "v": "mxajq358"
+ },
+ "changhua-roundhouse": {
+  "size": [
+   83.7,
+   67.2,
+   10.8
+  ],
+  "tris": 9344,
+  "minY": 0,
+  "bytes": null,
+  "v": "mxajq358"
+ },
  "tainan-prefecture-hall": {
   "size": [
    72.9,

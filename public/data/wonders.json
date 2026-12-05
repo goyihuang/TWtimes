@@ -22,6 +22,26 @@
         { "type": "spot", "at": [66, 16, 208.2], "r": 4.5, "stamp": "tc-clock", "sound": "chime", "say": "鐘樓：1917 年落成的紅磚站房，正中央的小塔是全站最高點" }
       ]
     },
+    "changhua": {
+      "name": "彰化驛前",
+      "anchors": { "plaza": [12.7, 0, 228.7], "sky": [-63.1, 161] },
+      "autoPigeons": false,
+      "festival": { "at": [40.9, 224.8], "height": 45, "spread": 40 },
+      "stamps": [
+        { "id": "ch-karahafu", "name": "唐破風玄關", "seal": "破", "hint": "1935 年的站房正門，屋簷像一道彎彎的波浪" },
+        { "id": "ch-tower", "name": "塔樓上的站名", "seal": "站", "hint": "1959 年以後的站房中央塔樓，最高處寫著站名" },
+        { "id": "ch-turntable", "name": "扇形車庫的轉車臺", "seal": "轉", "hint": "站房東北邊，機車在這裡調頭進庫（1935 年以後）" },
+        { "id": "ch-rickshaw", "name": "驛前的人力車", "seal": "車", "hint": "1905、1935 年的站前廣場，等一下就會經過" }
+      ],
+      "items": [
+        { "type": "pigeons", "at": [8.4, 216.6], "count": 10, "spread": 4 },
+        { "type": "pigeons", "at": [26.1, 199.3], "count": 6, "spread": 2.5, "years": [1959, 2026] },
+        { "type": "rickshaw", "path": [[-11, 232.9], [24.6, 174.9]], "years": [1905, 1955], "hours": [5.5, 21], "stamp": "ch-rickshaw" },
+        { "type": "spot", "at": [-3.6, 6.3, 197.6], "r": 4, "years": [1918, 1958], "stamp": "ch-karahafu", "sound": "chime", "say": "1918 年第二代站房的唐破風玄關，上面山牆有三個橢圓窗" },
+        { "type": "spot", "at": [-6.2, 16.5, 195.9], "r": 4, "years": [1959, 2026], "stamp": "ch-tower", "sound": "chime", "say": "1959 年的站房一直用到今天，塔頂站名從「站車化彰」換成藍字" },
+        { "type": "spot", "at": [171.4, 0.6, -250.6], "r": 9, "years": [1922, 2026], "stamp": "ch-turntable", "sound": "chime", "say": "1922 年啟用的轉車臺，十二股車庫圍著它，至今仍在使用" }
+      ]
+    },
     "tainan": {
       "name": "臺南驛前",
       "anchors": { "plaza": [-21, 0, 56], "sky": [-4, -60] },
