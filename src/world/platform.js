@@ -3,7 +3,6 @@
 import { mountScenePanel, showLoadError } from '../shared/scene-panel.js';
 import { setupModuleFrame } from '../shared/platform-frame.js';
 import { SOURCES } from './sources.js';
-import './data-lens.css';   // 資料上色圖例、景點標記遠近分級徽章（atlas-overlay.js）
 import { findPlaceById } from '../shared/places.js';
 import { loadEpochs } from './epochs.js';
 const el = id => document.getElementById(id);
@@ -48,6 +47,8 @@ import('../shared/radar.js').then(m => m.radarForWorld(api)).catch(err => consol
 // 島嶼全景整合：搜尋、景點標記、古地圖貼地形、切換平面地圖（時代層頁面有自己的時間軸，不掛）
 // 空拍模式：小飛機／空拍機飛越全臺、拍照打卡（flight.js、flight-ui.js）
 import('./flight-ui.js').then(m => { window.worldFlight = m.mountFlightUI(api); }).catch(err => console.warn('空拍模式載入失敗', err));
+// data-lens.css（資料上色圖例、土地覆蓋滑桿、景點標記徽章）要在這裡動態載入：這支是 index.html 行內 import() 進來的，靜態 import 的 CSS 不會被補載
+if (!epochs) import('./data-lens.css').catch(() => { });
 if (!epochs) import('./atlas-overlay.js').then(m => m.mountAtlasOverlay(api, { currentId: place.id, ui: panel.ui })).then(o => { window.worldAtlas = o; }).catch(err => console.warn('島嶼全景工具列載入失敗', err));
 el('sourceBtn').onclick = () => openDialog('TAIWAN IN 3D', '全臺立體地景：資料來源', `<div class="prose">
 <p>道路、建物外框與樓高、水域、土地覆蓋、地名：© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>（ODbL），經 <a href="https://openmaptiles.org/" target="_blank" rel="noreferrer">OpenMapTiles</a> 架構切片、由 <a href="${SOURCES.vector.home}" target="_blank" rel="noreferrer">OpenFreeMap</a> 免費提供。</p>
