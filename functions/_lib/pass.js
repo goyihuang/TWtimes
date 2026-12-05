@@ -50,13 +50,13 @@ export async function emailKey(email) {
 /**
  * Ko-fi webhook 的一筆付款 → 支持者要加幾天（0＝不算）。
  *   ‧ 會員（Subscription）：每次扣款加 SUB_DAYS（預設 35 天，月繳多留幾天緩衝）
- *   ‧ 單次贊助（Donation）、商店（Shop Order）：DONATION_DAYS（預設 31；設 0 就只有會員才解鎖）
+ *   ‧ 單次贊助（Tip；舊名 Donation）、商店（Shop Order）：DONATION_DAYS（預設 31；設 0 就只有會員才解鎖）
  */
 export function grantDays(d, env = {}) {
   if (!d || typeof d !== 'object') return 0;
   const num = (v, def) => { const n = Number(v); return Number.isFinite(n) && n >= 0 ? n : def; };
   if (d.type === 'Subscription' || d.is_subscription_payment === true) return num(env.KOFI_SUB_DAYS, 35);
-  if (d.type === 'Donation' || d.type === 'Shop Order') {
+  if (d.type === 'Tip' || d.type === 'Donation' || d.type === 'Shop Order') {
     const min = num(env.KOFI_MIN_AMOUNT, 0);
     return Number(d.amount) >= min ? num(env.KOFI_DONATION_DAYS, 31) : 0;
   }
