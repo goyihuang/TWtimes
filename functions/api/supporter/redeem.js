@@ -1,7 +1,8 @@
 // POST /api/supporter/redeem  { code } 或 { email } → { token, exp, via }
-//   code：每月支持者通行碼（Ko-fi 會員限定貼文、FB 粉專訂閱者限定貼文公布），比對 SUPPORTER_CODE
+//   code：每月自動換的支持者通行碼（Ko-fi 會員限定貼文、FB 粉專訂閱者限定貼文公布），由 TOKEN_SECRET＋月份算出（見 activeCodes）
+//         SUPPORTER_CODE 現在是「站長碼」，只用來在 /code.html 查本月碼，不能拿來解鎖
 //   email：Ko-fi 付款用的信箱，比對 Ko-fi webhook 記在 KV（SUPPORTERS）的到期日
-import { signPass, codeMatches, emailKey, DAY } from '../../_lib/pass.js';
+import { signPass, codeMatches, activeCodes, emailKey, DAY } from '../../_lib/pass.js';
 import { json, preflight, readJSON, limited } from '../../_lib/http.js';
 
 export const onRequestOptions = preflight;
@@ -10,7 +11,7 @@ export async function onRequestPost({ request, env }) {
   if (limited(request)) return json(request, { error: 'rate', msg: '試太多次了，請 10 分鐘後再試' }, 429);
   const { code, email } = await readJSON(request), now = Math.floor(Date.now() / 1000);
   if (code) {
-    if (!codeMatches(code, env.SUPPORTER_CODE)) return json(request, { error: 'code', msg: '通行碼不對，或已經換月了。請到 Ko-fi 會員貼文或粉專訂閱者貼文看最新一組' }, 401);
+    if (!codeMatches(code, (await activeCodes(env.TOKEN_SECRET, now, Number(env.CODE_GRACE_DAYS) || 7)).join(','))) return json(request, { error: 'code', msg: '通行碼不對，或已經換月了。請到 Ko-fi 會員貼文或粉專訂閱者貼文看最新一組' }, 401);
     const exp = now + (Number(env.CODE_DAYS) || 35) * DAY;
     return json(request, { token: await signPass(env.TOKEN_SECRET, { via: 'code', exp, now }), exp, via: 'code' });
   }
