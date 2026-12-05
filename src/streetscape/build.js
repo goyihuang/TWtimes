@@ -321,7 +321,7 @@ export function buildStreet(data, params) {
   nightMats.push(fm); mats.push(fm);
   if (B.roofGeo) { const rm = new T.Mesh(B.roofGeo, std({ vertexColors: true, roughness: 0.8, side: T.DoubleSide })); rm.castShadow = rm.receiveShadow = true; rm.name = 'roofs'; root.add(rm); }
   // 地標：程序化重建模型（src/landmarks/）
-  for (const L of LM.placed) { root.add(L.group); mats.push(...L.mats); nightMats.push(...L.night.map(m => ({ win: m }))); }
+  for (const L of LM.placed) { root.add(L.group); mats.push(...L.mats); nightMats.push(...L.night.map(m => ({ win: m }))); if (L.glass) nightMats.push({ glass: L.glass }); }
   for (const L of LM.placed) B.info.push({ ring: L.ring, top: L.height, area: 0, floors: 0, guessed: false, name: L.name, c: [L.x, L.z], landmark: true });
 
   // 建物網格索引（行道樹避開建物）
@@ -419,10 +419,10 @@ export function buildStreet(data, params) {
     crowd = createCrowd({ routes: inside, count: P.lowEnd ? 90 : 220, seed: P.seed, era: 'now', idle: 0.12 });
     if (crowd.count) root.add(crowd.group); else crowd = null;
   }
-  const stats = { people: crowd?.count || 0, cars: traffic?.cars.length || 0, landmarks: LM.placed.map(l => ({ id: l.id, name: l.name, credit: l.credit, grade: l.grade })), roofs: B.info.filter(b => b.roof && b.roof !== 'flat').length, buildings: B.info.length, guessed: B.info.filter(b => b.guessed).length, trees: Math.min(trees.length, 5000), roads: roads.length, tanks: tanks.length, lamps: lamps.length, tallest: B.info.reduce((m, b) => Math.max(m, b.peak || b.top), 0) };
+  const stats = { people: crowd?.count || 0, cars: traffic?.cars.length || 0, landmarks: LM.placed.map(l => ({ id: l.id, name: l.name, credit: l.credit, grade: l.grade, site: l.site || null })), roofs: B.info.filter(b => b.roof && b.roof !== 'flat').length, buildings: B.info.length, guessed: B.info.filter(b => b.guessed).length, trees: Math.min(trees.length, 5000), roads: roads.length, tanks: tanks.length, lamps: lamps.length, tallest: B.info.reduce((m, b) => Math.max(m, b.peak || b.top), 0) };
   return {
     root, stats, eye, wetMats,
-    setNight(n) { fm.userData.uniforms.uNight.value = n; for (const x of nightMats) { if (x.win) x.win.emissiveIntensity = n * 1.6; if (x.lamp) x.lamp.emissiveIntensity = n * 6; if (x.pool) x.pool.opacity = n * 0.55; } traffic?.setNight(n); },
+    setNight(n) { fm.userData.uniforms.uNight.value = n; for (const x of nightMats) { if (x.win) x.win.emissiveIntensity = n * 1.6; if (x.lamp) x.lamp.emissiveIntensity = n * 6; if (x.pool) x.pool.opacity = n * 0.55; if (x.glass) for (const m of x.glass) m.emissiveIntensity = n * 0.55; } traffic?.setNight(n); },
     traffic,
     /** 片場時刻：窗戶熄燈、車量 */
     setClock(h) { fm.userData.uniforms.uHour.value = h; traffic?.setHour(h); },
