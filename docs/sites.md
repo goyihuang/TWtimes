@@ -4,13 +4,40 @@
 
 | 用到的地方 | 怎麼用 |
 | --- | --- |
-| 3D 年代場景（`?place=tainan`） | 每個年代 `dressStation(模型, 年代)` 穿上當年外觀（漆色、招牌、鷹架） |
+| 3D 年代場景（`?place=tainan`、`station`、`taipei`…） | 各場景自己的建模（臺南驛 GLB 依年代穿衣；臺中、臺北、高雄、彰化是 `public/*.js` 建模程式） |
 | 現代街景（`?place=osm&id=tainan-station`） | `src/landmarks/place.js` 依 `*-geo.js` 的位置與方位放上同一個模型的**最新年代**外觀，拿掉重疊的 OSM 方塊；時間軸前段列出該場景的歷史年代，點了直接前往 |
 | 圖鑑今昔對照、年代記、地點檔案 | 截圖與「在 3D 看」連結都指向同一個 3D 場景 |
 
+## 目前接上的地點（2026-12-05）
+
+| 地點（全臺地點 id） | 場景 | 街景裡的模型 | 時間軸 |
+| --- | --- | --- | --- |
+| 臺南車站 `tainan-station` | `?place=tainan` | 臺南驛 1936 GLB（2026 外觀） | 1920、1936、1970、2019 |
+| 臺中車站 `taichung-station` | `?place=station` | `landmark.js` makeStation：紅磚站房＋高架新站 | 1930、1950、1960、2015、2017 |
+| 臺北車站 `taipei-station` | `?place=taipei` | `taipei-station.js` 第五代 | 1891、1901、1941、1986 |
+| 高雄車站 `kaohsiung-station` | `?place=kaohsiung` | `kaohsiung-station.js` | 1940 年代 |
+| 彰化車站・扇形車庫 `changhua-station` | `?place=changhua`（`roundhouse` 為車庫鏡位） | 積木站房 `changhua-station.js`（2026 外觀）＋扇形車庫 `changhua-roundhouse.js` | 1905、1935、1959、2019 |
+| 安平古堡 `anping-zeelandia` | `?place=anping` | （沿用 OSM） | 1644、1871、1935 |
+| 迪化街・大稻埕 `taipei-dihua` | `?place=dadaocheng` | （沿用 OSM） | 1884、1930 |
+
+基隆驛 1908（`public/models/keelung-station-1908.glb`）還沒有年代場景頁，車站也不在全臺地點清單；1908 站房 1967 已拆，現代街景不放，等做了基隆驛年代場景再照這裡加。
+
+## 舊場景的建模程式（臺中、臺北、高雄、彰化）
+
+- `src/sites/legacy-build.js`：載入原場景的一般 `<script>`（`src/shared/legacy-scripts.js`，片場共用），把 npm 版 three 傳進去蓋「今」的樣子；廣場鋪面、鐵軌等 0.7 m 以下的薄片交給街景自己的地面。
+- `src/sites/legacy-geo.js`：錨點（原場景地圖上已知經緯度的一點）。地圖軸向與街景相同（東、南），只平移不旋轉。
+- `src/sites/legacy-footprints.js`：外框，由 `tools/sites/footprints.mjs` 量（`npm run dev` 後執行）；改了建模程式要重跑。
+- 只接時間軸的地點（安平、大稻埕）在 `SITES` 裡沒有 `geo`。
+
+## 各頁一致
+
+- 年代網址參數 `ERA_PARAM`（`src/shared/registry.js`）：街景時間軸、年代記、地點檔案共用；地點檔案的年代直接開到那一年（`sceneEraHref`）。
+- 全臺地點清單的項目若和 3D 場景 id 不同，寫 `"scene"`（迪化街・大稻埕 → `dadaocheng`），選單合成一筆。
+- 年代記故事、今昔對照頁有對應地點時多一顆「今天的街景」；地點檔案的「現代街景」在 300 m 內有清單地點時開那一處。
+
 ## 檔案
 
-- `src/sites/index.js`：登記表 `SITES`（id、地點 id、場景、年代資料、依據）。
+- `src/sites/index.js`：登記表 `SITES`（id、地點 id、場景、年代資料或 `eraFile`、年代網址、依據），`pastErasForPlace` 給街景時間軸。
 - `src/sites/tainan-station-geo.js`：站房原點、方位、外框、模型檔名（純資料，Node 測試可用）。
 - `src/sites/tainan-station.js`：依年代穿衣（原本在 `src/tainan/main.js`，搬出來共用）。
 - `src/sites/block-kit.js`：積木工具（盒、柱、斜屋頂、四坡、馬薩、看板），程式直接拼出建物，不用 GLB。

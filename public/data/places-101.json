@@ -8,7 +8,7 @@
     {"id":"taipei-presidential","name":"總統府","city":"臺北市","district":"中正區","kind":"古蹟","lat":25.04001,"lng":121.51199,"aliases":["臺灣總督府","博愛特區","凱達格蘭大道"]},
     {"id":"taipei-sys","name":"國父紀念館","city":"臺北市","district":"信義區","kind":"地標","lat":25.03999,"lng":121.56029,"aliases":["中山紀念館"]},
     {"id":"taipei-station","name":"臺北車站","city":"臺北市","district":"中正區","kind":"車站","lat":25.047717,"lng":121.517114,"aliases":["台北車站","北車","北門","承恩門"]},
-    {"id":"taipei-dihua","name":"迪化街・大稻埕","city":"臺北市","district":"大同區","kind":"老街","lat":25.05563,"lng":121.51021,"aliases":["迪化街","大稻埕","霞海城隍廟","永樂市場"]},
+    {"id":"taipei-dihua","scene":"dadaocheng","name":"迪化街・大稻埕","city":"臺北市","district":"大同區","kind":"老街","lat":25.05563,"lng":121.51021,"aliases":["迪化街","大稻埕","霞海城隍廟","永樂市場"]},
     {"id":"taipei-xingtian","name":"行天宮","city":"臺北市","district":"中山區","kind":"廟宇","lat":25.06307,"lng":121.53384,"aliases":["恩主公廟"]},
     {"id":"taipei-martyrs","name":"國民革命忠烈祠","city":"臺北市","district":"中山區","kind":"地標","lat":25.07947,"lng":121.53287,"aliases":["忠烈祠","大直"]},
     {"id":"taipei-huashan","name":"華山1914文化創意產業園區","city":"臺北市","district":"中正區","kind":"文創","lat":25.04461,"lng":121.52918,"aliases":["華山文創","華山"]},

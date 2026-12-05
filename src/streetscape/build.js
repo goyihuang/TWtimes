@@ -322,7 +322,7 @@ export function buildStreet(data, params) {
   if (B.roofGeo) { const rm = new T.Mesh(B.roofGeo, std({ vertexColors: true, roughness: 0.8, side: T.DoubleSide })); rm.castShadow = rm.receiveShadow = true; rm.name = 'roofs'; root.add(rm); }
   // 地標：程序化重建模型（src/landmarks/）
   for (const L of LM.placed) { root.add(L.group); mats.push(...L.mats); nightMats.push(...L.night.map(m => ({ win: m }))); if (L.glass) nightMats.push({ glass: L.glass }); }
-  for (const L of LM.placed) B.info.push({ ring: L.ring, top: L.height, area: 0, floors: 0, guessed: false, name: L.name, c: [L.x, L.z], landmark: true });
+  for (const L of LM.placed) for (const ring of L.rings || [L.ring]) B.info.push({ ring, top: L.height, area: 0, floors: 0, guessed: false, name: L.name, c: [L.x, L.z], landmark: true });
 
   // 建物網格索引（行道樹避開建物）
   const cell = 20, grid = new Map();

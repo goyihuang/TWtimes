@@ -31,7 +31,7 @@ function sandbox() {
 }
 
 // 扁平的地面類（路面、草地、鐵道道碴）不是「實體」；鷹架、防塵網本來就包著建物
-const FLAT = new Set(['surface', 'strip', 'rail']), WRAP = new Set(['scaffold']);
+const FLAT = new Set(['surface', 'strip', 'rail']), WRAP = new Set(['scaffold', 'lanterns', 'smoke']);   // 燈籠串跨街、煙柱：不當實體比
 const TOWN = new Set(['blocks', 'osmtown']);
 // 行人、樹幹的模型是細長柱，擦到牆邊幾十公分看不出來
 const TOLS = { crowd: 0.3, tree: 0.4 };

@@ -92,7 +92,7 @@ export function mountDossier(api, { card, host, base = document.baseURI, heritag
     const hCount = {}; for (const { h } of N.heritage) hCount[h.cat] = (hCount[h.cat] || 0) + 1;
     const mapsBody = D.maps.length ? `<div class="wd-chips">${D.maps.map(m => canHist ? `<button data-hist="${esc(m.id)}" title="${esc(m.label)}${m.note ? '：' + esc(m.note) : ''}">${m.year}</button>` : `<span title="${esc(m.label)}">${m.year}</span>`).join('')}</div>`
       + (canHist ? '<p class="fine">點年份把古地圖疊到地形上（中研院 CC BY-NC）。</p>' : `<p class="fine">中研院百年歷史地圖是非商業授權，放在學習區。<a href="${esc(learnHref(location.href))}">到學習區疊古地圖 ↗</a></p>`) : '';
-    const modernHref = `./?place=osm&lat=${D.at.lat.toFixed(5)}&lng=${D.at.lng.toFixed(5)}`;
+    const modernHref = D.modernHref;
     card.innerHTML = `<button class="wa-x" aria-label="關閉">×</button><div class="wd">
       <small>地點今昔檔案・${D.at.lat.toFixed(4)}° N, ${D.at.lng.toFixed(4)}° E</small>
       <h3>${esc(D.title)}</h3>

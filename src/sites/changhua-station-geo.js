@@ -33,7 +33,7 @@ export function worldToStation(X, Z) {
 // 現代街景（x 東、z 南）中的位置與旋轉。P = projector(lat0, lng0)
 export function worldPose(P) {
   const [x, z] = P(ORIGIN.lat, ORIGIN.lon);
-  return { x, z, rotY: YAW };
+  return { x, z, rotY: YAW, cx: x, cz: z };
 }
 
 // 扇形車庫當作另一個共用資產（同一個地點 changhua-station；現代街景半徑內才會放）
@@ -41,5 +41,5 @@ export const ROUNDHOUSE_GEO = {
   SITE_ID: 'changhua-roundhouse', ORIGIN: ROUNDHOUSE, ANGLE: 0, MODELS: {},
   // 以轉車臺為原點的扇環外框（x 東、z 南），涵蓋十二股與轉車臺
   FOOTPRINT: [[-40, -18], [-30, -45], [-12, -58], [8, -58], [28, -50], [40, -30], [14, 12], [-14, 12]],
-  worldPose(P) { const [x, z] = P(ROUNDHOUSE.lat, ROUNDHOUSE.lon); return { x, z, rotY: 0 }; },
+  worldPose(P) { const [x, z] = P(ROUNDHOUSE.lat, ROUNDHOUSE.lon); return { x, z, rotY: 0, cx: x, cz: z }; },
 };

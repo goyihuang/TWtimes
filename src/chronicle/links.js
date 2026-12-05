@@ -2,14 +2,9 @@
 // 資料在 public/data/chronicle.json；說明 docs/chronicle.md。
 import { ERAS as YUANSHAN_ERAS } from '../yuanshan/eras.js';
 
-// 各 3D 街景引擎在網址上選年代的參數。新場景若用別的參數，在這裡加一行。
-//  year：public/era-scene.js 的年代場景資料檔（臺中驛、臺北城門）；era：其他引擎。
-export const ERA_PARAM = {
-  station: 'year', taipei: 'year', beimen: 'year', dongmen: 'year', nanmen: 'year', xiaonanmen: 'year', ximen: 'year', dadaocheng: 'year',
-  tainan: 'era', anping: 'era', yuanshan: 'era', changhua: 'era', roundhouse: 'era',
-  // 舊版 app.js 的昔／今兩態場景
-  river: 'era', market: 'era', kaohsiung: 'era',
-};
+// 各 3D 街景引擎在網址上選年代的參數（登記在 src/shared/registry.js，地點檔案、現代街景共用）
+import { ERA_PARAM } from '../shared/registry.js';
+export { ERA_PARAM };
 // 圓山場景的網址用第幾個年代（1 起算），資料檔寫年代 id
 const yuanshanIndex = id => YUANSHAN_ERAS.findIndex(e => e.id === id) + 1;
 

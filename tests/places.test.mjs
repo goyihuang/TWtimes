@@ -52,7 +52,7 @@ const dir = placeDirectory(places, reg.scenes);
 const live = reg.scenes.filter(s => s.status === 'live' && s.entry);
 assert(new Set(dir.items.map(i => i.id)).size === dir.items.length, '全臺地點 id 不重複');
 assert(live.every(s => dir.items.some(i => i.id === s.id && i.href === s.entry)), '每個已上線 3D 景點都在選單裡，點下去進 3D 場景');
-assert(dir.items.length === places.length + live.filter(s => !places.some(p => p.id === s.id)).length, `總數 = 現代街景＋另做的 3D 景點（${dir.items.length}）`);
+assert(dir.items.length === places.length + live.filter(s => !places.some(p => (p.scene || p.id) === s.id)).length, `總數 = 現代街景＋另做的 3D 景點（${dir.items.length}；迪化街・大稻埕與大稻埕場景合成一筆）`);
 assert(dir.featured.length && dir.featured.every(i => i.tier === 'multi' && i.eras >= 3 && i.thumb), '多年代專題：3 個年代以上、有小圖');
 assert(['taichung-station', 'tainan-station', 'anping-zeelandia', 'taipei-basin'].every(id => dir.featured.some(i => i.id === id)), '臺中驛、臺南驛前、安平、臺北城都在多年代專題');
 assert(dir.items.find(i => i.id === 'changhua-station').tier === 'pair', '彰化驛是今昔兩景');
