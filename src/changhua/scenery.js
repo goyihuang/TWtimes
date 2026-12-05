@@ -146,11 +146,13 @@ export function buildEra(era, map, { renderer, hooks = {} } = {}) {
   if (palms.length) g.add(instanced(palmGeo(), std({ vertexColors: true, roughness: 0.85, side: T.DoubleSide }), palms.map(([x, z, s]) => M4(x, 0.3, z, r() * 6, s))));
 
   // ── 路燈 ──
+  // 站前正面鏡位的視線上不放路燈（擋住站房正中）
+  const inFrontView = (x, z) => { const [u, v] = worldToStation(x, z); return Math.abs(u) < 7 && v > 20 && v < 80; };
   const lampPts = [];
   for (const x of [-44, -29, 31, 46]) lampPts.push(stationToWorld(x, era.plaza === 'roundabout' ? 47 : 72));
   for (const rd of roads.filter(x => MAIN.test(x.name || '') && x.type !== 'service')) for (let i = 1; i < rd.points.length; i++) {
     const [ax, az] = rd.points[i - 1], [bx, bz] = rd.points[i], L = Math.hypot(bx - ax, bz - az), w = rd.width || 6;
-    for (let d = 10; d < L; d += old ? 40 : 30) { const t = d / L, x = ax + (bx - ax) * t - (bz - az) / L * (w / 2 + 0.9), z = az + (bz - az) * t + (bx - ax) / L * (w / 2 + 0.9); if (!inStationZone(x, z, 3) && !inRoundhouse(x, z, 5) && distTo(x, z, rails) > 5) lampPts.push([x, z]); }
+    for (let d = 10; d < L; d += old ? 40 : 30) { const t = d / L, x = ax + (bx - ax) * t - (bz - az) / L * (w / 2 + 0.9), z = az + (bz - az) * t + (bx - ax) / L * (w / 2 + 0.9); if (!inStationZone(x, z, 3) && !inRoundhouse(x, z, 5) && distTo(x, z, rails) > 5 && !inFrontView(x, z)) lampPts.push([x, z]); }
   }
   const H = old ? 4.6 : era.year < 2000 ? 7.5 : 9;
   const poleG = old ? merge([cylG(0.13, 0.08, H, 0, 0, 0, 0x2f322e, 8), cylG(0.24, 0.24, 0.6, 0, 0, 0, 0x2f322e, 8), boxG(0.9, 0.08, 0.08, 0, H - 0.2, 0, 0x2f322e)]) : merge([cylG(0.14, 0.1, H, 0, 0, 0, 0x8c918f, 8), boxG(1.8, 0.12, 0.12, 0.9, H - 0.1, 0, 0x8c918f), boxG(0.7, 0.16, 0.36, 1.75, H - 0.25, 0, 0x6c706f)]);
