@@ -12,7 +12,7 @@ import { buildStreet } from './build.js';
 import { swapTreesForExport } from '../shared/impostor-trees.js';
 import { OSM_CREDIT, stampGLB } from '../shared/credits.js';
 import { fitNear } from '../shared/depth.js';
-import { sitesForPlace } from '../sites/index.js';
+import { sitesForPlace, pastErasForPlace } from '../sites/index.js';
 
 const mmToFov = mm => 2 * Math.atan(12 / mm) * 180 / Math.PI;
 function sunDir(hour, lat, decl = 8) {
@@ -178,14 +178,15 @@ export async function createStreetscape(canvas, ui = {}, place) {
 
   // ── 依據表、分享、匯出 ──
   const era = { id: 'now', year: '現況', name: (place.name || '自選地點') + '・現代街景', en: place.nameEn || 'MODERN STREETSCAPE', story: '', evidence: [] };
-  // 這個地點有精緻年代場景（共用資產登記表 src/sites/）：時間軸前段放那個場景的歷史年代，點了直接過去
+  // 這個地點有精緻年代場景（共用資產登記表 src/sites/）：時間軸前段放那些場景的歷史年代，點了直接過去
   const site = sitesForPlace(place.id).find(s => s.scene);
-  const eras = [...(site ? site.eras.slice(0, -1).map((e, i) => ({ id: e.id, year: e.year, name: e.name, en: e.en, story: e.story + '（點一下前往精緻 3D 年代場景）', evidence: e.evidence || [], goto: `./?place=${site.scene}&era=${encodeURIComponent(e.id)}` })) : []), era];
+  const past = place.id ? await pastErasForPlace(place.id) : [];
+  const eras = [...past.map(e => ({ id: e.id, year: e.year, name: e.name, en: e.en, story: e.story + '（點一下前往精緻 3D 年代場景）', evidence: e.evidence || [], goto: e.goto })), era];
   state.era = eras.length - 1;
   const gotoEra = i => { const g = eras[i]?.goto; if (!g) return false; location.href = new URL(g, location.href).href; return true; };
   function updateEvidence() {
     const s = street.stats, known = s.buildings - s.guessed;
-    era.story = `依 OpenStreetMap 自動生成的現代街區底稿：半徑 ${state.radius} 公尺內 ${s.buildings} 棟建物、${s.trees} 棵樹。${site ? `主角建物「${site.name}」與精緻年代場景共用同一個模型；時間軸上的歷史年代可直接前往該場景。` : '歷史年代尚未建模，之後依史料卡逐步加入。'}`;
+    era.story = `依 OpenStreetMap 自動生成的現代街區底稿：半徑 ${state.radius} 公尺內 ${s.buildings} 棟建物、${s.trees} 棵樹。${site ? (site.geo ? `主角建物「${site.name}」與精緻年代場景共用同一個模型；` : `這裡有「${site.name}」精緻年代場景；`) + '時間軸上的歷史年代可直接前往該場景。' : '歷史年代尚未建模，之後依史料卡逐步加入。'}`;
     era.evidence = [
       ['道路、建物外框、水域與綠地', 'A', `OpenStreetMap（${data.how}${data.fetched ? '，資料日期 ' + data.fetched : ''}）`],
       ['建物高度', known / Math.max(1, s.buildings) > 0.5 ? 'B' : 'C', `${known} 棟取自 OSM 高度／樓層，${s.guessed} 棟依用途與面積推估（可用「重擲推估高度」換一組）`],

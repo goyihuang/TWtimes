@@ -12,6 +12,6 @@ export const MODELS = { '1936': 'tainan-1936.glb', '1900': 'tainan-1900.glb' };
 export function worldPose(P) {
   const [x, z] = P(ORIGIN.lat, ORIGIN.lon), c = Math.cos(ANGLE), s = Math.sin(ANGLE);
   // 本地 +x → (東 -s, 南 c)；three.js 繞 y 轉 θ：(1,0,0) → (cosθ, 0, -sinθ)
-  return { x, z, rotY: Math.atan2(-c, -s) };
+  return { x, z, rotY: Math.atan2(-c, -s), cx: x, cz: z };
 }
 
