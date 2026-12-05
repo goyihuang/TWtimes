@@ -198,7 +198,7 @@ export function buildEra(era, map, { renderer, hooks = {}, glb = null } = {}) {
     const lanes = laneLoops(roads.filter(x => MAIN.test(x.name || '') && !x.bridge && x.type !== 'service' && (x.width || 6) >= 7));
     if (lanes.length) buildTraffic(g, era, r, movers, lanes, false);
   }
-  const crowdEra = era.id === '2026' ? 'now' : era.id === '1970' ? '1970' : era.id === '1935' ? '1936' : '1900';
+  const crowdEra = +era.year >= 2000 ? 'now' : era.id === '1970' ? '1970' : String(era.year);   // 年份直接換算衣櫥格（1891 清末辮子長袍、1935 日治摩登）
   const [fu, fv] = FIRST_LOCAL;
   const zones = era.station === 'qing' || era.station === 'meiji'
     ? [{ x0: fu - 14, x1: fu + 14, z0: fv - 11, z1: fv - 5, y: 0 }, { x0: fu - 10, x1: fu + 10, z0: fv + 6, z1: fv + 14, y: 0 }]
