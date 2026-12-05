@@ -7,6 +7,8 @@ import * as TAINAN from './tainan-station-geo.js';
 import { ERAS as TAINAN_ERAS } from '../tainan/eras.js';
 import * as CHANGHUA from './changhua-station-geo.js';
 import { ERAS as CHANGHUA_ERAS } from '../changhua/eras.js';
+import * as KEELUNG from './keelung-station-geo.js';
+import { ERAS as KEELUNG_ERAS } from '../keelung/eras.js';
 import { ERAS as ANPING_ERAS } from '../anping/eras.js';
 import { TAICHUNG, TAIPEI, KAOHSIUNG } from './legacy-geo.js';
 
@@ -62,6 +64,13 @@ export const SITES = [
     geo: CHANGHUA.ROUNDHOUSE_GEO, eras: CHANGHUA_ERAS, eraHref: e => q('changhua', e.id), height: 11, grade: 'A', year: 1922,
     load: () => import('./changhua-roundhouse.js'),
     sources: ['與「彰化站・扇形車庫」3D 場景共用同一個積木模型（src/sites/changhua-roundhouse.js）', '十二股庫門依 OSM 軌道末端、庫深依 OSM 外框'],
+  },
+  // 基隆車站不在 101 清單：地點用今昔地景資料庫那筆（scene-registry 標 street: true，背景下載會補現代街區）
+  {
+    id: 'keelung-station', name: '基隆車站（五代站房）', place: 'keelung-station', scene: 'keelung',
+    geo: KEELUNG, eras: KEELUNG_ERAS, height: 24, grade: 'B', year: 1908, eraHref: e => q('keelung', e.id),
+    load: () => import('./keelung-station.js'),
+    sources: ['與「基隆車站・五代站房」3D 場景共用同一組積木（src/sites/keelung-station.js）；1908 驛舍依 1/200 立面圖建模', '外觀依該場景最新年代（第四代站房改作 ANIVERSE、2015 南站與北站）', '外框與方位：OSM「Aniverse Keelung」、基隆車站南站、北站、城際轉運站'],
   },
 ];
 

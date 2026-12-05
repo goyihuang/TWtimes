@@ -5,6 +5,7 @@ import { placeKey } from '../src/shared/registry.js';
 import { ERAS as ANPING } from '../src/anping/eras.js';
 import { ERAS as TAINAN } from '../src/tainan/eras.js';
 import { ERAS as CHANGHUA } from '../src/changhua/eras.js';
+import { ERAS as KEELUNG } from '../src/keelung/eras.js';
 import { ERAS as YUANSHAN } from '../src/yuanshan/eras.js';
 const read = f => JSON.parse(fs.readFileSync(new URL(`../public/data/${f}`, import.meta.url)));
 const has = f => fs.existsSync(new URL(`../public/data/${f}`, import.meta.url));
@@ -22,7 +23,7 @@ const ERAS_OF = {
   station: eraFile('taichung-station'),
   ...Object.fromEntries(['taipei', 'beimen', 'dongmen', 'nanmen', 'xiaonanmen', 'ximen'].map(k => [k, eraFile('taipei-walls')])),
   tainan: ids(TAINAN), anping: ids(ANPING), yuanshan: ids(YUANSHAN), dadaocheng: eraFile('dadaocheng'),
-  changhua: ids(CHANGHUA), roundhouse: ids(CHANGHUA),
+  changhua: ids(CHANGHUA), roundhouse: ids(CHANGHUA), keelung: ids(KEELUNG),
   ...Object.fromEntries(['river', 'market', 'kaohsiung'].map(k => [k, ['past', 'now']])),
 };
 // 舊版 app.js 的地點 key 都要存在
@@ -50,7 +51,7 @@ for (const s of stories) {
     if (!k) { errs.push(`${at}：go 看不出種類 ${JSON.stringify(g)}`); continue; }
     if (k === 'scene') {
       if (!ERA_PARAM[g.place]) errs.push(`${at}：3D 地點「${g.place}」沒有登記在 links.js ERA_PARAM`);
-      if (!['tainan', 'anping', 'yuanshan'].includes(g.place) && !appPlaces.has(g.place)) errs.push(`${at}：app.js 沒有地點「${g.place}」`);
+      if (!['tainan', 'anping', 'yuanshan', 'keelung'].includes(g.place) && !appPlaces.has(g.place)) errs.push(`${at}：app.js 沒有地點「${g.place}」`);
       if (!ERAS_OF[g.place]?.includes(g.era)) errs.push(`${at}：${g.place} 沒有年代「${g.era}」（可用：${ERAS_OF[g.place]}）`);
     }
     if (k === 'epoch') {

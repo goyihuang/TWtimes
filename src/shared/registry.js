@@ -40,7 +40,7 @@ export const ERA_PARAM = {
   station: 'year', taipei: 'year', beimen: 'year', dongmen: 'year', nanmen: 'year', xiaonanmen: 'year', ximen: 'year', dadaocheng: 'year',
   tainan: 'era', anping: 'era', yuanshan: 'era',
   // 舊版 app.js 的昔／今兩態場景
-  river: 'era', market: 'era', changhua: 'era', roundhouse: 'era', kaohsiung: 'era',
+  river: 'era', market: 'era', changhua: 'era', roundhouse: 'era', keelung: 'era', kaohsiung: 'era',
 };
 // 直接開到景點的某個年代（資料庫的年代欄位：'1930'、'1930 年代'、'今'）；開不了的回到景點入口
 export function sceneEraHref(s, e) {

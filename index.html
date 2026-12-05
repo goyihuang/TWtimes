@@ -54,7 +54,7 @@ const all=["three.min.js","geodata.js","legacy-landmarks.js","archives.js","surf
 const add=(src)=>new Promise((ok,no)=>{const el=document.createElement('script');el.src=src;el.async=false;el.onload=ok;el.onerror=no;document.body.append(el)});
 const loaded=new Map([[city,Promise.resolve()]]);
 window.loadLegacyCity=(c)=>{if(!CITY_FILES[c])return Promise.resolve();if(!loaded.has(c))loaded.set(c,Promise.all(CITY_FILES[c].map(add)));return loaded.get(c)};
-const mod=['tainan','changhua','roundhouse','anping','yuanshan','osm','tw'].includes(place);
+const mod=['tainan','changhua','roundhouse','keelung','anping','yuanshan','osm','tw'].includes(place);
 for(const src of mod?light:all)add(src).catch(()=>{})})();
 </script><script type="module">
 // 每個場景都掛上同一組共用面板（src/shared/）。臺南、彰化（站房＋扇形車庫）、圓山、現代街景（osm）、全臺立體地景（tw）是獨立引擎，其餘沿用 app.js。
@@ -66,6 +66,6 @@ if(window.TW_HOME)import('./src/shared/home-welcome.js').then(m=>m.showWelcome()
 const place=new URLSearchParams(location.search).get('place');
 // 舊連結：臺中車站六時代地形鳥瞰版已併入臺中驛
 if(place==='tw'&&new URLSearchParams(location.search).get('epochs')==='taichung-station')location.replace('./?place=station');
-const launch=()=>(place==='tainan'?import('./src/tainan/platform.js'):place==='changhua'||place==='roundhouse'?import('./src/changhua/platform.js'):place==='anping'?import('./src/anping/platform.js'):place==='yuanshan'?import('./src/yuanshan/platform.js'):place==='osm'?import('./src/streetscape/platform.js'):place==='tw'?import('./src/world/platform.js'):import('./src/shared/legacy-bridge.js')).catch(err=>{console.error(err);const l=document.getElementById('loading');if(!l.hidden&&/失敗/.test(l.textContent))return;l.hidden=false;l.textContent='街景載入失敗，請重新整理或開啟硬體加速。'});
+const launch=()=>(place==='tainan'?import('./src/tainan/platform.js'):place==='changhua'||place==='roundhouse'?import('./src/changhua/platform.js'):place==='keelung'?import('./src/keelung/platform.js'):place==='anping'?import('./src/anping/platform.js'):place==='yuanshan'?import('./src/yuanshan/platform.js'):place==='osm'?import('./src/streetscape/platform.js'):place==='tw'?import('./src/world/platform.js'):import('./src/shared/legacy-bridge.js')).catch(err=>{console.error(err);const l=document.getElementById('loading');if(!l.hidden&&/失敗/.test(l.textContent))return;l.hidden=false;l.textContent='街景載入失敗，請重新整理或開啟硬體加速。'});
 if(document.readyState==='complete')launch();else window.addEventListener('load',launch,{once:true});
 </script></body></html>
