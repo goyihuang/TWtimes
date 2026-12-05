@@ -17,7 +17,7 @@ export function modeOf(s) {
   if (Number.isFinite(s.lat) && Number.isFinite(s.lng)) return 'modern';
   return 'card';
 }
-export const MODE_LABEL = { history3d: '3D 今昔', modern: '現代街景', card: '僅圖文' };
+export const MODE_LABEL = { history3d: '今昔時光', modern: '全臺街景', card: '僅圖文' };
 
 // entry「./?place=station」→ station
 export function placeKey(s) {

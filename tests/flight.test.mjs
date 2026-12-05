@@ -52,3 +52,18 @@ assert.equal(relAngle(350, 10), -20); assert.equal(relAngle(10, 350), 20);
 // 模型
 for (const k of ['plane', 'drone']) { const g = makeCraft(k); assert.ok(g.children.length > 4 && typeof g.userData.spin === 'function'); }
 console.log('flight ok');
+
+// 每個街景的「飛行」（src/shared/scene-flight.js）：起飛位置、邊界
+{
+  const { launchPose, keepInside, SKY_RANGE } = await import('../src/shared/scene-flight.js');
+  const L = launchPose('drone', { x: 0, y: 30, z: -100 }, { x: 0, y: 0, z: 0 });
+  if (!(L.y > 0 && L.z < 0 && Math.abs(L.yaw) < 1e-9)) throw new Error('空拍機從焦點後方、離地起飛，機頭朝焦點');
+  const pos = { x: SKY_RANGE.radius * 2, y: 9999, z: 0 };
+  if (!keepInside(pos, { x: 0, y: 0, z: 0 }) || Math.abs(pos.x - SKY_RANGE.radius) > 1e-6 || pos.y !== SKY_RANGE.ceiling) throw new Error('飛出街景範圍會被擋回來');
+  const fs = await import('fs');
+  const panel = fs.readFileSync('src/shared/scene-panel.js', 'utf8'), ui = fs.readFileSync('src/world/flight-ui.js', 'utf8'), app = fs.readFileSync('public/app.js', 'utf8');
+  if (!/import\('\.\/scene-flight\.js'\)/.test(panel)) throw new Error('共用面板替每個街景掛上飛行');
+  if (!/<\/svg>飛行'/.test(ui) || /空拍章/.test(ui)) throw new Error('入口與章名叫「飛行」');
+  if (!/window\.skyCam\?\.on/.test(app)) throw new Error('舊引擎（臺中、臺北、大稻埕、高雄）render 讓飛行接手相機');
+  console.log('scene-flight ok');
+}

@@ -56,12 +56,13 @@ assert(dir.items.length === places.length + live.filter(s => !places.some(p => (
 assert(dir.featured.length && dir.featured.every(i => i.tier === 'multi' && i.eras >= 3 && i.thumb), '多年代專題：3 個年代以上、有小圖');
 assert(['taichung-station', 'tainan-station', 'anping-zeelandia', 'taipei-basin'].every(id => dir.featured.some(i => i.id === id)), '臺中驛、臺南驛前、安平、臺北城都在多年代專題');
 assert(['changhua-station', 'changhua-roundhouse'].every(id => dir.items.find(i => i.id === id).tier === 'multi'), '彰化站、扇形車庫（五年代場景）是多年代專題');
-assert(dir.items.find(i => i.id === 'taichung-greenriver').tier === 'pair', '綠川是今昔兩景');
-// 抽屜只留一份清單：頂端不再有專題大卡片區，改用「全部／多年代專題／今昔兩景」篩選；舊的景點目錄對話框已併入抽屜
+assert(dir.items.find(i => i.id === 'taichung-greenriver').group === 'era' && dir.items.find(i => i.id === 'taipei-ximending').group === 'atlas', '只分兩類：今昔（自建年代場景，含兩個年代的綠川）、全臺（OSM 今日街景）');
+// 抽屜只留一份清單：頂端不再有專題大卡片區，改用「全部／今昔時光／全臺街景」篩選；舊的景點目錄對話框已併入抽屜
 {
   const sw = fs.readFileSync('src/shared/scene-switcher.js', 'utf8');
   assert(!/pl-feat|pl-card/.test(sw), '抽屜頂端不再放專題卡片區');
-  assert(/PL_FILTERS = \[\['all', '全部'\], \['multi', '多年代專題'\], \['pair', '今昔兩景'\]\]/.test(sw), '抽屜有專題／今昔篩選');
+  assert(/PL_FILTERS = \[\['all', '全部'\], \['era', '今昔時光'\], \['atlas', '全臺街景'\]\]/.test(sw), '抽屜篩選只分今昔時光／全臺街景');
+  assert(!/專題/.test(sw), '不再標「專題」');
   assert(!/ss-dialog|showModal/.test(sw), '景點目錄對話框已併入抽屜');
   assert(/\$\('ssOpen'\)\.onclick/.test(sw) && /e\.key === 'k'/.test(sw), '目前景點按鈕與 Ctrl＋K 打開抽屜搜尋');
   assert((sw.match(/隨機/g) || []).length >= 1 && !/id="plRand"/.test(sw), '隨機只留景點列一顆');
