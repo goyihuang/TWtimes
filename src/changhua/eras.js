@@ -55,6 +55,6 @@ export const SHOTS = [
   { id: 'roundhouse', name: '扇形車庫正面', pos: [177, 8, -219], target: [166, 4, -276], mm: 22 },
   { id: 'turntable', name: '轉車臺（人眼）', pos: [184, 1.65, -244], target: [165, 3.5, -277], mm: 22 },
   { id: 'roundhouse-air', name: '扇形車庫鳥瞰', pos: [236, 72, -186], target: [166, 0, -268], mm: 30 },
-  { id: 'aerial', name: '空拍（車站到車庫）', pos: [340, 270, 250], target: [70, 0, -30], mm: 30 },
+  { id: 'aerial', name: '空拍（站房與站前）', pos: S(-28, 58, 105), target: S(0, 2, -6), mm: 30 },
   { id: 'plan', name: '正上方配置圖', pos: [80, 1500, -24], target: [80, 0, -25], mm: 60 },
 ];
