@@ -7,6 +7,7 @@ import { registerOffline } from '../shared/offline.js';
 import { initCompanions, homeHTML, bindHome, decorateDiff, onTaskDone } from './companions.js';
 import { requireSupporter } from '../shared/supporter.js';
 import { loadSave as loadYokai } from './yokai/logic.js';
+import { parseGameHash } from './invites.js';
 registerOffline({ dev: !!import.meta.env?.DEV });   // 離線也能玩（public/sw.js）
 
 const $ = s => document.querySelector(s);
@@ -154,14 +155,16 @@ function playHunt() {
 }
 
 // ── 夜巡伏魔（開放街區捉妖，src/game/yokai/）：程式比較大，按下去才載入 ──
+const isYokai = () => parseGameHash(location.hash).mode === 'yokai';
 function yokaiButton() {
   const sv = loadYokai(), n = Object.keys(sv.caught || {}).length;
   return `<button class="g-yokai" id="gYokaiGo"><b aria-hidden="true">伏</b><span><strong>夜巡伏魔・臺北府城</strong><small>小臺拿著收妖葫蘆，在真實的臺北街道上找 60 隻年代殘影。${n ? `已收服 ${n} 隻` : '開放街區動作模式'}</small></span><em>${n ? '繼續 →' : '新玩法'}</em></button>`;
 }
 async function playYokai() {
-  show('gYokai'); if (location.hash !== '#yokai') history.pushState(null, '', '#yokai');
+  const { at } = parseGameHash(location.hash);          // 從 3D 街景、年代記來的：#yokai&at=beimen
+  show('gYokai'); if (!isYokai()) history.pushState(null, '', '#yokai');
   const { startYokai } = await import('./yokai/game.js');
-  await startYokai($('#gYokai'), { onExit: () => { if (location.hash === '#yokai') history.replaceState(null, '', location.pathname + location.search); show('gHome'); renderHome(); } });
+  await startYokai($('#gYokai'), { at, onExit: () => { if (isYokai()) history.replaceState(null, '', location.pathname + location.search); show('gHome'); renderHome(); } });
 }
 
 // ── 結果 ──
@@ -239,8 +242,9 @@ async function boot() {
   D = lv; T = today(D); wonderStamps = wd.places?.[D.place]?.stamps || [];
   await initCompanions({ toast, rerender: () => { if (!$('#gHome').hidden) renderHome(); } });
   show('gHome'); renderHome();
-  if (location.hash === '#yokai') playYokai();
-  addEventListener('popstate', () => { if (location.hash !== '#yokai' && !$('#gYokai').hidden) { globalThis.__yokai?.exit?.(); show('gHome'); renderHome(); } });
+  if (isYokai()) playYokai();
+  addEventListener('hashchange', () => { if (isYokai() && $('#gYokai').hidden) playYokai(); });
+  addEventListener('popstate', () => { if (!isYokai() && !$('#gYokai').hidden) { globalThis.__yokai?.exit?.(); show('gHome'); renderHome(); } });
   // 從 3D 場景回來時更新章
   addEventListener('pageshow', () => { if (!$('#gHome').hidden) renderHome(); });
   addEventListener('storage', e => { if (e.key === 'tw-stamps-v1' && !$('#gHome').hidden) renderHome(); });
