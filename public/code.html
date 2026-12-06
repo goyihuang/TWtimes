@@ -41,6 +41,13 @@
       <p class="muted">可以先排程好下個月 1 日發的貼文。</p>
     </section>
   </div>
+  <section id="devBox" hidden>
+    <h2 style="font-size:18px;margin:0 0 6px">開發者通行證（給其他專案、其他瀏覽器用）</h2>
+    <p class="muted">產生一張一年期的通行證連結，貼給放送台、遊戲台、影視台，或在別台電腦、手機打開，就能看到所有訂閱者限定內容（故事地圖、花絮）。這張只能看，不能上傳、不能查每月碼。要全部作廢：到 Cloudflare 換 TOKEN_SECRET（所有訂閱者也要重新解鎖）。</p>
+    <div class="row"><button class="ghost" id="devMake" type="button">產生開發者通行證</button></div>
+    <textarea id="devOut" readonly hidden style="min-height:120px"></textarea>
+    <div class="row"><button class="ghost" id="devCopy" type="button" hidden>複製</button></div>
+  </section>
 </main>
 <script>
 const $ = id => document.getElementById(id);
@@ -76,7 +83,21 @@ $('f').onsubmit = async (e) => {
     try { const r = await fetch(api + '/api/supporter/admin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ admin: code }) }); const j = await r.json(); if (j.token) { localStorage.setItem(STORE, JSON.stringify({ token: j.token, checked: Date.now() })); $('f').hidden = true; $('remember').hidden = false; } } catch { }
   }
 };
-if (savedAdmin()) { $('f').hidden = true; $('remember').hidden = false; look({ adminToken: savedAdmin() }); }
+if (savedAdmin()) { $('f').hidden = true; $('remember').hidden = false; $('devBox').hidden = false; look({ adminToken: savedAdmin() }); }
+$('devMake').onclick = async () => {
+  const r = await fetch(api + '/api/supporter/admin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ adminToken: savedAdmin(), issue: 'dev' }) }).then(r => r.json()).catch(() => ({}));
+  if (!r.token) { $('msg').textContent = r.msg || '產生失敗'; $('msg').hidden = false; return; }
+  const until = new Date(r.exp * 1000).toLocaleDateString('zh-TW');
+  $('devOut').value = `【今昔街影 開發者通行證】到 ${until}
+用瀏覽器打開下面連結，那台裝置就解鎖所有訂閱者限定內容（故事地圖、製作花絮），之後直接開頁面就好：
+https://twtimes.pages.dev/story-map.html#pass=${r.token}
+
+程式呼叫：POST https://twtimes.pages.dev/api/supporter/story  {"token":"${r.token}","topic":"1947"}
+（製作花絮：/api/supporter/making 同樣帶 token 和 topic）
+請不要公開這段文字。`;
+  $('devOut').hidden = false; $('devCopy').hidden = false;
+};
+$('devCopy').onclick = async () => { $('devOut').select(); try { await navigator.clipboard.writeText($('devOut').value); } catch { document.execCommand('copy'); } $('devCopy').textContent = '已複製'; setTimeout(() => $('devCopy').textContent = '複製', 1500); };
 $('copy').onclick = async () => { $('post').select(); try { await navigator.clipboard.writeText($('post').value); } catch { document.execCommand('copy'); } $('copy').textContent = '已複製'; setTimeout(() => $('copy').textContent = '複製貼文', 1500); };
 </script>
 </body>

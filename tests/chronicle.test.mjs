@@ -120,3 +120,14 @@ assert(filterStories(stories, { scene: 'tainan-station' }, opt).every(s => s.sce
   assert(sparkPath([[2015, 1], [2025, 2]]).startsWith('M2.0 24.0') && sparkPath([[1, 1]]) === '', '迷你折線');
   assert(/原提供：/.test(indicatorsHTML(D)) && /政府資料開放授權條款/.test(indicatorsHTML(D)), '指標：標原提供機關與授權');
 }
+
+// 事件簿「專題」分頁：每個專題要有封面、連結；訂閱者限定的連到故事地圖，簡介公開
+{
+  const T = JSON.parse(fs.readFileSync("public/data/topics.json", "utf8"));
+  assert(T.topics.length > 0, '至少一個專題');
+  for (const t of T.topics) {
+    assert(t.id && t.title && t.intro && t.href, `專題 ${t.id} 欄位齊全`);
+    assert(fs.existsSync('public/' + t.poster), `專題 ${t.id} 封面存在`);
+    if (t.locked) assert(t.href.startsWith('./story-map.html?topic=' + t.id), '限定專題連到故事地圖');
+  }
+}

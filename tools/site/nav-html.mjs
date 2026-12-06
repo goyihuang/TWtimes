@@ -15,7 +15,7 @@ const TITLE = {
   scene: '3D 今昔街景：同一個鏡位拖曳時間軸看百年變化',
   world: '島嶼全景：立體地景上搜尋景點、疊百年歷史地圖，可切換平面地圖',
   zukan: '圖鑑：建物、服飾、今昔對照分類收集，看過的會點亮',
-  chronicle: '臺灣年代記：從史前到今天的圖文故事與捲動專題，每則可進入對應的 3D 場景',
+  chronicle: '事件簿：臺灣年代記（史前到今天的圖文故事）與專題（捲動故事、事件互動地圖）',
   studio: '今昔片場：用各年代建物搭景、設定運鏡與天氣日夜，錄成影片',
   videos: 'AI 想像影片：果一ai想的音樂 MV 與今昔影片，每支都能跳到對應的 3D 場景',
   game: '時光走讀（小遊戲）：找不同、夜巡收服年代殘影、每日任務',
@@ -26,7 +26,7 @@ export const navHTML = (idOverrides = {}) => `<nav class="site-nav" aria-label="
   `<a data-nav="${k}" id="${idOverrides[k] || ID[k]}" href="${href}" title="${TITLE[k]}"><svg aria-hidden="true" viewBox="0 0 24 24">${ICON[k]}</svg>${label}${NEW[k] ? '<i class="nav-new" aria-label="新功能">新</i>' : ''}</a>`).join('')}</nav>`;
 export const brandHTML = `<a href="./" class="site-brand" title="回今昔街影首頁"><span class="site-mark" aria-hidden="true">街</span><span>今昔街影<small>FORMOSA STREET ATLAS</small></span></a>`;
 
-const PAGES = { 'index.html': {}, 'map.html': { world: 'to3d' }, 'chronicle.html': {}, 'compare.html': {}, 'studio.html': {}, 'buildings.html': {}, 'about.html': {}, 'videos.html': {}, 'story.html': {}, 'learn.html': {}, 'terms.html': {}, 'wardrobe.html': {}, 'zukan.html': {}, 'buildlog.html': {} };
+const PAGES = { 'index.html': {}, 'map.html': { world: 'to3d' }, 'chronicle.html': {}, 'compare.html': {}, 'studio.html': {}, 'buildings.html': {}, 'about.html': {}, 'videos.html': {}, 'story.html': {}, 'learn.html': {}, 'terms.html': {}, 'wardrobe.html': {}, 'zukan.html': {}, 'buildlog.html': {}, 'making.html': {}, 'story-map.html': {} };
 if (process.argv[1]?.endsWith('nav-html.mjs')) {
   for (const [file, ids] of Object.entries(PAGES)) {
     const s = readFileSync(file, 'utf8');

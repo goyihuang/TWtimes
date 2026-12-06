@@ -19,7 +19,7 @@ export const DOORS = [
   ] },
   { id: 'read', icon: 'M3 4h7l2 2 2-2h7v15h-7l-2 2-2-2H3zM12 6v14', title: '讀歷史', en: 'READ', lede: '圖文故事、捲動專題與圖鑑，看懂每個年代為什麼長這樣。', img: 'thumbs/taipei-basin.jpg', links: [
     ['./chronicle.html', '臺灣年代記', '從史前到今天，每則可跳進 3D'],
-    ['./story.html?id=tainan-station', '捲動故事', '往下捲，從高空降到站前穿越年代'],
+    ['./chronicle.html?tab=topics', '專題', '捲動故事、訂閱者限定事件地圖'],
     ['./zukan.html', '圖鑑', '建物、服飾、今昔對照，看過會點亮'],
     ['./buildlog.html', '建造日誌', '地標從方塊一路升級的過程'],
   ] },
