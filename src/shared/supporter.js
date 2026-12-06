@@ -64,14 +64,14 @@ export async function adminLogin(code) {
 /** 素材包清單（連結放在 Cloudflare 後台，不在原始碼） */
 export async function fetchPacks() { const p = readPass(); if (!p) return []; try { const r = await post('packs', { token: p.token }); return r.packs || []; } catch { return []; } }
 
-export const PERKS = [['無浮水印', '影片、照片、封面不蓋網址（可自己選要不要留）'], ['高畫質', '1080p、1440p、4K 輸出（免費版 720p）'], ['更長片長', '一支最長 10 分鐘（免費版 60 秒）'], ['專題素材包', '高解析劇照、建物模型、片頭片尾範本']];
+export const PERKS = [['無浮水印', '影片、照片、封面不蓋網址（可自己選要不要留）'], ['高畫質', '1080p、1440p、4K 輸出（免費版 720p）'], ['更長片長', '一支最長 10 分鐘（免費版 60 秒）'], ['專題素材包', '高解析劇照、建物模型、片頭片尾範本'], ['限定故事地圖', '依時間拉出的歷史事件地圖，持續更新，正式公開前先看']];
 const fmtDate = (s) => { const d = new Date(s * 1000); return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`; };
 
 /** 支持者方塊：輸入通行碼／Ko-fi 信箱、顯示到期日與素材包。compact 給片場側欄用 */
 export function supporterBoxHTML({ compact = false } = {}) {
   const p = readPass(), kofi = kofiHref();
   if (p) return `<div class="spx spx-on"><p class="spx-lead">★ 支持者已解鎖，到 <b>${fmtDate(p.exp)}</b>（${p.via === 'kofi' ? 'Ko-fi 付款' : p.via === 'admin' ? '站長模式' : '通行碼'}）。謝謝你！</p>
-    <div class="spx-row"><button type="button" class="spx-btn" data-spx-packs>專題素材包</button><button type="button" class="spx-btn spx-ghost" data-spx-out>在這台裝置登出</button></div><div data-spx-list></div></div>`;
+    <div class="spx-row"><a class="spx-btn" href="./story-map.html">限定故事地圖</a><button type="button" class="spx-btn" data-spx-packs>專題素材包</button><button type="button" class="spx-btn spx-ghost" data-spx-out>在這台裝置登出</button></div><div data-spx-list></div></div>`;
   return `<div class="spx"><p class="spx-lead">${compact ? '免費版：720p、左上角網址浮水印、片長 60 秒。' : '片場免費全開；成為支持者另外解鎖：'}</p>
     ${compact ? '' : `<ul class="spx-perks">${PERKS.map(([a, b]) => `<li><b>${a}</b>　${b}</li>`).join('')}</ul>`}
     <p class="spx-how">${kofi ? `在 <a href="${esc(kofi)}" target="_blank" rel="noopener">Ko-fi</a> 加入會員或贊助，` : ''}或是 FB 粉專的訂閱者，到限定貼文拿本月<b>支持者通行碼</b>：</p>

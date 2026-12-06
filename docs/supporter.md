@@ -75,3 +75,8 @@
 - making.html 站長區（或 /code.html 第一次查詢）輸入一次站長碼 → `POST /api/supporter/admin` 換一張一年期站長通行證（`via:'admin'`，存在支持者通行證同一位置）。
 - 有站長通行證的裝置：全站支持者解鎖、/code.html 自動顯示本月碼、making.html 直接選檔上傳花絮，都不用再打站長碼。按「在這台裝置登出」或換 TOKEN_SECRET 就失效。
 - 忘了站長碼：Cloudflare 祕密看不到原值，到 Pages 專案 twtimes → 設定 → 變數和祕密，把 SUPPORTER_CODE 改成新的，再對最新正式部署按「重試部署」。
+
+## 故事地圖（story-map.html，訂閱者限定，2026-12-07）
+- 網址 `story-map.html?topic=<專題>`（預設 `1947`）。依時間拉出的事件地圖：時間軸、章節、播放、人物與路線篩選，地圖跟著事件飛到發生地點。
+- 資料只在 KV（`story:<專題>`），經 `POST /api/supporter/story` 驗通行證才給；沒通行證只回標題、則數、更新日（頁面當預告）。
+- 更新：在私人資料夾產生上傳包，用站長模式裝置打開 story-map.html，頁尾「站長區：更新地圖」選檔上傳；整份換掉，訂閱者重新整理就看到新版。
