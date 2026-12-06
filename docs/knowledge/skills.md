@@ -48,4 +48,5 @@
 | 影像分鏡導演 v2.0（自有 skill） | — | 繁中分鏡導演：Seedance 七段式提示詞、角色 Sheet、動作參考表、導演 QA 與連續性檢查、驗收測試 | 劇本、影像生成 | 自有 skill，不公開 | 已用 | — | 劇本平台 Seedance 提示詞與 QA 的規格來源；檔案在劇本平台專案，不放這裡（來自影視台） |
 | story-bible-builder（自有 skill） | — | 訪談後把腳本整理成故事聖經：前提、時間線、時代外觀、導演風格 | 劇本、影像生成 | 自有 skill，不公開 | 借構想 | — | 劇本平台設定庫欄位參考（來自影視台） |
 | AI 短片製作流程手冊（使用者提供） | — | 白模運鏡→3D 場景運鏡→AI 影片三階段流程：480p 草稿先行、花點數先報價、構圖跟運鏡參考走、回饋寫成規則、三階段對照片 | 片場、影像生成、放送台、劇本 | 使用者自己的筆記，只借構想 | 借構想 | [評估](evals/AI短片製作流程手冊-評估.md) | 2026-12-05 收錄；原文不公開，只記方法（來自放送台）；劇本平台待做：選段清單、FCPXML 匯出、三階段對照（來自影視台）；參考圖先行、定裝卡正交視圖可餵 Tripo、雲端 Blender 出運鏡片（來自今昔） |
-
+| ratchet | <https://github.com/itsthecsguy/ratchet> | 把 CLAUDE.md／SKILL.md 的硬規則編成規則，Claude Code 動手前就擋；檢查 skill 檔壞連結、過期路徑 | 網站、片場、劇本、放送台、遊戲 | MIT | 待辦 | [評估](evals/地球儀特效與角色工坊-第十批評估.md) | 2026-12-06：之後整理工作環境時裝，擋「私人內容進公開 repo」等（來自今昔） |
+| sleepy-character-lab（角色工坊） | <https://github.com/sleepy-zone/sleepy-character-lab> | 參考圖→角色卡→素材庫（髮型／服裝／鞋／姿勢白底圖）→角色圖 | 角色庫、影像生成 | PolyForm Noncommercial（商用另購）；需 DeepSeek Harness＋OpenAI Codex | 借構想 | [評估](evals/地球儀特效與角色工坊-第十批評估.md) | 2026-12-06：借「一張參考圖拆四類白底素材入庫」給人物造型庫與 cast.json（來自今昔） |
