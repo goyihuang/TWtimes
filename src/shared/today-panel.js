@@ -116,8 +116,11 @@ export async function mountTodayPanel(slot, { items = [], hereId = null, now = n
     const rec = loadToday().days[ymd] || {}, todo = [!rec.quiz && `答一題蓋「${tName}」章`, pick && !rec.visit && `去今日一處：${pick.name}`, '時光走讀的今日任務'].filter(Boolean);
     let seen = null; try { seen = localStorage.getItem(NUDGE_KEY); } catch { }
     if (seen === ymd || rec.quiz) return;
-    setTimeout(() => {
+    let tries = 0;
+    setTimeout(function go() {
       if (!pop.hidden || !btn.isConnected || btn.getBoundingClientRect().width === 0) return;
+      // 別的引導（例如 3D 現場任務）正在顯示：等它收起再出來，不要互相蓋掉
+      if (document.querySelector('.gd-coach, .sg-layer:not([hidden])') && tries++ < 6) { setTimeout(go, 8000); return; }
       try { localStorage.setItem(NUDGE_KEY, ymd); } catch { }
       coach(btn, {
         title: `今日任務 ${todo.length} 項`, seal: tName.slice(-1),

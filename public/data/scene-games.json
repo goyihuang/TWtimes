@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "about": "3D 現場任務（src/shared/scene-games.js，說明 docs/scene-games.md）：把時光走讀的小遊戲放進 3D 場景裡玩。鍵是 3D 網址的 ?place=；level 是 public/data/game/<level>.json（遊戲台的關卡資料，這裡只讀）。seals 是每個任務蓋的章字；找章（hunt）用 wonders.json 那個地點的章。進度和時光走讀共用（tw-game-v1、tw-stamps-v1 的 g-<任務 id>）。",
+  "places": {
+    "station": {
+      "level": "taichung-station",
+      "seals": { "tc-1930-1960": "環", "tc-2015-2025": "頂", "tc-quiz": "答", "hunt": "驛" }
+    }
+  }
+}

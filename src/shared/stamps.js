@@ -13,6 +13,8 @@ export function award(id, place, store = globalThis.localStorage) {
   const all = loadStamps(store); if (all[id]) return false;
   all[id] = { t: Date.now(), place };
   try { store?.setItem(KEY, JSON.stringify(all)); } catch { }
+  // 同一頁的其他地方（3D 現場任務 scene-games.js）要知道剛蓋了章
+  try { globalThis.dispatchEvent?.(new CustomEvent('tw-stamp', { detail: { id, place } })); } catch { }
   return true;
 }
 export const hasStamp = (id, store) => !!loadStamps(store)[id];
