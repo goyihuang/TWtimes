@@ -26,7 +26,9 @@ function viewFor(place) {
   return { center: place.ll, zoom: inTaipei ? 15 : 12 };
 }
 
-let S = null, map, layer, steps = [], cur = 0, timer = null;
+let S = null, map, layer, steps = [], cur = 0, timer = null, route = 'history';
+const filmOpen = () => S?.film && !S.film.locked;
+const personInfo = (n) => S.persons?.[n] || (route === 'film' && S.film?.characters?.find(c => c.name === n)) || null;
 const lineColor = (l) => LINE_COLORS[Math.max(0, Object.keys(S.lines || {}).indexOf(l))] || LINE_COLORS[0];
 const onLines = new Set();
 
@@ -39,8 +41,10 @@ function build(doc) {
   Object.keys(doc.lines || {}).forEach(l => onLines.add(l));
   $('lineBoxes').innerHTML = Object.entries(doc.lines || {}).map(([k, v]) => `<label><input type="checkbox" data-line="${esc(k)}" checked><span class="sm-line" style="background:${lineColor(k)}">${esc(k)}</span></label>`).join('') ;
   $('legend').innerHTML = Object.entries(doc.lines || {}).map(([k, v]) => `<div><i style="background:${lineColor(k)}"></i>${esc(v)}</div>`).join('') + '<div style="color:#777">淡色＝已發生</div>';
-  const persons = [...new Set(doc.events.flatMap(e => e.persons))].sort((a, b) => a.localeCompare(b, 'zh-Hant'));
-  $('person').insertAdjacentHTML('beforeend', persons.map(p => `<option>${esc(p)}</option>`).join(''));
+  fillPersons();
+  const branches = [...new Set(doc.events.map(e => e.branch).filter(Boolean))];
+  $('branch').insertAdjacentHTML('beforeend', branches.map(b => `<option>${esc(b)}</option>`).join(''));
+  if (doc.film) $('filmTab').innerHTML = `電影改編路線${doc.film.locked ? `<small>🔒 ${fmtDate(doc.film.openAt)} 開放</small>` : ''}`; else $('filmTab').hidden = true;
   $('chapters').innerHTML = doc.chapters.map(c => `<button type="button" role="tab" data-ch="${c.id}">${esc(c.title)}<small>${esc(c.range)}</small></button>`).join('');
   $('sources').innerHTML = (doc.sources || []).map(s => `<li>${esc(s).replace(/(https:\/\/\S+)/, '<a href="$1" target="_blank" rel="noreferrer">$1</a>')}</li>`).join('');
   if (!map) {
@@ -51,10 +55,31 @@ function build(doc) {
   }
   refilter(doc.events.findIndex(e => e.date >= '1947-02-27'));
 }
+function fillPersons() {
+  const names = [...new Set(S.events.flatMap(e => e.persons))];
+  const sides = S.sides || {}, groups = {};
+  for (const n of names) (groups[S.persons?.[n]?.side || '其他'] ||= []).push(n);
+  let html = '<option value="">全部</option>';
+  if (route === 'film' && filmOpen()) html += `<optgroup label="電影角色">${S.film.characters.map(c => `<option>${esc(c.name)}</option>`).join('')}</optgroup>`;
+  for (const [k, list] of Object.entries(groups)) html += `<optgroup label="${esc(sides[k] || k)}">${list.sort((a, b) => a.localeCompare(b, 'zh-Hant')).map(n => `<option>${esc(n)}</option>`).join('')}</optgroup>`;
+  $('person').innerHTML = html;
+}
+function showPerson(n) {
+  const c = $('personCard'), p = n && personInfo(n);
+  if (!p) { c.hidden = true; return; }
+  const film = !S.persons?.[n];
+  c.hidden = false; c.className = 'sm-person' + (p.look ? '' : ' noimg');
+  c.innerHTML = `${p.look ? `<figure><img src="${p.look}" alt="${esc(n)}"><figcaption>${film ? '電影角色定裝' : 'AI 繪製造型示意，非真實照片'}</figcaption></figure>` : ''}
+    <div><div class="sd">${esc(film ? '電影改編角色（虛構）' : (S.sides?.[p.side] || p.side || ''))}</div><b>${esc(n)}</b><p>${esc(p.role || '')}</p>
+    ${p.acts && p.acts !== '—' ? `<p><strong>行動：</strong>${esc(p.acts)}</p>` : ''}${p.fate && p.fate !== '—' ? `<p><strong>結果：</strong>${esc(p.fate)}</p>` : ''}</div>`;
+}
 function refilter(keepIdx) {
   const keep = S.events[keepIdx] || steps[cur];
   const p = $('person').value;
-  steps = S.events.filter(e => onLines.has(e.line) && (!p || e.persons.includes(p)));
+  const br = $('branch').value, fs = route === 'film' && filmOpen() ? S.film.scenes : null;
+  const isFilmChar = p && fs && S.film.characters.some(c => c.name === p);
+  steps = S.events.filter(e => onLines.has(e.line) && (!br || e.branch === br) && (!p ? true : isFilmChar ? !!fs[e.id] : e.persons.includes(p)));
+  showPerson(p);
   $('slider').max = Math.max(0, steps.length - 1);
   $('tFrom').textContent = steps[0] ? fmtDate(steps[0].date) : ''; $('tTo').textContent = steps.at(-1) ? fmtDate(steps.at(-1).date) : '';
   $('list').innerHTML = steps.map((e, i) => `<li data-i="${i}"><b>${fmtDate(e.date)}</b>${esc(S.places[e.place]?.name || '')}｜${esc(e.summary.slice(0, 34))}${e.summary.length > 34 ? '…' : ''}</li>`).join('');
@@ -67,8 +92,10 @@ function go(i, jump = false) {
   const e = steps[cur], pl = S.places[e.place] || {};
   $('slider').value = cur;
   $('card').innerHTML = `<div class="d">${fmtDate(e.date)}<small>${esc(e.time)}</small></div>
-    <div class="pl"><span class="sm-line" style="background:${lineColor(e.line)}">${esc(e.line)}</span>${esc(pl.name)}</div>${pl.now ? `<div class="now">今：${esc(pl.now)}</div>` : ''}
-    <p>${esc(e.summary)}</p>
+    <div class="pl"><span class="sm-line" style="background:${lineColor(e.line)}">${esc(e.line)}</span>${esc(pl.name)}${e.branch ? `<span class="br">${esc(e.branch)}線</span>` : ''}</div>${pl.now ? `<div class="now">今：${esc(pl.now)}</div>` : ''}
+    <p><strong>${esc(e.summary)}</strong></p>${e.detail ? `<div class="detail">${esc(e.detail)}</div>` : ''}
+    ${route === 'film' && filmOpen() && S.film.scenes[e.id] ? `<div class="sm-film">🎬 電影場次：${S.film.scenes[e.id].map(esc).join('、')}</div>` : ''}
+    <div class="sm-acts">${pl.scene3d ? `<button type="button" data-3d="1">🧊 ${pl.scene3d.studio ? '立體街景' : '立體地景'}</button>` : ''}${pl.scene3d?.studio ? `<a href="${esc(pl.scene3d.studio)}" target="_blank" rel="noopener">🎬 進片場拍白模</a>` : ''}</div>
     ${e.persons.length ? `<div class="tags">${e.persons.map(p => `<button type="button" data-p="${esc(p)}">${esc(p)}</button>`).join('')}</div>` : ''}
     <div class="ft">可信度 ${esc(e.conf || '—')}${pl.conf ? `・位置 ${esc(pl.conf)}` : ''}${e.src ? `・出處：${esc(e.src)}` : ''}</div>`;
   $('chapters').querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', String(+b.dataset.ch === e.chapter)));
@@ -105,7 +132,25 @@ $('list').onclick = (ev) => { const li = ev.target.closest('li[data-i]'); if (li
 $('chapters').onclick = (ev) => { const b = ev.target.closest('button[data-ch]'); if (!b) return; const k = steps.findIndex(e => e.chapter === +b.dataset.ch); if (k >= 0) go(k); };
 $('person').onchange = () => refilter();
 $('lineBoxes').onchange = (ev) => { const l = ev.target.dataset.line; if (!l) return; ev.target.checked ? onLines.add(l) : onLines.delete(l); refilter(); };
-$('card').onclick = (ev) => { const b = ev.target.closest('button[data-p]'); if (b) { $('person').value = b.dataset.p; refilter(); } };
+$('card').onclick = (ev) => {
+  const b = ev.target.closest('button[data-p]'); if (b) { $('person').value = b.dataset.p; refilter(); return; }
+  if (ev.target.closest('button[data-3d]')) open3d(S.places[steps[cur].place]);
+};
+function open3d(pl) {
+  const s3 = pl?.scene3d; if (!s3) return;
+  $('frame3d').src = s3.url; $('label3d').textContent = `${pl.name}｜${s3.label}`;
+  $('open3d').href = s3.url; $('studio3d').hidden = !s3.studio; if (s3.studio) $('studio3d').href = s3.studio;
+  $('view3d').hidden = false;
+}
+$('close3d').onclick = () => { $('view3d').hidden = true; $('frame3d').src = 'about:blank'; };
+$('branch').onchange = () => refilter();
+$('routes').onclick = (ev) => {
+  const b = ev.target.closest('button[data-route]'); if (!b) return;
+  if (b.dataset.route === 'film' && !filmOpen()) { $('card').insertAdjacentHTML('afterbegin', `<p class="sm-film">電影改編路線 ${S.film ? fmtDate(S.film.openAt) : ''} 上映當天開放，訂閱者可以切換看劇中角色在各事件裡的場次。</p>`); return; }
+  route = b.dataset.route;
+  $('routes').querySelectorAll('button').forEach(x => x.setAttribute('aria-selected', String(x === b)));
+  $('person').value = ''; fillPersons(); refilter();
+};
 document.addEventListener('keydown', (ev) => { if (!S || ev.target.closest('input,select,textarea')) return; if (ev.key === 'ArrowRight') go(cur + 1); if (ev.key === 'ArrowLeft') go(cur - 1); });
 
 async function show() {
