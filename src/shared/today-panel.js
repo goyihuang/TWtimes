@@ -41,11 +41,10 @@ export async function mountTodayPanel(slot, { items = [], hereId = null, now = n
   pop.className = 'td-pop'; pop.id = 'tdPop'; pop.hidden = true; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', '今天');
   slot.append(btn, pop);
 
-  // 小遊戲今日任務（遊戲台 src/game/invites.js）：放在今日小任務下面；建一次，每次重畫面板再放回去
-  const gameBox = document.createElement('section'); gameBox.className = 'td-game';
-  import('../game/invites.js').then(m => m.mountMission(gameBox)).then(a => {
-    if (!a) return; gameBox.insertAdjacentHTML('afterbegin', '<h4>小遊戲・時光走讀 <small>自己的連續天數，和上面分開算</small></h4>'); render();
-  }).catch(err => console.warn('今日任務', err));
+  // 小遊戲今日任務（遊戲台 src/game/invites.js）：當「今日小任務」的第 3 項（2026-12-06 整合：不再另開一區、另算連續天數的標題）；
+  // 建一次，每次重畫面板再放回清單裡
+  const gameBox = document.createElement('div'); gameBox.className = 'td-game';
+  import('../game/invites.js').then(m => m.mountMission(gameBox)).then(a => { if (a) render(); }).catch(err => console.warn('今日任務', err));
 
   // 任務收納：偶遇泡泡接下的任務（quests.js）＋各地 3D 現場任務的完成度（scene-games.json）
   let scenes = [];
@@ -116,7 +115,12 @@ export async function mountTodayPanel(slot, { items = [], hereId = null, now = n
       <div class="td-foot"><span class="td-terms" title="每個節氣期間答對一次問答，就蓋那個節氣的章">${data.terms.map(t => `<i class="${st[termStampId(t.name)] ? 'on' : ''}" title="${esc(t.name)}"></i>`).join('')}</span>
         <span>節氣章 <b>${got}</b>／24${n ? `・連續 ${n} 天` : ''}</span></div>`;
     pop.querySelector('.td-tasks').insertAdjacentHTML('afterend', inboxHTML(st));
-    pop.querySelector('.td-foot').before(gameBox);
+    if (gameBox.querySelector('.game-mission')) {
+      const gd = gameBox.querySelector('.game-mission b')?.textContent === '✓', row = document.createElement('div');
+      row.className = `td-task td-gamerow ${gd ? 'done' : ''}`;
+      row.innerHTML = `<i aria-hidden="true">${gd ? '✓' : pick ? '3' : '2'}</i><div></div>`;
+      row.lastChild.append(gameBox); pop.querySelector('.td-tasks').append(row);
+    }
     for (const b of pop.querySelectorAll('[data-drop]')) b.onclick = () => dropQuest(b.dataset.drop);
     for (const a of pop.querySelectorAll('[data-here]')) a.onclick = e => { e.preventDefault(); toggle(false); };
     pop.querySelector('.td-x').onclick = () => toggle(false);
@@ -144,7 +148,7 @@ export async function mountTodayPanel(slot, { items = [], hereId = null, now = n
   // 每天第一次進 3D 頁、今日任務還沒做完時：用全站統一的引導（guide.js）在右上「今天」按鈕旁提示；
   // 收起時縮成光點飛進按鈕，之後知道任務在這裡（一天只出現一次）
   function nudge() {
-    const rec = loadToday().days[ymd] || {}, todo = [!rec.quiz && `答一題蓋「${tName}」章`, pick && !rec.visit && `去今日一處：${pick.name}`, '時光走讀的今日任務'].filter(Boolean);
+    const rec = loadToday().days[ymd] || {};
     let seen = null; try { seen = localStorage.getItem(NUDGE_KEY); } catch { }
     if (seen === ymd || rec.quiz) return;
     let tries = 0;
@@ -152,6 +156,7 @@ export async function mountTodayPanel(slot, { items = [], hereId = null, now = n
       if (!pop.hidden || !btn.isConnected || btn.getBoundingClientRect().width === 0) return;
       // 別的引導（例如 3D 現場任務）正在顯示：等它收起再出來，不要互相蓋掉
       if (document.querySelector('.gd-coach, .sg-layer:not([hidden])') && tries++ < 6) { setTimeout(go, 8000); return; }
+      const todo = [!rec.quiz && `答一題蓋「${tName}」章`, pick && !rec.visit && `去今日一處：${pick.name}`, gameBox.querySelector('.game-mission') && '時光走讀的今日任務'].filter(Boolean);
       try { localStorage.setItem(NUDGE_KEY, ymd); } catch { }
       coach(btn, {
         title: `今日任務 ${todo.length} 項`, seal: tName.slice(-1),

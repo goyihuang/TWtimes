@@ -150,6 +150,7 @@ export function mountTimeline(host) {
       api = a; n = a.eras.length; era = clamp(a.state?.era ?? 0, 0, n - 1); pos = era; stopTour();
       host.hidden = false; host.classList.toggle('tl-single', n < 2); play.hidden = n < 2;
       track.setAttribute('aria-valuemax', String(n - 1));
+      stops.style.setProperty("--tl-n", Math.max(1, a.eras.length - 1));   // 年代多時說明文字縮短，免得互相疊住
       stops.replaceChildren(...a.eras.map((e, i) => {
         const s = document.createElement('span'); s.className = 'tl-stop'; s.dataset.i = i; s.style.left = (xOf(i) * 100) + '%';
         s.title = `${e.year} ${e.name}`;

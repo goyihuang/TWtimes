@@ -40,7 +40,12 @@
   .td-dot{position:absolute;margin:-30px 0 0 28px}
   .td-pop{position:fixed;left:0;right:0;bottom:0;top:auto;width:auto;max-height:82dvh;border-radius:12px 12px 0 0}
 }
-.td-game:empty{display:none}.td-game .game-mission{margin:6px 0 0}
+.td-game:empty{display:none}
+/* 時光走讀今日任務（invites.js 的卡片帶 inline 樣式）：收成和今日小任務同一種淺色列 */
+.td-gamerow .game-mission{display:flex!important;gap:8px!important;align-items:center!important;margin:0!important;padding:6px 8px!important;border-radius:4px!important;background:#f3efe2!important;color:#2c3a30!important;box-shadow:none!important;font:13px/1.45 var(--sans)!important}
+.td-gamerow .game-mission>b{width:26px!important;height:26px!important;font-size:13px!important;background:#e7c86a!important}
+.td-gamerow .game-mission small{opacity:.75}
+.td-gamerow .game-mission em{background:var(--ink)!important;color:var(--white)!important;border-radius:3px!important;padding:3px 8px!important}
 /* 答題後的訂閱邀請 */
 .td-subcta{margin:.4em 0 0;font-size:12px;color:#5b4a3a}.td-subcta a{color:var(--rust);font-weight:700}
 /* 今日任務完成度：節氣印外圈是進度環（--td-p 0–1），全部完成時蓋一下章 */

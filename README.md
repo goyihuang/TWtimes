@@ -34,6 +34,7 @@
 - [docs/scene-contract.md](docs/scene-contract.md)：場景 API 與分享網址
 - [docs/scene-inventory.md](docs/scene-inventory.md)：各場景盤點、臺中兩版本比對、待辦
 - [docs/source-cards.md](docs/source-cards.md)：新景點先做平面圖文整理的格式與進 3D 門檻
+- [docs/engagement.md](docs/engagement.md)：引導提示、每日任務、任務收納、遊戲邀請各放哪、用哪個模組（12/06 整合）
 
 ## 圓山・劍潭　四時代（臺灣八景）
 
