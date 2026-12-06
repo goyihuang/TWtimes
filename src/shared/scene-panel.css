@@ -68,7 +68,7 @@ body.clip-recording #stage:after{content:"錄影中";position:absolute;top:10px;
 .tl-rail{position:absolute;left:0;right:0;top:17px;height:4px;border-radius:2px;background:#d6d7c8;box-shadow:inset 0 1px 1px #0001}
 .tl-fill{position:absolute;left:0;top:0;bottom:0;border-radius:2px;background:linear-gradient(90deg,#b98d5f,var(--rust))}
 .tl-stops{position:absolute;inset:0}
-.tl-stop{position:absolute;top:0;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;padding-top:12px;min-width:44px;max-width:150px;text-align:center;line-height:1.15}
+.tl-stop{position:absolute;top:0;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;padding-top:12px;min-width:44px;max-width:min(150px,calc(100% / var(--tl-n,1) - 6px));text-align:center;line-height:1.15}
 .tl-stop i{width:14px;height:14px;border-radius:50%;background:var(--paper);border:2px solid #9ea592;margin-bottom:11px;transition:transform .2s,border-color .2s,background .2s}
 .tl-stop.past i,.tl-stop.on i{border-color:var(--rust);background:#f3dfcf}
 .tl-stop.on i{transform:scale(1.25)}
@@ -210,3 +210,9 @@ body.clean-view .mv-dock{opacity:.9}
 .sp-ev-more{display:flex;flex-wrap:wrap;gap:6px;margin:.5em 0 0}.sp-ev-more:empty{display:none}
 .sp-ev-more button{border:1px solid #96593966;border-radius:var(--radius,4px);background:transparent;color:#965939;font-size:.78rem;padding:.35em .7em;cursor:pointer}
 .sp-ev-more button:hover{background:#9659391a}
+/* 遊戲邀請（src/game/invites.js 帶 inline 深藍樣式）在 3D 側欄裡改成和「現場任務」按鈕（.sg-side）同一種樣子（2026-12-06 整合） */
+#spGame .game-invite{margin:2px 0 6px!important;padding:9px 11px!important;border-radius:10px!important;background:#253d35!important;color:#fff6e3!important;box-shadow:none!important;font-size:13px!important}
+#spGame .game-invite:hover{background:#1c302a!important}
+#spGame .game-invite>b{width:30px!important;height:30px!important;font-size:15px!important;background:#f3d48d!important}
+#spGame .game-invite small{font-size:11px;line-height:1.4}
+#spGame .game-invite em{background:#f3d48d!important;font:700 11px var(--sans,sans-serif)!important}
