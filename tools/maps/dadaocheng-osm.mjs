@@ -60,7 +60,8 @@ export const BANK = [[-500, -1180], [-505, -1300], [-490, -1400], [-487, -1560],
 export const inRiver = ([x, z]) => { for (let i = 0; i < BANK.length - 1; i++) { const a = BANK[i], b = BANK[i + 1]; if (z <= a[1] && z >= b[1]) { const t = (z - a[1]) / (b[1] - a[1]); return x < a[0] + t * (b[0] - a[0]); } } return false; };
 // 1930 年代港町與永樂町之間的河道（大稻埕舊排水溝渠）：依 1945 年航照（中研院臺北市百年歷史地圖）對位，
 // 約在今西寧北路從南京西路往北到迪化街一段 72 巷一帶，戰後填平成路。由南往北；CANAL_W＝水面寬，CANAL_CORRIDOR＝含石岸與岸邊小路
-export const CANAL = [[-413, -1362], [-407, -1420], [-401, -1479], [-395, -1537], [-390, -1572], [-383, -1586]];
+// 南口（2026-12-06 使用者要接通淡水河）：沿南京西路南側往西出河，跨過貴德街（位置示意 C）
+export const CANAL = [[-516, -1333], [-490, -1336], [-470, -1339], [-442, -1344], [-422, -1351], [-413, -1362], [-407, -1420], [-401, -1479], [-395, -1537], [-390, -1572], [-383, -1586]];
 export const CANAL_W = 6, CANAL_CORRIDOR = 12;
 export const inCanal = (c, pad = 0) => { const p = project(c, CANAL); return p.d < CANAL_CORRIDOR / 2 + pad; };
 

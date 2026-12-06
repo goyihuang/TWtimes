@@ -3,7 +3,7 @@
 // 今世界：OSM 道路與建物（迪化街精緻段的臨街建物除外，改由年代場景的立面店屋代替，昔今同一套街屋）。
 // 昔世界（pastRoads／pastBuildings）：去掉戰後的環河道路與堤防，沿 1930 年代既有街道排連棟街屋（示意 C）。
 import { writeFileSync } from 'node:fs';
-import { readOsm, inRiver, CANAL, CANAL_CORRIDOR, inRiver1884, CANAL_1884, CANAL_1884_CORRIDOR, PONDS_1884, pondRing, CREEKS_1884, ROADS_1884, FARMS_1884, QING_ROAD, DIHUA, FOCUS, SITES, POSTWAR_ROAD, roadWidth, project, distToLine, hash, r2 } from './dadaocheng-osm.mjs';
+import { readOsm, inRiver, CANAL, CANAL_CORRIDOR, inRiver1884, CANAL_1884, CANAL_1884_CORRIDOR, PONDS_1884, pondRing, CREEKS_1884, ROADS_1884, FARMS_1884, QING_ROAD, DIHUA, FOCUS, SITES, POSTWAR_ROAD, dihuaX, backX, roadWidth, project, distToLine, hash, r2 } from './dadaocheng-osm.mjs';
 
 const osm = readOsm();
 const area = p => Math.abs(p.reduce((a, q, i) => { const r = p[(i + 1) % p.length]; return a + q[0] * r[1] - r[0] * q[1]; }, 0) / 2);
@@ -126,6 +126,23 @@ for (const [i, [x, z]] of FARMS_1884.entries()) {
   qing += 3;
 }
 
+// ── 昔世界 1915（市區改正前後）── 清末街區還在，街區東邊的田開始闢新路、蓋新街屋：
+// 從 1930 的路和街屋挑出東側新市街一帶（不碰清末街屋、小巷、溝圳、三合院），約六成先蓋起來，放進「1915」圖層
+const zone15 = ([x, z]) => { const bx = backX(z); return z < -1385 && z > -2240 && x > dihuaX(z) + 56 && (bx === null || x > bx + 46); };
+const farmBoxes = FARMS_1884.map(([x, z]) => [[x - 16, z - 24], [x + 16, z - 24], [x + 16, z + 14], [x - 16, z + 14]]);
+const roads15 = pastRoads.filter(r => r.layer === '1930').flatMap(r => {
+  const runs = []; let cur = [];
+  for (const q of r.points) { if (zone15(q) && !farmBoxes.some(F => inPoly(q, F))) cur.push(q); else { if (cur.length > 1) runs.push(cur); cur = []; } }
+  if (cur.length > 1) runs.push(cur);
+  return runs.map((points, k) => ({ ...r, id: r.id + '-15' + k, points, layer: '1915' }));
+});
+const near15 = P => [...qingRoads.filter(r => r.layer !== '1930'), ...creeks84].some(r => P.some(q => distToLine(q, r.points) < r.width / 2 + .4));
+const blds15 = pastBuildings.filter(b => b.layer === '1930' && !b.name && b.points.every(zone15) && hash(+String(b.id).replace(/\D/g, '') * 1.7 + 3) < .6
+  && !near15(b.points) && !clash84(b.points) && !farmBoxes.some(F => b.points.some(q => inPoly(q, F)) || F.some(q => inPoly(q, b.points)))
+  && !avoid84.some(a => b.points.some(q => inPoly(q, a.P)) || a.P.some(q => inPoly(q, b.points))))
+  .map(b => ({ ...b, id: b.id + '-15', layer: '1915' }));
+pastRoads.push(...roads15); pastBuildings.push(...blds15);
+
 // 地點定位點（app.js places 的 dadaocheng；legacy-landmarks.js 從這裡抽）：霞海城隍廟前的迪化街
 const LM = [-274, -1600];
 const landmarks = [{ name: '大稻埕・迪化街', code: 'dadaocheng', x: LM[0], z: LM[1], lon: +(121.5128 + LM[0] / 100850).toFixed(6), lat: +(25.0412 - LM[1] / 111320).toFixed(6) }];
@@ -133,4 +150,5 @@ const out = { roads, buildings, water: [], pastRoads, pastBuildings, landmarks, 
 writeFileSync(new URL('../../public/dadaocheng-map.js', import.meta.url),
   '// 大稻埕街區（迪化街、延平北路、貴德街）。OpenStreetMap contributors, ODbL 1.0。由 tools/maps/dadaocheng-map.mjs 產生。Local metres east and south（原點同臺北府城地圖）。\n' +
   'window.DADAOCHENG=' + JSON.stringify(out) + ';\n');
+console.log('1915 新市街：路', roads15.length, '街屋', blds15.length);
 console.log('寫出 public/dadaocheng-map.js：道路', roads.length, '建物', buildings.length, '｜1930 道路', pastRoads.length, '街屋', pastBuildings.length - qing, '｜清末街屋', qing, '｜清末細節店屋', qingLots.length);

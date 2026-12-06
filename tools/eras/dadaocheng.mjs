@@ -2,7 +2,7 @@
 // 地圖：public/dadaocheng-map.js（tools/maps/dadaocheng-map.mjs）。座標：臺北府城地圖本地公尺（原點 121.5128E、25.0412N），x 往東、z 往南。
 // 街道配置參考使用者原創作品《島都物語》（1920–30 年代永樂町街道還原）與 OSM；建物都用積木重建，不用 AI 生成模型。
 import { readFileSync, writeFileSync } from 'node:fs';
-import { readOsm, roadWidth as WIDTH_OF, LAOHAO, DIHUA, FOCUS, SITES, BANK, CANAL, CANAL_W, BANK_1884, CANAL_1884, CANAL_1884_W, PONDS_1884, pondRing, CREEKS_1884, DITCHES_1884, FARMS_1884, PIERS_1884, dihuaX, backX, inRiver1884, hash, r2, project, distToLine } from '../maps/dadaocheng-osm.mjs';
+import { readOsm, roadWidth as WIDTH_OF, LAOHAO, DIHUA, FOCUS, SITES, BANK, CANAL, CANAL_W, inRiver, BANK_1884, CANAL_1884, CANAL_1884_W, PONDS_1884, pondRing, CREEKS_1884, DITCHES_1884, FARMS_1884, PIERS_1884, dihuaX, backX, inRiver1884, hash, r2, project, distToLine } from '../maps/dadaocheng-osm.mjs';
 
 readOsm();   // 填 SITES.market、SITES.temple
 const centre = p => p.reduce((s, q) => [s[0] + q[0] / p.length, s[1] + q[1] / p.length], [0, 0]);
@@ -67,6 +67,9 @@ const TH = SITES.theatre;
 const RIVER = [...BANK, [-900, BANK.at(-1)[1]], [-900, BANK[0][1]]];
 // 港町河道（1945 航照對位，約今西寧北路南段）：水面、兩岸石砌、岸邊土路；巷子接到河道處架石板橋
 const offsetLine = (P, o) => P.map((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], L = Math.hypot(b[0] - a[0], b[1] - a[1]); return [r2(p[0] - (b[1] - a[1]) / L * o), r2(p[1] + (b[0] - a[0]) / L * o)]; });
+const cross = (a, b, c, d) => { const den = (b[0] - a[0]) * (d[1] - c[1]) - (b[1] - a[1]) * (d[0] - c[0]); if (!den) return null;
+  const t = ((c[0] - a[0]) * (d[1] - c[1]) - (c[1] - a[1]) * (d[0] - c[0])) / den, u = ((c[0] - a[0]) * (b[1] - a[1]) - (c[1] - a[1]) * (b[0] - a[0])) / den;
+  return t >= 0 && t <= 1 && u >= 0 && u <= 1 ? [r2(a[0] + t * (b[0] - a[0])), r2(a[1] + t * (b[1] - a[1]))] : null; };
 const CANAL_BRIDGES = (() => {
   const geo = readFileSync(new URL('../../public/dadaocheng-map.js', import.meta.url), 'utf8');
   const D = JSON.parse(geo.slice(geo.indexOf('=') + 1).trim().replace(/;$/, ''));
@@ -80,8 +83,17 @@ const CANAL_BRIDGES = (() => {
       out.push({ at: q, yaw: r2(Math.atan2(o[0] - q[0], o[1] - q[1]) * 1000) / 1000, w: Math.min(4, r.width) });
     }
   }
+  // 南口新段跨過貴德街：較寬的石板橋
+  for (const r of D.pastRoads.filter(r => r.name === '貴德街')) for (let i = 0; i < r.points.length - 1; i++) for (let j = 0; j < CANAL.length - 1; j++) {
+    const X = cross(r.points[i], r.points[i + 1], CANAL[j], CANAL[j + 1]);
+    if (X) out.push({ at: X, yaw: r2(Math.atan2(r.points[i + 1][0] - r.points[i][0], r.points[i + 1][1] - r.points[i][1]) * 1000) / 1000, w: 6, stone: true });
+  }
   return out;
 })();
+// 河道在陸地上的一段（南口伸進淡水河，岸壁只做到岸邊）；水面多伸進河裡 2 m 接住河面
+const CANAL_LAND = CANAL.map((p, i, A) => { if (!inRiver(p)) return p; const q = A[i === 0 ? 1 : i - 1]; let lo = 0, hi = 1; for (let k = 0; k < 20; k++) { const m = (lo + hi) / 2, x = [p[0] + (q[0] - p[0]) * m, p[1] + (q[1] - p[1]) * m]; if (inRiver(x)) lo = m; else hi = m; } return [r2(p[0] + (q[0] - p[0]) * hi), r2(p[1] + (q[1] - p[1]) * hi)]; })
+  .filter((p, i, A) => !i || p[0] !== A[i - 1][0] || p[1] !== A[i - 1][1]);
+const CANAL_MOUTH = (() => { const [a, b] = CANAL_LAND, L = Math.hypot(a[0] - b[0], a[1] - b[1]); return [[r2(a[0] + (a[0] - b[0]) / L * 2), r2(a[1] + (a[1] - b[1]) / L * 2)], ...CANAL_LAND]; })();
 // 河道上某個 z 的中線 x 與走向
 const canalAt = z => { for (let i = 0; i < CANAL.length - 1; i++) { const a = CANAL[i], b = CANAL[i + 1]; if (z <= a[1] && z >= b[1]) { const t = (z - a[1]) / (b[1] - a[1]); return [r2(a[0] + t * (b[0] - a[0])), z, r2(Math.atan2(b[0] - a[0], b[1] - a[1]) * 1000) / 1000]; } } };
 // 石砌岸壁：沿河道兩側的矮牆（水面在牆頂下約 0.7 m），巷口石板橋處留缺口
@@ -95,9 +107,11 @@ function subLine(P, s0, s1) {   // 折線上沿線長 s0 到 s1 的一段
   }
   return out;
 }
+// 河岸石岸在河道口斷開
+const QUAY = (() => { const s0 = project(CANAL_LAND[0], BANK).s, h = CANAL_W / 2 + 3, L = polyLen(BANK); return [subLine(BANK, 0, s0 - h), subLine(BANK, s0 + h, L)]; })();
 const CANAL_WALLS = [1, -1].flatMap(side => {
-  const P = offsetLine(CANAL, side * (CANAL_W / 2 + .35)), L = polyLen(P);
-  const gaps = CANAL_BRIDGES.map(b => { const s = project(b.at, P).s, h = b.w / 2 + 1.4; return [s - h, s + h]; }).sort((a, b) => a[0] - b[0]);
+  const P = offsetLine(CANAL_LAND, side * (CANAL_W / 2 + .35)), L = polyLen(P);
+  const gaps = CANAL_BRIDGES.map(b => { const s = project(b.at, P).s, h = b.w / 2 + (b.stone ? 3.2 : 1.4); return [s - h, s + h]; }).sort((a, b) => a[0] - b[0]);
   const runs = []; let s0 = 0;
   for (const [a, b] of gaps) { if (a - s0 > 1.5) runs.push([s0, a]); s0 = Math.max(s0, b); }
   if (L - s0 > 1.5) runs.push([s0, L]);
@@ -215,8 +229,28 @@ const qingStalls = () => Array.from({ length: 34 }, (_, i) => { const s = 20 + i
   return { type: 'stall', at: along(s, side, 2.7), yaw: r2(Math.atan2(-p.vz, p.vx) * 1000) / 1000 + (side > 0 ? 0 : 0), size: [2.6, 1.6], canvas: ['#cdbb94', '#b9a27a', '#d8c9a6', '#a88f68'][i % 4] }; })
   .filter(it => !inRiver1884(it.at) && Math.hypot(it.at[0] - TM[0], it.at[1] - TM[1]) > 12);
 const qingSacks = st0 => st0.flatMap((st, i) => i % 3 ? [] : [{ type: 'box', at: [r2(st.at[0] + 1.6), r2(st.at[1] + 1)], y: .3, size: [1.4, .6, 1], mat: '@sack' }]);
+// ── 1915（市區改正前後）── 清末街區與新市街並存：水道收窄砌石岸、一半埤塘填平、東邊田裡闢新路蓋街屋、迪化街與貴德街部分店屋改建成紅磚洋樓立面
+const NEW15 = { roads: QING_GEO.pastRoads.filter(r => r.layer === '1915'), blds: QING_GEO.pastBuildings.filter(b => b.layer === '1915').map(b => centre(b.points)) };
+const near15 = (c, pad) => NEW15.blds.some(q => Math.hypot(q[0] - c[0], q[1] - c[1]) < pad) || NEW15.roads.some(r => distToLine(c, r.points) < r.width / 2 + pad - 4);
+const PONDS_FILLED = PONDS_1884.map((p, i) => hash(i * 3.7 + 1) < .45 || near15(p.at, Math.max(...p.r) + 8));
+const PADDIES_1915 = PADDIES.filter(it => it.rect.at[0] < -900 || !near15(it.rect.at, 16));
+const CANAL15_W = 8;
+const CANAL15_WALLS = [1, -1].flatMap(side => {
+  const P = offsetLine(CANAL84_LAND, side * (CANAL15_W / 2 + .35)), L = polyLen(P);
+  const gaps = QING_BRIDGES.map(b => { const s = project(b.at, P).s, h = b.w / 2 + (b.stone ? 4 : 1.7); return [s - h, s + h]; }).sort((a, b) => a[0] - b[0]);
+  const runs = []; let s0 = 0;
+  for (const [a, b] of gaps) { if (a - s0 > 1.5) runs.push([s0, a]); s0 = Math.max(s0, b); }
+  if (L - s0 > 1.5) runs.push([s0, L]);
+  return runs.map(([a, b]) => ({ type: 'wall', points: subLine(P, a, b), h: .95, w: .7, mat: '@canalwall', cap: '@stone', crenel: false }));
+});
+const KIM = QING_GEO.pastRoads.filter(r => r.name === '貴德街' && r.layer !== '1930');
+const LOTS_1915 = QING_LOTS.filter(L => !lotCorners(L).some(q => inPoly(q, SITES.market)) && Math.hypot(L.at[0] - MK[0], L.at[1] - MK[1]) > 30).map((L, i) => {
+  const k = hash(L.at[0] * 1.31 + L.at[1] * .71), onDihua = project(L.at, DIHUA).d < 12, onKim = KIM.some(r => distToLine(L.at, r.points) < 10);
+  return (onDihua && k < .42) || (onKim && k < .55) ? { ...L, west: 1, f: 2, swallow: 0, open: hash(i + 7) < .6 ? 1 : 0 } : L;
+});
+const MIX_1915 = ['#2f3a4f', '#1f2226', '#5b6470', '#e6e0d0', '#7a6a52', '#2b2f35', '#c9c2b0', '#3c4a5e'];
 const QING = ['#2f3a4f', '#1f2226', '#5b6470', '#3c4a5e', '#7a6a52', '#4a3f35', '#26344a'];
-const TEA_BOATS = [[-1432, 3], [-1467, 2], [-1505, 3], [-1543, 2]].map(([z, n]) => [...canalAt(z), n]);
+const TEA_BOATS = [[-1337, 2], [-1347, 3], [-1432, 3], [-1467, 2], [-1505, 3], [-1543, 2]].map(([z, n]) => [...canalAt(z), n]);
 const TAISHO = ['#2b2f35', '#e6e0d0', '#4d5b66', '#7a6650', '#c9c2b0', '#3a4a3c', '#3c4a6a'], MODERN = ['#1f2326', '#f2f2ee', '#3d5a80', '#b23a3a', '#8aa0b0', '#e0b84c', '#4f6b4f', '#7c7c84'];
 const along = (s, side, o) => { const p = pointAt(s); return [r2(p.x + p.vx * side * o), r2(p.z + p.vz * side * o)]; };
 function pointAt(s) {
@@ -244,6 +278,18 @@ const eras = [
       ['茶葉與南北貨市集', 'B', '使用者說明清法戰爭時已有很多南北貨市集與茶葉買賣；攤位與船隻位置為示意'],
       ['街屋', 'C', '一兩層閩南式紅瓦街屋示意，不是逐棟復原'],
       ['水田', 'C', '示意：街區以東多為水田'],
+    ],
+  },
+  {
+    id: '1915', year: '1915', world: 0, groups: ['town-1884', 'town-1915', 'shops-1915', 'river-1915', 'fields-1915', 'market-1884', 'market-1930', 'temple', 'crowd-1915'],
+    name: '大稻埕・新舊交替', short: '清式街屋與洋樓並存',
+    story: '日本統治二十年後，大稻埕正在換衣服。總督府推動市區改正，1911 年大颱風又吹垮不少土埆街屋，迪化街（當時的南街、中北街）與建昌街一間間改建成紅磚洋樓：一樓退出亭仔腳，二樓開拱窗，屋頂前面立起女兒牆。沒改建的閩南紅瓦店屋還夾在中間，新舊並排。1908 年永樂市場開辦。西邊的水道開始淤積，砌上石岸、收窄，田間的埤塘填掉一半；東邊的水田闢出新路，一排排新街屋從田裡長出來，到 1920 年代就連成後來的永樂町、太平町。',
+    evidence: [
+      ['霞海城隍廟位置', 'A', 'OpenStreetMap；1859 年建廟，原址至今'],
+      ['市區改正、1911 年颱風後改建洋樓立面', 'B', '日治時期臺北市區改正與迪化街立面改建的一般歷史；改建比例與哪幾棟改建為示意'],
+      ['永樂市場（1908 開辦）', 'B', '開辦年份；外觀沿用 1930 年代場景的示意'],
+      ['水道收窄、埤塘填平', 'C', '介於使用者提供的清末地圖與 1945 航照之間的過渡示意'],
+      ['東側新市街', 'C', '從 1930 年代路網挑一部分先蓋起來的示意，不是當年實測'],
     ],
   },
   {
@@ -356,12 +402,12 @@ function streetItems(signs) { return [
 const groups = {
   'river-1930': { world: 0, items: [
     { type: 'surface', points: RIVER, y: .2, mat: '@water', period: 10 },
-    { type: 'strip', points: BANK, w: 3, y: .26, mat: '@quay' },
-    { type: 'strip', points: offsetLine(CANAL, CANAL_W / 2 + 2.6), w: 3.4, y: .17, mat: '@dirt', period: 6 },
-    { type: 'strip', points: offsetLine(CANAL, -CANAL_W / 2 - 2.6), w: 3.4, y: .17, mat: '@dirt', period: 6 },
-    { type: 'strip', points: CANAL, w: CANAL_W + .6, y: .23, mat: '@canal', period: 7 },
+    ...QUAY.map(points => ({ type: 'strip', points, w: 3, y: .26, mat: '@quay' })),
+    { type: 'strip', points: offsetLine(CANAL_LAND, CANAL_W / 2 + 2.6), w: 3.4, y: .17, mat: '@dirt', period: 6 },
+    { type: 'strip', points: offsetLine(CANAL_LAND, -CANAL_W / 2 - 2.6), w: 3.4, y: .17, mat: '@dirt', period: 6 },
+    { type: 'strip', points: CANAL_MOUTH, w: CANAL_W + .6, y: .23, mat: '@canal', period: 7 },
     { type: 'merged', items: CANAL_WALLS },
-    ...CANAL_BRIDGES.map(b => ({ type: 'box', at: b.at, y: .5, size: [b.w, 1, CANAL_W + 3.4], mat: '@stone', yaw: b.yaw })),
+    ...CANAL_BRIDGES.map(b => ({ type: 'box', at: b.at, y: .5, size: [b.w, 1, CANAL_W + (b.stone ? 5 : 3.4)], mat: '@stone', yaw: b.yaw })),
     // 運茶小舟：河道當年用小舟把茶葉運到河岸的茶行與碼頭（使用者說明）；船上堆茶箱
     ...TEA_BOATS.flatMap(([x, z, yaw, n]) => [
       { type: 'box', at: [x, z], y: .4, size: [1.4, .35, 5], mat: '@boat', yaw },
@@ -394,6 +440,32 @@ const groups = {
   'shops-1884': { world: 0, items: [
     { type: 'qingshops', list: QING_LOTS },
     ...QING_GEO.pastRoads.filter(r => /^(迪化街一段|貴德街|後街)$/.test(r.name)).map(r => ({ type: 'strip', points: r.points, w: r.width + 1.4, y: .14, mat: '@slab', period: 3 })),
+  ] },
+  'town-1915': { world: 0, adopt: ['層:1915'] },
+  'shops-1915': { world: 0, items: [
+    { type: 'qingshops', list: LOTS_1915 },
+    ...QING_GEO.pastRoads.filter(r => /^(迪化街一段|貴德街|後街)$/.test(r.name)).map(r => ({ type: 'strip', points: r.points, w: r.width + 1.4, y: .14, mat: '@slab', period: 3 })),
+  ] },
+  'river-1915': { world: 0, items: [
+    { type: 'surface', points: RIVER_1884, y: .2, mat: '@water', period: 10 },
+    { type: 'strip', points: BANK_1884, w: 4, y: .18, mat: '@dirt', period: 6 },
+    { type: 'strip', points: CANAL84_MOUTHS, w: CANAL15_W + .6, y: .23, mat: '@canal', period: 7 },
+    { type: 'merged', items: [...CANAL15_WALLS, ...QING_BRIDGES.map(b => ({ type: 'box', at: b.at, y: .4, size: [b.w, .8, CANAL15_W + 3], mat: '@stone', yaw: b.yaw }))] },
+    ...PONDS_1884.flatMap((p, i) => PONDS_FILLED[i] ? [{ type: 'surface', points: pondRing(p, 1), y: .12, mat: '@dirt', period: 5 }] : [
+      { type: 'surface', points: pondRing(p, 2.2), y: .15, mat: '@grassbank', period: 5 },
+      { type: 'surface', points: pondRing(p), y: .23, mat: '@canal', period: 7 },
+    ]),
+    { type: 'merged', items: [...QING_BOATS.flatMap(boatWithCrates), ...JUNKS.filter((_, i) => i % 2 === 0).flatMap(junk), ...PIER_ITEMS, ...CRATE_STACKS] },
+    { type: 'porters', items: PORTERS.flatMap(porter) },
+  ] },
+  'fields-1915': { world: 0, items: [
+    { type: 'merged', items: [...PADDIES_1915, ...FARM_YARDS] },
+    { type: 'merged', items: [...CREEK_ITEMS, ...DITCH_ITEMS, ...CREEK_BRIDGES.map(b => ({ type: 'box', at: b.at, y: .4, size: [11, .6, 9], mat: '@stone', yaw: 0 }))] },
+    { type: 'tree', points: FARM_TREES, scale: 1.25 },
+  ] },
+  'crowd-1915': { world: 0, items: [
+    streetCrowd(MIX_1915, 150, 81),
+    { type: 'crowd', rect: { at: [r2(TM[0] - 12), TM[1]], size: [8, 14] }, count: 16, colors: MIX_1915, seed: 83 },
   ] },
   'town-1930': { world: 0, adopt: ['層:1930'] },
   'crowd-1884': { world: 0, items: [
