@@ -46,6 +46,17 @@
 - **限制**：OSM 檔裡的大型建物若是「關聯」（例如總統府）不會畫出來，只放地標名牌；街道範圍只到現有 OSM 檔的框。擴大到全臺北要請今昔時空加大 `taipei-city.osm.json` 的範圍（需求單在 PR 說明裡）。
 - **由來**：使用者先前做過一版單檔 Canvas 遊戲《台北伏魔少女》（依一張臺北插畫鳥瞰圖重畫）；這一版改用真實街道並串進今昔街影，玩法規格沿用。
 
+## 到處都能玩到（遊戲邀請，2026-12-06）
+小遊戲原本只在頁尾與選單，很難被發現。做法是讓網站其他頁面「順路」邀人玩，而不是另開遊戲室：
+
+- **直接跳進遊戲的網址**：`game.html#yokai&at=<鬼的 id 或建物 id>`，例如 `#yokai&at=beimen` 會出現在北門附近，並提示「附近有『門鈴鈴』的氣息」。
+- **邀請資料** `public/data/game/invites.json`：3D 街景地點（`?place=` 的值）、建物圖鑑 id、年代記故事 id → 哪個遊戲、哪隻鬼、一句台詞（虛構）。字串值是別名，指向 `places` 的另一筆。
+- **共用程式** `src/game/invites.js`：
+  - `mountInvite(容器, { place | building | story })`：放一顆「這裡有一隻年代殘影：『門鈴鈴』 去夜巡 →」按鈕；收服後變成「已收服 ✓，臺北府城還有 N 隻」。這個地點沒有遊戲就不放。
+  - `mountMission(容器)`：今日任務卡片（還沒收的地點鬼優先，也會輪到「今晚收服 3 隻街頭鬼」「臺中驛今日任務」），完成會記連續天數（`localStorage` 的 `tw-mission-v1`）。
+  - 樣式自帶，不需要另外的 CSS。純函式 `resolveInvite`、`todayMission`、`streak`、`parseGameHash` 有測試（`tests/game-invites.test.mjs`）。
+- **要今昔時空接上的地方**（遊戲台不改網站其他頁）：3D 街景面板、首頁「今天」、年代記與故事頁、建物圖鑑、主選單。需求單在 PR 說明裡。
+
 ## 檔案
 - `game.html`、`src/game/main.js`（畫面）、`src/game/logic.js`（純邏輯，可測）、`src/game/game.css`
 - 關卡資料：`public/data/game/<id>.json`。圖片用 `public/compare/` 今昔對照的同鏡位截圖。

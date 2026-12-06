@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "about": "遊戲邀請：讓網站其他頁面（3D 街景、首頁「今天」、年代記、圖鑑）順手邀人玩時光走讀。程式 src/game/invites.js（純函式＋一個小按鈕），說明 docs/game.md「到處都能玩到」。places 的鍵是 3D 街景網址的 ?place=，或建物圖鑑的建物 id、年代記的故事 id。台詞是虛構。",
+  "places": {
+    "taipei": { "game": "yokai", "at": "station", "line": "車站的屋簷下好像有東西在數月台……" },
+    "beimen": { "game": "yokai", "at": "beimen", "line": "北門底下有個小小的鈴聲，叮、叮。" },
+    "dongmen": { "game": "yokai", "at": "dongmen", "line": "東門的綠屋瓦上，有一條尾巴晃過去。" },
+    "nanmen": { "game": "yokai", "at": "nanmen", "line": "南門邊有位老婆婆在等人進城。" },
+    "xiaonanmen": { "game": "yokai", "at": "xiaonanmen", "line": "小南門外，有人在偷笑。" },
+    "ximen": { "game": "yokai", "at": "ximen", "line": "西門已經不在了，可是它的影子還在。" },
+    "tw:taipei-basin": { "game": "yokai", "at": "wall-stone", "line": "城牆的石頭散在城裡，有幾塊還會說話。" },
+    "station": { "game": "taichung", "line": "臺中驛前有人在等你找不同。" }
+  },
+  "buildings": {
+    "taipei-station": "taipei", "taipei-beimen": "beimen", "taipei-dongmen": "dongmen", "taipei-nanmen": "nanmen",
+    "taipei-xiaonanmen": "xiaonanmen", "taipei-ximen": "ximen",
+    "presidential-office": { "game": "yokai", "at": "sotokufu", "line": "總督府的塔樓上，有一盞不會熄的燈。" },
+    "national-theater": { "game": "yokai", "at": "theater", "line": "戲散場了，有個戲偶還沒回家。" },
+    "taipei-public-hall": { "game": "yokai", "at": "public-hall", "line": "公會堂的走廊裡，有人在翻舊公文。" },
+    "taichung-station": "station"
+  },
+  "stories": {
+    "taipei-walled-city": "tw:taipei-basin", "west-wall-down": { "game": "yokai", "at": "west-wall", "line": "西牆倒下的地方，有人在哭。" },
+    "three-line-road": { "game": "yokai", "at": "three-line", "line": "三線道的柳條，晚上會自己晃。" },
+    "liu-railway": { "game": "yokai", "at": "rail-pier", "line": "北門外飄來一陣煤煙味，嘟嘟——" },
+    "north-gate-ramps": { "game": "yokai", "at": "ramp", "line": "被拆掉的引道，還想繞著北門跑。" },
+    "north-gate-plaza": "beimen", "gates-rebuilt-1966": "dongmen", "taipei-station-1986": "taipei",
+    "mengjia-dadaocheng": { "game": "yokai", "at": "mengjia", "line": "艋舺那邊有算盤聲，劈哩啪啦。" },
+    "taipei-lake": { "game": "yokai", "at": "lake-fish", "line": "很久以前這裡是湖，湖底還有一條魚。" }
+  },
+  "missions": {
+    "streetCount": 3,
+    "streetTitle": "今晚收服 {n} 隻街頭鬼",
+    "taichungTitle": "臺中驛：完成時光走讀的今日任務",
+    "yokaiTitle": "去{place}找「{name}」"
+  }
+}

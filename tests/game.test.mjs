@@ -49,3 +49,4 @@ assert.ok(readFileSync('vite.config.js', 'utf8').includes("'game.html'"), 'vite 
 assert.ok(readFileSync('index.html', 'utf8').includes('./game.html'), '首頁頁尾要有入口');
 console.log('game ok');
 import './game-yokai.test.mjs';   // 夜巡伏魔
+import './game-invites.test.mjs';   // 遊戲邀請

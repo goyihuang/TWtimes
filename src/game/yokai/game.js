@@ -10,7 +10,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, k => ({ '&': '&amp;', '<': 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
-export async function startYokai(host, { onExit } = {}) {
+export async function startYokai(host, { onExit, at = null } = {}) {
   host.innerHTML = '<p class="yk-load">夜巡準備中：載入臺北府城街道……</p>';
   const [D, osm, bj, cj] = await Promise.all(['data/game/yokai-taipei.json', 'data/taipei-city.osm.json', 'data/buildings.json', 'data/chronicle.json'].map(u => fetch(u).then(r => r.json())));
   const B = Object.fromEntries(bj.buildings.map(b => [b.id, b])), S = Object.fromEntries(cj.stories.map(s => [s.id, s]));
@@ -74,6 +74,9 @@ export async function startYokai(host, { onExit } = {}) {
   let st = stats(save, D);
   const P = { x: save.pos?.[0] ?? spawn[0], y: save.pos?.[1] ?? spawn[1], face: [0, 1], hp: st.maxHp, inv: 0, ride: null, moving: false };
   if (blocked(grid, P.x, P.y)) [P.x, P.y] = spawn;
+  // 從別的頁面直接來（#yokai&at=鬼的 id 或建物 id）：出現在那隻鬼附近
+  const target = at && spirits.find(g => g.id === at || g.building === at);
+  if (target) { const q = nearestFree(grid, target.home[0], target.home[1] + 28, { road: true }) || target.home; P.x = q[0]; P.y = q[1]; }
   const shots = [], wisps = [], pops = [];
   let T = 0, cd = 0, coinT = 0, compassE = st.compassMax, pastOn = false, paused = false, running = true, saveT = 0, lastSay = 0, suckTarget = null, suckHint = 0;
   const cam = { x: P.x, y: P.y };
@@ -497,8 +500,9 @@ export async function startYokai(host, { onExit } = {}) {
   }
   addEventListener('pagehide', savePos);
   raf = requestAnimationFrame(loop);
-  if (!save.seenIntro) { save.seenIntro = 1; writeSave(save); intro(); }
-  else toast(`歡迎回來！已收服 ${caughtCount(save)}／${D.goal}`);
+  const hello = () => toast(target ? (target.caught ? `「${target.name}」已經收服了。附近還有其他鬼的氣息……` : `${target.where || ''}附近有「${target.name}」的氣息……${target.past ? '要按住「昔」才看得到。' : ''}`) : `歡迎回來！已收服 ${caughtCount(save)}／${D.goal}`);
+  if (!save.seenIntro) { save.seenIntro = 1; writeSave(save); intro(); if (target) queue.push(() => { hello(); }); }
+  else hello();
   // 測試用（無頭瀏覽器）：window.__yokai
   globalThis.__yokai = { P, spirits, save, world, get paused() { return paused; }, capture, damage, hitSpirit, openMenu, openMap, closeModal: next, st: () => st, pastOn: () => pastOn, exit };
   return { exit };
