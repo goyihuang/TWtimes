@@ -444,27 +444,43 @@
    "eras": [
     {
      "id": "1905",
-     "scene": "1905"
+     "scene": "1905",
+     "real": {
+      "front": "compare/changhua-station/real/1905-front.jpg"
+     }
     },
     {
      "id": "1935",
-     "scene": "1935"
+     "scene": "1935",
+     "real": {
+      "front": "compare/changhua-station/real/1935-front.jpg"
+     }
     },
     {
      "id": "1959",
-     "scene": "1959"
+     "scene": "1959",
+     "real": {
+      "front": "compare/changhua-station/real/1959-front.jpg"
+     }
     },
     {
      "id": "2019",
-     "scene": "2019"
+     "scene": "2019",
+     "real": {
+      "front": "compare/changhua-station/real/2019-front.jpg"
+     }
     },
     {
      "id": "2026",
-     "scene": "2026"
+     "scene": "2026",
+     "real": {
+      "front": "compare/changhua-station/real/2026-front.jpg"
+     }
     }
    ],
    "left": "1935",
-   "right": "2026"
+   "right": "2026",
+   "realCredit": "AI 生成畫面（即夢 Dreamina Seedream 5.5），果一ai想 依史料原創，構圖依本站 3D 數位重建對齊；不是老照片"
   },
   {
    "id": "keelung-station",
