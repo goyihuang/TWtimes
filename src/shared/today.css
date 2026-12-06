@@ -41,14 +41,13 @@
   .td-pop{position:fixed;left:0;right:0;bottom:0;top:auto;width:auto;max-height:82dvh;border-radius:12px 12px 0 0}
 }
 .td-game:empty{display:none}.td-game .game-mission{margin:6px 0 0}
-/* 今日任務提醒小卡（每天第一次進 3D 頁、還沒答題時）＋答題後的訂閱邀請 */
+/* 答題後的訂閱邀請 */
 .td-subcta{margin:.4em 0 0;font-size:12px;color:#5b4a3a}.td-subcta a{color:var(--rust);font-weight:700}
-.td-nudge{position:absolute;left:18px;bottom:70px;z-index:7;display:flex;gap:11px;align-items:flex-start;width:min(330px,calc(100% - 36px));padding:13px 34px 12px 13px;border-radius:8px;background:#fbf3e6;color:var(--ink);box-shadow:0 14px 40px rgba(20,32,27,.35);border:1px solid #c9a98f;animation:td-nudge-in .45s cubic-bezier(.16,1,.3,1);font-family:var(--sans)}
-.td-nudge.out{opacity:0;transform:translateY(8px);transition:opacity .25s,transform .25s}
-.td-nudge b{font:700 15px var(--serif)}.td-nudge ul{margin:5px 0 8px;padding-left:1.1em;font-size:12.5px;line-height:1.6;color:#4d5a50}
-.td-nudge p{margin:0;display:flex;gap:12px;align-items:center;font-size:12.5px}.td-nudge p a{color:var(--rust);font-weight:700;text-decoration:underline}
-.td-nudge-go{padding:.45em 1em;border-radius:4px;background:var(--rust);color:#fff;font-weight:700;font-size:13px}
-.td-nudge-x{position:absolute;top:6px;right:8px;font-size:20px;line-height:1;color:#7a6a5a}
-@keyframes td-nudge-in{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-@media (max-width:620px){.td-nudge{left:8px;bottom:58px;width:calc(100% - 16px)}}
-@media (prefers-reduced-motion:reduce){.td-nudge{animation:none}}
+/* 今日任務完成度：節氣印外圈是進度環（--td-p 0–1），全部完成時蓋一下章 */
+.ss-today .td-seal{position:relative}
+.ss-today .td-seal::after{content:"";position:absolute;inset:-5px;border-radius:6px;padding:2px;pointer-events:none;
+  background:conic-gradient(#d1ab68 calc(var(--td-p,0) * 360deg),rgba(163,71,48,.15) 0);-webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.ss-today.td-all .td-seal{background:#a34730;color:#fffaf2}
+.ss-today.td-stamp .td-seal{animation:td-stamp .8s cubic-bezier(.2,1.6,.4,1)}
+@keyframes td-stamp{0%{transform:scale(1.8);opacity:.2}60%{transform:scale(.92);opacity:1}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.ss-today.td-stamp .td-seal{animation:none}}

@@ -1,0 +1,20 @@
+/* 全站引導（src/shared/guide.js）：貼在目標按鈕旁的提示卡、飛進按鈕的光點、按鈕亮一圈 */
+.gd-coach{position:fixed;z-index:2147480500;display:flex;gap:11px;align-items:flex-start;width:min(320px,calc(100vw - 16px));padding:13px 34px 12px 13px;border-radius:10px;background:#fbf3e6;color:#253d35;
+  box-shadow:0 16px 44px rgba(20,32,27,.32),0 0 0 1px #c9a98f;font-family:"Microsoft JhengHei","PingFang TC","Noto Sans TC",Arial,sans-serif;animation:gd-in .4s cubic-bezier(.16,1,.3,1)}
+.gd-coach.out{opacity:0;transform:scale(.85);transition:opacity .2s,transform .2s}
+.gd-arrow{position:absolute;top:-7px;left:var(--ax,40px);width:14px;height:14px;margin-left:-7px;background:#fbf3e6;transform:rotate(45deg);box-shadow:-1px -1px 0 #c9a98f}
+.gd-coach.above .gd-arrow{top:auto;bottom:-7px;box-shadow:1px 1px 0 #c9a98f}
+.gd-seal{flex:none;display:grid;place-items:center;width:36px;height:36px;border:2px solid #a34730;border-radius:3px;color:#a34730;font:700 19px Georgia,"Noto Serif TC",serif;background:#fffaf2;rotate:-4deg}
+.gd-body b{font:700 15px Georgia,"Noto Serif TC",serif}
+.gd-body ul{margin:5px 0 8px;padding-left:1.1em;font-size:12.5px;line-height:1.6;color:#4d5a50}.gd-body p{font-size:12.5px;margin:4px 0}
+.gd-acts{display:flex;gap:10px;align-items:center;margin:6px 0 0!important}
+.gd-acts button{font:700 12.5px inherit;color:#a34730;text-decoration:underline;background:none;border:0;cursor:pointer;padding:0}
+.gd-acts button.primary{padding:.45em 1em;border-radius:4px;background:#a34730;color:#fff;text-decoration:none}
+.gd-x{position:absolute;top:5px;right:8px;font-size:20px;line-height:1;color:#7a6a5a;background:none;border:0;cursor:pointer}
+/* 光點：金色、拖一點光暈 */
+.gd-dot{position:fixed;z-index:2147480600;width:14px;height:14px;border-radius:50%;pointer-events:none;background:radial-gradient(circle,#fff6d8 0,#e7c98f 45%,rgba(209,171,104,0) 72%);box-shadow:0 0 18px 6px rgba(231,201,143,.75)}
+/* 按鈕亮一圈 */
+.gd-pulse{position:relative;animation:gd-ring 1.3s ease-out}
+@keyframes gd-ring{0%{box-shadow:0 0 0 0 rgba(209,171,104,.9)}70%{box-shadow:0 0 0 14px rgba(209,171,104,0)}100%{box-shadow:0 0 0 0 rgba(209,171,104,0)}}
+@keyframes gd-in{from{opacity:0;transform:translateY(-6px) scale(.96)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.gd-coach{animation:none}.gd-pulse{animation:none;outline:2px solid #d1ab68}}
