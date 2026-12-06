@@ -49,4 +49,4 @@
 | Dreamina CLI（即夢國際版） | <https://dreamina.capcut.com/zh-tw/tools/dreamina-cli> | 命令列呼叫 Seedance 2.0／2.5 文生／圖生影片、首尾幀、多模態參考 | 影像生成 | 付費服務（扣帳號點數） | 付費選項 | [評估](evals/劇本平台參考工具-評估.md) | 劇本平台第 9d 期本機生成橋主力；網頁版 Seedance 2.0 全方位參考 720P 約 17 點／秒（2026-12-05 實測）；Windows 支援待核（來自影視台） |
 | Topaz Video | <https://www.topazlabs.com> | 影片放大、補幀 | 影像生成、放送台、片場 | 付費軟體；[API 另計](https://developer.topazlabs.com/getting-started/pricing) | 付費選項 | — | 劇本平台後製：選定的生成結果交給本機 Topaz 處理（來自影視台）；加顆粒時不要跑 denoise |
 | DaVinci Resolve（免費版） | <https://www.blackmagicdesign.com/products/davinciresolve> | 剪輯、調色、Fusion 震動；匯入 FCPXML 時間軸 | 片場、影像生成、放送台 | 免費版（Studio 付費） | 本機工具 | [評估](evals/AI短片製作流程手冊-評估.md) | 免費版 Film Grain 會出浮水印，改疊顆粒素材；FCPXML 匯入後合成模式要逐層確認（來自影視台） |
-
+| vlm-judged-pen-trace（nekomimianko） | <https://github.com/nekomimianko/vlm-judged-pen-trace> | 漫畫風點陣圖→乾淨向量墨線，輸出 CLIP STUDIO `.clip`；演算法描線、AI 只回選擇題判斷（附 Claude Skill） | 劇本、影像生成、遊戲 | MIT（含 clipvec，MIT） | 借構想 | [評估](evals/vlm-judged-pen-trace-評估.md) | 2026-12-06：劇本→漫畫參考；不是分鏡工具，是最後的清稿上墨。借「程式排版＋AI 只回選擇題」「拼圖＋編號審查頁」「交可修分層檔」；要出漫畫稿時可裝本機當清稿工具（Python，看結果要 CLIP STUDIO）（來自影視台） |
