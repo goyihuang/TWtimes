@@ -2,7 +2,7 @@
 // 地圖：public/dadaocheng-map.js（tools/maps/dadaocheng-map.mjs）。座標：臺北府城地圖本地公尺（原點 121.5128E、25.0412N），x 往東、z 往南。
 // 街道配置參考使用者原創作品《島都物語》（1920–30 年代永樂町街道還原）與 OSM；建物都用積木重建，不用 AI 生成模型。
 import { readFileSync, writeFileSync } from 'node:fs';
-import { readOsm, roadWidth as WIDTH_OF, LAOHAO, DIHUA, FOCUS, SITES, BANK, CANAL, CANAL_W, BANK_1884, CANAL_1884, CANAL_1884_W, PONDS_1884, pondRing, inRiver1884, hash, r2, project, distToLine } from '../maps/dadaocheng-osm.mjs';
+import { readOsm, roadWidth as WIDTH_OF, LAOHAO, DIHUA, FOCUS, SITES, BANK, CANAL, CANAL_W, BANK_1884, CANAL_1884, CANAL_1884_W, PONDS_1884, pondRing, CREEKS_1884, DITCHES_1884, FARMS_1884, PIERS_1884, dihuaX, backX, inRiver1884, hash, r2, project, distToLine } from '../maps/dadaocheng-osm.mjs';
 
 readOsm();   // 填 SITES.market、SITES.temple
 const centre = p => p.reduce((s, q) => [s[0] + q[0] / p.length, s[1] + q[1] / p.length], [0, 0]);
@@ -107,7 +107,7 @@ const CANAL_WALLS = [1, -1].flatMap(side => {
 const RIVER_1884 = [...BANK_1884, [-900, BANK_1884.at(-1)[1]], [-900, BANK_1884[0][1]]];
 const QING_GEO = (() => { const geo = readFileSync(new URL('../../public/dadaocheng-map.js', import.meta.url), 'utf8'); return JSON.parse(geo.slice(geo.indexOf('=') + 1).trim().replace(/;$/, '')); })();
 // 小巷走到水道邊就架木板橋
-const QING_BRIDGES = QING_GEO.pastRoads.filter(r => !r.layer && /巷$/.test(r.name)).flatMap(r => [[r.points[0], r.points[1]], [r.points.at(-1), r.points.at(-2)]])
+const QING_BRIDGES = QING_GEO.pastRoads.filter(r => (!r.layer || r.layer === '1884') && /巷$/.test(r.name)).flatMap(r => [[r.points[0], r.points[1]], [r.points.at(-1), r.points.at(-2)]])
   .filter(([q]) => distToLine(q, CANAL_1884) < CANAL_1884_W / 2 + 3)
   .map(([q, o]) => { const c = project(q, CANAL_1884); void c; return { at: q, yaw: r2(Math.atan2(o[0] - q[0], o[1] - q[1]) * 1000) / 1000 }; });
 // 土堤：水道兩岸的低矮土石堤（橋處留缺口），讓水面看起來低於地面
@@ -137,12 +137,33 @@ const junk = ([x, z, yaw], i) => [
 ];
 // 田：今延平北路以東多是水田（田埂分隔），避開池塘
 const PADDIES = [];
-for (let x = -235; x < 150; x += 24) for (let z = -1345; z > -2190; z -= 20) {
-  const c = [x + 11, z - 9]; if (x < -120 && (z > -1420 || z < -1880)) continue;
-  if (PONDS_1884.some(p => Math.hypot((c[0] - p.at[0]) / (p.r[0] + 16), (c[1] - p.at[1]) / (p.r[1] + 14)) < 1)) continue;
-  if (x < -120 && distToLine(c, DIHUA) < 60) continue;
+const nearCreek = (c, pad) => CREEKS_1884.some(k => distToLine(c, k.points) < k.w / 2 + pad);
+for (let x = -330; x < 430; x += 24) for (let z = -1205; z > -2470; z -= 20) {
+  const c = [x + 11, z - 9], bx = backX(c[1]);
+  if (c[0] < dihuaX(c[1]) + 52 || (bx !== null && c[0] < bx + 40)) continue;
+  if (PONDS_1884.some(p => Math.hypot((c[0] - p.at[0]) / (p.r[0] * 1.2 + 13), (c[1] - p.at[1]) / (p.r[1] * 1.2 + 11)) < 1)) continue;
+  if (nearCreek(c, 9) || FARMS_1884.some(([fx, fz]) => Math.abs(c[0] - fx) < 25 && c[1] > fz - 36 && c[1] < fz + 22)) continue;
   PADDIES.push({ type: 'surface', rect: { at: c.map(r2), size: [22.6, 18.6] }, y: .1, mat: hash(x * 7 + z) > .3 ? '@paddy' : '@paddydry', period: 6 });
 }
+// 淡水河對岸（今三重一帶）也是一片田
+for (let x = -1500; x < -930; x += 24) for (let z = -1165; z > -2470; z -= 20) PADDIES.push({ type: 'surface', rect: { at: [x + 11, z - 9], size: [22.6, 18.6] }, y: .1, mat: hash(x * 5 + z * 3) > .35 ? '@paddy' : '@paddydry', period: 6 });
+// 溝圳：草岸＋水面；過中北街處架石板橋
+const CREEK_ITEMS = CREEKS_1884.flatMap(k => [
+  { type: 'strip', points: k.points, w: k.w + 2.6, y: .14, mat: '@grassbank', period: 5 },
+  { type: 'strip', points: k.points, w: k.w, y: .22, mat: '@canal', period: 7 },
+]);
+const DITCH_ITEMS = DITCHES_1884.map(points => ({ type: 'strip', points, w: 1.3, y: .17, mat: '@canal', period: 5 }));
+const CREEK_BRIDGES = (() => { const k = CREEKS_1884[1].points, out = []; for (let i = 0; i < k.length - 1; i++) { const [a, b] = [k[i], k[i + 1]], dx = dihuaX(a[1]); if ((a[0] - dx) * (b[0] - dx) <= 0) { const t = (dx - a[0]) / (b[0] - a[0]); out.push({ at: [r2(dx), r2(a[1] + t * (b[1] - a[1]))], yaw: r2(Math.atan2(b[0] - a[0], b[1] - a[1])) }); } } return out; })();
+// 渡頭：岸邊伸進河裡的木棧橋＋繫在旁邊的小舟
+const PIER_ITEMS = PIERS_1884.flatMap(([x, z], i) => [
+  { type: 'box', at: [x - 8, z], y: .55, size: [18, .35, 3], mat: '@plank' },
+  ...[-16, -10, -4].flatMap(dx => [-1.75, 1.75].map(dz => ({ type: 'cylinder', at: [x + dx, z + dz], y: .5, r: .14, h: 1.2, mat: '@mast' }))),
+  { type: 'box', at: [x - 12, z + 3.4], y: .4, size: [5.5, .35, 1.5], mat: '@boat', yaw: 0 },
+  ...(i % 2 ? [] : [{ type: 'box', at: [x - 11, z + 3.4], y: .8, size: [1, .5, 1], mat: '@teabox' }]),
+]);
+// 三合院屋後竹圍、院前曬穀埕
+const FARM_TREES = FARMS_1884.flatMap(([x, z], i) => [[-12, -17], [-5, -18], [3, -17], [11, -16], [14, -8], [-14, -6]].filter((_, k) => hash(i * 9 + k) > .2).map(([dx, dz]) => [x + dx, z + dz]));
+const FARM_YARDS = FARMS_1884.map(([x, z]) => ({ type: 'surface', rect: { at: [x, z + 2], size: [9.6, 12] }, y: .13, mat: '@dirt', period: 4 }));
 // 南北貨市集：南街（今迪化街）兩側騎樓前一路擺攤，攤前堆米袋、茶簍
 const qingStalls = () => Array.from({ length: 34 }, (_, i) => { const s = 20 + i * 15.5, side = i % 2 ? 1 : -1, p = pointAt(s);
   return { type: 'stall', at: along(s, side, 3.6), yaw: r2(Math.atan2(-p.vz, p.vx) * 1000) / 1000 + (side > 0 ? 0 : 0), size: [2.6, 1.6], canvas: ['#cdbb94', '#b9a27a', '#d8c9a6', '#a88f68'][i % 4] }; })
@@ -313,9 +334,13 @@ const groups = {
       { type: 'surface', points: pondRing(p, 2.2), y: .15, mat: '@grassbank', period: 5 },
       { type: 'surface', points: pondRing(p), y: .23, mat: '@canal', period: 7 },
     ]),
-    { type: 'merged', items: [...QING_BOATS.flatMap(boatWithCrates), ...JUNKS.flatMap(junk)] },
+    { type: 'merged', items: [...QING_BOATS.flatMap(boatWithCrates), ...JUNKS.flatMap(junk), ...PIER_ITEMS] },
   ] },
-  'fields-1884': { world: 0, items: [{ type: 'merged', items: PADDIES }] },
+  'fields-1884': { world: 0, items: [
+    { type: 'merged', items: [...PADDIES, ...FARM_YARDS] },
+    { type: 'merged', items: [...CREEK_ITEMS, ...DITCH_ITEMS, ...CREEK_BRIDGES.map(b => ({ type: 'box', at: b.at, y: .4, size: [11, .6, 9], mat: '@stone', yaw: 0 }))] },
+    { type: 'tree', points: FARM_TREES, scale: 1.25 },
+  ] },
   'market-1884': { world: 0, items: [{ type: 'merged', items: (st => [...st, ...qingSacks(st)])(qingStalls()) }] },
   'town-1884': { world: 0, adopt: ['層:1884'] },
   'town-1930': { world: 0, adopt: ['層:1930'] },
