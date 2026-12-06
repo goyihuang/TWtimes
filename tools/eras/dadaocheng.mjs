@@ -217,6 +217,15 @@ const PIER_ITEMS = PIERS_1884.flatMap(([x, z], i) => [
   { type: 'box', at: [x - 12, z + 3.4], y: .4, size: [5.5, .35, 1.5], mat: '@boat', yaw: 0 },
   ...(i % 2 ? [] : [{ type: 'box', at: [x - 11, z + 3.4], y: .8, size: [1, .5, 1], mat: '@teabox' }]),
 ]);
+// 清末街廓內部的菜園、水井、樹（tools/maps/dadaocheng-map.mjs 排出 qingYards；2026-12-06 第六輪，示意 C）
+const YARD_ITEMS = [], YARD_TREES = [];
+for (const [i, Y] of (QING_GEO.qingYards || []).entries()) {
+  const c = Math.cos(Y.yaw), sn = Math.sin(Y.yaw), off = a => [r2(Y.at[0] + c * a), r2(Y.at[1] - sn * a)];
+  YARD_ITEMS.push({ type: 'box', at: Y.at, y: .07, size: [Y.d, .14, Y.w], mat: '@dirt', yaw: Y.yaw });
+  if (Y.k === 'veg') for (let a = -Y.d / 2 + .9; a < Y.d / 2 - .5; a += 1.3) YARD_ITEMS.push({ type: 'box', at: off(a), y: .2, size: [.6, .26, Y.w - 1.2], mat: '@grassbank', yaw: Y.yaw });
+  else if (Y.k === 'well') { YARD_ITEMS.push({ type: 'cylinder', at: Y.at, y: .4, r: .7, h: .8, mat: '@stone' }, { type: 'box', at: off(1.6), y: .35, size: [.5, .7, .5], mat: '@bucket', yaw: Y.yaw }); YARD_TREES.push(off(-Y.d / 2 + 1)); }
+  else YARD_TREES.push(Y.at, ...(hash(i + 5) < .5 ? [off(Y.d / 2 - 1)] : []));
+}
 // 三合院屋後竹圍、院前曬穀埕
 const FARM_TREES = FARMS_1884.flatMap(([x, z], i) => [[-12, -17], [-5, -18], [3, -17], [11, -16], [14, -8], [-14, -6]].filter((_, k) => hash(i * 9 + k) > .2).map(([dx, dz]) => [x + dx, z + dz]));
 const FARM_YARDS = FARMS_1884.map(([x, z]) => ({ type: 'surface', rect: { at: [x, z + 2], size: [9.6, 12] }, y: .13, mat: '@dirt', period: 4 }));
@@ -268,7 +277,7 @@ const marketFront = [-249, -1530];
 
 const eras = [
   {
-    id: '1884', year: '1884', world: 0, groups: ['town-1884', 'shops-1884', 'river-1884', 'fields-1884', 'market-1884', 'temple', 'crowd-1884'],
+    id: '1884', year: '1884', world: 0, groups: ['town-1884', 'shops-1884', 'river-1884', 'fields-1884', 'yards-qing', 'market-1884', 'temple', 'crowd-1884'],
     name: '大稻埕・南街', short: '清末茶市與南北貨',
     story: '清法戰爭那年（1884），大稻埕已是北臺灣最熱鬧的商港。淡水河邊的建昌街（今貴德街）一帶，洋行與茶館收購烏龍茶，揀茶女工坐滿騎樓；南街、中北街（今迪化街）兩側是一兩層的閩南式紅瓦街屋，南北貨、米、糖、藥材的攤子擺到路中間。河上停滿戎克船，今天西寧北路一帶還是一條寬水道，泥沙尚未淤積，運茶的小舟從田間池塘與水道一路划到河邊碼頭。霞海城隍廟（1859）已是街上的信仰中心；再往東走就是一片水田。',
     evidence: [
@@ -281,7 +290,7 @@ const eras = [
     ],
   },
   {
-    id: '1915', year: '1915', world: 0, groups: ['town-1884', 'town-1915', 'shops-1915', 'river-1915', 'fields-1915', 'market-1884', 'market-1930', 'temple', 'crowd-1915'],
+    id: '1915', year: '1915', world: 0, groups: ['town-1884', 'town-1915', 'shops-1915', 'river-1915', 'fields-1915', 'yards-qing', 'market-1884', 'market-1930', 'temple', 'crowd-1915'],
     name: '大稻埕・新舊交替', short: '清式街屋與洋樓並存',
     story: '日本統治二十年後，大稻埕正在換衣服。總督府推動市區改正，1911 年大颱風又吹垮不少土埆街屋，迪化街（當時的南街、中北街）與建昌街一間間改建成紅磚洋樓：一樓退出亭仔腳，二樓開拱窗，屋頂前面立起女兒牆。沒改建的閩南紅瓦店屋還夾在中間，新舊並排。1908 年永樂市場開辦。西邊的水道開始淤積，砌上石岸、收窄，田間的埤塘填掉一半；東邊的水田闢出新路，一排排新街屋從田裡長出來，到 1920 年代就連成後來的永樂町、太平町。',
     evidence: [
@@ -428,6 +437,9 @@ const groups = {
     ]),
     { type: 'merged', items: [...QING_BOATS.flatMap(boatWithCrates), ...JUNKS.flatMap(junk), ...PIER_ITEMS, ...CRATE_STACKS] },
     { type: 'porters', items: PORTERS.flatMap(porter) },
+  ] },
+  'yards-qing': { world: 0, items: [
+    { type: 'merged', items: [...YARD_ITEMS, { type: 'tree', points: YARD_TREES, scale: 1.05 }] },   // 樹也合併，不然一棵一次繪圖
   ] },
   'fields-1884': { world: 0, items: [
     { type: 'merged', items: [...PADDIES, ...FARM_YARDS] },
