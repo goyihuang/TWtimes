@@ -34,7 +34,7 @@ function sandbox() {
 const FLAT = new Set(['surface', 'strip', 'rail']), WRAP = new Set(['scaffold', 'lanterns', 'smoke']);   // 燈籠串跨街、煙柱：不當實體比
 const TOWN = new Set(['blocks', 'osmtown']);
 // 行人、樹幹的模型是細長柱，擦到牆邊幾十公分看不出來
-const TOLS = { crowd: 0.3, tree: 0.4 };
+const TOLS = { crowd: 0.3, tree: 0.4, porters: 0.3 };
 
 const shiftPt = (p, dx, dz) => [p[0] + dx, p[1] + dz];
 function shift(it, dx, dz) {
@@ -100,6 +100,11 @@ export async function eraSceneSolids(id) {
         // 清末細節店屋：一間一件（臨街簷口到後落屋簷的長方形；高度依層數＋屋頂）
         it.list.forEach((L, i) => { const s = Math.sin(L.yaw), c = Math.cos(L.yaw), dz = (L.d - .6) / 2 + .05;
           solids.push({ id: `${key}.${i}`, label: lab + ' 店屋', owner: 'town:' + gname, type: it.type, hull: rectHull([L.at[0] + s * dz, L.at[1] + c * dz], L.w, L.d + .9, L.yaw), y0: 0, y1: (L.f === 2 ? 6.4 : 3.5) + 2.5 }); });
+        continue;
+      }
+      if (it.type === 'porters') {
+        // 挑夫小人：一人一件（腳下的柱身中心＋0.5 m 半徑），扁擔、竹簍不另外比
+        it.items.filter(p => p.type === 'cylinder' && p.mat === '@coolieleg').forEach((p, i) => solids.push({ id: `${key}.${i}`, label: lab + ' 挑夫', owner: `${key}.${i}`, type: it.type, hull: rectHull(p.at, .45, .45, 0), y0: p.y - p.h / 2, y1: p.y + 1.3, tol: .3 }));
         continue;
       }
       if (TOWN.has(it.type)) {
