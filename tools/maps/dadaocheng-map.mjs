@@ -126,6 +126,28 @@ for (const [i, [x, z]] of FARMS_1884.entries()) {
   qing += 3;
 }
 
+// ── 清末街廓內部（2026-12-06 第六輪）── 臨街店屋後面原本是一大片空地；清末大稻埕街廓很密：店屋後落、焙茶間、茶倉、
+// 小厝、菜園、水井與樹。沿主街與水道 70 m 內，每 10 m 一格試放（避開路、巷、溝圳、池塘、城隍廟、三合院與已排的店屋，
+// 巷道留 1.6 m 走道）。房子進「1884」圖層（閩南街屋），菜園／井／樹給年代場景的 qingYards。位置與用途都是示意 C。
+const qingYards = [];
+const mainQing = [...qingRoads.filter(r => /^(迪化街一段|貴德街|後街)$|^清末/.test(r.name)), canal84];
+const nearest = c => { let best = { d: Infinity }; for (const r of mainQing) for (let i = 0; i < r.points.length - 1; i++) { const a = r.points[i], b = r.points[i + 1], d = distToLine(c, [a, b]); if (d < best.d) best = { d, ux: b[0] - a[0], uz: b[1] - a[1] }; } const L = Math.hypot(best.ux, best.uz) || 1; return { d: best.d, ux: best.ux / L, uz: best.uz / L }; };
+const nearLane = P => [...qingRoads, canal84, ...creeks84].some(r => P.some(q => distToLine(q, r.points) < r.width / 2 + 1.6));
+let fill = 0;
+for (let z = -1290; z > -2320; z -= 10) for (let x = -520; x < -150; x += 10) {
+  const m = fill * 7 + Math.round(x * 3 + z * 7), c = [x + (hash(m + 1) - .5) * 5, z + (hash(m + 2) - .5) * 5];
+  const near = nearest(c); if (near.d > 70 || inRiver1884(c)) continue;
+  const roll = hash(m + 3), kind = roll < .5 ? 'store' : roll < .7 ? 'hut' : 'yard';
+  const [w, d] = kind === 'store' ? [7 + hash(m + 4) * 5, 5 + hash(m + 5) * 3] : kind === 'hut' ? [4 + hash(m + 4) * 1.5, 4.5 + hash(m + 5) * 1.5] : [6 + hash(m + 4) * 4, 5 + hash(m + 5) * 3];
+  const { ux, uz } = near, vx = -uz, vz = ux, hw = w / 2, hd = d / 2;
+  const Q = [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd]].map(([a, b]) => [r2(c[0] + ux * a + vx * b), r2(c[1] + uz * a + vz * b)]);
+  if (Q.some(inRiver1884) || nearLane(Q) || clash84(Q)) continue;
+  if (avoid84.some(a => Q.some(q => inPoly(q, a.P)) || a.P.some(q => inPoly(q, Q)))) continue;
+  index84(Q); fill++;
+  if (kind === 'yard') { qingYards.push({ at: c.map(r2), yaw: r2(Math.atan2(ux, uz) * 1000) / 1000, w: r2(w), d: r2(d), k: hash(m + 6) < .55 ? 'veg' : hash(m + 6) < .8 ? 'well' : 'tree' }); continue; }
+  pastBuildings.push({ id: 'qb' + fill, name: '', type: 'house', height: r2(kind === 'store' ? 4.2 + hash(m + 7) * 1.4 : 3.1 + hash(m + 7) * .6), points: Q, layer: '1884', style: 'minnan' }); qing++;
+}
+
 // ── 昔世界 1915（市區改正前後）── 清末街區還在，街區東邊的田開始闢新路、蓋新街屋：
 // 從 1930 的路和街屋挑出東側新市街一帶（不碰清末街屋、小巷、溝圳、三合院），約六成先蓋起來，放進「1915」圖層
 const zone15 = ([x, z]) => { const bx = backX(z); return z < -1385 && z > -2240 && x > dihuaX(z) + 56 && (bx === null || x > bx + 46); };
@@ -146,9 +168,9 @@ pastRoads.push(...roads15); pastBuildings.push(...blds15);
 // 地點定位點（app.js places 的 dadaocheng；legacy-landmarks.js 從這裡抽）：霞海城隍廟前的迪化街
 const LM = [-274, -1600];
 const landmarks = [{ name: '大稻埕・迪化街', code: 'dadaocheng', x: LM[0], z: LM[1], lon: +(121.5128 + LM[0] / 100850).toFixed(6), lat: +(25.0412 - LM[1] / 111320).toFixed(6) }];
-const out = { roads, buildings, water: [], pastRoads, pastBuildings, landmarks, qingLots };
+const out = { roads, buildings, water: [], pastRoads, pastBuildings, landmarks, qingLots, qingYards };
 writeFileSync(new URL('../../public/dadaocheng-map.js', import.meta.url),
   '// 大稻埕街區（迪化街、延平北路、貴德街）。OpenStreetMap contributors, ODbL 1.0。由 tools/maps/dadaocheng-map.mjs 產生。Local metres east and south（原點同臺北府城地圖）。\n' +
   'window.DADAOCHENG=' + JSON.stringify(out) + ';\n');
 console.log('1915 新市街：路', roads15.length, '街屋', blds15.length);
-console.log('寫出 public/dadaocheng-map.js：道路', roads.length, '建物', buildings.length, '｜1930 道路', pastRoads.length, '街屋', pastBuildings.length - qing, '｜清末街屋', qing, '｜清末細節店屋', qingLots.length);
+console.log('寫出 public/dadaocheng-map.js：道路', roads.length, '建物', buildings.length, '｜1930 道路', pastRoads.length, '街屋', pastBuildings.length - qing, '｜清末街屋', qing, '｜清末細節店屋', qingLots.length, '｜街廓內部填補', fill, '（菜園井樹', qingYards.length, '）');
