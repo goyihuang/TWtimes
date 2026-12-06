@@ -57,13 +57,12 @@
    "place": "taipei",
    "text": "taipei-generations",
    "eraParam": "year",
-   "note": "站前、鳥瞰、站場全景為收藏老照片與情境重建圖，拍攝位置與比例各異；「3D 街景」是本站立體場景同一鏡位的畫面。",
+   "note": "站前「寫實」是收藏老照片與 AI 情境重建圖，拍攝位置與比例各異；切到「3D 重建」是本站立體場景的站前鏡位。鳥瞰、站場全景為情境重建圖。",
    "angles": [
     {
      "id": "front",
      "name": "站前",
-     "shot": 0,
-     "render": false
+     "shot": 0
     },
     {
      "id": "air",
@@ -77,11 +76,6 @@
      "shot": 1,
      "render": false,
      "fallback": "air"
-    },
-    {
-     "id": "3d",
-     "name": "3D 街景",
-     "shot": 0
     }
    ],
    "eras": [
@@ -89,10 +83,11 @@
      "id": "1",
      "scene": "1891",
      "gen": 1,
-     "img": {
+     "img": {},
+     "real": {
       "front": "taipei-views/1-front.jpg"
      },
-     "kind": {
+     "realKind": {
       "front": "收藏老照片"
      }
     },
@@ -101,8 +96,10 @@
      "scene": "1901",
      "gen": 2,
      "img": {
-      "front": "taipei-views/2-front.jpg",
       "air": "taipei-views/2-air.jpg"
+     },
+     "real": {
+      "front": "taipei-views/2-front.jpg"
      }
     },
     {
@@ -110,9 +107,11 @@
      "scene": "1941",
      "gen": 3,
      "img": {
-      "front": "taipei-views/3-front.jpg",
       "air": "taipei-views/3-air.jpg",
       "rail": "taipei-views/3-rail.jpg"
+     },
+     "real": {
+      "front": "taipei-views/3-front.jpg"
      }
     },
     {
@@ -120,8 +119,10 @@
      "scene": "1986",
      "gen": 4,
      "img": {
-      "front": "taipei-views/4-front.jpg",
       "air": "taipei-views/4-air.jpg"
+     },
+     "real": {
+      "front": "taipei-views/4-front.jpg"
      }
     },
     {
@@ -129,13 +130,16 @@
      "scene": "today",
      "gen": 5,
      "img": {
-      "front": "taipei-views/5-front.jpg",
       "air": "taipei-views/5-air.jpg"
+     },
+     "real": {
+      "front": "taipei-views/5-front.jpg"
      }
     }
    ],
    "left": "2",
-   "right": "5"
+   "right": "5",
+   "realCredit": "第二代至今的站前寫實圖為 AI 情境重建圖，第一代為收藏老照片；構圖與 3D 鏡位不完全對齊。"
   },
   {
    "id": "taipei-beimen",

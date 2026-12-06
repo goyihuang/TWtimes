@@ -53,7 +53,7 @@ let q = new URL(fromThree(scenes, 'tainan', '2019', 5), 'https://x/').searchPara
 assert.equal(q.get('scene'), 'tainan-station'); assert.equal(q.get('right'), '2019'); assert.equal(q.get('angle'), 'aerial');
 assert.notEqual(q.get('left'), '2019');
 q = new URL(fromThree(scenes, 'taipei', '1905', 0), 'https://x/').searchParams;
-assert.equal(q.get('scene'), 'taipei-station'); assert.equal(q.get('right'), '2', '臺北 1905 對到最接近的第二代'); assert.equal(q.get('angle'), '3d');
+assert.equal(q.get('scene'), 'taipei-station'); assert.equal(q.get('right'), '2', '臺北 1905 對到最接近的第二代'); assert.equal(q.get('angle'), 'front');
 q = new URL(fromThree(scenes, 'station', '1930', 0), 'https://x/').searchParams;
 assert.equal(q.get('right'), '1930'); assert.notEqual(q.get('left'), '1930');
 assert.equal(fromThree(scenes, 'tw', 'x', 0), null);
