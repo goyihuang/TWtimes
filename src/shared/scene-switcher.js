@@ -111,6 +111,8 @@ export async function mountSceneSwitcher({ host = document.querySelector('.desti
     if ((e.key === 'k' && (e.ctrlKey || e.metaKey)) || (e.key === '/' && !typing)) { e.preventDefault(); open(); }
   });
   window.__switcher = { open, close, scenes, current: cur, places, currentPlace: curPlace, drawer };
+  // 主選單「去哪走走」從別頁過來：?places=1 打開清單
+  if (new URLSearchParams(location.search).get('places') === '1') setTimeout(open, 300);
   return { open, current: cur, registry: reg, places };
 }
 

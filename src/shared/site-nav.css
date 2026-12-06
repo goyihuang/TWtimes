@@ -110,3 +110,16 @@
 .sse-mic.on{background:#a34730;border-color:#a34730;color:#fff;animation:sse-pulse 1.2s ease-in-out infinite}
 @keyframes sse-pulse{50%{box-shadow:0 0 0 6px rgba(163,71,48,.18)}}
 @media (prefers-reduced-motion:reduce){.sse-mic.on{animation:none}}
+
+/* 主選單下拉（site-nav.js mountNavMenus）：桌機滑過選單項目出現，列出那一組的相關頁面 */
+.site-sub{position:fixed;z-index:2147480000;display:grid;gap:2px;min-width:220px;max-width:280px;padding:8px;border-radius:12px;background:#fffdf5;box-shadow:0 14px 40px rgba(29,49,41,.18),0 0 0 1px rgba(37,61,53,.1);font-family:"Microsoft JhengHei","PingFang TC","Noto Sans TC",Arial,sans-serif;animation:site-sub-in .16s ease-out}
+.site-sub[hidden]{display:none}
+.site-sub a{display:grid;gap:1px;padding:8px 11px;border-radius:8px;color:#253d35;text-decoration:none}
+.site-sub a b{font-size:13.5px;letter-spacing:.03em}.site-sub a span{font-size:11.5px;color:#6b7a6e}
+.site-sub a:hover,.site-sub a:focus-visible{background:rgba(163,71,48,.08);outline:none}.site-sub a:hover b,.site-sub a:focus-visible b{color:#a34730}
+.site-sub.dark{background:rgba(20,32,27,.96);box-shadow:0 14px 40px rgba(0,0,0,.4),0 0 0 1px rgba(231,201,143,.22)}
+.site-sub.dark a{color:#f5f2e9}.site-sub.dark a span{color:rgba(245,242,233,.6)}
+.site-sub.dark a:hover,.site-sub.dark a:focus-visible{background:rgba(255,253,245,.08)}.site-sub.dark a:hover b,.site-sub.dark a:focus-visible b{color:#e7c98f}
+.site-nav a[aria-expanded="true"]{background:rgba(163,71,48,.07)}.site-dark .site-nav a[aria-expanded="true"]{background:rgba(255,255,255,.08)}
+@keyframes site-sub-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.site-sub{animation:none}}

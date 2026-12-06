@@ -44,7 +44,7 @@ export function mountScenePanel({ title, en, story = '', host = el('scenePanel')
 <label class="sp-row" data-need="setFocal">焦距 <output id="mmOut">35 mm</output><input id="mm" type="range" min="16" max="105" step="1" value="35"></label>
 <label class="sp-row" data-need="setWeather">天氣<select id="weather"></select></label>
 <label class="sp-row" data-need="setHour">時刻 <output id="clock"></output><input id="hour" type="range" min="0" max="23.75" step=".25" value="15.5"></label>
-<div class="sp-actions"><button id="tnWalk" data-need="toggleWalk" aria-pressed="false">漫步</button><button id="compare" data-need="compare">今昔並排</button><a id="spCompare" class="sp-compare" hidden title="同一個鏡位，滑動或並排比較這裡的各個年代">今昔滑動對照 ↗</a><button id="share" data-need="shareURL">複製場景網址</button><button id="shareCard" data-need="snapshot" title="1600×900 圖片，下方附景點、年代、出處與網址（手機可直接分享）">分享圖</button><button id="cleanView" aria-pressed="false" title="隱藏畫面上的按鈕與標題（H）">純畫面</button></div>
+<p class="sp-lab">帶走這個畫面</p><div class="sp-actions"><button id="tnWalk" data-need="toggleWalk" aria-pressed="false">漫步</button><button id="compare" data-need="compare">今昔並排</button><a id="spCompare" class="sp-compare" hidden title="同一個鏡位，滑動或並排比較這裡的各個年代">今昔滑動對照 ↗</a><button id="share" data-need="shareURL" title="複製網址：年代、鏡位、天氣時刻都會一樣">複製網址</button><button id="shareCard" data-need="snapshot" title="1600×900 圖片，下方附景點、年代、出處與網址（手機可直接分享）">分享圖</button><button id="cleanView" aria-pressed="false" title="隱藏畫面上的按鈕與標題（H）">純畫面</button></div>
 <div class="sp-links" id="spLinks" hidden></div><div class="sp-game" id="spGame"></div></section>
 <details class="sp-sec sp-stats" data-sec="stats" open><summary>今昔數字<small>旅客、文化資產、年代</small></summary><div id="spStats" hidden></div></details>
 <details class="sp-sec sp-videos" data-sec="videos" id="spVideos" open><summary>AI 想像影片<small>果一ai想的音樂 MV 與今昔影片</small></summary><div class="spv-body" hidden><div class="spv-list"></div><p class="sp-note">按一下就在畫面上播放，鏡頭會跟著年代自動巡覽。<a class="spv-more" href="./videos.html">全部影片 ↗</a></p></div></details>
@@ -154,6 +154,8 @@ export function mountScenePanel({ title, en, story = '', host = el('scenePanel')
     // 畫面右下的「環繞／步行」與面板的「漫步」同步
     const modes = document.querySelector('.view-modes');
     if (modes) modes.hidden = !a.toggleWalk;
+    // 畫面右下已有「環繞／步行／飛行」，面板的「漫步」不重複顯示（按鈕留著給快捷鍵與舊引擎同步狀態）
+    if (modes && !modes.hidden) el('tnWalk').hidden = true;
     if (a.toggleWalk) { el('orbitBtn').onclick = () => { if (a.state.walk) a.toggleWalk(); }; el('walkBtn').onclick = () => { if (!a.state.walk) a.toggleWalk(); }; }
     // 出處集中在「重建依據與可信度」：畫面下方的「街景與資料來源」、左上的「對照原照」收進這裡（同一個對話框，只是換入口）
     {
