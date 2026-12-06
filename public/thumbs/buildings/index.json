@@ -196,5 +196,16 @@
   "minY": 0.1,
   "bytes": null,
   "v": "mx5j4cvk"
+ },
+ "taipei-public-hall": {
+  "size": [
+   72.4,
+   56.5,
+   31
+  ],
+  "tris": 6476,
+  "minY": 0,
+  "bytes": 475832,
+  "v": "mxbcnsux"
  }
 }

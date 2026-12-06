@@ -38,3 +38,10 @@
 - 使用者投稿：需要審核、出處、授權聲明，投稿資料進 `buildings.json` 前一樣過品質關卡。
 - 登入互動（收藏、留言）最後才做。
 - 更多建物：高雄車站、新竹車站、臺南現代站等要先把街區模型拆成單棟圖項。
+
+## 建物解剖（透視、樓層、拆層、標籤）
+buildings.json 的建物加 `anatomy` 就會在檢視器左上多一排工具（src/buildings/anatomy.js）：
+- **模型約定**：GLB 節點命名 `shell_L1…L4`（外殼，透視時變半透明）、`in_L1…L4`（內部空間）；L＝樓層段。範例 tools/blender/zhongshan_hall_1936.py（外牆做成中空分段，才看得到裡面）。
+- `floors`：樓層按鈕（n＝只看到第 n 層，n≥4 當「全部」）。
+- `labels`：`{ n, title, text, at:[x,y,z], level, inside }`；`at` 是 Blender 成品座標（x、y 平面，z 上），`inside: true` 的標籤要透視、選樓層或拆開才出現。
+- 第一棟：臺北公會堂（今中山堂）`?id=taipei-public-hall`，內部配置可信度 C，待平面圖校正。

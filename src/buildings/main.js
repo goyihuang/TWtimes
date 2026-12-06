@@ -14,6 +14,7 @@ import { mountZukanTabs, markSeen } from '../shared/zukan.js';
 import { validate, filterBuildings, sortBuildings, SORTS, facets, linksFor, sizeText, qualityCheck, passed, GRADES } from './library.js';
 import { mountShortcuts } from '../shared/shortcuts.js';
 import { objectSolids, findFloatSink, describe } from '../shared/scene-qa.js';
+import { mountAnatomy } from './anatomy.js';
 mountShortcuts('buildings');
 
 const $ = id => document.getElementById(id);
@@ -177,7 +178,7 @@ let cur = { b: null, vi: 0, token: 0, stats: null };
 function route() {
   const q = new URLSearchParams(location.search), b = byId[q.get('id')];
   document.querySelector('.bv-main').classList.toggle('is-detail', !!b);
-  if (!b) { $('detailView').hidden = true; $('listView').hidden = false; document.title = '建物檢視器｜今昔街影'; stopLoop(); renderList(); return; }
+  if (!b) { anat?.dispose(); anat = null; $('detailView').hidden = true; $('listView').hidden = false; document.title = '建物檢視器｜今昔街影'; stopLoop(); renderList(); return; }
   $('listView').hidden = true; $('detailView').hidden = false;
   const vi = Math.max(0, Math.min(b.versions.length - 1, Number(q.get('v')) || 0));
   openBuilding(b, vi);
@@ -213,7 +214,7 @@ function renderQc() {
     + `<li class="sum ${passed(checks) ? 'ok' : 'bad'}"><b>${passed(checks) ? '可以進街景' : '還不能進街景'}</b><span>${cur.stats ? '' : '量測中…'}</span></li>`;
 }
 
-let raf = 0, grow = null;
+let raf = 0, grow = null, anat = null;
 function stopLoop() { cancelAnimationFrame(raf); raf = 0; }
 async function showModel(b, vi, first) {
   const r = three(), token = ++cur.token;
@@ -224,6 +225,7 @@ async function showModel(b, vi, first) {
     if (token !== cur.token) return;
     applyClay(obj, r.clay);
     r.holder.clear(); r.holder.add(obj); applyNight(r, r.night);
+    anat?.dispose(); anat = b.anatomy ? mountAnatomy({ T, model: obj.children[0] || obj, spec: b.anatomy, stage: $('stage'), camera: r.camera }) : null;
     frame(r, box, { iso: first || !r.framed }); r.framed = true;
     cur.stats = stats; renderQc();
     obj.scale.y = 0.02; grow = { obj, t0: performance.now() }; // 年代切換：建物從地面長出來
@@ -236,7 +238,7 @@ function startLoop() {
   const tick = now => {
     raf = requestAnimationFrame(tick);
     if (grow) { const k = Math.min(1, (now - grow.t0) / 650); grow.obj.scale.y = 0.02 + 0.98 * (1 - Math.pow(1 - k, 3)); if (k >= 1) grow = null; }
-    r.controls.update(); r.renderer.render(r.scene, r.camera);
+    r.controls.update(); r.renderer.render(r.scene, r.camera); anat?.update();
   };
   raf = requestAnimationFrame(tick);
 }

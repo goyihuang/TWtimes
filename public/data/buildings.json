@@ -3,7 +3,7 @@
   "updated": "2026-12-05",
   "note": "建物身分表：一棟真實建物（或一種街屋樣式）一筆，把同一棟不同年代的模型串成 versions。模型本身只登記在片場建物庫 src/studio/catalog.js（asset 欄位填它的 id），建物檢視器、片場、街景都讀同一份。scene 填 scene-registry 的景點 id；street 是進 3D 街景的網址（只填已存在的頁面）。grade：A 有實測或原圖面、B 依照片與公開尺寸重建、C 示意。說明見 docs/buildings.md。",
   "license": "模型為本專案依圖面、照片與公開尺寸重建（程序化或 Blender），隨網站以 MIT 授權釋出；平面對位使用 © OpenStreetMap contributors（ODbL）。出處欄列的是考證依據，不代表引用其圖像。",
-  "featured": ["presidential-office", "keelung-station", "taichung-station", "tainan-prefecture-hall", "cks-memorial-hall", "taipei-beimen", "tainan-station", "changhua-station", "changhua-roundhouse", "national-theater", "shophouse", "taipei-dongmen", "taipei-station", "taipei-ximen", "national-concert-hall", "taipei-nanmen", "taipei-xiaonanmen"],
+  "featured": ["presidential-office", "keelung-station", "taipei-public-hall", "taichung-station", "tainan-prefecture-hall", "cks-memorial-hall", "taipei-beimen", "tainan-station", "changhua-station", "changhua-roundhouse", "national-theater", "shophouse", "taipei-dongmen", "taipei-station", "taipei-ximen", "national-concert-hall", "taipei-nanmen", "taipei-xiaonanmen"],
   "types": ["車站", "官署", "城門", "紀念建築", "表演廳", "街屋", "摩天大樓"],
   "buildings": [
     {
@@ -163,6 +163,28 @@
         { "asset": "shophouse", "year": 2025, "label": "現代樣式", "params": { "era": "new", "floors": 4, "finish": "tile", "sign": "便利商店" }, "street": "./?place=station&year=2025" }
       ],
       "sources": [{ "label": "臺中舊城街屋實景與日治街景照片" }]
+    },
+    {
+      "id": "taipei-public-hall", "name": "臺北公會堂（今中山堂）", "nameEn": "Taihoku Public Hall (Zhongshan Hall)", "city": "臺北市", "district": "萬華區", "lat": 25.043, "lng": 121.5101,
+      "type": "表演廳", "status": "現存", "grade": "C",
+      "summary": "1936 年落成，總督府營繕課井手薰設計，大集會室可容兩千餘人，另有大小食堂與集會室。1945 年受降典禮在此舉行，戰後改名中山堂。",
+      "versions": [{"asset": "zhongshan-hall-1936", "year": 1936, "label": "落成時"}],
+      "sources": [{"label": "日治時期彩色明信片「No.99 THE PUBLIC HALL OF TAIHOKU 臺北市公會堂」（使用者素材資料夾）"}, {"label": "1945 受降典禮前後照片：車寄三連拱、正面拱窗與圓窗（使用者素材資料夾）"}, {"label": "內部空間配置參考今中山堂導覽：中正廳、光復廳；實際平面圖待取得"}],
+      "todo": "內部房間位置是推估，等 1F／2F 平面圖校正；正面窗框、山牆細部、屋頂女兒牆裝飾還沒做。",
+      "anatomy": {
+        "note": "外殼分四段（一樓、二樓、三樓、四樓與屋頂），可透視、拆層、只看某一層。內部配置可信度 C（推估）。",
+        "floors": [{"n": 1, "label": "1F"}, {"n": 2, "label": "2F"}, {"n": 3, "label": "3F"}, {"n": 4, "label": "全部"}],
+        "labels": [
+          {"n": 1, "title": "正面車寄（三連拱門廊）", "at": [0, -12, 8.9], "level": 1, "text": "白色一層門廊，正面三個大圓拱、兩側各一拱，汽車可以開進來下客。1945 年受降典禮時在這裡搭起「臺灣光復」牌樓。"},
+          {"n": 2, "title": "正面山牆（六拱窗、六圓窗）", "at": [0, 0, 24.5], "level": 4, "text": "大會堂正面上段一排六扇圓拱長窗、再上一排六個圓窗，頂部往上收成兩階山牆；外牆貼淡綠色面磚，一樓是灰色石材基座。"},
+          {"n": 3, "inside": true, "title": "大集會室・一樓觀眾席", "at": [0, 20, 2.2], "level": 1, "text": "公會堂最大的空間（今中正廳），明信片寫可容兩千餘人。觀眾席面向後方舞臺，地面往後漸高。"},
+          {"n": 4, "inside": true, "title": "大集會室・二樓馬蹄形看台", "at": [0, 12, 8.8], "level": 2, "text": "二樓看台從後方繞到兩側，像馬蹄形包住一樓觀眾席。"},
+          {"n": 5, "inside": true, "title": "舞臺與鏡框拱", "at": [0, 31, 10.5], "level": 1, "text": "舞臺前方是鏡框式拱框與布幕，演講、音樂會與典禮都在這裡。"},
+          {"n": 6, "inside": true, "title": "二樓大廣間（十二根列柱）", "at": [0, 4.7, 10.6], "level": 2, "text": "正面上方的大廳，兩排各六根白色列柱（推估對應今光復廳一帶）。"},
+          {"n": 7, "inside": true, "title": "三樓大食堂", "at": [0, 4.5, 12.6], "level": 3, "text": "明信片提到的「大小食堂」之一，推估在正面上方樓層，可辦宴會。"},
+          {"n": 8, "title": "側翼：辦公室與小食堂", "at": [26, 20, 12.6], "level": 3, "text": "左右四層側翼放辦公室、集會室與小食堂；正面靠前段有較高的階梯狀塔樓。"}
+        ]
+      }
     }
   ]
 }
