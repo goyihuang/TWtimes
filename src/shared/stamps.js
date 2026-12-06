@@ -37,7 +37,7 @@ export function mountStampBook(host, { list, onFestival, festivalOn }) {
 <div class="wd-grid">${list.map(s => all[s.id]
       ? `<div class="wd-stamp on" title="${esc(new Date(all[s.id].t).toLocaleDateString('zh-TW'))} 蓋章"><b>${esc(s.seal || s.name[0])}</b><span>${esc(s.name)}</span></div>`
       : `<div class="wd-stamp"><b>？</b><span>${esc(s.hint || '還沒找到')}</span></div>`).join('')}</div>
-<p class="wd-note">${p.done ? '這裡的章蓋齊了。' : '在畫面裡點點看：鴿子、燈籠、屋簷上的貓……有些只在某個年代出現。'}全站已蓋 ${total} 枚。</p>
+<p class="wd-note">${p.done ? '這裡的章蓋齊了。' : '在畫面裡點點看：鴿子、燈籠、屋簷上的貓……有些只在某個年代出現。'}全站已蓋 ${total} 枚。<a class="wd-game" href="./game.html">到時光走讀還有更多可以收集 →</a></p>
 ${p.done || festivalOn() ? `<button class="wd-fest" aria-pressed="${festivalOn()}">${festivalOn() ? '結束祭典之夜' : '祭典之夜 🎆'}</button>` : ''}`;
     const b = box.querySelector('.wd-fest'); if (b) b.onclick = () => { onFestival(!festivalOn()); render(); };
   }

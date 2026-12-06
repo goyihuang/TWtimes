@@ -35,6 +35,12 @@ export async function mountTodayPanel(slot, { items = [], hereId = null, now = n
   pop.className = 'td-pop'; pop.id = 'tdPop'; pop.hidden = true; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', '今天');
   slot.append(btn, pop);
 
+  // 小遊戲今日任務（遊戲台 src/game/invites.js）：放在今日小任務下面；建一次，每次重畫面板再放回去
+  const gameBox = document.createElement('section'); gameBox.className = 'td-game';
+  import('../game/invites.js').then(m => m.mountMission(gameBox)).then(a => {
+    if (!a) return; gameBox.insertAdjacentHTML('afterbegin', '<h4>小遊戲・時光走讀 <small>自己的連續天數，和上面分開算</small></h4>');
+  }).catch(err => console.warn('今日任務', err));
+
   function visit(id) { if (pick && id === pick.id && !loadToday().days[ymd]?.visit) { markToday(ymd, { visit: true }); render(); } }
 
   function render() {
@@ -70,6 +76,7 @@ export async function mountTodayPanel(slot, { items = [], hereId = null, now = n
       </section>
       <div class="td-foot"><span class="td-terms" title="每個節氣期間答對一次問答，就蓋那個節氣的章">${data.terms.map(t => `<i class="${st[termStampId(t.name)] ? 'on' : ''}" title="${esc(t.name)}"></i>`).join('')}</span>
         <span>節氣章 <b>${got}</b>／24${n ? `・連續 ${n} 天` : ''}</span></div>`;
+    pop.querySelector('.td-foot').before(gameBox);
     pop.querySelector('.td-x').onclick = () => toggle(false);
     for (const b of pop.querySelectorAll('.td-opts button')) b.onclick = () => {
       const i = +b.dataset.i, ok = i === q.answer;

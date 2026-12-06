@@ -12,6 +12,8 @@
 .site-nav a[aria-current]{color:#a34730}
 .site-nav a[aria-current]:after{content:"";position:absolute;left:11px;right:11px;bottom:2px;height:2px;background:#a34730;border-radius:2px}
 .site-nav svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+/* 「新」字（新功能；玩過一次就由 site-nav.js 拿掉） */
+.site-nav .nav-new{display:inline-grid;place-items:center;min-width:17px;height:17px;margin-left:-2px;padding:0 3px;border-radius:9px;background:#c8442f;color:#fffdf5;font:700 10.5px/1 inherit;font-style:normal;letter-spacing:0}
 
 /* 深色頁首（片場） */
 .site-dark .site-nav a{color:#e9e3d0}
@@ -22,16 +24,17 @@
 
 /* 平板：選單字縮小、圖示收起 */
 @media (max-width:1240px){.site-nav a{padding:0 8px;font-size:13px}.site-nav a[aria-current]:after{left:8px;right:8px}.site-nav svg{display:none}}
-/* 手機：主選單改成畫面底部的分頁列（六項等寬、圖示在上字在下，一眼看全，不再被截掉或橫向捲動）；
+/* 手機：主選單改成畫面底部的分頁列（七項等寬、圖示在上字在下，一眼看全，不再被截掉或橫向捲動）；
    頁首只留品牌與本頁工具。--site-tabbar 給各頁避開底部（toast、底部抽屜、全螢幕版面）。 */
 @media (max-width:640px){
   :root{--site-tabbar:calc(56px + env(safe-area-inset-bottom,0px))}
   body{padding-bottom:var(--site-tabbar)}
   .site-brand{gap:7px;font-size:16px;letter-spacing:.08em}.site-brand small{display:none}
   .site-mark{width:30px;height:32px;font-size:19px}
-  .site-nav{position:fixed;left:0;right:0;bottom:0;z-index:50;display:grid;grid-template-columns:repeat(6,1fr);gap:0;height:var(--site-tabbar);padding:0 2px env(safe-area-inset-bottom,0px);background:rgba(250,248,240,.97);border-top:1px solid rgba(37,61,53,.16);box-shadow:0 -4px 18px rgba(29,49,41,.08);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+  .site-nav{position:fixed;left:0;right:0;bottom:0;z-index:50;display:grid;grid-template-columns:repeat(7,1fr);gap:0;height:var(--site-tabbar);padding:0 2px env(safe-area-inset-bottom,0px);background:rgba(250,248,240,.97);border-top:1px solid rgba(37,61,53,.16);box-shadow:0 -4px 18px rgba(29,49,41,.08);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
   .site-nav a{flex-direction:column;justify-content:center;gap:3px;min-height:0;height:56px;padding:0 1px;font-size:11px;font-weight:650;letter-spacing:0;border-radius:0}
   .site-nav a>svg{display:block!important;width:20px;height:20px}
+  .site-nav .nav-new{position:absolute;top:5px;left:calc(50% + 7px);margin:0;min-width:15px;height:15px;font-size:9.5px}
   .site-nav a{min-height:0!important}
   /* 祖先有毛玻璃、transform、filter 時 position:fixed 會改以祖先為準：手機上一律拿掉 */
   body *:has(.site-nav){backdrop-filter:none!important;-webkit-backdrop-filter:none!important;transform:none!important;filter:none!important;contain:none!important}

@@ -28,6 +28,7 @@ import { makeShareCard, deliverCard } from './share-card.js';
 import { requireSupporter } from './supporter.js';
 import { mountSceneStats, sceneOfPage } from './scene-stats.js';
 import { mountSceneVideos } from './scene-videos.js';
+import { scenePlaceKey } from './registry.js';
 
 const el = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, k => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[k]));
@@ -44,7 +45,7 @@ export function mountScenePanel({ title, en, story = '', host = el('scenePanel')
 <label class="sp-row" data-need="setWeather">天氣<select id="weather"></select></label>
 <label class="sp-row" data-need="setHour">時刻 <output id="clock"></output><input id="hour" type="range" min="0" max="23.75" step=".25" value="15.5"></label>
 <div class="sp-actions"><button id="tnWalk" data-need="toggleWalk" aria-pressed="false">漫步</button><button id="compare" data-need="compare">今昔並排</button><a id="spCompare" class="sp-compare" hidden title="同一個鏡位，滑動或並排比較這裡的各個年代">今昔滑動對照 ↗</a><button id="share" data-need="shareURL">複製場景網址</button><button id="shareCard" data-need="snapshot" title="1600×900 圖片，下方附景點、年代、出處與網址（手機可直接分享）">分享圖</button><button id="cleanView" aria-pressed="false" title="隱藏畫面上的按鈕與標題（H）">純畫面</button></div>
-<div class="sp-links" id="spLinks" hidden></div></section>
+<div class="sp-links" id="spLinks" hidden></div><div class="sp-game" id="spGame"></div></section>
 <details class="sp-sec sp-stats" data-sec="stats" open><summary>今昔數字<small>旅客、文化資產、年代</small></summary><div id="spStats" hidden></div></details>
 <details class="sp-sec sp-videos" data-sec="videos" id="spVideos" open><summary>AI 想像影片<small>果一ai想的音樂 MV 與今昔影片</small></summary><div class="spv-body" hidden><div class="spv-list"></div><p class="sp-note">按一下就在畫面上播放，鏡頭會跟著年代自動巡覽。<a class="spv-more" href="./videos.html">全部影片 ↗</a></p></div></details>
 <details class="sp-sec" data-sec="studio"><summary>片場工具<small>轉場、縮時、運鏡、參數</small></summary>
@@ -227,6 +228,8 @@ export function mountScenePanel({ title, en, story = '', host = el('scenePanel')
     on('shutter', () => { const c = stampCredits(window.cropToGuide(fx ? fx.composite(a.snapshot()) : a.snapshot()), creditsOf(a)); window.saveScenePhoto(c, (el('viewYear')?.textContent || '') + ' · ' + (el('viewName')?.textContent || title)); });
     on('full', () => document.fullscreenElement ? document.exitFullscreen() : el('viewer').requestFullscreen());
     ui.onEra(ui._pendingEra ?? a.state.era); ui.onShot(a.state.shot ?? 0); ui.onWalk(!!a.state.walk);
+    // 遊戲邀請（遊戲台 src/game/invites.js）：這個地點有時光走讀的鬼或關卡，就在場景區放一顆按鈕；沒有就不放
+    mountGameInvite(a);
     // 場景裡的小互動（src/shared/wonders.js）：鴿子、燈籠、人力車、貓、印章帖、祭典之夜
     wonders?.dispose(); wonders = null; el('spWonders').replaceChildren();
     const seq = ++wonderSeq;
@@ -243,6 +246,16 @@ export function mountScenePanel({ title, en, story = '', host = el('scenePanel')
     dispatchEvent(new CustomEvent('tw-scene-ready'));
     const loading = el('loading'); if (loading) loading.hidden = true;
     if (el('status').textContent === '載入中…') status('');
+  }
+  let gameSeq = 0;
+  function mountGameInvite(a) {
+    const host = el('spGame'); if (!host) return;
+    host.replaceChildren(); const seq = ++gameSeq, place = scenePlaceKey(a.placeKey, location.search);
+    if (!place) return;
+    const box = document.createElement('div');
+    import('../game/invites.js').then(m => m.mountInvite(box, { place }))
+      .then(x => { if (x && seq === gameSeq) host.append(box); })
+      .catch(err => console.warn('遊戲邀請', err));
   }
   function sync() { if (!api) return; ui.onEra(api.state.era); ui.onShot(api.state.shot ?? 0); ui.onWalk(!!api.state.walk); (api.toggles || []).forEach(t => t.button?.setAttribute('aria-pressed', String(!!t.on()))); }
   function toggleClean() { const c = document.body.classList.toggle('clean-view'); el('cleanView').setAttribute('aria-pressed', String(c)); }

@@ -69,3 +69,4 @@ body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 var(--sans)
 /* 不播影片時（減少動態、省流量、影片載不到）：靜態圖隨年代換，標題不倒下 */
 .still-mode .st-title{transform:none}
 @media (prefers-reduced-motion:reduce){.st-hint span{animation:none}.st-card.swap{animation:none}}
+.st-game:empty{display:none}.st-game{max-width:560px;margin:0 auto 18px;padding:0 16px}

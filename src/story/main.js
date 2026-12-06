@@ -4,6 +4,7 @@
 import { mountSiteNav } from '../shared/site-nav.js';
 import { CHANNEL, thumbURL, videosForScene } from '../shared/videos.js';
 import { scrollToVideo, eraAt, scrollForEra, eraEntry } from '../shared/story-flight.js';
+import { placeKey } from '../shared/registry.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, k => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[k]));
@@ -34,6 +35,9 @@ if (vids.length) {
   $('vidList').innerHTML = vids.map(v => `<a href="./videos.html?v=${esc(v.id)}"><img src="${thumbURL(v.id)}" alt="" loading="lazy" width="480" height="270"><b>${esc(v.title)}</b></a>`).join('');
   $('vids').hidden = false;
 }
+// 遊戲邀請（遊戲台 src/game/invites.js）：這個景點有時光走讀的關卡或鬼，就在結尾按鈕上方放一顆
+{ const box = document.createElement('div'); box.className = 'st-game'; document.querySelector('.st-end')?.before(box);
+  import('../game/invites.js').then(m => m.mountInvite(box, { story: story.id, place: placeKey(reg) })).catch(err => console.warn('遊戲邀請', err)); }
 $('endGo').href = reg.entry || './'; $('subYT').href = CHANNEL.subscribe; $('fb').href = CHANNEL.facebook;
 $('cCompare').href = story.compare || 'compare.html';
 

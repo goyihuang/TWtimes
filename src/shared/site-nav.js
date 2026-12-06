@@ -2,6 +2,7 @@
 // 這裡只做兩件事：標出目前所在的頁面，以及讓連結帶上「正在看的景點」，跨頁跳轉時不用重新找。
 //   3D 街景 → 上次看的 3D 場景（含年代、鏡位）　島嶼全景 → 飛到這個景點　影片 → 這個景點的影片
 //   圖鑑 = 建物、服飾、今昔對照三分頁（分頁列在 zukan.js）；年代記 = 圖文故事（含捲動專題故事 story.html）
+//   時光走讀 = 小遊戲 game.html（2026-12-06 從頁尾搬進主選單，旁邊標「新」）
 // 純函式 navHrefs 可在 Node 測試（tests/site-nav.test.mjs）。
 
 export const NAV_ITEMS = [
@@ -11,7 +12,10 @@ export const NAV_ITEMS = [
   ['chronicle', '年代記', './chronicle.html'],
   ['studio', '片場', './studio.html'],
   ['videos', '影片', './videos.html'],
+  ['game', '時光走讀', './game.html'],
 ];
+// 主選單旁標「新」的項目；玩過一次（瀏覽器有遊戲存檔）就不再標
+export const NAV_NEW = { game: ['tw-game-v1', 'tw-yokai-v1'] };
 import { enhanceSite } from './site-ui.js';
 import { isLearnMode } from '../atlas/layers.js';
 import { SITE } from './site-config.js';
@@ -29,6 +33,7 @@ export function navHrefs({ sceneId, last3d } = {}) {
     chronicle: './chronicle.html',
     studio: './studio.html',
     videos: id ? './videos.html?place=' + id : './videos.html',
+    game: './game.html',
   };
 }
 
@@ -56,6 +61,7 @@ export function mountSiteNav({ current, sceneId, keep = [] } = {}) {
     }
   };
   update(sceneId);
+  for (const [k, keys] of Object.entries(NAV_NEW)) if (keys.some(read)) nav.querySelector(`a[data-nav="${k}"] .nav-new`)?.remove();
   mountSiteFooter({ current });
   mountSiteSearch({ keys: !['scene', 'world', 'studio'].includes(current) });
   return { update };
@@ -77,7 +83,7 @@ export const FOOTER_SKIP = ['scene', 'world', 'studio'];
 export function footerLinks() {
   return [
     ['./?place=tw', '島嶼全景'], ['./map.html', '平面地圖'], ['./zukan.html', '圖鑑'], ['./chronicle.html', '臺灣年代記'],
-    ['./game.html', '時光走讀（小遊戲）'], ['./about.html', '資料年鑑・出處'], ['./learn.html', '學習區（古地圖）'], ['./terms.html', '使用條款與授權'],
+    ['./about.html', '資料年鑑・出處'], ['./learn.html', '學習區（古地圖）'], ['./terms.html', '使用條款與授權'],
   ];
 }
 export function mountSiteFooter({ current } = {}) {

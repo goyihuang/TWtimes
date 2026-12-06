@@ -26,6 +26,14 @@ export function placeKey(s) {
   try { const q = new URL(s.entry, 'https://x/').searchParams, p = q.get('place'); return p === 'tw' && q.get('epochs') ? 'tw:' + q.get('epochs') : p; } catch { return null; }
 }
 
+// 3D 頁目前的地點代號（給遊戲邀請 src/game/invites.js 用）：場景自己報的 placeKey 優先，
+// 其次網址 ?place=；時代層 ?place=tw&epochs=taipei-basin → tw:taipei-basin；全臺立體本身（tw）不算地點
+export function scenePlaceKey(apiKey, search = '') {
+  const q = new URLSearchParams(search), p = apiKey || q.get('place');
+  if (p === 'tw') return q.get('epochs') ? 'tw:' + q.get('epochs') : null;
+  return p || null;
+}
+
 // 進入景點的網址：已上線走原本的 3D 場景；其餘有座標的走 OSM 全臺街景
 export function sceneHref(s) {
   const m = modeOf(s);
