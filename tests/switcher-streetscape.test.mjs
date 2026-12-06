@@ -26,10 +26,13 @@ assert(currentScene(S, '?place=nowhere') === null, 'currentScene unknown → nul
 const order = geoOrder(S.filter(s => s.lat != null)).map(s => regionOf(s.city));
 assert(order.join() === [...order].sort((a, b) => REGIONS.findIndex(r => r.id === a) - REGIONS.findIndex(r => r.id === b)).join(), 'geoOrder 依區域北到南');
 // 首頁設定
-assert(by(reg.home.scene)?.status === 'live' && placeKey(by(reg.home.scene)) === 'tainan', 'home.scene 是臺南（index.html 寫死 ?place=tainan，兩邊要一致）');
+assert(by(reg.home.scene)?.status === 'live' && placeKey(by(reg.home.scene)) === 'tainan', 'home.scene 是臺南（site-nav.js 的 HOME_3D 寫死 ?place=tainan，兩邊要一致）');
 assert(reg.home.featured.every(id => by(id)?.thumbnail), 'home.featured 都有縮圖');
+const nav = fs.readFileSync(new URL('../src/shared/site-nav.js', import.meta.url), 'utf8');
+assert(nav.includes(`HOME_3D = './?place=${placeKey(by(reg.home.scene))}'`), 'site-nav.js 的 HOME_3D 與 registry.home 一致');
+// 根目錄不帶參數是首頁導引（src/home/home.js），不能再偷偷換成 ?place=tainan
 const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-assert(html.includes(`'?place=${placeKey(by(reg.home.scene))}'`), 'index.html 首頁場景與 registry.home 一致');
+assert(!/replaceState\(null, '', '\?place=/.test(html) && html.includes("import('./src/home/home.js')"), 'index.html 根目錄要開首頁導引');
 // 小地圖投影在畫布內
 for (const s of S.filter(s => s.lat != null && s.lng > MINI.lng0)) { const [x, y] = project(s.lng, s.lat); assert(x >= 0 && x <= MINI.w && y >= 0 && y <= MINI.h, `${s.id} 小地圖座標在範圍內`); }
 

@@ -26,20 +26,6 @@
   .ss-places,.ss-random{min-height:44px;padding:0 12px}.ss-lbl{display:none}.ss-places span,.ss-random span{font-size:17px}
 }
 
-/* 首頁導覽卡（src/shared/home-welcome.js） */
-.home-welcome{position:absolute;left:18px;top:58px;z-index:6;width:min(420px,calc(100% - 36px));padding:18px 20px 16px;border-radius:5px;background:#1d3129e8;color:#f5f2e9;box-shadow:0 14px 40px #0005;backdrop-filter:blur(3px);transition:opacity .25s,transform .25s;font-family:var(--sans)}
-.home-welcome.out{opacity:0;transform:translateY(-8px)}
-.hw-kicker{font-size:10px;letter-spacing:.18em;color:var(--gold)}
-.home-welcome h2{font:700 22px/1.35 var(--serif);margin:6px 0 8px}
-.home-welcome p{font-size:13px;line-height:1.65;margin:0 0 12px;color:#e2e6dc}.home-welcome b{color:#fff}
-.hw-picks{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px}
-.hw-picks a{display:flex;flex-direction:column;gap:3px;color:#f5f2e9;text-decoration:none;font-size:11.5px;text-align:center}
-.hw-picks img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:3px;border:1px solid #ffffff33;filter:sepia(.25)}
-.hw-picks a:hover img{border-color:var(--gold)}
-.hw-actions{display:flex;gap:8px;align-items:center}
-.hw-actions button,.hw-actions a{min-height:38px;padding:0 14px;border-radius:3px;font:600 13px var(--sans);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
-.hw-go{background:var(--gold);color:#1d3129;border:0}.hw-dir{background:transparent;color:#f5f2e9;border:1px solid #f5f2e977}.hw-actions a{color:var(--gold);padding:0 4px}
-@media(max-width:620px){.home-welcome{left:8px;top:auto;bottom:8px;width:calc(100% - 16px);padding:12px 14px}.home-welcome h2{font-size:16px;margin:4px 0 6px}.home-welcome h2 br{display:none}.home-welcome p{display:none}.hw-picks{display:none}.hw-kicker{display:none}.hw-actions{flex-wrap:wrap;gap:6px}.hw-actions button,.hw-actions a{min-height:36px}}
 
 /* 去哪走走：左側抽屜（scene-switcher.js mountPlacesDrawer） */
 .pl-drawer{position:fixed;left:0;top:0;bottom:0;z-index:60;width:min(300px,86vw);display:flex;flex-direction:column;background:#1d2723f2;color:#e9e6da;font-family:var(--sans);box-shadow:8px 0 30px #0005;transform:translateX(-105%);transition:transform .22s ease;backdrop-filter:blur(3px)}
@@ -79,11 +65,3 @@
 .pl-empty{padding:20px 8px;color:#8fa39a;font-size:13px}
 .pl-foot{margin:0;padding:9px 14px;border-top:1px solid #ffffff1c;font-size:11px;line-height:1.55;color:#a7b3ad}.pl-foot a{color:#9fd6d1}
 @media(prefers-reduced-motion:reduce){.pl-drawer{transition:none}}
-/* 迭代三：導覽卡縮小靠左上角，不擋畫面中央的主體建物；寬螢幕縮成 300px，精選景點縮成一列小圖 */
-@media(min-width:621px){
-.home-welcome{width:min(300px,calc(100% - 36px));padding:13px 15px 12px;top:56px;background:#1d3129d9}
-.home-welcome h2{font-size:17px;margin:4px 0 6px}
-.home-welcome p{font-size:12px;line-height:1.55;margin-bottom:9px}
-.hw-picks{gap:4px;margin-bottom:9px}.hw-picks a{font-size:10.5px}.hw-picks img{aspect-ratio:1}
-.hw-actions{gap:6px}.hw-actions button,.hw-actions a{min-height:32px;padding:0 10px;font-size:12px}
-}

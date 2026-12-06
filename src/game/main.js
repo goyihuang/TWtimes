@@ -58,7 +58,7 @@ function renderHome() {
   ${wonderStamps.map(s => `<div class="g-st ${all[s.id] ? 'on' : ''}"><b>${all[s.id] ? esc(s.seal) : '？'}</b><small>${esc(all[s.id] ? s.name : s.hint)}</small></div>`).join('')}</div>
   <button class="g-wide" id="gCard">做一張今昔明信片</button>
   <h2 class="g-h">其他地點</h2>
-  <p class="g-soon">臺南驛前、安平、臺北城……陸續開放。現在可以先到 <a href="./">3D 街景</a> 逛逛。</p>
+  <p class="g-soon">臺南驛前、安平、臺北城……陸續開放。現在可以先到 <a href="./?place=tainan">3D 街景</a> 逛逛。</p>
   <p class="g-foot">畫面是依史料與照片重建的 3D 場景，部分為示意，每一處都標了可信度。<a href="./terms.html">條款與授權</a></p>`;
   for (const b of document.querySelectorAll('[data-task]')) b.onclick = () => { const [type, id] = b.dataset.task.split(':'); start(type, id); };
   $('#gCard').onclick = openCard;

@@ -38,7 +38,7 @@ if (vids.length) {
 // 遊戲邀請（遊戲台 src/game/invites.js）：這個景點有時光走讀的關卡或鬼，就在結尾按鈕上方放一顆
 { const box = document.createElement('div'); box.className = 'st-game'; document.querySelector('.st-end')?.before(box);
   import('../game/invites.js').then(m => m.mountInvite(box, { story: story.id, place: placeKey(reg) })).catch(err => console.warn('遊戲邀請', err)); }
-$('endGo').href = reg.entry || './'; $('subYT').href = CHANNEL.subscribe; $('fb').href = CHANNEL.facebook;
+$('endGo').href = reg.entry || './?place=tainan'; $('subYT').href = CHANNEL.subscribe; $('fb').href = CHANNEL.facebook;
 $('cCompare').href = story.compare || 'compare.html';
 
 // ── 年代刻度 ──
@@ -58,7 +58,7 @@ function showEra(i) {
   if (i === shown) return; shown = i;
   const e = eras[i];
   $('cYear').textContent = label(e); $('cName').textContent = `${e.name}・${e.short}`; $('cStory').textContent = e.story;
-  $('cGo').href = eraURL(e.id) || './';
+  $('cGo').href = eraURL(e.id) || './?place=tainan';
   for (const b of $('rail').querySelectorAll('button')) b.toggleAttribute('aria-current', +b.dataset.i === i);
   const c = $('card'); c.classList.remove('swap'); void c.offsetWidth; c.classList.add('swap');
   if (stillMode) $('still').src = still(e);

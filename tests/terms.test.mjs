@@ -10,7 +10,7 @@ const n = siteCounts({ registry, places });
 assert.equal(n.scene3d, registry.scenes.filter(s => s.status === 'live').length);
 assert.equal(n.street, places.places.length);
 // 各頁的數字標題要用統一名詞，不能再出現「處已上線」「候選地」這類舊說法
-const pages = { 'map.html': [TERMS.scene3d, TERMS.street], 'chronicle.html': [TERMS.story, TERMS.scene3d], 'src/shared/home-welcome.js': ['TERMS.scene3d', 'TERMS.street'] };
+const pages = { 'map.html': [TERMS.scene3d, TERMS.street], 'chronicle.html': [TERMS.story, TERMS.scene3d], 'src/home/home.js': ['TERMS.scene3d', 'TERMS.street'] };
 for (const [f, words] of Object.entries(pages)) {
   const src = readFileSync(f, 'utf8');
   for (const w of words) assert.ok(src.includes(w), `${f} 應使用「${w}」`);
