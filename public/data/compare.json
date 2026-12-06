@@ -24,31 +24,50 @@
    "eras": [
     {
      "id": "1930",
-     "scene": "1930"
+     "scene": "1930",
+     "real": {
+      "plaza": "compare/taichung-station/real/1930-plaza.jpg"
+     }
     },
     {
      "id": "1950",
-     "scene": "1950"
+     "scene": "1950",
+     "real": {
+      "plaza": "compare/taichung-station/real/1950-plaza.jpg"
+     }
     },
     {
      "id": "1960",
-     "scene": "1960"
+     "scene": "1960",
+     "real": {
+      "plaza": "compare/taichung-station/real/1960-plaza.jpg"
+     }
     },
     {
      "id": "2015",
-     "scene": "2015"
+     "scene": "2015",
+     "real": {
+      "plaza": "compare/taichung-station/real/2015-plaza.jpg"
+     }
     },
     {
      "id": "2017",
-     "scene": "2017"
+     "scene": "2017",
+     "real": {
+      "plaza": "compare/taichung-station/real/2017-plaza.jpg"
+     }
     },
     {
      "id": "2025",
-     "scene": "2025"
+     "scene": "2025",
+     "real": {
+      "plaza": "compare/taichung-station/real/2025-plaza.jpg"
+     }
     }
    ],
    "left": "1930",
-   "right": "2025"
+   "right": "2025",
+   "realCredit": "AI 生成畫面（即夢 Dreamina Seedream 5.5），果一ai想 依史料原創，構圖依本站 3D 數位重建對齊；不是老照片"
   },
   {
    "id": "taipei-station",
