@@ -75,7 +75,7 @@ const ERA_SPAN = s => {
 };
 function placesHTML(scenes, n) {
   return `<section class="hm-sec hm-places" id="hm-places" aria-labelledby="hm-places-h">
-  <div class="hm-sh"><p class="hm-eyebrow">${TERMS.scene3d}</p><h2 id="hm-places-h">挑一處，走進去</h2><p>每一處都是依照片與史料一棟一棟重建，同一個鏡位可以切換 ${scenes.length ? Math.max(...scenes.map(s => (s.eras || []).length)) : ''} 個以上的年代。</p></div>
+  <div class="hm-sh"><p class="hm-eyebrow">${TERMS.scene3d}</p><h2 id="hm-places-h">挑一處，走進去</h2><p>每一處都是依照片與史料一棟一棟重建，同一個鏡位拖時間軸切換年代，最多一處有 ${scenes.length ? Math.max(...scenes.map(s => (s.eras || []).length)) : ''} 個年代。</p></div>
   <div class="hm-rail" tabindex="0" aria-label="今昔時光景點">${scenes.map((s, i) => `<a class="hm-place hm-in" style="--i:${i % 6}" href="${esc(sceneHref(s))}"><img src="${esc(s.thumbnail)}" alt="" loading="lazy"><span class="hm-pn">${esc(s.name.replace(/[・·].*$/, ''))}</span><span class="hm-pm">${esc(s.city || '')}・${(s.eras || []).length} 個年代 ${ERA_SPAN(s)}</span></a>`).join('')}
   <a class="hm-place hm-more" href="./?place=tw"><span class="hm-pn">還有 ${n.street} 處${TERMS.street}</span><span class="hm-pm">到島嶼全景挑一處，看今日街景 →</span></a></div>
 </section>`;
