@@ -31,7 +31,7 @@
       "eras": "data/series/changhua-station.eras.json",
       "eraParam": "era",
       "compare": "compare.html?scene=changhua-station",
-      "stills": "compare/changhua-station/{era}-aerial.jpg"
+      "stills": "compare/changhua-station/{era}-front.jpg"
     }
   ]
 }
