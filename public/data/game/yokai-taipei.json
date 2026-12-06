@@ -1,0 +1,138 @@
+{
+  "id": "yokai-taipei",
+  "name": "夜巡伏魔・臺北府城",
+  "en": "NIGHT PATROL · OLD TAIPEI",
+  "version": 1,
+  "note": "時光走讀的開放街區捉妖模式（說明 docs/game.md「夜巡伏魔」）。街道與建物來自 OpenStreetMap（data/taipei-city.osm.json，今昔時空那份）；地點故事讀 data/chronicle.json 與 data/buildings.json，不另抄一份。主角、鬼怪、路人與對白都是虛構。",
+  "fictional": true,
+  "map": {
+    "osm": "data/taipei-city.osm.json",
+    "clip": [0, 0, 17000, 16500],
+    "spawn": [25.04745, 121.51135],
+    "wall1884": {
+      "label": "1884 臺北府城城牆（示意，可信度 C）",
+      "story": "taipei-walled-city",
+      "lineNote": "城牆線沿今天的中華路、忠孝西路、中山南路、愛國西路（年代記〈引道拆除・北門廣場〉：這四條路就是當年的城牆），轉角取自 OSM 道路。",
+      "line": [[25.04815, 121.51], [25.0456, 121.5196], [25.03475, 121.5168], [25.03506, 121.51251], [25.03716, 121.50685], [25.04815, 121.51]],
+      "gates": [
+        { "name": "北門", "ll": [25.04782, 121.51116] },
+        { "name": "東門", "ll": [25.03961, 121.52038] },
+        { "name": "南門", "ll": [25.03535, 121.51465] },
+        { "name": "小南門", "ll": [25.03767, 121.50938] },
+        { "name": "西門", "ll": [25.04224, 121.50775] }
+      ]
+    }
+  },
+  "hero": {
+    "cast": "xiaotai",
+    "look": "uniform",
+    "name": "小臺",
+    "title": "見習伏魔師",
+    "portrait": "game/companions/xiaotai-face.webp",
+    "colors": { "shirt": "#f4f4f2", "skirt": "#2b3350", "bow": "#9fb3d6", "hair": "#3a2a20", "skin": "#e6c4a4" },
+    "intro": "臺北城的老城牆早就拆了，可是城裡的「年代殘影」還在：它們是被時間落下的小鬼，躲在騎樓、招牌、城門邊。小臺接下師父的葫蘆，今晚第一次自己夜巡。",
+    "lines": ["今晚的風有點涼……感覺附近有東西。", "師父說，鬼怪不是壞東西，只是迷路了。", "收妖器充飽了！", "這裡一百年前是城牆耶。"]
+  },
+  "goal": 50,
+  "kinds": {
+    "fierce": { "name": "凶煞靈", "color": "#e0604f", "hp": 3, "speed": 6.2, "aggro": 38, "xp": 25, "say": "看到人就衝過來，被碰到會扣半滴血。先用符打暈再收。" },
+    "sly": { "name": "狡狐靈", "color": "#9b72cf", "hp": 2, "speed": 7, "aggro": 48, "xp": 20, "say": "邊逃邊丟鬼火。追上去打暈它，再收。" },
+    "meek": { "name": "乖乖靈", "color": "#f3efe2", "hp": 1, "speed": 2.4, "aggro": 0, "xp": 10, "say": "很乖，不會攻擊。走過去直接長按收妖器就好。" }
+  },
+  "spirits": [
+    { "id": "beimen", "name": "門鈴鈴", "kind": "meek", "building": "taipei-beimen", "story": "north-gate-plaza", "say": "高架橋圍了我四十年，現在終於看得到天空了！" },
+    { "id": "dongmen", "name": "琉璃仔", "kind": "sly", "building": "taipei-dongmen", "story": "gates-rebuilt-1966", "say": "我的屋頂本來是紅瓦的啦，誰幫我換成綠的！" },
+    { "id": "nanmen", "name": "重簷婆婆", "kind": "meek", "building": "taipei-nanmen", "say": "南門是正門喔，以前大官都從這裡進城。" },
+    { "id": "xiaonanmen", "name": "板橋小少爺", "kind": "sly", "building": "taipei-xiaonanmen", "say": "這座門是為我們家方便才開的，嘿嘿。" },
+    { "id": "ximen", "name": "寶成門的影子", "kind": "fierce", "building": "taipei-ximen", "story": "three-line-road", "past": true, "say": "城門都還在，為什麼只有我不見了……" },
+    { "id": "station", "name": "五代站靈", "kind": "sly", "building": "taipei-station", "story": "taipei-station-1986", "say": "我換過五次房子，每次都要重新記路。" },
+    { "id": "sotokufu", "name": "塔樓鐘靈", "kind": "meek", "building": "presidential-office", "say": "從塔樓上看得到整座城喔。" },
+    { "id": "theater", "name": "琉璃戲偶", "kind": "meek", "building": "national-theater", "say": "今晚的戲還沒散場，你要不要留下來看？" },
+    { "id": "public-hall", "name": "衙門小吏", "kind": "sly", "building": "taipei-public-hall", "say": "這裡以前是布政使司衙門，文件堆得比我還高。" },
+    { "id": "wall-stone", "name": "城石小隊", "kind": "meek", "story": "taipei-walled-city", "ll": [25.0455, 121.5093], "past": true, "say": "我們以前是城牆的一塊石頭，現在散在各處了。" },
+    { "id": "west-wall", "name": "拆牆嗚嗚", "kind": "sly", "story": "west-wall-down", "ll": [25.0398, 121.5076], "past": true, "say": "西牆是第一個被拆的……石頭拿去砌水溝了。" },
+    { "id": "three-line", "name": "柳條仔", "kind": "meek", "story": "three-line-road", "ll": [25.0352, 121.5172], "say": "城牆拆掉以後，這裡種了兩排行道樹，好涼。" },
+    { "id": "rail-pier", "name": "煤煙仔", "kind": "fierce", "story": "liu-railway", "ll": [25.0494, 121.5098], "say": "嘟嘟——我是劉巡撫那輛火車吐出來的煙！" },
+    { "id": "ramp", "name": "高架怪", "kind": "fierce", "story": "north-gate-ramps", "ll": [25.0478, 121.5097], "say": "我是被拆掉的引道……我還想繞著北門跑！" },
+    { "id": "mengjia", "name": "郊商算盤精", "kind": "fierce", "story": "mengjia-dadaocheng", "ll": [25.0392, 121.5052], "say": "一府二鹿三艋舺！算盤一打，帳要算清楚！" },
+    { "id": "lake-fish", "name": "湖底魚靈", "kind": "meek", "story": "taipei-lake", "ll": [25.0484, 121.5048], "past": true, "say": "很久很久以前，這裡是一大片湖喔。" }
+  ],
+  "street": {
+    "count": 44,
+    "seed": 20261206,
+    "spacing": 45,
+    "kinds": { "fierce": 15, "sly": 15, "meek": 14 },
+    "names": {
+      "fierce": ["紅燈怒怒", "喇叭鬼", "機車排氣怪", "工地鑽鑽", "插隊鬼", "颱風傘怪", "鞭炮仔", "夜市霸霸", "停車格搶搶", "暴雨水溝鬼", "熬夜黑眼圈", "生氣鍋貼", "暴衝滑板", "電線纏纏", "咖啡因鬼"],
+      "sly": ["招牌閃閃", "鐵捲門咻", "騎樓影子", "外送偷吃鬼", "發票小偷", "扭蛋機精", "地下道回音", "捷運風", "冷氣滴滴", "斑馬線跳跳", "公車站牌溜溜", "紅包袋精", "燈籠狐", "傘架躲躲", "雨遮滴答"],
+      "meek": ["便利商店叮咚", "落葉沙沙", "貓毛球", "豆花軟軟", "郵筒仔", "路燈小光", "風鈴叮", "盆栽綠綠", "影印機嗡嗡", "麻雀啾", "紙鶴", "布丁仔", "棉被曬曬", "茶葉蛋精"]
+    },
+    "says": {
+      "fierce": ["吼——別擋路！", "誰准你看我的！", "我今天心情很差！"],
+      "sly": ["抓不到、抓不到～", "嘻嘻，往這邊！", "你先追上我再說！"],
+      "meek": ["可以帶我回家嗎？", "我等你好久了。", "好睏……"]
+    }
+  },
+  "items": {
+    "count": 16,
+    "respawn": 120,
+    "kinds": [
+      { "id": "boba", "name": "珍珠奶茶", "heal": 2, "color": "#c49a6c" },
+      { "id": "guabao", "name": "刈包", "heal": 1, "color": "#f2e6cf" },
+      { "id": "douhua", "name": "豆花", "heal": 1, "color": "#f7efd9" },
+      { "id": "pineapple-cake", "name": "鳳梨酥", "heal": 1, "color": "#e8b04a" }
+    ]
+  },
+  "weapons": [
+    { "id": "fu", "name": "黃符", "say": "最基本的符咒，自動瞄準最近的鬼。", "dmg": 1, "cd": 0.42, "shots": 1 },
+    { "id": "fu2", "name": "雙符", "say": "一次射兩張。", "dmg": 1, "cd": 0.45, "shots": 2 },
+    { "id": "peach", "name": "桃木劍氣", "say": "扇形射出三道劍氣。", "dmg": 1, "cd": 0.5, "shots": 3, "spread": 0.32 },
+    { "id": "thunder", "name": "五雷符", "say": "傷害加倍，可以穿過好幾隻鬼。", "dmg": 2, "cd": 0.6, "shots": 1, "pierce": true },
+    { "id": "coins", "name": "銅錢劍", "say": "五枚銅錢繞著妳轉，靠近的鬼會被打到（一直有效）。", "passive": true, "dmg": 1, "radius": 6 }
+  ],
+  "chests": [
+    { "id": "c-beimen", "building": "taipei-beimen", "gives": "fu2" },
+    { "id": "c-station", "building": "taipei-station", "gives": "heart" },
+    { "id": "c-hall", "building": "taipei-public-hall", "gives": "peach" },
+    { "id": "c-ximen", "building": "taipei-ximen", "gives": "gourd" },
+    { "id": "c-xiaonanmen", "building": "taipei-xiaonanmen", "gives": "compass" },
+    { "id": "c-sotokufu", "building": "presidential-office", "gives": "thunder" },
+    { "id": "c-nanmen", "building": "taipei-nanmen", "gives": "heart" },
+    { "id": "c-theater", "building": "national-theater", "gives": "coins" },
+    { "id": "c-dongmen", "building": "taipei-dongmen", "gives": "heart" }
+  ],
+  "perks": [
+    { "id": "atk", "name": "符力加強", "say": "符咒傷害 +1", "max": 3 },
+    { "id": "heart", "name": "多一格血", "say": "血格上限 +1（永久）", "max": 3 },
+    { "id": "rate", "name": "手速變快", "say": "射符間隔 −15%", "max": 3 },
+    { "id": "speed", "name": "輕功", "say": "移動速度 +12%", "max": 3 },
+    { "id": "sight", "name": "靈視", "say": "看得到更遠的鬼、羅盤偵測更遠", "max": 3 },
+    { "id": "suck", "name": "葫蘆吸力", "say": "收妖更快、範圍更大", "max": 3 },
+    { "id": "compass", "name": "時光羅盤續航", "say": "看舊年代的時間 +40%", "max": 2 }
+  ],
+  "folks": {
+    "count": 90,
+    "kinds": [
+      { "id": "uncle", "type": "human", "name": "散步阿伯", "body": "#7d9bc1", "head": "#e9c9a6" },
+      { "id": "grandma", "type": "human", "name": "買菜阿嬤", "body": "#c97b8c", "head": "#ecd0b2" },
+      { "id": "office", "type": "human", "name": "加班上班族", "body": "#4f5d75", "head": "#e6c4a4" },
+      { "id": "student", "type": "human", "name": "補習班學生", "body": "#f0f0ea", "head": "#e6c4a4" },
+      { "id": "shiba", "type": "animal", "name": "柴犬", "body": "#e0a15e", "head": "#e0a15e" },
+      { "id": "cat", "type": "animal", "name": "橘貓", "body": "#eda24e", "head": "#eda24e" },
+      { "id": "pigeon", "type": "animal", "name": "鴿子", "body": "#9aa3ad", "head": "#7d8794" },
+      { "id": "magpie", "type": "animal", "name": "臺灣藍鵲", "body": "#2f6fb8", "head": "#1d2a3a" },
+      { "id": "riceball", "type": "monster", "name": "飯糰怪", "body": "#fbfbf6", "head": "#fbfbf6" },
+      { "id": "cloud", "type": "monster", "name": "雲朵怪", "body": "#dfe8f3", "head": "#dfe8f3" },
+      { "id": "wheelcake", "type": "monster", "name": "車輪餅怪", "body": "#d9a35a", "head": "#d9a35a" }
+    ],
+    "lines": {
+      "human": ["晚上這附近怪怪的，小心喔。", "北門那邊好像有東西在哭。", "妳是學生吧？這麼晚還在外面？", "我小時候這裡還有高架橋呢。", "聽說按住羅盤，可以看到以前的城牆。"],
+      "animal": ["汪！（尾巴搖搖）", "喵～（蹭蹭）", "咕咕咕。", "嘎！（飛走了）"],
+      "monster": ["我不是鬼喔，我是好怪獸！", "要不要吃一口？", "噗嚕噗嚕～", "鬼怪都躲在騎樓下面啦。"]
+    }
+  },
+  "placeNames": { "taipei": "臺北車站", "beimen": "北門", "dongmen": "東門", "nanmen": "南門", "xiaonanmen": "小南門", "ximen": "西門", "dadaocheng": "大稻埕", "yuanshan": "圓山", "keelung": "基隆" },
+  "epochNames": { "taipei-basin": "臺北盆地與府城" },
+  "bikes": 10,
+  "cars": 18
+}

@@ -48,3 +48,4 @@ assert.ok(html.includes('game.webmanifest') && existsSync('public/game.webmanife
 assert.ok(readFileSync('vite.config.js', 'utf8').includes("'game.html'"), 'vite 沒有建置 game.html');
 assert.ok(readFileSync('index.html', 'utf8').includes('./game.html'), '首頁頁尾要有入口');
 console.log('game ok');
+import './game-yokai.test.mjs';   // 夜巡伏魔
