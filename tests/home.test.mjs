@@ -40,3 +40,14 @@ assert.ok(!existsSync('src/shared/home-welcome.js'));
 const js = readFileSync('src/home/home.js', 'utf8');
 assert.ok(/prefers-reduced-motion/.test(js) && /saveData/.test(js), '首頁動態要尊重減少動態與省流量');
 console.log('home ok');
+// 第三期：今日任務帶在首頁緊接時光之窗、3D 頁每日提醒一次、面板每區可收合
+const hjs = readFileSync('src/home/home.js', 'utf8');
+assert.ok(hjs.indexOf('todayBandHTML()') > hjs.indexOf('heroHTML(') && hjs.indexOf('todayBandHTML()') < hjs.indexOf('doorsHTML()'), '今日任務帶要在時光之窗與四扇門之間');
+const band = readFileSync('src/home/today-band.js', 'utf8');
+assert.ok(/CHANNEL\.subscribe/.test(band) && /mountMission/.test(band) && /markToday/.test(band), '任務帶要有問答、小遊戲任務與訂閱');
+const tp = readFileSync('src/shared/today-panel.js', 'utf8');
+assert.ok(/NUDGE_KEY/.test(tp) && /seen === ymd/.test(tp), '3D 頁提醒一天只出現一次');
+const sp = readFileSync('src/shared/scene-panel.js', 'utf8');
+for (const sec of ['story', 'view', 'take']) assert.ok(sp.includes(`data-sec="${sec}"`), '面板 ' + sec + ' 要可收合');
+assert.ok(sp.includes('id="spFold"'), '面板頂端要有全部收合／展開');
+console.log('home phase3 ok');

@@ -9,8 +9,9 @@ import { mountSiteNav } from '../shared/site-nav.js';
 import { sceneHref } from '../shared/registry.js';
 import { TERMS, siteCounts } from '../shared/terms.js';
 import { thumbURL } from '../shared/videos.js';
-import { termOf, lunarOf, lunarLabel, ymdTW } from '../shared/today.js';
 import { WINDOWS, DOORS } from './home-data.js';
+import { todayBandHTML, mountTodayBand } from './today-band.js';
+import { placeDirectory } from '../shared/places.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const get = f => fetch(new URL('data/' + f, document.baseURI)).then(r => r.ok ? r.json() : null).catch(() => null);
@@ -25,9 +26,11 @@ export async function mountHome() {
   const scenes = (reg?.scenes || []).filter(s => s.status === 'live');
   const n = siteCounts({ registry: reg, places, chronicle: chron });
   const root = document.createElement('div'); root.id = 'home'; root.className = 'hm';
-  root.innerHTML = heroHTML(n, (vids?.videos || []).length) + doorsHTML() + placesHTML(scenes, n) + storiesHTML(stories?.stories || [], scenes) + videosHTML(vids?.videos || []) + todayHTML(scenes, today) + endHTML();
+  root.innerHTML = heroHTML(n, (vids?.videos || []).length) + todayBandHTML() + doorsHTML() + placesHTML(scenes, n) + storiesHTML(stories?.stories || [], scenes) + videosHTML(vids?.videos || []) + endHTML();
   document.querySelector('body > main')?.before(root);
   mountSiteNav({ current: 'home' });
+  let items = []; try { items = placeDirectory(places?.places || [], reg?.scenes || []).items; } catch { }
+  mountTodayBand(root, { data: today, items });
   runWindow(root.querySelector('.hm-window'));
   hoverPlay(root);
   reveal(root);
@@ -98,20 +101,6 @@ function videosHTML(videos) {
   <div class="hm-sh"><p class="hm-eyebrow">AI 想像影片・果一ai想</p><h2 id="hm-v-h">最新影片</h2></div>
   <div class="hm-v-grid">${list.map((v, i) => `<a class="hm-vid hm-in" style="--i:${i}" href="./videos.html?v=${encodeURIComponent(v.id)}"><img src="${esc(thumbURL(v.id))}" alt="" loading="lazy"><span class="hm-play" aria-hidden="true"></span><b>${esc(v.title)}</b></a>`).join('')}</div>
   <p class="hm-more-line"><a href="./videos.html">看全部影片 →</a></p>
-</section>`;
-}
-
-function todayHTML(scenes, data) {
-  const NAMES = (data?.terms || []).map(t => t.name); if (NAMES.length < 24) return '';
-  const ymd = ymdTW(), t = termOf(ymd); let lunar = '';
-  try { lunar = lunarLabel(lunarOf(ymd)); } catch { }
-  const pick = scenes.length ? scenes[[...ymd].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % scenes.length] : null;
-  return `<section class="hm-sec hm-today" id="hm-today" aria-labelledby="hm-t-h">
-  <div class="hm-t-card hm-in"><p class="hm-eyebrow">今天・${esc(ymd.replace(/-/g, '/'))}</p>
-    <h2 id="hm-t-h">${esc(NAMES[t.index])}${t.today ? '<small>今天交節</small>' : ''}</h2>
-    <p>農曆${esc(lunar)}・再 ${t.days} 天是${esc(NAMES[t.next])}</p>
-    ${pick ? `<p class="hm-t-pick">今日一處：<a href="${esc(sceneHref(pick))}">${esc(pick.name)} →</a></p>` : ''}
-    <p class="hm-t-note">進 3D 街景後，右上「今天」面板有每日節氣問答，答對蓋章。</p></div>
 </section>`;
 }
 

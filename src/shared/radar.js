@@ -203,7 +203,7 @@ export function mountRadar(src, { host = document.getElementById('viewer') } = {
     if (!document.hidden && big !== 's' && !document.body.classList.contains('clean-view')) {
       let p = null; try { p = src.pose(); } catch { }
       if (p && Number.isFinite(p.x) && Number.isFinite(p.hd)) {
-        const moved = !last || Math.abs(p.x - last.x) > p.span * 0.004 || Math.abs(p.z - last.z) > p.span * 0.004 || Math.abs(((p.hd - last.hd + 540) % 360) - 180) > 0.4 || Math.abs(p.span / last.span - 1) > 0.01 || cv.clientWidth !== last.w;
+        const moved = !last || Math.abs(p.x - last.x) > p.span * 0.004 || Math.abs(p.z - last.z) > p.span * 0.004 || Math.abs(((p.hd - last.hd + 540) % 360) - 180) > 0.4 || Math.abs(p.span / last.span - 1) > 0.01 || cv.clientWidth !== last.w || p.rev !== last.rev;
         if (moved) { draw(p); last = { ...p, w: cv.clientWidth }; }
       }
     }
@@ -245,11 +245,54 @@ export async function radarForWorld(api) {
   const lat0 = 23.7, lng0 = 121, proj = projector(lat0, lng0);
   const geo = await fetch(new URL('data/tw-counties.geo.json', document.baseURI)).then(r => r.json());
   const island = islandBase(geo, proj), points = await placePoints(proj);
+  // 拉近到街區（半徑 6 公里內）時，縣市界底圖只剩一片陸地色 → 改用場景本身由正上方拍的鳥瞰小圖當底（街道、建物、河流都有）
+  const near = await nearBase(api, proj);
+  const bases = [island, null];
   return mountRadar({
-    bases: [island], points, bg: PALETTE.sea,
+    bases, points, bg: PALETTE.sea,
     pose() {
       const v = api.view(); const [x, z] = proj(v.lat, v.lng);
-      return { x, z, hd: ((v.hd % 360) + 360) % 360, span: Math.max(900, Math.min(200000, v.d * 0.5)) };
+      const span = Math.max(900, Math.min(200000, v.d * 0.5));
+      bases[1] = near ? near.update(v, x, z, span) : null;
+      return { x, z, hd: ((v.hd % 360) + 360) % 360, span, rev: near?.rev };
     },
   });
+}
+
+/**
+ * 島嶼全景近距離的鳥瞰底圖：用正交相機從正上方把已載入的 3D 圖磚畫進 256×256 小圖（約每秒最多一次、只在移動後），
+ * 不另外下載資料。回傳 { update(view, x, z, span) → base | null }。
+ */
+export async function nearBase(api, proj, { size = 256, maxSpan = 6000 } = {}) {
+  if (!api?.renderer || !api.scene || !api.frame) return null;
+  let T; try { T = await import('three'); } catch { return null; }
+  const rt = new T.WebGLRenderTarget(size, size), cam = new T.OrthographicCamera(-1, 1, 1, -1, 1, 20000);
+  cam.up.set(0, 0, -1);
+  const cv = document.createElement('canvas'); cv.width = cv.height = size;
+  const c2 = cv.getContext('2d'), img = c2.createImageData(size, size), buf = new Uint8Array(size * size * 4);
+  let base = null, at = null, t0 = 0, rev = 0;
+  return {
+    get rev() { return rev; },
+    update(v, x, z, span) {
+      if (span > maxSpan) return null;
+      const R = span * 1.6, now = performance.now();
+      const stale = !at || Math.hypot(x - at.x, z - at.z) > R * 0.25 || Math.abs(R / at.R - 1) > 0.3;
+      if (stale && now - t0 > 900) {
+        t0 = now;
+        try {
+          const [wx, wz] = api.frame.toWorld(v.lng, v.lat), y = (api.heightAt?.(wx, wz) || 0) + 4000;
+          cam.left = -R; cam.right = R; cam.top = R; cam.bottom = -R; cam.near = 1; cam.far = 12000; cam.updateProjectionMatrix();
+          cam.position.set(wx, y, wz); cam.lookAt(wx, y - 1, wz);
+          const r = api.renderer, prev = r.getRenderTarget(), fog = api.scene.fog; api.scene.fog = null;
+          r.setRenderTarget(rt); r.render(api.scene, cam); r.readRenderTargetPixels(rt, 0, 0, size, size, buf); r.setRenderTarget(prev); api.scene.fog = fog;
+          // WebGL 的列是由下往上，翻過來
+          for (let row = 0; row < size; row++) img.data.set(buf.subarray((size - 1 - row) * size * 4, (size - row) * size * 4), row * size * 4);
+          for (let i = 3; i < img.data.length; i += 4) img.data[i] = 255;
+          c2.putImageData(img, 0, 0);
+          at = { x, z, R }; rev++; base = { canvas: cv, x0: x - R, z0: z - R, w: size, h: size, mpp: 2 * R / size };
+        } catch { return null; }
+      }
+      return base;
+    },
+  };
 }
