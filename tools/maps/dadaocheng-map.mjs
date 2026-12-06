@@ -3,7 +3,7 @@
 // 今世界：OSM 道路與建物（迪化街精緻段的臨街建物除外，改由年代場景的立面店屋代替，昔今同一套街屋）。
 // 昔世界（pastRoads／pastBuildings）：去掉戰後的環河道路與堤防，沿 1930 年代既有街道排連棟街屋（示意 C）。
 import { writeFileSync } from 'node:fs';
-import { readOsm, inRiver, CANAL, CANAL_CORRIDOR, inRiver1884, CANAL_1884, CANAL_1884_CORRIDOR, PONDS_1884, pondRing, QING_ROAD, DIHUA, FOCUS, SITES, POSTWAR_ROAD, roadWidth, project, distToLine, hash, r2 } from './dadaocheng-osm.mjs';
+import { readOsm, inRiver, CANAL, CANAL_CORRIDOR, inRiver1884, CANAL_1884, CANAL_1884_CORRIDOR, PONDS_1884, pondRing, CREEKS_1884, ROADS_1884, FARMS_1884, QING_ROAD, DIHUA, FOCUS, SITES, POSTWAR_ROAD, roadWidth, project, distToLine, hash, r2 } from './dadaocheng-osm.mjs';
 
 const osm = readOsm();
 const area = p => Math.abs(p.reduce((a, q, i) => { const r = p[(i + 1) % p.length]; return a + q[0] * r[1] - r[0] * q[1]; }, 0) / 2);
@@ -80,12 +80,14 @@ for (const b of pastBuildings) b.layer = '1930';
 for (const r of pastRoads) if (!QING_ROAD.test(r.name)) r.layer = '1930';
 
 // ── 昔世界 清末 1884 ── 一兩層閩南街屋（紅瓦兩坡），沿南街、建昌街與小巷排；避開城隍廟、寬水道、池塘與河
-const qingRoads = pastRoads.filter(r => !r.layer), canal84 = { id: 'canal84', name: '水道', width: CANAL_1884_CORRIDOR, points: CANAL_1884 };
-const STREETS_1884 = [[/^迪化街一段$/, .92, [14, 26], [4.2, 7]], [/貴德街/, .8, [10, 16], [4, 6.5]], [/巷$/, .55, [7, 11], [3.6, 5]], [/水道/, .5, [8, 12], [3.6, 5]]];
-const avoid84 = [{ P: SITES.temple, pad: 3 }, ...PONDS_1884.map(p => ({ P: pondRing(p, 3), pad: 0 }))];
+pastRoads.push(...ROADS_1884);
+const qingRoads = pastRoads.filter(r => !r.layer || r.layer === '1884'), canal84 = { id: 'canal84', name: '水道', width: CANAL_1884_CORRIDOR, points: CANAL_1884 };
+const STREETS_1884 = [[/^迪化街一段$/, .92, [14, 26], [4.2, 7]], [/貴德街/, .8, [10, 16], [4, 6.5]], [/^後街$/, .85, [10, 16], [3.8, 6]], [/^清末/, .8, [8, 12], [3.6, 5.5]], [/巷$/, .55, [7, 11], [3.6, 5]], [/水道/, .5, [8, 12], [3.6, 5]]];
+const avoid84 = [{ P: SITES.temple, pad: 3 }, ...PONDS_1884.map(p => ({ P: pondRing(p, 3), pad: 0 })), ...FARMS_1884.map(([x, z]) => ({ P: [[x - 14, z - 22], [x + 14, z - 22], [x + 14, z + 12], [x - 14, z + 12]], pad: 0 }))];
+const creeks84 = CREEKS_1884.map(c => ({ id: 'creek', name: '溝圳', width: c.w + 4, points: c.points }));
 const grid84 = new Map(), index84 = P => { const c = centre(P); for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) { const k = key(c[0] + i * GRID, c[1] + j * GRID); if (!grid84.has(k)) grid84.set(k, []); grid84.get(k).push(P); } };
 const clash84 = P => { const c = centre(P); return (grid84.get(key(c[0], c[1])) || []).some(Q => P.some(q => inPoly(q, Q)) || Q.some(q => inPoly(q, P)) || inPoly(c, Q)); };
-const near84 = (P, self) => [...qingRoads, canal84].some(r => r !== self && P.some(q => distToLine(q, r.points) < r.width / 2 + .4));
+const near84 = (P, self) => [...qingRoads, canal84, ...creeks84].some(r => r !== self && P.some(q => distToLine(q, r.points) < r.width / 2 + .4));
 let qing = 0;
 for (const [re, density, [d0, d1], [h0, h1]] of STREETS_1884) for (const road of [...qingRoads, canal84].filter(r => re.test(r.name))) {
   const P = road.points, off = road.width / 2 + .6;
@@ -103,6 +105,14 @@ for (const [re, density, [d0, d1], [h0, h1]] of STREETS_1884) for (const road of
       pastBuildings.push({ id: 'qh' + n, name: '', type: 'house', height: r2(h0 + hash(n + 7) * (h1 - h0)), points: Q, layer: '1884', style: 'minnan' }); index84(Q); qing++;
     }
   }
+}
+
+// 田中三合院：正身（北）＋東西護龍，一層閩南紅瓦
+for (const [i, [x, z]] of FARMS_1884.entries()) {
+  const R = (x0, z0, x1, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]].map(q => q.map(r2));
+  [R(x - 10, z - 12, x + 10, z - 5), R(x - 10, z - 5, x - 5, z + 8), R(x + 5, z - 5, x + 10, z + 8)].forEach((Q, k) =>
+    pastBuildings.push({ id: `farm${i}-${k}`, name: '', type: 'house', height: k ? 3.4 : 4.2, points: Q, layer: '1884', style: 'minnan' }));
+  qing += 3;
 }
 
 // 地點定位點（app.js places 的 dadaocheng；legacy-landmarks.js 從這裡抽）：霞海城隍廟前的迪化街
