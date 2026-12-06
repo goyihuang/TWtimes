@@ -30,7 +30,7 @@
 | tiny-maps | <https://github.com/marselnenaj/tiny-maps> | 離線快取、島嶼配色、雷達小地圖 | 網站 | MIT（資料 ODbL） | 待辦 | [評估](evals/tiny-maps-評估.md) | ⑤⑧（來自今昔） |
 | origami_weather | — | 天氣卡：閃電、流星、陣風 | 網站 | GPL-3.0 | 借構想 | — | 今昔 PR #38 雷雨颱風流星（來自今昔） |
 | CineMap | — | 逐格算圖＋導演流程 | 片場 | 無授權 | 借構想 | [評估](evals/自動生成3D場景-評估.md) | 今昔 PR #42（來自今昔） |
-| forma | <https://github.com/wrong-nebula/forma> | 給 AI 用的無頭 CAD 建模 | 網站、遊戲、角色庫、片場 | GPL-3.0 | 借構想 | [評估](evals/forma-評估.md) | 品質關卡破面檢查、四視圖；12/05 複查 v0.4.5 新增牆體特徵與組裝規劃，結論不變（來自今昔）；劇本平台 9c／9d：只當本機外部工具（CLI／MCP）做攤車、亭仔腳等道具白模，GPL 不可打包進網頁（來自影視台） |
+| forma | <https://github.com/wrong-nebula/forma> | 給 AI 用的無頭 CAD 建模 | 網站、遊戲、角色庫、片場 | GPL-3.0 | 借構想 | [評估](evals/forma-評估.md) | 品質關卡破面檢查、四視圖；12/05 複查 v0.4.5 新增牆體特徵與組裝規劃，結論不變（來自今昔）；劇本平台 9c／9d：只當本機外部工具（CLI／MCP）做攤車、亭仔腳等道具白模，GPL 不可打包進網頁（來自影視台）；12/06 複查 v0.4.5 新增 GLB 匯入與場景零件保留、跨引擎「目標規劃器」，主程式仍 GPL、結論不變；配套的 BoneDry（綁骨動畫）、Jolteon（無頭算圖）、Hullyeah 是 MIT 可另評（來自影視台） |
 | OpenGeoWorld（perezjoan） | <https://github.com/perezjoan/opengeoworld> | 任意點用開放資料在瀏覽器蓋 3D 城市，空拍機⇄步行，匯出 GLB／GeoJSON／3D Tiles | 網站、遊戲、片場 | MIT（立面貼圖 CC0 但為 AI 生成歐式，不用） | 借構想 | [評估](evals/opengeoworld-評估.md) | 12/05：資料可信度四分類（①）、Overpass 多台競速、立面一開間貼圖規格、河岸堤防切牆（來自今昔）；劇本平台 9c：先用線上版匯出街區灰模當運鏡底景，片場再支援匯入外部 GLB；Esri 航照商用受限、Sentinel-2 不可商用（來自影視台） |
 | craft-anything | <https://github.com/storytold/craft-anything> | 研究原作→重做→截圖比對→改進 | 網站、遊戲 | MIT／Apache | 借構想 | [評估](evals/craft-anything-評估.md) | ①②③ 信心度、三寬度比對、設計刻度（來自今昔） |
 | Blender | <https://www.blender.org> | 建模、Rigify 綁骨、形狀鍵捏臉 | 網站、遊戲、角色庫 | GPL（產出歸使用者） | 本機工具 | [評估](evals/3D角色製作工具鏈-評估.md) | 本機 Blender（來自今昔） |
