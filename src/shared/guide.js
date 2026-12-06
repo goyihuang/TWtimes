@@ -38,9 +38,9 @@ export function flyInto(from, target, { label = '' } = {}) {
 /**
  * 提示卡貼在 target 旁（下方優先，放不下就上方），箭頭指著 target。
  * actions：[{ label, primary, onClick }]；auto：幾毫秒後自己收起（滑鼠停在卡上不收）。
- * 回傳 { close() }；收起時一律飛進 target。
+ * 回傳 { close() }；收起時飛進 target（給 into 就飛進 into：例如場景裡的泡泡收起後飛進「今天」）。
  */
-export function coach(target, { title = '', body = '', actions = [], auto = 15000, seal = '' } = {}) {
+export function coach(target, { title = '', body = '', actions = [], auto = 15000, seal = '', into = null } = {}) {
   if (!target || !target.isConnected) return null;
   document.querySelector('.gd-coach')?.remove();
   const card = document.createElement('div'); card.className = 'gd-coach'; card.setAttribute('role', 'note'); card.setAttribute('aria-label', title);
@@ -64,10 +64,11 @@ export function coach(target, { title = '', body = '', actions = [], auto = 1500
     removeEventListener('resize', place); removeEventListener('scroll', place);
     const rect = card.getBoundingClientRect(); card.classList.add('out');
     setTimeout(() => card.remove(), 220);
-    return flyInto(rect, target);
+    const to = typeof into === 'function' ? into() : into;
+    return flyInto(rect, to && to.isConnected ? to : target);
   };
   card.querySelector('.gd-x').onclick = close;
-  for (const b of card.querySelectorAll('.gd-acts button')) b.onclick = () => { const a = actions[+b.dataset.i]; close(); a?.onClick?.(); };
+  for (const b of card.querySelectorAll('.gd-acts button')) b.onclick = () => { const a = actions[+b.dataset.i]; a?.onClick?.(); close(); };
   const arm = () => { clearTimeout(timer); if (auto) timer = setTimeout(close, auto); };
   card.addEventListener('pointerenter', () => clearTimeout(timer)); card.addEventListener('pointerleave', arm); arm();
   return { el: card, close };

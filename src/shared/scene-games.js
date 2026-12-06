@@ -220,7 +220,7 @@ export async function mountSceneGames(api, { viewer, place, panelHost = null, st
   }, 2500);
 
   return {
-    open, onEra,
+    open, onEra, start,
     dispose() { removeEventListener('tw-stamp', onStamp); removeEventListener('storage', onStorage); chip.remove(); side?.remove(); layer.remove(); },
   };
 }

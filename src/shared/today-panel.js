@@ -7,6 +7,9 @@ import { loadThemes, themeForDate } from './themes.js';
 import { BIRTHDAYS } from './temples.js';
 import { CHANNEL } from './videos.js';
 import { coach, flyInto } from './guide.js';
+import { loadQuests, questDone, tidy, dropQuest } from './quests.js';
+import { sceneTasks, progressOf } from './scene-games-logic.js';
+import { loadSave as loadGame } from '../game/logic.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const WEEK = '日一二三四五六';
@@ -44,6 +47,28 @@ export async function mountTodayPanel(slot, { items = [], hereId = null, now = n
     if (!a) return; gameBox.insertAdjacentHTML('afterbegin', '<h4>小遊戲・時光走讀 <small>自己的連續天數，和上面分開算</small></h4>'); render();
   }).catch(err => console.warn('今日任務', err));
 
+  // 任務收納：偶遇泡泡接下的任務（quests.js）＋各地 3D 現場任務的完成度（scene-games.json）
+  let scenes = [];
+  (async () => {
+    const get = u => fetch(new URL(u, document.baseURI)).then(r => r.json());
+    const [cfg, wd] = await Promise.all([get('data/scene-games.json'), get('data/wonders.json').catch(() => ({}))]);
+    scenes = await Promise.all(Object.entries(cfg.places || {}).map(async ([place, c]) => ({ place, cfg: c, level: await get(`data/game/${c.level}.json`), wonders: wd.places?.[place]?.stamps || [] })));
+    render();
+  })().catch(err => console.warn('任務收納', err));
+  const herePlace = new URLSearchParams(location.search).get('place');
+  function inboxHTML(st) {
+    const game = loadGame().done, ctx = { stamps: st, game }, list = tidy(loadQuests(), ctx);
+    const rows = list.map(q => { const ok = questDone(q, ctx), here = q.place && q.place === herePlace;
+      return `<div class="td-task ${ok ? 'done' : ''}"><i aria-hidden="true">${ok ? '✓' : esc(q.seal || '任')}</i><div><b>${esc(q.title)}</b>${q.hint && !ok ? `<span>${esc(q.hint)}</span>` : ''}</div>
+        ${ok ? '<small>完成</small>' : `<span class="td-qa"><a class="td-go" href="${esc(q.href || './')}" ${here ? 'data-here="1"' : ''}>${here ? '就在這裡 →' : '去那裡 →'}</a><button class="td-drop" data-drop="${esc(q.id)}" aria-label="不做了" title="不做了">×</button></span>`}</div>`; }).join('');
+    const sc = scenes.map(x => { const p = progressOf(sceneTasks(x.level, x.cfg, { done: game, stamps: st, wonders: x.wonders }));
+      return `<a class="td-scene ${p.all ? 'ok' : ''}" href="./?place=${encodeURIComponent(x.place)}&games=1" style="--p:${p.total ? p.got / p.total : 0}"><i aria-hidden="true">${p.all ? '完' : esc(x.cfg.seals?.hunt || '任')}</i>${esc(x.level.name)}現場任務 <b>${p.got}／${p.total}</b></a>`; }).join('');
+    const open = list.filter(q => !questDone(q, ctx)).length;
+    return `<section class="td-inbox"><h4>任務收納 <small>${open ? `進行中 ${open} 個・` : ''}在 3D 場景偶遇、接下的任務都收在這裡</small></h4>
+      ${rows || '<p class="td-sub">在 3D 街景裡逛逛，偶爾會冒出泡泡：建築要你看看它、屋頂上有東西在動、遇到小臺……接下的任務會收到這裡。</p>'}
+      ${sc ? `<div class="td-scenes">${sc}</div>` : ''}</section>`;
+  }
+
   let rendered = false;
   function visit(id) { if (pick && id === pick.id && !loadToday().days[ymd]?.visit) { markToday(ymd, { visit: true }); render(); } }
 
@@ -58,6 +83,7 @@ export async function mountTodayPanel(slot, { items = [], hereId = null, now = n
     btn.title = '今天：節氣、節日、今日一處和小問答';
     btn.innerHTML = `<span class="td-seal" aria-hidden="true">${esc(tName.slice(-1))}</span>
       <span class="td-txt"><small><b class="td-k">今天</b> ${md(ymd)}（${wd}）・農曆${esc(lunar)}</small><strong>${esc(term.today ? `今天${tName}` : tName)}${festLine ? `<em>・${esc(festLine)}</em>` : ''}${pick ? `<em class="td-pickl">・今日一處 ${esc(pick.name)}</em>` : ''}</strong></span>
+      ${(() => { const st2 = loadStamps(), g2 = loadGame().done, n2 = loadQuests().filter(q => !questDone(q, { stamps: st2, game: g2 })).length; return n2 ? `<b class="td-qn" title="任務收納：進行中 ${n2} 個">任 ${n2}</b>` : ''; })()}
       ${todo ? `<b class="td-dot" aria-label="今日任務完成 ${done}／${tasks.length}">${done}/${tasks.length}</b>` : '<b class="td-dot ok" aria-label="今日任務全部完成">完</b>'}`;
     btn.style.setProperty('--td-p', tasks.length ? done / tasks.length : 0);
     btn.classList.toggle('td-all', !todo);
@@ -89,7 +115,10 @@ export async function mountTodayPanel(slot, { items = [], hereId = null, now = n
       </section>
       <div class="td-foot"><span class="td-terms" title="每個節氣期間答對一次問答，就蓋那個節氣的章">${data.terms.map(t => `<i class="${st[termStampId(t.name)] ? 'on' : ''}" title="${esc(t.name)}"></i>`).join('')}</span>
         <span>節氣章 <b>${got}</b>／24${n ? `・連續 ${n} 天` : ''}</span></div>`;
+    pop.querySelector('.td-tasks').insertAdjacentHTML('afterend', inboxHTML(st));
     pop.querySelector('.td-foot').before(gameBox);
+    for (const b of pop.querySelectorAll('[data-drop]')) b.onclick = () => dropQuest(b.dataset.drop);
+    for (const a of pop.querySelectorAll('[data-here]')) a.onclick = e => { e.preventDefault(); toggle(false); };
     pop.querySelector('.td-x').onclick = () => toggle(false);
     for (const b of pop.querySelectorAll('.td-opts button')) b.onclick = () => {
       const i = +b.dataset.i, ok = i === q.answer;
@@ -105,6 +134,8 @@ export async function mountTodayPanel(slot, { items = [], hereId = null, now = n
     if (open) pop.querySelector('.td-x')?.focus();
   }
   btn.onclick = () => toggle();
+  addEventListener('tw-quests', () => render());
+  addEventListener('tw-stamp', () => setTimeout(render, 50));
   addEventListener('keydown', e => { if (e.key === 'Escape' && !pop.hidden) { toggle(false); btn.focus(); } });
   addEventListener('pointerdown', e => { if (!pop.hidden && !slot.contains(e.target)) toggle(false); });
   render(); visit(hereId);

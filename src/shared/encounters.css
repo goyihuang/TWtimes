@@ -1,0 +1,32 @@
+/* 3D 場景偶遇泡泡（src/shared/encounters.js）：像建設遊戲頭上的任務泡泡；貼在 3D 物件上、過一陣子自己淡掉 */
+.ec-bub{position:absolute;z-index:3;left:0;top:0;transform:translate(-50%,calc(-100% - 12px));display:flex;align-items:center;gap:7px;max-width:230px;padding:5px 13px 5px 5px;border-radius:24px;
+  background:#fffdf7f2;color:#253d35;border:0;box-shadow:0 6px 18px #1b2a2340,0 0 0 2px #fff;font:700 12.5px/1.3 "Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif;cursor:pointer;
+  animation:ec-pop .55s cubic-bezier(.2,1.5,.4,1),ec-bob 3.2s ease-in-out .6s infinite;transition:opacity .25s}
+.ec-bub::after{content:"";position:absolute;left:50%;bottom:-9px;width:14px;height:14px;margin-left:-7px;background:inherit;transform:rotate(45deg);border-radius:0 0 4px 0;box-shadow:3px 3px 6px #1b2a2320;z-index:-1}
+.ec-bub span{text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ec-bub:hover{background:#fff}
+.ec-ico{position:relative;flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:#a34730;color:#fff6ea;font:700 16px Georgia,"Noto Serif TC",serif;font-style:normal;overflow:hidden}
+.ec-ico img{width:100%;height:100%;object-fit:cover}
+.k-look .ec-ico{background:#2f6f8f}.k-find .ec-ico{background:#c08a2a}.k-task .ec-ico{background:#a34730}.k-char .ec-ico{background:#f3d48d;box-shadow:0 0 0 2px #e7c98f}
+/* 剩下的時間：圖示外一圈慢慢縮短 */
+.ec-life{position:absolute;left:3px;top:50%;width:38px;height:38px;margin-top:-19px;pointer-events:none;transform:rotate(-90deg)}
+.ec-life circle{fill:none;stroke:#e7c98f;stroke-width:2.5;stroke-dasharray:100.5;stroke-dashoffset:0;animation:ec-life var(--life,22s) linear forwards}
+@keyframes ec-life{to{stroke-dashoffset:100.5}}
+.ec-bub.off{opacity:0;pointer-events:none}
+.ec-bub.out{opacity:0;transform:translate(-50%,calc(-100% - 4px)) scale(.6);transition:opacity .35s,transform .35s}
+.ec-bub.used{opacity:0;pointer-events:none;animation:none}
+@keyframes ec-pop{0%{opacity:0;transform:translate(-50%,calc(-100% + 6px)) scale(.3)}100%{opacity:1;transform:translate(-50%,calc(-100% - 12px)) scale(1)}}
+@keyframes ec-bob{50%{transform:translate(-50%,calc(-100% - 17px))}}
+body.clean-view .ec-bub,body.flying .ec-bub{display:none}
+@media (prefers-reduced-motion:reduce){.ec-bub{animation:none}.ec-life circle{animation:none}}
+@media (max-width:620px){.ec-bub{max-width:170px;font-size:11.5px}.ec-ico{width:28px;height:28px}}
+/* 角色搭話（提示卡裡） */
+.ec-talk{display:flex;gap:9px;align-items:flex-start;margin-top:4px}
+.ec-face{flex:none;width:46px;height:46px;border-radius:50%;object-fit:cover;background:#f3d48d}
+.ec-talk p{margin:2px 0!important}
+.ec-opts{display:flex;flex-direction:column;gap:5px;margin-top:6px!important}
+.ec-opts button,.ec-take{text-align:left;padding:5px 9px;border-radius:6px;border:1px solid #c9a98f;background:#fffaf2;color:#253d35;font:600 12.5px inherit;cursor:pointer}
+.ec-opts button:hover,.ec-take:hover{border-color:#a34730}
+.ec-r{background:#f3ecdd;border-radius:7px;padding:6px 8px}.ec-r small{display:inline-block;margin-left:6px;color:#a34730;font-weight:700}
+.ec-take{margin-top:5px;display:inline-block}
+.ec-note{font-size:10.5px!important;color:#8a7a68}

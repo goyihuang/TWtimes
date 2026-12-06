@@ -30,6 +30,7 @@ import { mountSceneStats, sceneOfPage } from './scene-stats.js';
 import { mountSceneVideos } from './scene-videos.js';
 import { scenePlaceKey } from './registry.js';
 import { mountSceneGames, placeGames } from './scene-games.js';
+import { mountEncounters } from './encounters.js';
 
 const el = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, k => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[k]));
@@ -93,7 +94,7 @@ export function mountScenePanel({ title, en, story = '', host = el('scenePanel')
   const stage = el('stage');
   if (stage && !el('walkHint')) stage.insertAdjacentHTML('beforeend', '<div id="walkHint" hidden></div>');
 
-  let api = null, studio = null, wonders = null, wonderSeq = 0, themes = null, sceneGames = null;
+  let api = null, studio = null, wonders = null, wonderSeq = 0, themes = null, sceneGames = null, encounters = null;
   const fxHost = el('viewer') || el('stage')?.parentElement;
   const fx = fxHost ? mountWeatherFx(fxHost, { hour: () => api?.state?.hour ?? 12 }) : null;
   // 今昔對照頁（compare.html）：依目前地點、年代、鏡位帶過去；畫面左上也放一顆
@@ -251,6 +252,11 @@ export function mountScenePanel({ title, en, story = '', host = el('scenePanel')
     mountWonders(a, { viewer: el('viewer'), bookHost: el('spWonders'), status, onHour: h => ui.onHour(h) })
       .then(w => { if (seq !== wonderSeq || api !== a) { w?.dispose(); return; } wonders = w; window.twWonders = w; })
       .catch(err => console.warn('wonders', err));
+    // 偶遇泡泡（src/shared/encounters.js）：隨機冒出、一陣子就消失的「看我」「找東西」「找不同」「角色搭話」
+    encounters?.dispose(); encounters = null;
+    mountEncounters(a, { viewer: el('viewer'), place: scenePlaceKey(a.placeKey, location.search), games: () => sceneGames, status })
+      .then(e => { if (seq !== wonderSeq || api !== a) { e?.dispose(); return; } encounters = e; window.twEncounters = e; })
+      .catch(err => console.warn('偶遇泡泡', err));
     // 節日換裝主題層（src/shared/themes.js）：春節、中秋、跨年；日期內自動套用
     themes?.dispose(); themes = null;
     mountThemes(a, { host: el('spTheme'), status, onHour: h => ui.onHour(h) })

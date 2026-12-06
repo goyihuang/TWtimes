@@ -51,3 +51,15 @@
 .ss-today.td-stamp .td-seal{animation:td-stamp .8s cubic-bezier(.2,1.6,.4,1)}
 @keyframes td-stamp{0%{transform:scale(1.8);opacity:.2}60%{transform:scale(.92);opacity:1}100%{transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){.ss-today.td-stamp .td-seal{animation:none}}
+/* 任務收納（偶遇泡泡接下的任務、各地現場任務） */
+.td-inbox{border-top:1px solid #e2d9c6;padding-top:10px;margin-top:10px}
+.td-inbox .td-task i{font-family:Georgia,"Noto Serif TC",serif}
+.td-drop{margin-left:4px;font-size:16px;line-height:1;color:#9a8a78;background:none;border:0;cursor:pointer}
+.td-scenes{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.td-scene{display:inline-flex;align-items:center;gap:6px;padding:4px 10px 4px 4px;border-radius:16px;background:#253d35;color:#fff6e3!important;font-size:12px;text-decoration:none}
+.td-scene i{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;font:700 11px Georgia,"Noto Serif TC",serif;font-style:normal;color:#fff6ea;background:radial-gradient(#a34730 62%,transparent 64%),conic-gradient(#e7c98f calc(var(--p)*360deg),#ffffff33 0)}
+.td-scene b{color:#f3d48d}
+.td-scene.ok{background:#3f6b4f}
+.td-qa{display:flex;align-items:center;white-space:nowrap}
+.td-qn{flex:none;display:grid;place-items:center;height:20px;padding:0 7px;border-radius:10px;background:#253d35;color:#f3d48d;font:700 11px var(--sans);white-space:nowrap}
+@media (max-width:760px){.td-qn{display:none}}
