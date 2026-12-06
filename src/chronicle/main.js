@@ -94,6 +94,7 @@ function storyCard(s) {
       <h3>${esc(s.title)}</h3>
       <p>${esc(s.text)}</p>
       ${go ? `<div class="c-gos">${go}</div>` : ''}
+      <div class="c-game" data-story="${esc(s.id)}"></div>
       ${notesHTML(s)}
       ${read}
       <div class="c-meta"><span class="c-tags">${tags}</span>${src ? `<small class="c-src">出處：${src}</small>` : ''}<button type="button" class="c-link" data-copy="${esc(s.id)}" title="複製這則故事的連結">連結</button></div>
@@ -110,6 +111,10 @@ function render() {
     return `<section class="c-period" id="p-${p.id}" data-period="${p.id}"><h2><span>${esc(p.label)}</span><small>${esc(p.en || '')}</small><em>${esc(rangeText(p))}</em></h2>${inP.map(storyCard).join('')}${p.to == null ? indicatorsHTML(tmd) : ''}</section>`;
   }).join('') : `<p class="c-empty">沒有符合的故事。<button type="button" id="emptyReset">清除篩選</button></p>`;
   $('emptyReset')?.addEventListener('click', resetAll);
+  // 遊戲邀請（遊戲台 src/game/invites.js）：這則故事有對應的鬼或關卡，就在按鈕列下方放一顆；沒有就不放
+  const slots = [...document.querySelectorAll('.c-game[data-story]')];
+  if (slots.length) import('../game/invites.js').then(m => slots.forEach(el => m.mountInvite(el, { story: el.dataset.story })))
+    .catch(err => console.warn('遊戲邀請', err));
   $('count').innerHTML = (state.scene ? `<b>${esc(sceneById.get(state.scene)?.name)}</b> 的故事・` : '') + (res.length === stories.length ? `共 ${stories.length} 則，依年代排序` : `符合 ${res.length} / ${stories.length} 則`) + (state.scene ? '<button type="button" id="allScenes">看全部年代記</button>' : '');
   $('allScenes')?.addEventListener('click', () => { state.scene = null; render(); });
   const n = state.periods.length + state.themes.length + state.cities.length + (state.only3d ? 1 : 0) + (state.scene ? 1 : 0);

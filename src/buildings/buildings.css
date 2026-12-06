@@ -114,3 +114,4 @@ a{color:inherit}
   .bv-info{max-height:none;border-left:0}
   .bv-years button{min-width:70px}
 }
+.bv-game:empty{display:none}.bv-game{margin:4px 0 8px}

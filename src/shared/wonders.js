@@ -299,7 +299,7 @@ export async function mountWonders(api, { viewer, bookHost, status = () => {}, o
     if (!award(id, placeKey)) return;
     sound('stamp'); sealFlash(viewer, st); book?.render();
     const p = progress(stamps);
-    status(p.done ? `蓋到「${st.name}」，這裡的章蓋齊了：印章帖裡可以開啟「祭典之夜」` : `蓋到一枚章：「${st.name}」（${p.got}／${p.total}）`);
+    status(p.done ? `蓋到「${st.name}」，這裡的章蓋齊了：印章帖裡可以開啟「祭典之夜」` : `蓋到一枚章：「${st.name}」（${p.got}／${p.total}）・到時光走讀還有更多可以收集`);
   }
   if (bookHost && stamps.length) book = mountStampBook(bookHost, { list: stamps, festivalOn: () => festival, onFestival: setFestival });
 

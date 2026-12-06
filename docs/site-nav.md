@@ -30,10 +30,19 @@
 
 ## 手機底部分頁列與全站頁尾（2026-12-04）
 
-- **手機（≤640 px）**：主選單改成畫面底部的六欄分頁列（圖示在上、字在下），頁首只留品牌與本頁工具。全部只用 CSS（`site-nav.css`），HTML 不變。
+- **手機（≤640 px）**：主選單改成畫面底部的七欄分頁列（圖示在上、字在下），頁首只留品牌與本頁工具。全部只用 CSS（`site-nav.css`），HTML 不變。
   - `--site-tabbar` 是分頁列高度（含 iPhone 安全區），`body` 自動留出底部空間；貼底的 toast 已往上讓。新頁面有貼底元件時用 `bottom: calc(var(--site-tabbar) + 14px)`。
   - 祖先若有 `backdrop-filter`／`transform`，`position:fixed` 會失效，手機上一律拿掉（`body *:has(.site-nav)`）。
-  - 主選單項目數改了，要一起改 `repeat(6,1fr)`（`tests/site-nav.test.mjs` 會檢查）。
+  - 主選單項目數改了，要一起改 `repeat(7,1fr)`（`tests/site-nav.test.mjs` 會檢查）。
   - 橫拿手機（高度 ≤430 px）不顯示分頁列，讓 3D 畫面滿版。
 - **全站頁尾**：`mountSiteNav` 會自動在內容頁（圖鑑、建物、服飾、對照、年代記、故事、影片、關於、條款、學習區）底部加一組頁尾（`mountSiteFooter`）。3D 街景、全臺地圖、片場等全螢幕操作頁不放；頁面已有 `<footer>` 或 `<body data-no-footer>` 也不放。連結清單在 `footerLinks()`。
 - 全臺地圖（平面）頁的瀏覽方式「圖鑑」改名「清單」，避免和主選單的「圖鑑」撞名。
+
+## 時光走讀進主選單與遊戲邀請（2026-12-06）
+
+- 主選單第七項「時光走讀」（`game.html`），旁邊標紅色「新」字；瀏覽器有遊戲存檔（`tw-game-v1` 或 `tw-yokai-v1`）就不再標（`NAV_NEW`）。頁尾與首頁頁尾不再重複放。
+- 遊戲台的 `src/game/invites.js` 接在五處（這個地方沒有遊戲就什麼都不放）：
+  - 3D 場景面板「場景」區（一直展開那區）：`mountInvite(#spGame, { place })`，地點代號用 `scenePlaceKey()`（`registry.js`；時代層是 `tw:taipei-basin`）。
+  - 「今天」面板：今日小任務下方 `mountMission`（遊戲自己的連續天數，和節氣問答分開算）。
+  - 年代記每則故事按鈕列下方、故事頁 `story.html` 結尾按鈕上方、建物詳細頁連結列下方。
+  - 印章帖與蓋章提示加一句「到時光走讀還有更多可以收集」。

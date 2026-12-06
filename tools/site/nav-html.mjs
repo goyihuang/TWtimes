@@ -9,6 +9,7 @@ const ICON = {
   chronicle: '<path d="M3 4h7l2 2 2-2h7v15h-7l-2 2-2-2H3zM12 6v14"/>',
   studio: '<path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="3.7"/>',
   videos: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3z"/>',
+  game: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v4.5l3 2"/><path d="M4 4l3 3M20 4l-3 3"/>',
 };
 const TITLE = {
   scene: '3D 今昔街景：同一個鏡位拖曳時間軸看百年變化',
@@ -17,10 +18,12 @@ const TITLE = {
   chronicle: '臺灣年代記：從史前到今天的圖文故事與捲動專題，每則可進入對應的 3D 場景',
   studio: '今昔片場：用各年代建物搭景、設定運鏡與天氣日夜，錄成影片',
   videos: 'AI 想像影片：果一ai想的音樂 MV 與今昔影片，每支都能跳到對應的 3D 場景',
+  game: '時光走讀（小遊戲）：找不同、夜巡收服年代殘影、每日任務',
 };
-const ID = { scene: 'navScene', world: 'navWorld', zukan: 'navZukan', chronicle: 'navChronicle', studio: 'navStudio', videos: 'navVideos' };
+const NEW = { game: true };   // 旁邊標「新」（site-nav.js 在玩過之後拿掉）
+const ID = { scene: 'navScene', world: 'navWorld', zukan: 'navZukan', chronicle: 'navChronicle', studio: 'navStudio', videos: 'navVideos', game: 'navGame' };
 export const navHTML = (idOverrides = {}) => `<nav class="site-nav" aria-label="主選單">${NAV_ITEMS.map(([k, label, href]) =>
-  `<a data-nav="${k}" id="${idOverrides[k] || ID[k]}" href="${href}" title="${TITLE[k]}"><svg aria-hidden="true" viewBox="0 0 24 24">${ICON[k]}</svg>${label}</a>`).join('')}</nav>`;
+  `<a data-nav="${k}" id="${idOverrides[k] || ID[k]}" href="${href}" title="${TITLE[k]}"><svg aria-hidden="true" viewBox="0 0 24 24">${ICON[k]}</svg>${label}${NEW[k] ? '<i class="nav-new" aria-label="新功能">新</i>' : ''}</a>`).join('')}</nav>`;
 export const brandHTML = `<a href="./" class="site-brand" title="回今昔街影首頁"><span class="site-mark" aria-hidden="true">街</span><span>今昔街影<small>FORMOSA STREET ATLAS</small></span></a>`;
 
 const PAGES = { 'index.html': {}, 'map.html': { world: 'to3d' }, 'chronicle.html': {}, 'compare.html': {}, 'studio.html': {}, 'buildings.html': {}, 'about.html': {}, 'videos.html': {}, 'story.html': {}, 'learn.html': {}, 'terms.html': {}, 'wardrobe.html': {}, 'zukan.html': {}, 'buildlog.html': {} };

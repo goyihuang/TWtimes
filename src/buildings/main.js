@@ -194,9 +194,17 @@ function openBuilding(b, vi) {
   $('years').onclick = e => { const btn = e.target.closest('button'); if (!btn) return; const i = +btn.dataset.i; history.replaceState(null, '', linksFor(b, i).self); openBuilding(b, i); };
   $('dSources').innerHTML = b.sources.map(s => `<li>${s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.label)} ↗</a>` : esc(s.label)}</li>`).join('') + (b.todo ? `<li class="todo">待補：${esc(b.todo)}</li>` : '');
   $('dLicense').textContent = data.license;
-  renderLinks(); renderQc();
+  renderLinks(); renderQc(); if (first) mountGame(b);
   for (const btn of $('years').children) btn.setAttribute('aria-selected', String(+btn.dataset.i === vi));
   showModel(b, vi, first);
+}
+// 遊戲邀請（遊戲台 src/game/invites.js）：這棟建物附近有時光走讀的鬼或關卡，就在連結列下方放一顆；沒有就不放
+let gameSeq = 0;
+function mountGame(b) {
+  const host = $('dGame'), seq = ++gameSeq; host.replaceChildren();
+  const box = document.createElement('div');
+  import('../game/invites.js').then(m => m.mountInvite(box, { building: b.id }))
+    .then(x => { if (x && seq === gameSeq) host.append(box); }).catch(err => console.warn('遊戲邀請', err));
 }
 function renderLinks() {
   const { b, vi } = cur, L = linksFor(b, vi), v = b.versions[vi];

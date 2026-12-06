@@ -19,7 +19,7 @@
 .td-sub{color:var(--muted);font-size:12.5px!important}
 .td-theme{font-size:12.5px!important;color:#7a3b26;background:#f6e6d6;border-radius:3px;padding:4px 8px}
 .td-gods{font-size:12.5px!important;color:#5b1c10;background:#fbeee6;border-left:3px solid #d2386c;border-radius:3px;padding:4px 8px}.td-gods a{display:block;margin-top:2px;color:#b3261e}
-.td-tasks h4 small{font:400 11.5px var(--sans);color:var(--muted);margin-left:6px}
+.td-tasks h4 small,.td-game h4 small{font:400 11.5px var(--sans);color:var(--muted);margin-left:6px}
 .td-task{display:grid;grid-template-columns:24px 1fr auto;gap:10px;align-items:start;padding:8px 0}
 .td-task>i{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;border:1.5px solid #9fac98;font:700 12px var(--sans);font-style:normal;color:#405443}
 .td-task.done>i{background:#4d6b52;border-color:#4d6b52;color:#fff}
@@ -40,3 +40,4 @@
   .td-dot{position:absolute;margin:-30px 0 0 28px}
   .td-pop{position:fixed;left:0;right:0;bottom:0;top:auto;width:auto;max-height:82dvh;border-radius:12px 12px 0 0}
 }
+.td-game:empty{display:none}.td-game .game-mission{margin:6px 0 0}
