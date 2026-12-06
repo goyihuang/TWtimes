@@ -48,7 +48,7 @@ for (const s of modelSites()) {
 // 時間軸：每處的歷史年代都能直接開到那個場景的那一年
 {
   const want = { 'taichung-station': ['./?place=station&year=1930', 5], 'taipei-station': ['./?place=taipei&year=1891', 4], 'kaohsiung-station': ['./?place=kaohsiung&era=past', 1],
-    'changhua-station': ['./?place=changhua&era=1905', 4], 'anping-zeelandia': ['./?place=anping&era=1644', 3], 'taipei-dihua': ['./?place=dadaocheng&year=1884', 4], 'tainan-station': ['./?place=tainan&era=1920', 4], 'keelung-station': ['./?place=keelung&era=1891', 4] };
+    'changhua-station': ['./?place=changhua&era=1905', 4], 'anping-zeelandia': ['./?place=anping&era=1644', 3], 'taipei-dihua': ['./?place=dadaocheng&year=1884', 5], 'tainan-station': ['./?place=tainan&era=1920', 4], 'keelung-station': ['./?place=keelung&era=1891', 4] };
   for (const [place, [first, n]] of Object.entries(want)) {
     const eras = await pastErasForPlace(place, readEras);
     assert(eras.length === n && eras[0].goto === first, `${place} 街景時間軸 ${eras.length} 個歷史年代，第一個 ${eras[0]?.goto}`);

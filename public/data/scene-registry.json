@@ -88,7 +88,7 @@
       "id": "dadaocheng", "name": "大稻埕・迪化街", "nameEn": "Dadaocheng · Dihua Street", "aliases": ["大稻埕", "迪化街", "永樂町", "永樂町通", "永樂市場", "霞海城隍廟", "城隍廟", "永樂座", "貴德街", "延平北路", "太平町", "島都物語"],
       "city": "臺北市", "district": "大同區", "lat": 25.05527, "lng": 121.51, "coordSource": "OSM（public/dadaocheng-map.js，霞海城隍廟一帶）",
       "types": ["市場", "宗教建築", "河川水岸"], "themes": ["百貨與商業"], "buildingStatus": "現存", "tags": ["清末", "日治", "老街", "南北貨", "茶行", "城隍廟", "永樂座", "城隍祭", "臺北大空襲", "老好"],
-      "eras": [{ "year": "1884", "period": "qing" }, { "year": "1923", "period": "japanese" }, { "year": "1930", "period": "japanese" }, { "year": "1945", "period": "japanese" }, { "year": "今", "period": "modern" }], "eraFile": "dadaocheng",
+      "eras": [{ "year": "1884", "period": "qing" }, { "year": "1915", "period": "japanese" }, { "year": "1923", "period": "japanese" }, { "year": "1930", "period": "japanese" }, { "year": "1945", "period": "japanese" }, { "year": "今", "period": "modern" }], "eraFile": "dadaocheng",
       "thumbnail": "thumbs/dadaocheng.jpg",
       "summary": "同一條迪化街走過一百四十年：清末 1884 年的南街、建昌街已是茶葉與南北貨集散地，今西寧北路一帶還是寬水道；1930 年代的永樂町通兩側是紅磚、洗石子立面的長條街屋，霞海城隍廟、永樂市場與巷內的永樂座都在這一段，街西不遠就是淡水河岸；今天街屋尺度大致保留，市場改建成永樂布業商場，河岸被堤防隔開。街道配置參考《島都物語》的永樂町還原。",
       "sources": [{ "label": "OpenStreetMap", "url": "https://www.openstreetmap.org/#map=18/25.0553/121.5100" }],

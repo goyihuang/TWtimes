@@ -445,7 +445,7 @@
         const rt = new T.CanvasTexture(rc); rt.colorSpace = T.SRGBColorSpace; rt.wrapS = rt.wrapT = T.RepeatWrapping; rt.anisotropy = 8;
         const roofM = new T.MeshStandardMaterial({ map: rt, roughness: .82, side: T.DoubleSide });
         const D2 = { double: true }, brickM = mat({ color: '#f4e2d6', tex: 'brick' }, D2), limeM = mat('#e4dbc8', D2), baseM = mat('#a39d90', D2), woodM = mat('#5a3d2b', D2), ridgeM = mat('#8a3d2c', D2), lampM = mat({ color: '#c8402e', roughness: .5 }, D2),
-          teaM = mat('#a9875a', D2), sackM = mat('#d4c6a4', D2), pitM = mat('#6f6a60', D2);
+          teaM = mat('#a9875a', D2), sackM = mat('#d4c6a4', D2), pitM = mat('#6f6a60', D2), redM = mat({ color: '#e8b8a0', tex: 'brick' }, D2), trimM = mat('#ece4d2', D2);
         frontM.side = T.DoubleSide;
         // 從街上看本地 +x 在觀者左手邊：u 反過來排，字才不會左右顛倒
         const atlasUV = ([x, y, w, h]) => [(x + w) / 1024, 1 - (y + h) / 1024, x / 1024, 1 - y / 1024];
@@ -492,6 +492,33 @@
             return top;
           };
           const wallM = L.wall === 'lime' ? limeM : brickM, H1 = 3.5, H = L.f === 2 ? 6.4 : H1, wk = 1.9, fd = Math.min(d, 8.5);
+          // 洋樓立面（日治初期改建）：紅磚亭仔腳兩柱、二樓兩扇拱窗、白色腰帶與簷口、女兒牆＋中央小山頭；後面仍是兩坡瓦頂
+          if (L.west) {
+            const HW = 6.6;
+            bx(baseM, -hw + .02, hw - .02, 0, .18, 0, wk); bx(baseM, -hw + .1, hw - .1, 0, .3, wk, fd);
+            for (const e of [-1, 1]) bx(redM, e < 0 ? -hw + .02 : hw - .5, e < 0 ? -hw + .5 : hw - .02, 0, H1, 0, .48);
+            bx(wallM, -hw + .02, -hw + .26, .3, HW, .48, fd); bx(wallM, hw - .26, hw - .02, .3, HW, .48, fd);
+            bx(wallM, -hw + .26, hw - .26, .3, HW, fd - .24, fd, false);
+            bx(redM, -hw + .5, hw - .5, H1 - .45, H1, 0, .3);
+            bx(baseM, -hw + .26, hw - .26, H1 - .12, H1, .3, wk);
+            bx(redM, -hw + .02, hw - .02, H1, HW, 0, .3, false);
+            bx(trimM, -hw - .04, hw + .04, H1 - .06, H1 + .14, -.1, .34); bx(trimM, -hw - .1, hw + .1, HW - .08, HW + .14, -.16, .4);
+            bx(redM, -hw + .02, hw - .02, HW + .14, HW + .95, .02, .3); bx(trimM, -hw - .04, hw + .04, HW + .95, HW + 1.07, -.04, .36);
+            const pw = Math.min(w * .36, 1.8); tri(trimM, [-pw, HW + 1.07, -.02], [pw, HW + 1.07, -.02], [0, HW + 1.75, -.02], [0, 0, 1, 0, .5, 1]);
+            for (const e of [-1, 1]) bx(trimM, e * (hw - .25) - .2, e * (hw - .25) + .2, HW + .95, HW + 1.45, -.02, .34);
+            const ww = Math.min(w * .3, 1.2);
+            for (const e of [-1, 1]) { const cx = e * w * .22; quad(frontM, [cx - ww / 2, H1 + .55, -.01], [cx + ww / 2, H1 + .55, -.01], [cx + ww / 2, H1 + 2.1, -.01], [cx - ww / 2, H1 + 2.1, -.01], atlasUV(L.open ? R.blind : R.win));
+              bx(trimM, cx - ww / 2 - .12, cx + ww / 2 + .12, H1 + 2.1, H1 + 2.4, -.08, .04); bx(trimM, cx - ww / 2 - .08, cx + ww / 2 + .08, H1 + .45, H1 + .55, -.12, .04); }
+            bx(woodM, -hw + .5, hw - .5, 2.95, 3.05, wk, wk + .2);
+            quad(frontM, [-hw + .5, .3, wk - .01], [hw - .5, .3, wk - .01], [hw - .5, 2.95, wk - .01], [-hw + .5, 2.95, wk - .01], atlasUV(L.open ? R.shop : R.door));
+            bx(wallM, -hw + .26, hw - .26, 2.95, H1 - .12, wk, wk + .24, false);
+            if (L.sign >= 0) { const sw = Math.min(w * .62, 2.6); quad(frontM, [-sw / 2, H1 + 2.55, -.17], [sw / 2, H1 + 2.55, -.17], [sw / 2, H1 + 2.95, -.17], [-sw / 2, H1 + 2.95, -.17], signUV(L.sign)); }
+            if (L.goods === 'tea') for (let i = 0; i < 3; i++) bx(teaM, -hw + .7 + i * .75, -hw + 1.35 + i * .75, .18, .82 + (i % 2) * .5, wk - .95, wk - .25);
+            roof(-hw, hw, .6, fd + .45, HW - .3, 1.9, wallM);
+            if (d >= 16) { const z0 = fd + 3.5, H2 = 3.4; bx(pitM, -hw + .3, hw - .3, 0, .08, fd, z0, true); bx(wallM, hw - 1.9, hw - .02, .3, 3, fd, z0); roof(hw - 1.9, hw - .02, fd - .2, z0 + .2, 3, .5, wallM);
+              bx(wallM, -hw + .02, -hw + .26, .3, 2.6, fd, z0); bx(wallM, -hw + .02, hw - .02, .3, H2, z0, d); roof(-hw, hw, z0 - .45, d + .4, H2 + .05, 2.1, wallM); }
+            continue;
+          }
           // 前落
           bx(baseM, -hw + .1, hw - .1, 0, .3, wk, fd);
           bx(wallM, -hw + .02, -hw + .26, .3, H, L.f === 2 ? 0 : wk, fd); bx(wallM, hw - .26, hw - .02, .3, H, L.f === 2 ? 0 : wk, fd);
