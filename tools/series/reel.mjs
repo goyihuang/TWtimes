@@ -63,14 +63,14 @@ const labelPos = await page.evaluate(({ cam, labels }) => {
 const t0 = Date.now();
 for (let i = 0; i < frames.length; i++) {
   const { scrub, cam } = frames[i];
-  const data = await page.evaluate(({ scrub, cam }) => {
+  const data = await page.evaluate(({ scrub, cam, fogScale }) => {
     const a = window.stationScene || window.tainan || window.streetAtlas, T = a.THREE || window.THREE, c = a.camera, r = a.renderer;
     (a.scrubTc || a.scrub)(scrub[0], scrub[1], Math.min(1, scrub[2] * 1.0001));
     c.position.set(...cam.eye); c.lookAt(...cam.look); c.fov = cam.fov; c.near = Math.min(8, Math.max(.3, cam.eye[1] * .02)); c.updateProjectionMatrix();
-    const fog = a.scene.fog; if (fog) { window.__fog0 ??= fog.density; fog.density = window.__fog0 * Math.min(1, Math.max(0.15, 45 / cam.eye[1])); }
+    const fog = a.scene.fog; if (fog) { window.__fog0 ??= fog.density; fog.density = window.__fog0 * Math.min(1, Math.max(0.15, 45 / cam.eye[1])) * fogScale; }
     if (a.post) { a.post.grade.uniforms.uFade.value = 0; a.post.composer.render(0); } else r.render(a.scene, c);
     return r.domElement.toDataURL('image/jpeg', 0.93);
-  }, { scrub, cam });
+  }, { scrub, cam, fogScale: R.fogScale ?? 1 });
   writeFileSync(join(work, 'f', String(i).padStart(4, '0') + '.jpg'), Buffer.from(data.split(',')[1], 'base64'));
   if (i % 30 === 0) console.log(`${i + 1}/${frames.length}  ${((Date.now() - t0) / 1000).toFixed(0)}s`);
 }
