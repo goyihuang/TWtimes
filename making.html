@@ -12,9 +12,12 @@
   </section>
   <section id="gate" class="mk-gate" hidden></section>
   <div id="entries" aria-live="polite"></div>
-  <details class="mk-admin" id="admin"><summary>站長上傳花絮包</summary>
-    <p>用 <code>node tools/making/pack.mjs &lt;資料夾&gt;</code> 做好花絮包（.json），輸入站長碼後選檔上傳。同一個專題再上傳會整份換掉。</p>
-    <form id="upForm"><input name="admin" type="password" placeholder="站長碼" autocomplete="off" required><input name="file" type="file" accept=".json,application/json" required><button>上傳</button></form>
+  <details class="mk-admin" id="admin"><summary>站長區</summary>
+    <div id="adminLogin"><p>這台裝置輸入一次站長碼就會記住一年（同時解鎖全站支持者功能、查每月通行碼不用再打碼）。換裝置或按「在這台裝置登出」要再輸入一次。</p>
+      <form id="loginForm"><input name="u" autocomplete="username" value="站長" hidden><input name="admin" type="password" placeholder="站長碼" autocomplete="current-password" required><button>記住這台裝置</button></form></div>
+    <div id="adminOn" hidden><p>✓ 這台裝置已是站長模式。 <a href="./code.html">查本月通行碼</a></p>
+      <p>用 <code>node tools/making/pack.mjs &lt;資料夾&gt;</code> 做好花絮包（.json），選檔上傳。同一個專題再上傳會整份換掉。</p>
+      <form id="upForm"><input name="file" type="file" accept=".json,application/json" required><button>上傳花絮包</button></form></div>
     <p id="upMsg" role="status"></p>
   </details>
 </main>

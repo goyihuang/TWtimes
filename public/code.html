@@ -9,6 +9,7 @@
   body { font: 16px/1.7 system-ui, "Noto Sans TC", sans-serif; background: #f5efe4; color: #2a2118; margin: 0; padding: 24px; }
   main { max-width: 640px; margin: 0 auto; background: #fffaf2; border: 1px solid #d9cbb4; border-radius: 12px; padding: 24px; }
   h1 { font-size: 22px; margin: 0 0 8px; }
+  [hidden] { display: none !important; }
   .row { display: flex; gap: 8px; margin: 16px 0; }
   input { flex: 1; font: inherit; padding: 8px 12px; border: 1px solid #b9a689; border-radius: 8px; }
   button { font: inherit; padding: 8px 16px; border: 0; border-radius: 8px; background: #8e2f20; color: #fff; cursor: pointer; }
@@ -24,7 +25,8 @@
 <main>
   <h1>本月支持者通行碼（站長用）</h1>
   <p class="muted">通行碼每月 1 日（臺灣時間）自動換新，不用改後台。輸入站長碼（Cloudflare 的 SUPPORTER_CODE）查看，再把下面的貼文複製到 FB「訂閱者限定」貼文和 Ko-fi 會員貼文。新月份頭 7 天，上個月的碼也還能用。</p>
-  <form class="row" id="f"><input id="admin" type="password" autocomplete="current-password" placeholder="站長碼" required><button>查看</button></form>
+  <form class="row" id="f"><input autocomplete="username" value="站長" hidden><input id="admin" type="password" autocomplete="current-password" placeholder="站長碼" required><button>查看</button></form>
+  <p class="muted" id="remember" hidden>✓ 這台裝置已記住站長身分，不用再打站長碼。</p>
   <p id="msg" class="err" hidden></p>
   <div id="out" hidden>
     <section>
@@ -53,17 +55,28 @@ ${c.code}
 解鎖後可以：影片無浮水印、1080p～4K、最長 10 分鐘，下載照片、3D 模型與素材包。
 
 通行碼每月 1 日換新，請不要分享到公開的地方，謝謝 🙏`;
-$('f').onsubmit = async (e) => {
-  e.preventDefault(); $('msg').hidden = true;
+// 站長通行證（making.html 站長區「記住這台裝置」或這頁第一次查詢時拿到，存在支持者通行證同一位置）
+const STORE = 'twtimes.supporter.v1';
+const savedAdmin = () => { try { const t = JSON.parse(localStorage.getItem(STORE) || 'null')?.token || ''; const p = JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); return p.via === 'admin' && p.exp * 1000 > Date.now() ? t : null; } catch { return null; } };
+async function look(body) {
+  $('msg').hidden = true;
   try {
-    const r = await fetch(api + '/api/supporter/month', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ admin: $('admin').value }) });
+    const r = await fetch(api + '/api/supporter/month', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     const j = await r.json();
     if (!r.ok) throw new Error(j.msg || '查詢失敗');
     $('curLabel').textContent = `${nice(j.current.month)}（本月）`; $('cur').textContent = j.current.code;
     $('nextLabel').textContent = `${nice(j.next.month)}（下個月）`; $('next').textContent = j.next.code;
     $('post').value = postText(j.current); $('out').hidden = false;
-  } catch (err) { $('msg').textContent = err.message; $('msg').hidden = false; }
+    return true;
+  } catch (err) { $('msg').textContent = err.message; $('msg').hidden = false; return false; }
+}
+$('f').onsubmit = async (e) => {
+  e.preventDefault(); const code = $('admin').value;
+  if (await look({ admin: code })) {   // 第一次打對就記住這台裝置
+    try { const r = await fetch(api + '/api/supporter/admin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ admin: code }) }); const j = await r.json(); if (j.token) { localStorage.setItem(STORE, JSON.stringify({ token: j.token, checked: Date.now() })); $('f').hidden = true; $('remember').hidden = false; } } catch { }
+  }
 };
+if (savedAdmin()) { $('f').hidden = true; $('remember').hidden = false; look({ adminToken: savedAdmin() }); }
 $('copy').onclick = async () => { $('post').select(); try { await navigator.clipboard.writeText($('post').value); } catch { document.execCommand('copy'); } $('copy').textContent = '已複製'; setTimeout(() => $('copy').textContent = '複製貼文', 1500); };
 </script>
 </body>

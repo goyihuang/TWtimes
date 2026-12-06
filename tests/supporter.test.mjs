@@ -150,4 +150,23 @@ assert.ok(readFileSync('public/app.js', 'utf8').includes('twtimesRequireSupporte
   assert.equal((await making({ request: mreq({ token: live, topic: '../x' }), env: menv })).status, 400);
   assert.ok(readFileSync('vite.config.js', 'utf8').includes('making.html'), '花絮頁要進建置');
 }
+
+// 站長模式：站長碼換一年期站長通行證，可代替站長碼上傳花絮、查每月碼；一般支持者通行證不行
+{
+  const { onRequestPost: adminApi } = await import('../functions/api/supporter/admin.js');
+  const { onRequestPost: making } = await import('../functions/api/supporter/making.js');
+  const aenv = { TOKEN_SECRET: SECRET, SUPPORTER_CODE: 'ADMIN-CODE-2', SUPPORTERS: kv() };
+  const r = (path, b) => new Request('https://twtimes.pages.dev/api/supporter/' + path, { method: 'POST', body: JSON.stringify(b), headers: { 'CF-Connecting-IP': '8.8.8.' + Math.floor(Math.random() * 250) } });
+  assert.equal((await adminApi({ request: r('admin', { admin: 'nope-nope' }), env: aenv })).status, 401);
+  const { token: at } = await (await adminApi({ request: r('admin', { admin: 'admin code 2' }), env: aenv })).json();
+  assert.equal(decodePass(at).via, 'admin', '站長通行證');
+  assert.ok(decodePass(at).exp - Date.now() / 1000 > 300 * DAY, '至少記住大半年');
+  const pack = { title: 'T', entries: [{ title: 'a' }], images: [] };
+  assert.equal((await making({ request: r('making', { adminToken: at, topic: 't2', pack }), env: aenv })).status, 200, '站長通行證可上傳');
+  const sup = await signPass(SECRET, { via: 'code', exp: Math.floor(Date.now() / 1000) + DAY });
+  assert.equal((await making({ request: r('making', { adminToken: sup, topic: 't2', pack }), env: aenv })).status, 401, '一般支持者不能上傳');
+  assert.equal((await monthApi({ request: r('month', { adminToken: at }), env: aenv })).status, 200, '站長通行證可查每月碼');
+  assert.equal((await monthApi({ request: r('month', { adminToken: sup }), env: aenv })).status, 401);
+  assert.equal((await making({ request: r('making', { token: at, topic: 't2' }), env: aenv })).status, 200, '站長也是支持者');
+}
 console.log('supporter ok');

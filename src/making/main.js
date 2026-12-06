@@ -1,6 +1,6 @@
 // 專題製作花絮（making.html?topic=…）：支持者限定。內容放在 Cloudflare KV，經 /api/supporter/making 拿；網站原始碼裡沒有花絮文字和圖。
 import { mountSiteNav } from '../shared/site-nav.js';
-import { readPass, revalidate, mountSupporterBox, apiBase } from '../shared/supporter.js';
+import { readPass, revalidate, mountSupporterBox, apiBase, isAdminDevice, adminToken, adminLogin } from '../shared/supporter.js';
 
 mountSiteNav({ current: 'chronicle' });
 const $ = id => document.getElementById(id);
@@ -44,15 +44,27 @@ $('entries').addEventListener('click', e => {
 });
 $('lightbox').addEventListener('click', () => $('lightbox').close());
 
+function adminUI() {
+  const on = isAdminDevice();
+  $('adminLogin').hidden = on; $('adminOn').hidden = !on;
+  if (on || location.hash === '#admin') $('admin').open = true;
+}
+$('loginForm').addEventListener('submit', async e => {
+  e.preventDefault(); const msg = $('upMsg'); msg.textContent = '確認中…';
+  const r = await adminLogin(e.target.admin.value.trim());
+  msg.textContent = r.ok ? '已記住這台裝置。' : r.msg;
+  if (r.ok) { adminUI(); show(); }
+});
 $('upForm').addEventListener('submit', async e => {
-  e.preventDefault(); const f = e.target, msg = $('upMsg');
-  const file = f.file.files[0]; if (!file) return;
+  e.preventDefault(); const msg = $('upMsg');
+  const file = e.target.file.files[0]; if (!file) return;
   msg.textContent = '上傳中…';
   try {
     const pack = JSON.parse(await file.text());
-    const r = await api({ admin: f.admin.value, topic, pack });
+    const r = await api({ adminToken: adminToken(), topic, pack });
     msg.textContent = r.ok ? `完成：${r.entries} 則、${r.images} 張圖。` : (r.msg || '上傳失敗');
     if (r.ok) show();
   } catch { msg.textContent = '檔案不是花絮包 JSON'; }
 });
+adminUI();
 show();
