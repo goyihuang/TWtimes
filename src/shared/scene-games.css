@@ -1,0 +1,65 @@
+/* 3D 現場任務（src/shared/scene-games.js）：左上「現場任務」、蓋在 3D 畫面上的一層任務單／找不同／問答 */
+.sg-chip{pointer-events:auto;display:flex;align-items:center;gap:7px;padding:3px 10px 3px 3px!important;border-radius:20px!important;background:#253d35e8!important;color:#fff6e3!important;border:1px solid #e7c98f88!important;font:700 12px var(--sans,sans-serif)!important;box-shadow:0 2px 10px #0003;cursor:pointer}
+.sg-chip:hover{background:#1c302ae8!important}
+.sg-chip span b{color:#f3d48d;font-family:Georgia,serif;margin-left:2px}
+.sg-ring{--p:0;position:relative;flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:conic-gradient(#e7c98f calc(var(--p)*360deg),#ffffff33 0)}
+.sg-ring b{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#a34730;color:#fff6ea;font:700 12px Georgia,"Noto Serif TC",serif}
+.sg-chip.all .sg-ring b{background:#b8382a;box-shadow:0 0 0 2px #f3d48d}
+.sg-side{display:flex;align-items:center;gap:10px;width:100%;margin:2px 0 6px;padding:9px 11px;border-radius:10px;background:#253d35;color:#fff6e3;text-align:left;cursor:pointer}
+.sg-side:hover{background:#1c302a}
+.sg-side span{flex:1;min-width:0}.sg-side strong{display:block;font-size:13px}.sg-side small{display:block;font-size:11px;opacity:.82;line-height:1.4}
+.sg-side em{flex:none;font:700 11px var(--sans,sans-serif);font-style:normal;background:#f3d48d;color:#3a2e28;padding:2px 9px;border-radius:9px}
+body.clean-view .sg-chip{display:none}
+
+.sg-layer{position:absolute;inset:0;z-index:6;display:grid;place-items:center;padding:14px;background:#14201bb0;backdrop-filter:blur(2px)}
+.sg-card{position:relative;width:min(640px,100%);max-height:100%;overflow:auto;padding:14px 16px 14px;border-radius:12px;background:#fbf6ea;color:#253d35;box-shadow:0 20px 60px #0007;animation:sg-in .35s cubic-bezier(.16,1,.3,1);font-family:var(--sans,sans-serif)}
+@keyframes sg-in{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}
+.sg-head{display:flex;align-items:center;gap:10px;border-bottom:1px solid #d9cfbd;padding-bottom:8px;margin-bottom:10px}
+.sg-head>div{flex:1;min-width:0}.sg-head small{font:10px Georgia,serif;letter-spacing:.14em;color:#a34730}.sg-head h3{margin:0;font:700 19px var(--serif,serif);letter-spacing:.05em}
+.sg-count{font:700 15px Georgia,serif;color:#a34730}
+.sg-x,.sg-head .sg-back{font-size:22px;line-height:1;width:32px;height:32px;border-radius:50%;color:#5a4a3a}
+.sg-x:hover,.sg-head .sg-back:hover{background:#eee3cf}
+.sg-tasks{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.sg-tasks li{display:flex;align-items:center;gap:11px;padding:8px 10px;border-radius:8px;background:#fffdf6;border:1px solid #e4d9c4}
+.sg-tasks li.ok{background:#f1f4ea}
+.sg-tasks li span{flex:1;min-width:0}.sg-tasks strong{display:block;font:700 14.5px var(--serif,serif)}.sg-tasks small{display:block;font-size:11.5px;color:#66705f}
+.sg-seal{flex:none;display:grid;place-items:center;width:38px;height:38px;border:2px dashed #c3b49b;border-radius:5px;color:#b2a48c;font:700 19px Georgia,"Noto Serif TC",serif}
+.sg-seal.on{border:0;background:#b8382a;color:#fff6ea;rotate:-6deg;box-shadow:inset 0 0 0 3px #fff6ea55}
+.sg-card button.primary,.sg-tasks button,.sg-acts button{padding:7px 13px;border-radius:6px;font-weight:700;font-size:13px;border:1px solid #a34730;color:#a34730;background:#fffaf2}
+.sg-card button.primary{background:#a34730;color:#fff}
+.sg-book{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:6px;margin:10px 0 2px}
+.sg-book span{display:flex;align-items:center;gap:7px;padding:5px 7px;border-radius:7px;background:#f3ecdd;font-size:11px;color:#6d6555;line-height:1.3}
+.sg-book b{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:4px;border:1.5px dashed #c3b49b;font:700 14px Georgia,"Noto Serif TC",serif;color:#b2a48c}
+.sg-book span.on{color:#2d3f34;background:#f6e7df}.sg-book span.on b{border:0;background:#b8382a;color:#fff6ea}
+.sg-foot{font-size:11.5px;color:#66705f;margin-top:10px}.sg-foot a{color:#a34730;text-decoration:underline}
+.sg-intro{font-size:13px;margin:0 0 8px}
+.sg-pic{position:relative;border-radius:8px;overflow:hidden;cursor:crosshair;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.sg-pic img{display:block;width:100%;height:auto}
+.sg-pic .sg-old{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .15s}.sg-pic .sg-old.on{opacity:1}
+.sg-era{position:absolute;left:8px;top:8px;background:#253d35d8;color:#fff6e3;font:700 12px var(--serif,serif);padding:3px 9px;border-radius:12px}
+.sg-mark{position:absolute;border:3px solid #f3d48d;border-radius:8px;box-shadow:0 0 0 2px #253d3599,0 0 14px #f3d48d;pointer-events:none}
+.sg-mark.ok{animation:sg-pop .35s ease-out}.sg-mark.hint{border-style:dashed;border-color:#fff;animation:sg-blink .5s 3}
+.sg-miss{position:absolute;transform:translate(-50%,-50%);color:#e2493b;font:700 22px sans-serif;text-shadow:0 0 4px #fff;pointer-events:none;animation:sg-pop .3s}
+@keyframes sg-pop{from{transform:scale(1.25);opacity:0}to{opacity:1}}
+@keyframes sg-blink{50%{opacity:.2}}
+.sg-acts{display:flex;gap:8px;flex-wrap:wrap;margin:9px 0 0}
+.sg-peek.on{background:#253d35!important;border-color:#253d35!important}
+.sg-say{font-size:12.5px;line-height:1.6;margin:8px 0 0;min-height:2.6em;color:#3d4d43}
+.sg-conf{display:inline-block;font:700 10px Georgia;padding:0 5px;border-radius:3px;background:#ddd;color:#333}.sg-conf.cA{background:#cfe5c9}.sg-conf.cB{background:#f2e3b5}.sg-conf.cC{background:#ead7cf}
+.sg-guide{display:flex;gap:11px;align-items:flex-start;margin-bottom:10px}
+.sg-ava{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#f3d48d;color:#3a2e28;font:700 21px Georgia,"Noto Serif TC",serif}
+.sg-guide small{font-size:11px;color:#66705f}.sg-guide p{margin:2px 0 0;font:700 16px/1.5 var(--serif,serif)}
+.sg-opts{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.sg-opts button{padding:10px;border-radius:8px;background:#fffdf6;border:1px solid #d9cfbd;font-size:14px;text-align:left}
+.sg-opts button:not(:disabled):hover{border-color:#a34730}
+.sg-opts button.ok{background:#dfeed8;border-color:#5f8a57}.sg-opts button.no{background:#f6dcd6;border-color:#b8382a}
+.sg-why{margin-top:9px;font-size:13px;line-height:1.6;background:#f3ecdd;border-radius:8px;padding:9px 11px}
+.sg-why b{margin-right:5px}.sg-why small{display:block;color:#7a705f;font-size:11px;margin:3px 0 8px}
+.sg-res{text-align:center;padding:10px 4px}
+.sg-res h3{font:700 22px var(--serif,serif);margin:12px 0 4px}.sg-res p{font-size:13.5px;margin:4px 0}.sg-res .sg-acts{justify-content:center}
+.sg-note{color:#66705f;font-size:12px!important}
+.sg-big{display:inline-grid;place-items:center;width:84px;height:84px;border-radius:10px;background:#b8382a;color:#fff6ea;font:700 44px Georgia,"Noto Serif TC",serif;rotate:-7deg;box-shadow:inset 0 0 0 4px #fff6ea66,0 6px 18px #5a1d1255}
+.sg-big.stamp{animation:sg-stamp .6s cubic-bezier(.2,1.6,.4,1)}
+@keyframes sg-stamp{0%{transform:scale(2.3);opacity:0}55%{transform:scale(.92);opacity:1}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.sg-card,.sg-big.stamp,.sg-mark.ok{animation:none}}
+@media (max-width:620px){.sg-layer{padding:6px}.sg-card{padding:11px}.sg-opts{grid-template-columns:1fr}.sg-chip span{font-size:11px}}

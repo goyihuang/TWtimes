@@ -29,6 +29,7 @@ import { requireSupporter } from './supporter.js';
 import { mountSceneStats, sceneOfPage } from './scene-stats.js';
 import { mountSceneVideos } from './scene-videos.js';
 import { scenePlaceKey } from './registry.js';
+import { mountSceneGames, placeGames } from './scene-games.js';
 
 const el = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, k => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[k]));
@@ -92,7 +93,7 @@ export function mountScenePanel({ title, en, story = '', host = el('scenePanel')
   const stage = el('stage');
   if (stage && !el('walkHint')) stage.insertAdjacentHTML('beforeend', '<div id="walkHint" hidden></div>');
 
-  let api = null, studio = null, wonders = null, wonderSeq = 0, themes = null;
+  let api = null, studio = null, wonders = null, wonderSeq = 0, themes = null, sceneGames = null;
   const fxHost = el('viewer') || el('stage')?.parentElement;
   const fx = fxHost ? mountWeatherFx(fxHost, { hour: () => api?.state?.hour ?? 12 }) : null;
   // 今昔對照頁（compare.html）：依目前地點、年代、鏡位帶過去；畫面左上也放一顆
@@ -122,7 +123,7 @@ export function mountScenePanel({ title, en, story = '', host = el('scenePanel')
       if (!api.keepCaption) { set('viewYear', e.year); set('viewName', e.name); set('viewEnglish', e.en || en); set('modelInfo', `${e.year}・${e.name}（第 ${i + 1}／${api.eras.length} 個年代）　${matchMedia('(hover: hover)').matches ? '拖曳時間軸或按 [ ] 切換年代' : '拖曳下方時間軸切換年代'}`); }
       set('story', e.story);
       renderEvidence(e);
-      studio?.refresh(); refreshCompare();
+      studio?.refresh(); refreshCompare(); sceneGames?.onEra(i);
     },
     onShot(i) {
       if (!api) return;
@@ -265,11 +266,15 @@ export function mountScenePanel({ title, en, story = '', host = el('scenePanel')
   function mountGameInvite(a) {
     const host = el('spGame'); if (!host) return;
     host.replaceChildren(); const seq = ++gameSeq, place = scenePlaceKey(a.placeKey, location.search);
+    sceneGames?.dispose(); sceneGames = null;
     if (!place) return;
-    const box = document.createElement('div');
-    import('../game/invites.js').then(m => m.mountInvite(box, { place }))
-      .then(x => { if (x && seq === gameSeq) host.append(box); })
-      .catch(err => console.warn('遊戲邀請', err));
+    // 有「現場任務」的地點（public/data/scene-games.json）：小遊戲直接在 3D 畫面上玩（src/shared/scene-games.js），不再邀去另一頁
+    placeGames(place).then(cfg => {
+      if (seq !== gameSeq || api !== a) return;
+      if (cfg) return mountSceneGames(a, { viewer: el('viewer'), place, panelHost: host, status }).then(g => { if (seq !== gameSeq || api !== a) { g?.dispose(); return; } sceneGames = g; window.twSceneGames = g; });
+      const box = document.createElement('div');
+      return import('../game/invites.js').then(m => m.mountInvite(box, { place })).then(x => { if (x && seq === gameSeq) host.append(box); });
+    }).catch(err => console.warn('遊戲邀請', err));
   }
   function sync() { if (!api) return; ui.onEra(api.state.era); ui.onShot(api.state.shot ?? 0); ui.onWalk(!!api.state.walk); (api.toggles || []).forEach(t => t.button?.setAttribute('aria-pressed', String(!!t.on()))); }
   function toggleClean() { const c = document.body.classList.toggle('clean-view'); el('cleanView').setAttribute('aria-pressed', String(c)); }
