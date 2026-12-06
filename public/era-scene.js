@@ -580,6 +580,8 @@
         g.add(im);
       },
       // 合併：items 裡的圖項先蓋在暫存群組，再依材質合併成一個網格（攤販、電線桿這類很多小方塊的東西，省 draw call）
+      // 挑夫、船夫等積木小人：用 merged 蓋，但品質檢查把整組當人群（小人身上的扁擔、竹簍本來就互相穿過）
+      porters(g, it) { B.merged(g, it); },
       merged(g, it) {
         const tmp = new T.Group(); for (const sub of it.items) add(tmp, sub); tmp.updateMatrixWorld(true);
         const by = new Map(), keep = [];

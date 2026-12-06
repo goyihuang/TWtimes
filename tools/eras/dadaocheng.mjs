@@ -109,11 +109,22 @@ const QING_GEO = (() => { const geo = readFileSync(new URL('../../public/dadaoch
 // 小巷走到水道邊就架木板橋
 const QING_BRIDGES = QING_GEO.pastRoads.filter(r => (!r.layer || r.layer === '1884') && /巷$/.test(r.name)).flatMap(r => [[r.points[0], r.points[1]], [r.points.at(-1), r.points.at(-2)]])
   .filter(([q]) => distToLine(q, CANAL_1884) < CANAL_1884_W / 2 + 3)
-  .map(([q, o]) => { const c = project(q, CANAL_1884); void c; return { at: q, yaw: r2(Math.atan2(o[0] - q[0], o[1] - q[1]) * 1000) / 1000 }; });
+  .map(([q, o]) => ({ at: q, yaw: r2(Math.atan2(o[0] - q[0], o[1] - q[1]) * 1000) / 1000, w: 3 }))
+  // 建昌街（今貴德街）跨過水道南口：較寬的石板橋
+  .concat((() => { const out = []; for (const r of QING_GEO.pastRoads.filter(r => r.name === '貴德街')) for (let i = 0; i < r.points.length - 1; i++) for (let j = 0; j < CANAL_1884.length - 1; j++) {
+    const [a, b] = [r.points[i], r.points[i + 1]], [c, d] = [CANAL_1884[j], CANAL_1884[j + 1]], den = (b[0] - a[0]) * (d[1] - c[1]) - (b[1] - a[1]) * (d[0] - c[0]); if (!den) continue;
+    const t = ((c[0] - a[0]) * (d[1] - c[1]) - (c[1] - a[1]) * (d[0] - c[0])) / den, u = ((c[0] - a[0]) * (b[1] - a[1]) - (c[1] - a[1]) * (b[0] - a[0])) / den;
+    if (t >= 0 && t <= 1 && u >= 0 && u <= 1) out.push({ at: [r2(a[0] + t * (b[0] - a[0])), r2(a[1] + t * (b[1] - a[1]))], yaw: r2(Math.atan2(b[0] - a[0], b[1] - a[1]) * 1000) / 1000, w: 6, stone: true });
+  } return out; })());
+// 水道在陸地上的一段（兩端出口伸進淡水河，土堤只做到岸邊）；水面多伸進河裡 2 m 接住河面
+const CANAL84_LAND = CANAL_1884.map((p, i, A) => { if (!inRiver1884(p)) return p; const q = A[i === 0 ? 1 : i - 1]; let lo = 0, hi = 1; for (let k = 0; k < 20; k++) { const m = (lo + hi) / 2, x = [p[0] + (q[0] - p[0]) * m, p[1] + (q[1] - p[1]) * m]; if (inRiver1884(x)) lo = m; else hi = m; } return [r2(p[0] + (q[0] - p[0]) * hi), r2(p[1] + (q[1] - p[1]) * hi)]; })
+  .filter((p, i, A) => !i || p[0] !== A[i - 1][0] || p[1] !== A[i - 1][1]);
 // 土堤：水道兩岸的低矮土石堤（橋處留缺口），讓水面看起來低於地面
+const ext = (a, b, m) => { const L = Math.hypot(a[0] - b[0], a[1] - b[1]); return [r2(a[0] + (a[0] - b[0]) / L * m), r2(a[1] + (a[1] - b[1]) / L * m)]; };
+const CANAL84_MOUTHS = [ext(CANAL84_LAND[0], CANAL84_LAND[1], 2), ...CANAL84_LAND, ext(CANAL84_LAND.at(-1), CANAL84_LAND.at(-2), 2)];
 const QING_BANKS = [1, -1].flatMap(side => {
-  const P = offsetLine(CANAL_1884, side * (CANAL_1884_W / 2 + .5)), L = polyLen(P);
-  const gaps = QING_BRIDGES.map(b => { const s = project(b.at, P).s; return [s - 3.2, s + 3.2]; }).sort((a, b) => a[0] - b[0]);
+  const P = offsetLine(CANAL84_LAND, side * (CANAL_1884_W / 2 + .5)), L = polyLen(P);
+  const gaps = QING_BRIDGES.map(b => { const s = project(b.at, P).s; return [s - b.w / 2 - (b.stone ? 4 : 1.7), s + b.w / 2 + (b.stone ? 4 : 1.7)]; }).sort((a, b) => a[0] - b[0]);
   const runs = []; let s0 = 0;
   for (const [a, b] of gaps) { if (a - s0 > 1.5) runs.push([s0, a]); s0 = Math.max(s0, b); }
   if (L - s0 > 1.5) runs.push([s0, L]);
@@ -124,9 +135,40 @@ const boatWithCrates = ([x, z, yaw, n, off = 0]) => { x = r2(x + Math.cos(yaw) *
   { type: 'box', at: [x, z], y: .4, size: [1.5, .35, 5.5], mat: '@boat', yaw },
   ...Array.from({ length: n }, (_, k) => ({ type: 'box', at: [r2(x + Math.sin(yaw) * (k - (n - 1) / 2) * 1.1), r2(z + Math.cos(yaw) * (k - (n - 1) / 2) * 1.1)], y: .82, size: [.9, .5, .95], mat: '@teabox', yaw })),
 ]; };
-const QING_BOATS = [[-1400, 3, -2], [-1472, 2, 2], [-1520, 3, -2], [-1622, 2, 2], [-1690, 3, -1.5], [-1760, 2, 2]].map(([z, n, off]) => [...canal84At(z), n, off]);
+const QING_BOATS = [[-1345, 3, 2], [-1400, 3, -2], [-1440, 2, 2], [-1472, 2, 2], [-1520, 3, -2], [-1565, 3, 2], [-1622, 2, 2], [-1660, 3, -2], [-1690, 3, -1.5], [-1735, 2, 2], [-1760, 2, 2], [-1805, 3, -2]].map(([z, n, off]) => [...canal84At(z), n, off])
+  // 兩個出口：往河裡划出去的運茶小舟
+  .concat([[-458, -1305, -1.35, 3, 0], [-487, -1298, -1.4, 2, 0], [-430, -1855, -1.8, 3, 0], [-452, -1861, -1.6, 2, 0]]);
+// 挑夫與船夫（積木小人）：kind 'pole' 扁擔挑兩簍茶、'sack' 肩扛麻袋、'boat' 撐篙；yaw 為面向
+const porter = ([x, z, yaw, kind, yb], i) => { const s = Math.sin(yaw), c = Math.cos(yaw), P = (f, r) => [r2(x + s * f + c * r), r2(z + c * f - s * r)], y0 = yb ?? (kind === 'boat' ? .6 : 0);
+  const cloth = ['@coolie', '@coolie2', '@coolie3'][i % 3];
+  return [
+    { type: 'cylinder', at: [x, z], y: y0 + .42, r: .12, h: .84, mat: '@coolieleg' },
+    { type: 'cylinder', at: [x, z], y: y0 + 1.12, r: .2, h: .62, mat: cloth },
+    { type: 'cylinder', at: [x, z], y: y0 + 1.55, r: .11, h: .24, mat: '@skin' },
+    { type: 'cylinder', at: [x, z], y: y0 + 1.7, r: .34, h: .06, mat: '@douli' },
+    ...(kind === 'pole' ? [{ type: 'box', at: [x, z], y: y0 + 1.42, size: [1.9, .05, .05], mat: '@mast', yaw: r2(yaw) },
+      ...[-.88, .88].flatMap(r => [{ type: 'cylinder', at: P(0, r), y: y0 + .62, r: .24, h: .42, mat: '@teabox' }, { type: 'box', at: P(0, r), y: y0 + 1.05, size: [.03, .7, .03], mat: '@mast' }])]
+      : kind === 'sack' ? [{ type: 'box', at: P(-.12, 0), y: y0 + 1.5, size: [.62, .34, .42], mat: '@sack', yaw: r2(yaw) }]
+      : [{ type: 'box', at: P(.35, .2), y: y0 + 1.3, size: [.05, 3.2, .05], mat: '@mast', yaw: r2(yaw) }]),
+  ];
+};
+// 碼頭邊：每艘小舟旁岸上兩三人搬貨，船上一人撐篙；渡頭與出口也有人
+const PORTERS = [];
+QING_BOATS.forEach(([x, z, yaw, n, off], i) => {
+  const s = Math.sin(yaw), c = Math.cos(yaw), side = off >= 0 ? 1 : -1, bx = x + c * off, bz = z - s * off;
+  PORTERS.push([r2(bx - s * 1.6), r2(bz - c * 1.6), yaw + Math.PI, 'boat']);
+  if (off === 0) return;
+  const bank = CANAL_1884_W / 2 + 1.3 - Math.abs(off);
+  // 岸上（土堤與店屋簷口之間約 3 m）：面朝店屋或水道走，扁擔順著水道方向
+  for (let k = 0; k < 2 + (i % 2); k++) PORTERS.push([r2(bx + c * side * (bank + k * .3) + s * (k * 2.4 - 2.4)), r2(bz - s * side * (bank + k * .3) + c * (k * 2.4 - 2.4)), yaw + side * Math.PI / 2 * (k % 2 ? -1 : 1), k === 1 ? 'sack' : 'pole']);
+});
+PIERS_1884.forEach(([x, z], i) => { PORTERS.push([x - 6, z - .2, Math.PI / 2, 'sack', .73], [x - 13, z + .2, -Math.PI / 2, 'pole', .73], [x - 12, z + 3.4, 0, 'boat']); });
+// 水道邊卸下的茶箱堆
+const CRATE_STACKS = QING_BOATS.filter(b => b[4]).map(([x, z, yaw, n, off], i) => { const s = Math.sin(yaw), c = Math.cos(yaw), side = off >= 0 ? 1 : -1, d = CANAL_1884_W / 2 + 1.8, at = [r2(x + c * side * d + s * 5.2), r2(z - s * side * d + c * 5.2)];
+  if (QING_BRIDGES.some(b => Math.hypot(b.at[0] - at[0], b.at[1] - at[1]) < b.w / 2 + 8.5)) return [];
+  return [{ type: 'box', at, y: .4, size: [1.3, .8, 1.9], mat: '@teabox', yaw: r2(yaw) }, ...(i % 2 ? [{ type: 'box', at, y: 1.05, size: [.9, .5, 1.2], mat: '@teabox', yaw: r2(yaw + .2) }] : [])]; }).flat();
 // 戎克船：河上船身＋兩根桅杆＋帆（示意）
-const JUNKS = [[-520, -1450, .1], [-505, -1560, -.15], [-540, -1640, .2], [-510, -1760, 0], [-545, -1890, -.1], [-520, -2010, .15]];
+const JUNKS = [[-532, -1312, .5], [-492, -1890, -.35], [-520, -1450, .1], [-505, -1560, -.15], [-540, -1640, .2], [-510, -1760, 0], [-545, -1890, -.1], [-520, -2010, .15]];
 const junk = ([x, z, yaw], i) => [
   { type: 'box', at: [x, z], y: .8, size: [5, 1.4, 16], mat: '@boat', yaw },
   { type: 'box', at: [r2(x - Math.sin(yaw) * 5.5), r2(z - Math.cos(yaw) * 5.5)], y: 2.1, size: [4.4, 1.2, 4], mat: '@boat', yaw },
@@ -166,7 +208,7 @@ const FARM_TREES = FARMS_1884.flatMap(([x, z], i) => [[-12, -17], [-5, -18], [3,
 const FARM_YARDS = FARMS_1884.map(([x, z]) => ({ type: 'surface', rect: { at: [x, z + 2], size: [9.6, 12] }, y: .13, mat: '@dirt', period: 4 }));
 // 細節店屋：避開城隍廟、水道木橋與溝圳石橋
 const lotCorners = L => { const s = Math.sin(L.yaw), c = Math.cos(L.yaw); return [[-L.w / 2, -.8], [L.w / 2, -.8], [L.w / 2, L.d + .5], [-L.w / 2, L.d + .5]].map(([x, z]) => [L.at[0] + c * x + s * z, L.at[1] - s * x + c * z]); };
-const NO_LOT = [{ box: [TM[0] - 9, TM[1] - 16, TM[0] + 9, TM[1] + 13] }, ...QING_BRIDGES.map(b => ({ at: b.at, r: 6 })), ...CREEK_BRIDGES.map(b => ({ at: b.at, r: 8 })), ...PIERS_1884.map(([x, z]) => ({ at: [x, z], r: 5 }))];
+const NO_LOT = [{ box: [TM[0] - 9, TM[1] - 16, TM[0] + 9, TM[1] + 13] }, ...QING_BRIDGES.map(b => ({ at: b.at, r: b.stone ? 11 : 9 })), ...CREEK_BRIDGES.map(b => ({ at: b.at, r: 8 })), ...PIERS_1884.map(([x, z]) => ({ at: [x, z], r: 5 }))];
 const QING_LOTS = QING_GEO.qingLots.filter(L => !lotCorners(L).concat([L.at]).some(([x, z]) => NO_LOT.some(n => n.box ? x > n.box[0] && x < n.box[2] && z > n.box[1] && z < n.box[3] : Math.hypot(x - n.at[0], z - n.at[1]) < n.r)));
 // 南北貨市集：南街（今迪化街）兩側騎樓前一路擺攤，攤前堆米袋、茶簍
 const qingStalls = () => Array.from({ length: 34 }, (_, i) => { const s = 20 + i * 15.5, side = i % 2 ? 1 : -1, p = pointAt(s);
@@ -332,13 +374,14 @@ const groups = {
     { type: 'surface', points: RIVER_1884, y: .2, mat: '@water', period: 10 },
     { type: 'strip', points: BANK_1884, w: 4, y: .18, mat: '@dirt', period: 6 },
     // 寬水道（今西寧北路一帶，泥沙未淤積前）與田間池塘
-    { type: 'strip', points: CANAL_1884, w: CANAL_1884_W + .8, y: .23, mat: '@canal', period: 7 },
-    { type: 'merged', items: [...QING_BANKS, ...QING_BRIDGES.map(b => ({ type: 'box', at: b.at, y: .35, size: [3, .7, CANAL_1884_W + 3.6], mat: '@plank', yaw: b.yaw }))] },
+    { type: 'strip', points: CANAL84_MOUTHS, w: CANAL_1884_W + .8, y: .23, mat: '@canal', period: 7 },
+    { type: 'merged', items: [...QING_BANKS, ...QING_BRIDGES.map(b => ({ type: 'box', at: b.at, y: .35, size: [b.w, .7, CANAL_1884_W + 3.6], mat: b.stone ? '@stone' : '@plank', yaw: b.yaw }))] },
     ...PONDS_1884.flatMap(p => [
       { type: 'surface', points: pondRing(p, 2.2), y: .15, mat: '@grassbank', period: 5 },
       { type: 'surface', points: pondRing(p), y: .23, mat: '@canal', period: 7 },
     ]),
-    { type: 'merged', items: [...QING_BOATS.flatMap(boatWithCrates), ...JUNKS.flatMap(junk), ...PIER_ITEMS] },
+    { type: 'merged', items: [...QING_BOATS.flatMap(boatWithCrates), ...JUNKS.flatMap(junk), ...PIER_ITEMS, ...CRATE_STACKS] },
+    { type: 'porters', items: PORTERS.flatMap(porter) },
   ] },
   'fields-1884': { world: 0, items: [
     { type: 'merged', items: [...PADDIES, ...FARM_YARDS] },
@@ -356,6 +399,8 @@ const groups = {
   'crowd-1884': { world: 0, items: [
     streetCrowd(QING, 150, 51),
     { type: 'crowd', rect: { at: [r2(TM[0] - 12), TM[1]], size: [8, 14] }, count: 20, colors: QING, seed: 53 },
+    // 水道兩岸的碼頭人潮
+    { type: 'crowd', points: QING_BOATS.filter(b => b[4]).flatMap(([x, z, yaw, n, off], i) => { const s = Math.sin(yaw), c = Math.cos(yaw), side = off >= 0 ? 1 : -1, d = CANAL_1884_W / 2 + 1.5; return [0, 1, 2].map(k => [r2(x + c * side * (d + k * .4) + s * (k * 3 - 4)), r2(z - s * side * (d + k * .4) + c * (k * 3 - 4))]); }), colors: QING, seed: 57 },
   ] },
   // 永樂市場：依《島都物語》—紅磚市場本館（兩坡頂，山牆朝迪化街）、前院石柱鐵門與圍牆，院子裡滿是帆布攤販
   'market-1930': { world: 0, items: [
@@ -426,7 +471,7 @@ const out = {
   materials: {
     sedan: { color: '#a8241c', roughness: .6 }, gold: { color: '#c9a03a', roughness: .4, metalness: .4 }, pole: { color: '#5a4636', roughness: .9 }, flagred: { color: '#b8322a', roughness: .9, double: true }, flaggold: { color: '#d9b03a', roughness: .9, double: true },
     charred: { color: '#2e2a26', roughness: 1 }, brickburnt: { color: '#6e4a3a', tex: 'brick', roughness: 1 }, rubble: { color: '#8a7a68', roughness: 1 }, earth: { color: '#7a6a50', tex: 'gravel', roughness: 1 }, bucket: { color: '#4a4a48', roughness: .6, metalness: .3 },
-    teabox: { color: '#9b7a4e', roughness: .9 },
+    teabox: { color: '#9b7a4e', roughness: .9 }, coolie: { color: '#3c4a5e', roughness: .95 }, coolie2: { color: '#5b6470', roughness: .95 }, coolie3: { color: '#7a6a52', roughness: .95 }, coolieleg: { color: '#2a2c30', roughness: .95 }, skin: { color: '#c9a58a', roughness: .8 }, douli: { color: '#c8b07a', roughness: .9 },
     canal: { color: '#2f4a46', roughness: .12, metalness: .25, waves: .7, lift: 5 },
     mudbank: { color: '#7c6f58', tex: 'gravel', roughness: .95 }, grassbank: { color: '#7f8f5e', roughness: .95, lift: 3 }, plank: { color: '#7a5f42', roughness: .9 },
     paddy: { color: '#7f9a5a', roughness: .6, metalness: .05, lift: 2 }, paddydry: { color: '#a4a06a', roughness: .9, lift: 2 },
