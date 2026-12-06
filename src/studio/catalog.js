@@ -99,7 +99,8 @@ export const ASSETS = [
   { id: 'tainan-canopy', name: '月臺雨棚（臺南驛）', cat: 'landmark', era: ['japan', 'postwar'], year: '1936', note: '臺南驛月臺的鋼構雨棚 GLB。', glb: 'models/tainan-canopy.glb', origin: { href: './?place=tainan', label: '臺南驛前' }, params: {} },
 
   { id: 'keelung-1908', name: '基隆驛（1908 第三代站房）', cat: 'landmark', era: ['japan', 'postwar'], year: '1908', note: '依 1/200 正、背立面圖與彩色明信片建模（specs/keelung-station-1908.json）；比例以一樓約 5 m 推估，全寬約 37 m，深度依 168 坪推估。中央曲面屋頂、圓老虎窗、雨庇鐵花還沒做。', glb: 'models/keelung-station-1908.glb', params: {} },
-  { id: 'zhongshan-hall-1936', name: '臺北公會堂（1936，今中山堂）', cat: 'landmark', era: ['japan', 'postwar', 'now'], year: '1936', note: '依彩色明信片與 1945 年照片建模（tools/blender/zhongshan_hall_1936.py）；外殼分樓層、含大集會室、看台、大廣間、食堂等內部空間，可在建物檢視器透視與拆層。內部配置是推估。', glb: 'models/zhongshan-hall-1936.glb', params: {} },
+  { id: 'zhongshan-hall-1936', name: '臺北公會堂（1936，今中山堂）', cat: 'landmark', era: ['japan', 'postwar', 'now'], year: '1936', note: '照原設計 1F／2F 平面圖與正面立面圖建模（tools/blender/zhongshan_hall_1936.py）：車寄→廣間→大集會室→舞臺→後棟光復廳，前後向長斜屋頂；外殼分樓層，可在建物檢視器透視與拆層。', glb: 'models/zhongshan-hall-1936.glb', params: {} },
+  { id: 'zhongshan-hall-1945-site', name: '臺北公會堂與周邊街廓（1945）', cat: 'landmark', era: ['japan', 'postwar'], year: '1945', note: '公會堂加 1945 航照上的前廣場、後方中華路與縱貫鐵路、北鄰官署與周邊街屋（周邊是示意，可信度 C）。', glb: 'models/zhongshan-hall-1945-site.glb', params: {} },
   // 彰化站四代站房＋扇形車庫：與 3D 年代場景 ?place=changhua、全臺街景同一組積木模型（src/sites/changhua-*.js）
   ...[['changhua-1905', '彰化驛（1905 第一代木造站房）', ['japan'], '1905', '1905', '縱貫線通車時的木造平房站：四坡瓦頂、整排雨庇、山牆玄關（館藏照片比例推估）。'],
     ['changhua-1918', '彰化驛（1918 第二代唐破風站房）', ['japan'], '1918', '1935', '三棟腰折大屋頂並列、中央山牆三個橢圓窗、唐破風玄關（日治明信片〈彰化停車場〉）。'],
