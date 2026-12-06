@@ -316,7 +316,7 @@ const SHOT_SETS={
 const shotsFor=()=>SHOT_SETS[places[index].key]||SHOT_SETS.default;
 function applyShot(n){
  if(!ready)return;const list=shotsFor(),kind=(list[n]||list[0])[1];
- if(['plaza','entrance','heritage'].includes(kind))$(kind+'View').click();
+ if(['plaza','entrance','heritage'].includes(kind)){const keepTc=isTc()?tcEra:-1;$(kind+'View').click();if(keepTc>=0&&keepTc!==tcEra)changeTc(keepTc,false)}   // 換鏡位保留目前年代（分享 1960 的舊站近看不該跳回 1930）
  else if(kind==='arcade')enterArcade();
  else if(kind==='wide')$('tpWide').click();
  else if(kind==='close')$('tpClose').click();

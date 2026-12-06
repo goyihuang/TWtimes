@@ -19,6 +19,11 @@
      "id": "bird",
      "name": "鳥瞰",
      "shot": 4
+    },
+    {
+     "id": "heritage",
+     "name": "舊站近看",
+     "shot": 2
     }
    ],
    "eras": [
