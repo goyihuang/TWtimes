@@ -82,6 +82,11 @@ const eras = [
     evidence: [['西門 1905 年拆除', 'A', '寶成門是唯一被拆的城門，原址在今衡陽路與中華路口'], ['三線道', 'A', '日治市區改正，於城牆原址闢建林蔭大道；道寬、行道樹間距為示意'], GATE_EV, ['城內街屋', 'C', '示意']],
   },
   {
+    id: '1947', year: '1947', world: 1, groups: ['gates-qing-m', 'st3', 'rail-postwar', 'town-1947', 'bldg-1947'], hideOsm: true, name: '臺北城內', short: '戰後初期・長官公署時代',
+    story: '日本投降後第二年。總督府改稱介壽館，臺北市役所成了臺灣省行政長官公署，專賣局、廣播電臺都換上新的機關名稱繼續運作。城內大多是兩三層的磚造街屋與騎樓，東門、南門、小南門仍是清代原貌，臺北車站是 1941 年的第三代站房。',
+    evidence: [['行政長官公署（舊臺北市役所，今行政院）', 'B', '行政院官網描述與舊照；翼長、高度推估（tools/blender/taipei_1947.py）'], ['專賣局臺北分局（今彰化銀行）', 'B', '正面立面圖與舊照；寬深推估'], ['臺灣廣播電臺（今二二八國家紀念館）', 'B', '現存建築與舊照；朝向依 OSM 輪廓推估'], ['專賣局廳舍（今臺灣菸酒公司）', 'C', 'OSM 輪廓擠出量體示意'], ['臺北公會堂（中山堂）', 'A', '原設計圖（建物檢視器同一模型）'], ['周邊街屋', 'C', '用今日 OSM 輪廓降到 12 m 以下示意，不是當年實際街景']],
+  },
+  {
     id: '1966', year: '1966', world: 1, groups: ['gates-modern', 'st3', 'rail-postwar', 'town-1966'], hideOsm: true, name: '臺北城門', short: '三門改建北方宮殿式',
     story: '1966 年臺北市政府以整頓市容、配合觀光為由，把東門、南門、小南門的閩南式城樓拆掉，改建成綠琉璃瓦、紅柱、白色雉堞的北方宮殿式，只留下石砌城台。北門沒有動，成為唯一保留清代原貌的城門。',
     evidence: [['改建年份與範圍', 'A', '1966 年東、南、小南門改建，北門未改（國定古蹟說明）'], ['改建後外形', 'A', '依現況照片：綠琉璃瓦歇山頂、黃色脊飾、紅柱、白色雉堞'], ['周邊建物', 'C', '用今日 OSM 輪廓與樓高，但超過 15 m 的壓低（1966 年城內多為 2–4 層）；不是當年實際街景']],
@@ -103,6 +108,15 @@ const eras = [
   },
 ];
 
+// 1947 年城內的歷史建物：[模型, 位置, yaw]。位置依 OSM 輪廓（taipeicity-map.js）；yaw 0＝正面朝南
+const B47 = [
+  ['monopoly-taipei-branch', [63, -488], -1.571],     // 重慶南路東側，正面朝西（OSM「彰化商業銀行」）
+  ['taipei-city-hall-1940', [724, -525], -0.244],     // 原點在兩翼正面交角；北翼沿忠孝東路（約 14°），正面朝路口
+  ['taipei-radio-1931', [269, 93], -1.825],           // 新公園內，長軸依 OSM 輪廓；正面朝西（朝向 C）
+  ['monopoly-bureau-1922', [206.6, 817.8], 0],         // 模型本身就是 OSM 輪廓
+  ['zhongshan-hall-1936', [-279.4, -214.6], 1.309],    // 正面朝東偏南 15°（OSM 輪廓長邊）；模型原點在車寄前緣
+];
+const B47_SKIP = [[30, -505, 90, -470], [690, -660, 850, -500], [240, 50, 300, 135], [150, 765, 268, 872], [-400, -300, -238, -168]];
 const bounds = [[-860, -1200], [-860, 870], [830, 870], [830, -1200]];   // 北界延到 -1200：第一代火車碼頭在府城北邊約 1 km
 const groups = {
   // 水田與水塘（水塘依府城復原模型）
@@ -221,6 +235,9 @@ Object.assign(groups, {
   'town-1977': { world: 1, items: [{ ...CITYTOWN(30, RAMP_AVOID), part: [0, 2], wall: '#d8d4ca', roof: '#77746c' }, { ...CITYTOWN(30, RAMP_AVOID), part: [1, 2], wall: '#c9b9a2', roof: '#6e6a64' }] },
   // 1986：收起今日 OSM（新光摩天大樓 1993 年才完工），用 OSM 實際樓高但上限 50 m
   'town-1986': { world: 1, items: [{ ...CITYTOWN(50, RAMP_AVOID), part: [0, 2], wall: '#d8d4ca', roof: '#77746c' }, { ...CITYTOWN(50, RAMP_AVOID), part: [1, 2], wall: '#c9b9a2', roof: '#6e6a64' }] },
+  // 1947 戰後初期：四棟新模型＋中山堂（tools/blender/taipei_1947.py、zhongshan_hall_1936.py）；周邊街屋避開這幾棟
+  'town-1947': { world: 1, items: [{ ...CITYTOWN(12), skip: [...CITYTOWN(12).skip, ...B47_SKIP], part: [0, 2], wall: '#d3c6ae', roof: '#6f675d' }, { ...CITYTOWN(12), skip: [...CITYTOWN(12).skip, ...B47_SKIP], part: [1, 2], wall: '#b99a7c', roof: '#655d55' }] },
+  'bldg-1947': { world: 1, items: B47.map(([url, at, yaw]) => ({ type: 'model', url: `models/${url}.glb`, at, yaw, name: url })) },
   'crowd-1986': { world: 1, items: [{ type: 'crowd', rect: { at: [ST4[0], ST4[1] + 34], size: [70, 26] }, count: 80, colors: MODERN, seed: 15 }] },
   'crowd-today': { world: 1, items: [
     { type: 'crowd', rect: { at: [ST5[0], ST5[1] + 95], size: [150, 26] }, count: 110, colors: MODERN, seed: 16 },
@@ -229,7 +246,7 @@ Object.assign(groups, {
 });
 
 // 府城每個年代連到「同一年的臺北車站」（五代站房時間軸，place=taipei）
-const stationYear = { 1891: '1891', 1900: '1901', 1905: '1901', 1966: '1941', 1977: '1941', 1986: '1986', today: 'today' };
+const stationYear = { 1891: '1891', 1900: '1901', 1905: '1901', 1947: '1941', 1966: '1941', 1977: '1941', 1986: '1986', today: 'today' };
 for (const e of eras) if (stationYear[e.id]) e.link = { label: '看這一年的臺北車站', href: `./?place=taipei&year=${stationYear[e.id]}` };
 const out = {
   id: 'taipei-walls', title: '臺北府城', place: 'beimen',

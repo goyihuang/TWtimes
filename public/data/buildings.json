@@ -4,7 +4,7 @@
   "note": "建物身分表：一棟真實建物（或一種街屋樣式）一筆，把同一棟不同年代的模型串成 versions。模型本身只登記在片場建物庫 src/studio/catalog.js（asset 欄位填它的 id），建物檢視器、片場、街景都讀同一份。scene 填 scene-registry 的景點 id；street 是進 3D 街景的網址（只填已存在的頁面）。grade：A 有實測或原圖面、B 依照片與公開尺寸重建、C 示意。說明見 docs/buildings.md。",
   "license": "模型為本專案依圖面、照片與公開尺寸重建（程序化或 Blender），隨網站以 MIT 授權釋出；平面對位使用 © OpenStreetMap contributors（ODbL）。出處欄列的是考證依據，不代表引用其圖像。",
   "featured": ["presidential-office", "keelung-station", "taipei-public-hall", "taichung-station", "tainan-prefecture-hall", "cks-memorial-hall", "taipei-beimen", "tainan-station", "changhua-station", "changhua-roundhouse", "national-theater", "shophouse", "taipei-dongmen", "taipei-station", "taipei-ximen", "national-concert-hall", "taipei-nanmen", "taipei-xiaonanmen"],
-  "types": ["車站", "官署", "城門", "紀念建築", "表演廳", "街屋", "摩天大樓"],
+  "types": ["車站", "官署", "廣播", "城門", "紀念建築", "表演廳", "街屋", "摩天大樓"],
   "buildings": [
     {
       "id": "taipei-station", "name": "臺北車站", "nameEn": "Taipei Station", "city": "臺北市", "district": "中正區", "lat": 25.047717, "lng": 121.517114,
@@ -192,6 +192,46 @@
           {"n": 12, "title": "廚房附屬棟", "at": [-24, 75, 6.6], "level": 1, "text": "右後方一層的廚房與機房，從立面圖右邊看到的低矮量體。"}
         ]
       }
+    },
+    {
+      "id": "monopoly-taipei-branch", "name": "專賣局臺北分局（今彰化銀行臺北分行）", "nameEn": "Monopoly Bureau Taipei Branch", "city": "臺北市", "district": "中正區", "lat": 25.0456, "lng": 121.5134,
+      "type": "官署", "status": "現存", "grade": "C",
+      "summary": "本町（今重慶南路一段）的三層磚造街屋，原為辰馬商會店舖，日治時期為專賣局臺北支局，戰後改稱臺灣省專賣局臺北分局，今為彰化銀行臺北分行。正面一樓是騎樓與五根粗紋方柱，二、三樓成對直窗，頂上女兒牆有兩座小塔。",
+      "versions": [
+        { "asset": "monopoly-taipei-branch", "year": 1947, "label": "戰後初期", "street": "./?place=beimen&year=1947" }
+      ],
+      "sources": [{"label": "原辰馬商會店舖正面立面圖與一樓平面圖（使用者提供）"}, {"label": "使用者提供的日治、戰後舊照（只當建模參考，不上站）"}],
+      "todo": "寬深、兩側街屋是推估（C）；位置取 OSM「彰化商業銀行」輪廓。"
+    },
+    {
+      "id": "taipei-city-hall-1940", "name": "臺北市役所（戰後臺灣行政長官公署，今行政院）", "nameEn": "Taihoku City Hall (Executive Yuan)", "city": "臺北市", "district": "中正區", "lat": 25.0462, "lng": 121.5203,
+      "type": "官署", "status": "現存", "grade": "B",
+      "summary": "1937 年動工、1940 年落成的臺北市役所，平面呈「日」字形，主體三層、轉角入口棟四層，外牆褐色面磚，正門一對白色巨柱斜對路口。1945 年起為臺灣省行政長官公署，1947 年改為臺灣省政府，1957 年起為行政院。",
+      "versions": [
+        { "asset": "taipei-city-hall-1940", "year": 1947, "label": "長官公署時期", "street": "./?place=beimen&year=1947" }
+      ],
+      "sources": [{"label": "行政院官網〈院史館：建築沿革〉", "url": "https://www.ey.gov.tw/"}, {"label": "使用者提供的日治、戰後舊照（只當建模參考，不上站）"}],
+      "todo": "翼長、高度依照片推估（C）；後翼與中庭只做量體；屋頂露臺細部還沒做。"
+    },
+    {
+      "id": "taipei-radio-1931", "name": "臺北放送局演奏所（戰後臺灣廣播電臺，今二二八國家紀念館）", "nameEn": "Taihoku Broadcasting Station", "city": "臺北市", "district": "中正區", "lat": 25.0404, "lng": 121.5155,
+      "type": "廣播", "status": "現存", "grade": "B",
+      "summary": "1931 年落成，位於新公園（今二二八和平紀念公園）內的放送局演奏所，米黃灰泥兩層洋館，一樓三拱前廊、二樓外廊、紅瓦出簷，右側有車寄與小塔。戰後為臺灣廣播電臺，1997 年起為臺北二二八紀念館。",
+      "versions": [
+        { "asset": "taipei-radio-1931", "year": 1947, "label": "戰後初期", "street": "./?place=beimen&year=1947" }
+      ],
+      "sources": [{"label": "臺北二二八紀念館官網", "url": "https://228memorialmuseum.gov.taipei/"}, {"label": "使用者提供的日治、戰後舊照（只當建模參考，不上站）"}],
+      "todo": "正面朝向依 OSM 輪廓長邊推估（C）；東側一層側翼與後側是推估。"
+    },
+    {
+      "id": "monopoly-bureau-1922", "name": "專賣局廳舍（今臺灣菸酒公司）", "nameEn": "Monopoly Bureau Main Building", "city": "臺北市", "district": "中正區", "lat": 25.0339, "lng": 121.5148,
+      "type": "官署", "status": "現存", "grade": "C",
+      "summary": "1922 年落成的臺灣總督府專賣局廳舍，紅磚白帶、轉角高塔，戰後為臺灣省專賣局，今為臺灣菸酒公司總部。目前模型只用 OSM 輪廓擠出量體與轉角塔，立面細部待補。",
+      "versions": [
+        { "asset": "monopoly-bureau-1922", "year": 1947, "label": "量體示意", "street": "./?place=beimen&year=1947" }
+      ],
+      "sources": [{"label": "OpenStreetMap（輪廓）", "url": "https://www.openstreetmap.org/way/270025390"}],
+      "todo": "立面（拱窗、白色飾帶、塔頂）要找立面圖或照片重做；目前可信度 C。"
     }
   ]
 }

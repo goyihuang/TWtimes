@@ -6,6 +6,7 @@
 // 效果（與圓山 src/yuanshan/materials.js 同一套語彙）：
 //   ‧ 以鏡頭注視點為圓心，一圈波紋向外推進（近處先變、遠處後變，邊緣帶低頻雜訊，不會是死板的圓）。
 //   ‧ 舊年代的建物先沉回地面，新年代的建物再從地面長高；長高時沿每 3.2 m 亮一條金色「樓層線」。
+//   ‧ 彈跳（TRANSITION.bounce，預設開）：新建物長到頂時先衝過頭約 15% 再回彈落定，像積木一棟棟「蹦」出來（2026-12-06 使用者參考圖）。
 //   ‧ 貼地的東西（地面、道路、水面、廣場鋪面）不縮放，改成兩個年代互補溶解，金色溶解邊；同一點只會出現一個年代，不會疊影閃爍。
 //   ‧ 陰影跟著長（同時替換陰影深度材質）。
 //   ‧ 線、點、精靈、自訂 ShaderMaterial 等無法安全改寫的物件，在波紋中點直接切換。
@@ -23,7 +24,7 @@ import { SCREEN_MODES } from './pixel-transition.js';
 // 像素風轉場（網點溶解、像素化、光圈、菱形、百葉窗）見 src/shared/pixel-transition.js，各場景自己決定要不要列出
 export const TRANSITION_MODES = { grow: '建物長出', fade: '淡出淡入', ...SCREEN_MODES, cut: '直接切換' };
 export const TRANSITION = (() => {
-  const t = { mode: 'grow', seconds: 3.2 };
+  const t = { mode: 'grow', seconds: 3.2, bounce: true };
   try { Object.assign(t, JSON.parse(localStorage.getItem(STORE) || '{}')); } catch { }
   if (!TRANSITION_MODES[t.mode]) t.mode = 'grow';
   t.seconds = Math.max(0.6, Math.min(8, +t.seconds || 3.2));
@@ -32,7 +33,7 @@ export const TRANSITION = (() => {
 })();
 export function setTransition(patch) {
   Object.assign(TRANSITION, patch);
-  try { localStorage.setItem(STORE, JSON.stringify({ mode: TRANSITION.mode, seconds: TRANSITION.seconds })); } catch { }
+  try { localStorage.setItem(STORE, JSON.stringify({ mode: TRANSITION.mode, seconds: TRANSITION.seconds, bounce: TRANSITION.bounce })); } catch { }
   dispatchEvent(new CustomEvent('tw-transition', { detail: { ...TRANSITION } }));
 }
 if (typeof window !== 'undefined') window.TW_TRANSITION = TRANSITION;
@@ -42,7 +43,7 @@ const PATCHABLE = ['isMeshStandardMaterial', 'isMeshPhysicalMaterial', 'isMeshLa
 export const canPatch = m => !!m && !m.isShaderMaterial && PATCHABLE.some(k => m[k]);
 
 const GLSL = /* glsl */`
-uniform vec3 uGrowC; uniform float uGrowF, uGrowBand, uGrowJit, uGrowR, uGrowSide, uGround, uGrowFlat, uGrowGlow;
+uniform vec3 uGrowC; uniform float uGrowF, uGrowBand, uGrowJit, uGrowR, uGrowSide, uGround, uGrowFlat, uGrowGlow, uGrowPop;
 varying vec3 vGrowW; varying float vGrowH;
 float gHash(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float gNoise(vec2 x){ vec2 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f);
@@ -68,8 +69,13 @@ gW = instanceMatrix * gW;
 gW = modelMatrix * gW;
 vGrowH = gW.y - uGround;
 if (vGrowH > uGrowFlat) {
-  float gh = smoothstep(.5, 1., gSide(gW.xz));
-  gW.y = uGround + uGrowFlat + (vGrowH - uGrowFlat) * gh * gh * (3. - 2. * gh);
+  float gs = gSide(gW.xz), gh;
+  if (uGrowPop > .5 && uGrowSide > .5) {
+    // 彈跳：easeOutBack，衝過頭約 15% 再落定
+    float q = clamp((gs - .5) * 2., 0., 1.) - 1.;
+    gh = 1. + 3.2 * q * q * q + 2.2 * q * q;
+  } else { gh = smoothstep(.5, 1., gs); gh = gh * gh * (3. - 2. * gh); }
+  gW.y = uGround + uGrowFlat + (vGrowH - uGrowFlat) * gh;
 }
 vGrowW = gW.xyz;
 vec4 mvPosition = viewMatrix * gW;
@@ -101,7 +107,7 @@ export function createEraGrow(THREE, defaults = {}) {
   const depthClones = new WeakMap();
   const mkU = side => ({
     uGrowC: { value: new THREE.Vector3() }, uGrowF: { value: 0 }, uGrowBand: { value: 60 }, uGrowJit: { value: 40 }, uGrowR: { value: 300 },
-    uGrowSide: { value: side }, uGround: { value: 0 }, uGrowFlat: { value: 0.35 }, uGrowGlow: { value: 1.4 },
+    uGrowSide: { value: side }, uGround: { value: 0 }, uGrowFlat: { value: 0.35 }, uGrowGlow: { value: 1.4 }, uGrowPop: { value: 1 },
   });
   const U = { in: mkU(1), out: mkU(0) };
   const tint = new THREE.Color(1.0, 0.66, 0.28);
@@ -187,6 +193,7 @@ export function createEraGrow(THREE, defaults = {}) {
       for (const side of ['in', 'out']) {
         const u = U[side]; u.uGrowC.value.copy(c); u.uGrowR.value = R; u.uGrowBand.value = band; u.uGrowJit.value = jit;
         u.uGround.value = opts.ground ?? defaults.ground ?? 0; u.uGrowFlat.value = opts.flat ?? defaults.flat ?? 0.35; u.uGrowF.value = 0;
+        u.uGrowPop.value = (opts.bounce ?? defaults.bounce ?? TRANSITION.bounce) ? 1 : 0;
       }
       prepare(to, 'in'); prepare(from, 'out');
       for (const g of [...list(from), ...list(to)]) g.visible = true;

@@ -128,4 +128,26 @@ for (const k of ["allow('photo')", "allow('glb')", "allow('cover')", "allow('pac
 assert.ok(readFileSync('src/shared/site-nav.js', 'utf8').includes('guardSaving()'), '全站擋右鍵存圖');
 for (const f of ['src/shared/scene-panel.js', 'src/shared/scene-tools.js', 'src/shared/share-card.js', 'src/world/main.js', 'src/streetscape/main.js', 'src/game/main.js', 'src/buildlog/main.js']) assert.ok(readFileSync(f, 'utf8').includes('requireSupporter('), `${f} 的下載要鎖`);
 assert.ok(readFileSync('public/app.js', 'utf8').includes('twtimesRequireSupporter'), '我的攝影下載要鎖');
+
+// 製作花絮（支持者限定，內容在 KV）：格式檢查、站長上傳、支持者讀、沒通行證擋
+{
+  const { checkPack, onRequestPost: making } = await import('../functions/api/supporter/making.js');
+  const img = 'data:image/jpeg;base64,AAAA';
+  assert.equal(checkPack({ entries: [] }).ok, false, '沒內容不收');
+  assert.equal(checkPack({ entries: [{ title: 'a' }], images: ['http://x/a.jpg'] }).ok, false, '圖片只收 data URL');
+  const c = checkPack({ title: 'T', entries: [{ title: 'a', imgs: [0, 5, 'x'] }], images: [img] });
+  assert.ok(c.ok); assert.deepEqual(c.doc.entries[0].imgs, [0], '超出範圍的圖號丟掉');
+  const menv = { TOKEN_SECRET: SECRET, SUPPORTER_CODE: 'ADMIN-CODE-1', SUPPORTERS: kv() };
+  const mreq = (b) => new Request('https://twtimes.pages.dev/api/supporter/making', { method: 'POST', body: JSON.stringify(b), headers: { 'CF-Connecting-IP': '9.9.9.' + Math.floor(Math.random() * 250) } });
+  assert.equal((await making({ request: mreq({ admin: 'wrong-code', topic: 't1', pack: { entries: [{ title: 'a' }] } }), env: menv })).status, 401, '站長碼不對不能上傳');
+  assert.equal((await making({ request: mreq({ admin: 'admin code 1', topic: 't1', pack: { title: 'T', entries: [{ title: 'a', text: 'b', imgs: [0] }], images: [img] } }), env: menv })).status, 200);
+  assert.equal((await making({ request: mreq({ topic: 't1' }), env: menv })).status, 401, '沒通行證不能看');
+  const live = await signPass(SECRET, { via: 'code', exp: Math.floor(Date.now() / 1000) + DAY });
+  const d = await (await making({ request: mreq({ token: live, topic: 't1' }), env: menv })).json();
+  assert.equal(d.entries[0].title, 'a');
+  assert.equal((await (await making({ request: mreq({ token: live, topic: 't1', img: 0 }), env: menv })).json()).data, img);
+  assert.equal((await making({ request: mreq({ token: live, topic: 'nope' }), env: menv })).status, 404);
+  assert.equal((await making({ request: mreq({ token: live, topic: '../x' }), env: menv })).status, 400);
+  assert.ok(readFileSync('vite.config.js', 'utf8').includes('making.html'), '花絮頁要進建置');
+}
 console.log('supporter ok');
