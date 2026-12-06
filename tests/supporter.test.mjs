@@ -191,4 +191,23 @@ assert.ok(readFileSync('public/app.js', 'utf8').includes('twtimesRequireSupporte
   assert.ok(readFileSync('vite.config.js', 'utf8').includes('story-map.html'), '故事地圖頁要進建置');
   assert.ok(!readFileSync('src/storymap/main.js', 'utf8').includes('二二八'), '地圖頁原始碼不放專題內容');
 }
+
+// 開發者通行證：站長裝置產生，只能看、不能管；網址 #pass= 帶進來
+{
+  const { onRequestPost: adminApi } = await import('../functions/api/supporter/admin.js');
+  const { onRequestPost: story } = await import('../functions/api/supporter/story.js');
+  const { takePassFromUrl } = await import('../src/shared/supporter.js');
+  const denv = { TOKEN_SECRET: SECRET, SUPPORTER_CODE: 'ADMIN-CODE-4', SUPPORTERS: kv() };
+  const r = (path, b) => new Request('https://twtimes.pages.dev/api/supporter/' + path, { method: 'POST', body: JSON.stringify(b), headers: { 'CF-Connecting-IP': '6.6.6.' + Math.floor(Math.random() * 250) } });
+  const { token: at } = await (await adminApi({ request: r('admin', { admin: 'ADMIN-CODE-4' }), env: denv })).json();
+  assert.equal((await adminApi({ request: r('admin', { issue: 'dev' }), env: denv })).status, 401, '沒站長身分不能發');
+  const { token: dev } = await (await adminApi({ request: r('admin', { adminToken: at, issue: 'dev' }), env: denv })).json();
+  assert.equal(decodePass(dev).via, 'dev');
+  assert.equal((await adminApi({ request: r('admin', { adminToken: dev, issue: 'dev' }), env: denv })).status, 401, '開發者不能再發');
+  assert.equal((await story({ request: r('story', { adminToken: dev, topic: '1947', story: { places: { a: { ll: [25, 121] } }, events: [{ date: '1947-02-27', place: 'a' }] } }), env: denv })).status, 401, '開發者不能上傳');
+  const mem = new Map(), st = { getItem: k => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v) };
+  assert.ok(takePassFromUrl({ hash: '#pass=' + dev, search: '', pathname: '/story-map.html' }, st));
+  assert.equal(readPass(st).via, 'dev', '連結帶進來就解鎖');
+  assert.ok(!takePassFromUrl({ hash: '#pass=v1.bad.sig', search: '', pathname: '/' }, st), '壞通行證不收');
+}
 console.log('supporter ok');

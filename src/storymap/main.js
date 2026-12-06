@@ -117,9 +117,14 @@ async function show() {
   if (doc.status === 404) { $('meta').textContent = doc.msg || '這張地圖還沒上架。'; if (!p) gate(null); return; }
   gate(doc);
 }
-function gate(doc) {
+async function gate(doc) {
   $('gate').hidden = false;
-  $('teaser').innerHTML = `<p>${doc?.title ? `《${esc(doc.title)}》目前收錄 <b>${doc.count}</b> 則事件${doc.updated ? `，最後更新 ${fmtDate(doc.updated)}` : ''}。` : ''}這張地圖會持續更新，訂閱者先看；正式公開前，越早訂閱越早看到完整的故事。</p>`;
+  const t = await fetch('./data/topics.json').then(r => r.json()).then(j => j.topics.find(x => x.id === topic)).catch(() => null);
+  if (t) {
+    $('title').textContent = t.title; $('intro').textContent = t.intro; document.title = `${t.title}（訂閱者限定）｜今昔街影`;
+    if (t.poster) $('teaser').style.background = `#d9d2bf url("${t.poster}") center/cover no-repeat`;
+  }
+  $('teaser').innerHTML = `<p>${doc?.title ? `《${esc(doc.title)}》目前收錄 <b>${doc.count}</b> 則事件${doc.updated ? `，最後更新 ${fmtDate(doc.updated)}` : ''}。` : ''}這張地圖會持續更新，訂閱者先看；正式公開前，越早訂閱越早看到完整的故事。${t?.street ? `<br><a href="${esc(t.street)}" style="color:#f5e6b8">先免費逛 1947 年的 3D 街景 →</a>` : ''}</p>`;
   mountSupporterBox($('gateBox'), { onChange: t => t === 'supporter' && show() });
 }
 

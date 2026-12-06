@@ -70,7 +70,7 @@ const fmtDate = (s) => { const d = new Date(s * 1000); return `${d.getFullYear()
 /** 支持者方塊：輸入通行碼／Ko-fi 信箱、顯示到期日與素材包。compact 給片場側欄用 */
 export function supporterBoxHTML({ compact = false } = {}) {
   const p = readPass(), kofi = kofiHref();
-  if (p) return `<div class="spx spx-on"><p class="spx-lead">★ 支持者已解鎖，到 <b>${fmtDate(p.exp)}</b>（${p.via === 'kofi' ? 'Ko-fi 付款' : p.via === 'admin' ? '站長模式' : '通行碼'}）。謝謝你！</p>
+  if (p) return `<div class="spx spx-on"><p class="spx-lead">★ 支持者已解鎖，到 <b>${fmtDate(p.exp)}</b>（${p.via === 'kofi' ? 'Ko-fi 付款' : p.via === 'admin' ? '站長模式' : p.via === 'dev' ? '開發者通行證' : '通行碼'}）。謝謝你！</p>
     <div class="spx-row"><a class="spx-btn" href="./story-map.html">限定故事地圖</a><button type="button" class="spx-btn" data-spx-packs>專題素材包</button><button type="button" class="spx-btn spx-ghost" data-spx-out>在這台裝置登出</button></div><div data-spx-list></div></div>`;
   return `<div class="spx"><p class="spx-lead">${compact ? '免費版：720p、左上角網址浮水印、片長 60 秒。' : '片場免費全開；成為支持者另外解鎖：'}</p>
     ${compact ? '' : `<ul class="spx-perks">${PERKS.map(([a, b]) => `<li><b>${a}</b>　${b}</li>`).join('')}</ul>`}
@@ -126,6 +126,16 @@ export function guardSaving(root = globalThis.document) {
   root.addEventListener('contextmenu', (e) => { if (currentTier() !== 'supporter' && media(e.target)) e.preventDefault(); });
   root.addEventListener('dragstart', (e) => { if (currentTier() !== 'supporter' && media(e.target)) e.preventDefault(); });
 }
+
+/** 網址帶 #pass=<通行證>（開發者通行證連結）：存起來、把網址上的通行證拿掉。回 true 表示剛存了一張 */
+export function takePassFromUrl(loc = globalThis.location, storage = ls()) {
+  const m = /[#&?]pass=(v1\.[\w-]+\.[\w-]+)/.exec((loc?.hash || '') + '&' + (loc?.search || ''));
+  if (!m || !decodePass(m[1]) || !storage) return false;
+  storage.setItem(STORE, JSON.stringify({ token: m[1], checked: 0 }));   // checked 0：下次開頁就跟伺服器驗一次
+  try { globalThis.history?.replaceState(null, '', loc.pathname + loc.search.replace(/[?&]pass=[^&]*/, '').replace(/^&/, '?') + loc.hash.replace(/#?&?pass=[^&]*/, '')); } catch { }
+  emit(); return true;
+}
+takePassFromUrl();
 
 // 給非模組腳本（public/app.js）用
 if (typeof globalThis !== 'undefined') globalThis.twtimesRequireSupporter = requireSupporter;

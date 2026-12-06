@@ -1,7 +1,7 @@
 // 全站主選單（每一頁頁首同一組 <nav class="site-nav">，樣式 site-nav.css，說明 docs/site-nav.md）。
 // 這裡只做兩件事：標出目前所在的頁面，以及讓連結帶上「正在看的景點」，跨頁跳轉時不用重新找。
 //   3D 街景 → 上次看的 3D 場景（含年代、鏡位）　島嶼全景 → 飛到這個景點　影片 → 這個景點的影片
-//   圖鑑 = 建物、服飾、今昔對照三分頁（分頁列在 zukan.js）；年代記 = 圖文故事（含捲動專題故事 story.html）
+//   圖鑑 = 建物、服飾、今昔對照三分頁（分頁列在 zukan.js）；事件簿 = 年代記＋專題兩分頁（chronicle.html?tab=topics；專題含捲動故事 story.html 與訂閱者限定事件地圖 story-map.html）
 //   時光走讀 = 小遊戲 game.html（2026-12-06 從頁尾搬進主選單，旁邊標「新」）
 // 純函式 navHrefs 可在 Node 測試（tests/site-nav.test.mjs）。
 
@@ -9,7 +9,7 @@ export const NAV_ITEMS = [
   ['scene', '3D 街景', './?place=tainan'],
   ['world', '島嶼全景', './?place=tw'],
   ['zukan', '圖鑑', './zukan.html'],
-  ['chronicle', '年代記', './chronicle.html'],
+  ['chronicle', '事件簿', './chronicle.html'],
   ['studio', '片場', './studio.html'],
   ['videos', '影片', './videos.html'],
   ['game', '時光走讀', './game.html'],
@@ -20,7 +20,7 @@ export const NAV_SUB = {
   scene: [['./?place=tainan', '今昔時光', '自建多年代 3D 場景'], ['#places', '去哪走走', '依地區挑一處（Ctrl＋K）'], ['./', '首頁導引', '回到首頁的時光之窗']],
   world: [['./?place=tw', '島嶼全景', '立體臺灣地景與圖層'], ['./?place=tw&fly=drone', '飛行', '開空拍機或小飛機拍照'], ['./map.html', '平面地圖', '輕量版地圖，手機也順'], ['./learn.html', '學習區', '疊中研院百年古地圖']],
   zukan: [['./zukan.html', '建物圖鑑', '各年代建物，看過會點亮'], ['./wardrobe.html', '年代衣櫥', '各年代穿著與 3D 試衣'], ['./compare.html', '今昔對照', '同鏡位滑動比較年代'], ['./buildlog.html', '建造日誌', '地標從方塊一路升級']],
-  chronicle: [['./chronicle.html', '臺灣年代記', '從史前到今天的圖文故事'], ['./story.html?id=tainan-station', '捲動故事', '往下捲穿越年代'], ['./about.html', '資料年鑑・出處', '重建依據與授權']],
+  chronicle: [['./chronicle.html', '臺灣年代記', '從史前到今天的圖文故事'], ['./chronicle.html?tab=topics', '專題', '捲動故事、事件互動地圖'], ['./about.html', '資料年鑑・出處', '重建依據與授權']],
   studio: [['./studio.html', '今昔片場', '搭景、運鏡、剪輯錄影'], ['./about.html#support', '支持者通行證', '4K、無浮水印、素材包']],
   videos: [['./videos.html', '全部影片', '今昔影片與音樂 MV'], ['./story.html?id=changhua-station', '車站系列故事', '每集一站，穿越百年']],
   game: [['./game.html', '時光走讀', '找不同、夜巡、每日任務']],

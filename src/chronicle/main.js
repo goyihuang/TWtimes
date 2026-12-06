@@ -210,11 +210,23 @@ async function main() {
 }
 main().catch(err => { $('list').innerHTML = `<p class="c-empty">年代記資料載入失敗：${esc(err.message)}</p>`; console.error(err); });
 
-// ---------- 專題故事（story.html）：捲動穿越年代的長篇，列在年代記頂端 ----------
-getJSON('data/stories.json').then(({ stories: feats = [] }) => {
-  if (!feats.length) return;
-  $('featList').innerHTML = feats.map(f => `<a class="c-feat" href="./story.html?id=${encodeURIComponent(f.id)}">
-    <span class="c-feat-pic"><img src="story/${encodeURIComponent(f.id)}/poster.jpg" alt="" loading="lazy"></span>
-    <span class="c-feat-t"><small>${esc(f.kicker || '')}</small><b>${esc(f.title)}</b><span>${esc(f.lede || '')}</span></span></a>`).join('');
+// ---------- 事件簿兩個分頁：年代記（預設）／專題（?tab=topics）----------
+// 專題＝捲動故事（data/stories.json）＋事件互動地圖等專題（data/topics.json；locked＝訂閱者限定，簡介公開、地圖要訂閱）
+const TOPICS_TAB = new URLSearchParams(location.search).get('tab') === 'topics';
+$('tabChron').setAttribute('aria-selected', String(!TOPICS_TAB)); $('tabTopics').setAttribute('aria-selected', String(TOPICS_TAB));
+$('chronPane').hidden = TOPICS_TAB; if (TOPICS_TAB) document.querySelector('.c-stat').style.display = 'none';
+let topicsAbout = '';
+const fixHero = () => { if (!TOPICS_TAB) return; $('heroTitle').firstChild.textContent = '專題'; $('heroEn').textContent = 'TOPICS'; if (topicsAbout) $('heroSummary').textContent = topicsAbout; };
+if (TOPICS_TAB) { document.title = '專題｜事件簿｜今昔街影'; fixHero(); [600, 1500, 3000].forEach(t => setTimeout(fixHero, t)); }   // 年代記資料載入後會改標題，再蓋回來
+const card = (f) => `<a class="c-feat${f.locked ? ' c-feat-locked' : ''}" href="${esc(f.href)}">
+    <span class="c-feat-pic"><img src="${esc(f.poster)}" alt="" loading="lazy">${f.locked ? '<i class="c-lock">★ 訂閱者限定</i>' : ''}</span>
+    <span class="c-feat-t"><small>${esc(f.kicker || '')}</small><b>${esc(f.title)}</b><span>${esc(f.lede || '')}</span></span></a>`;
+Promise.all([getJSON('data/stories.json').catch(() => ({})), getJSON('data/topics.json').catch(() => ({}))]).then(([st, tp]) => {
+  const feats = (st.stories || []).map(f => ({ ...f, href: `./story.html?id=${encodeURIComponent(f.id)}`, poster: `story/${encodeURIComponent(f.id)}/poster.jpg` }));
+  const all = [...(tp.topics || []), ...feats];
+  if (!TOPICS_TAB || !all.length) return;
+  topicsAbout = tp.about || ''; fixHero();
+  $('featAbout').textContent = `${all.length} 個專題`;
+  $('featList').innerHTML = all.map(card).join('');
   $('features').hidden = false;
-}).catch(() => {});
+});

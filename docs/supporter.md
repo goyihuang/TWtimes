@@ -80,3 +80,12 @@
 - 網址 `story-map.html?topic=<專題>`（預設 `1947`）。依時間拉出的事件地圖：時間軸、章節、播放、人物與路線篩選，地圖跟著事件飛到發生地點。
 - 資料只在 KV（`story:<專題>`），經 `POST /api/supporter/story` 驗通行證才給；沒通行證只回標題、則數、更新日（頁面當預告）。
 - 更新：在私人資料夾產生上傳包，用站長模式裝置打開 story-map.html，頁尾「站長區：更新地圖」選檔上傳；整份換掉，訂閱者重新整理就看到新版。
+
+## 開發者通行證（給其他專案用，2026-12-07）
+- 站長裝置打開 /code.html →「產生開發者通行證」，得到一段文字：連結 `https://twtimes.pages.dev/story-map.html#pass=<通行證>` ＋ API 用法。貼到放送台、遊戲台、影視台的專案說明，或在別台電腦、手機打開連結，就解鎖所有訂閱者限定內容。
+- 開發者通行證 `via:'dev'`，一年期，只能看：不能上傳、不能查每月碼、不能再發新的。全部作廢：換 TOKEN_SECRET（所有訂閱者也要重新解鎖）。
+- 任何頁面網址帶 `#pass=<通行證>` 都會存進這台裝置並從網址拿掉（src/shared/supporter.js takePassFromUrl）。
+
+## 事件簿與專題（2026-12-07）
+- 主選單「年代記」改名「事件簿」：chronicle.html 兩個分頁「年代記」「專題」（?tab=topics）。專題＝public/data/topics.json（訂閱者限定專題，簡介與封面公開，locked 連到 story-map）＋ public/data/stories.json（捲動故事）。
+- 新專題：topics.json 加一筆（id、title、kicker、lede、intro、poster、href、locked），地圖內容用站長裝置上傳到 story-map.html?topic=<id>。
