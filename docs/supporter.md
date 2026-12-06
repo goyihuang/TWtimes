@@ -65,3 +65,8 @@
 ## FB 粉專訂閱者
 
 粉專有開「訂閱」的話，每月發一篇**訂閱者限定貼文**放同一組通行碼即可。
+
+## 專題製作花絮（making.html，2026-12-06）
+- 網址 `making.html?topic=<專題>`（預設 `taipei-1947`）。只有支持者看得到：花絮文字與圖片放在 KV（`making:<專題>`、`making:<專題>:img:<n>`），經 `POST /api/supporter/making` 驗通行證才給，**不進這個公開倉庫**。
+- 上架：把圖片和 `making.json` 放同一個資料夾（專案檔案區或自己電腦），`node tools/making/pack.mjs <資料夾>` 做成花絮包，到 making.html 最下面「站長上傳花絮包」輸入站長碼（`SUPPORTER_CODE`）選檔上傳。同一個專題再傳會整份換掉。
+- 花絮只放建物與街景的製作過程；電影的人物、劇情、鏡頭不放。

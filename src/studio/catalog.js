@@ -101,6 +101,11 @@ export const ASSETS = [
   { id: 'keelung-1908', name: '基隆驛（1908 第三代站房）', cat: 'landmark', era: ['japan', 'postwar'], year: '1908', note: '依 1/200 正、背立面圖與彩色明信片建模（specs/keelung-station-1908.json）；比例以一樓約 5 m 推估，全寬約 37 m，深度依 168 坪推估。中央曲面屋頂、圓老虎窗、雨庇鐵花還沒做。', glb: 'models/keelung-station-1908.glb', params: {} },
   { id: 'zhongshan-hall-1936', name: '臺北公會堂（1936，今中山堂）', cat: 'landmark', era: ['japan', 'postwar', 'now'], year: '1936', note: '照原設計 1F／2F 平面圖與正面立面圖建模（tools/blender/zhongshan_hall_1936.py）：車寄→廣間→大集會室→舞臺→後棟光復廳，前後向長斜屋頂；外殼分樓層，可在建物檢視器透視與拆層。', glb: 'models/zhongshan-hall-1936.glb', params: {} },
   { id: 'zhongshan-hall-1945-site', name: '臺北公會堂與周邊街廓（1945）', cat: 'landmark', era: ['japan', 'postwar'], year: '1945', note: '公會堂加 1945 航照上的前廣場、後方中華路與縱貫鐵路、北鄰官署與周邊街屋（周邊是示意，可信度 C）。', glb: 'models/zhongshan-hall-1945-site.glb', params: {} },
+  // 1947 年臺北城內（戰後初期）四棟：tools/blender/taipei_1947.py，臺北府城街景 1947 年代與建物檢視器共用
+  { id: 'monopoly-taipei-branch', name: '專賣局臺北分局（1947，今彰化銀行）', cat: 'landmark', era: ['japan', 'postwar'], year: '1947', note: '三層磚造、一樓騎樓五根粗紋方柱、白色腰帶、成對直窗、女兒牆上兩座小塔；依正面立面圖與舊照建模（tools/blender/taipei_1947.py），寬深是推估。', glb: 'models/monopoly-taipei-branch.glb', params: {} },
+  { id: 'taipei-city-hall-1940', name: '臺北市役所／臺灣行政長官公署（1940，今行政院）', cat: 'landmark', era: ['japan', 'postwar', 'now'], year: '1940', note: '日字形、兩翼三層內凹陽台白柱列、翼端圓弧、轉角入口棟四層兩根白色巨柱，褐色面磚（行政院官網描述＋舊照）；尺寸推估。', glb: 'models/taipei-city-hall-1940.glb', params: {} },
+  { id: 'taipei-radio-1931', name: '臺北放送局演奏所／臺灣廣播電臺（1931，今二二八國家紀念館）', cat: 'landmark', era: ['japan', 'postwar', 'now'], year: '1931', note: '米黃灰泥兩層洋館：一樓三拱前廊、二樓外廊立柱欄杆、紅瓦出簷、右側四柱車寄與小塔（現存建築＋舊照）；側翼與後側是推估。', glb: 'models/taipei-radio-1931.glb', params: {} },
+  { id: 'monopoly-bureau-1922', name: '專賣局廳舍（1922，今臺灣菸酒公司）', cat: 'landmark', era: ['japan', 'postwar', 'now'], year: '1922', note: '用 OSM 輪廓擠出兩層紅磚白帶量體＋轉角塔，是量體示意（立面細部還沒做）。', credit: OSM_CREDIT, glb: 'models/monopoly-bureau-1922.glb', params: {} },
   // 彰化站四代站房＋扇形車庫：與 3D 年代場景 ?place=changhua、全臺街景同一組積木模型（src/sites/changhua-*.js）
   ...[['changhua-1905', '彰化驛（1905 第一代木造站房）', ['japan'], '1905', '1905', '縱貫線通車時的木造平房站：四坡瓦頂、整排雨庇、山牆玄關（館藏照片比例推估）。'],
     ['changhua-1918', '彰化驛（1918 第二代唐破風站房）', ['japan'], '1918', '1935', '三棟腰折大屋頂並列、中央山牆三個橢圓窗、唐破風玄關（日治明信片〈彰化停車場〉）。'],

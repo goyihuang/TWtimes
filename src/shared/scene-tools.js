@@ -135,6 +135,7 @@ export function mountStudio(host, api, { ui = {}, status = () => { }, title = ''
   if (modes.length && !modes.includes(TRANSITION.mode)) { /* 此場景不支援目前方式：用第一個，但不改全站設定 */ }
   host.innerHTML = `<p class="sp-studio-h">片場工具</p>
 ${modes.length > 1 ? `<label class="sp-row">年代轉場<select id="trMode">${modes.map(k => `<option value="${k}">${esc(TRANSITION_MODES[k])}</option>`).join('')}</select></label>
+<label class="sp-row" id="trBounceRow" title="新建物長到頂時先衝過頭再回彈，像積木一棟棟蹦出來">建物彈跳<input id="trBounce" type="checkbox"></label>
 <label class="sp-row" id="trSecRow">轉場時間 <output id="trSecOut"></output><input id="trSec" type="range" min="0.8" max="6" step="0.2"></label>` : ''}
 <label class="sp-row">構圖框<select id="guide">${Object.entries(GUIDES).map(([k, v]) => `<option value="${esc(k)}">${esc(v)}</option>`).join('')}</select></label>
 ${look ? `<p class="sp-studio-h">畫面風格</p>
@@ -159,10 +160,11 @@ ${api.focusLatLng ? `<div class="sp-links"><a id="rokehan" href="#" target="_bla
   if ($('trMode')) {
     const cur = modes.includes(TRANSITION.mode) ? TRANSITION.mode : modes[0];
     $('trMode').value = cur;
-    const syncSec = () => { $('trSec').value = TRANSITION.seconds; $('trSecOut').textContent = (+TRANSITION.seconds).toFixed(1) + ' 秒'; $('trSecRow').hidden = $('trMode').value === 'cut'; };
+    const syncSec = () => { $('trSec').value = TRANSITION.seconds; $('trSecOut').textContent = (+TRANSITION.seconds).toFixed(1) + ' 秒'; $('trSecRow').hidden = $('trMode').value === 'cut'; if ($('trBounceRow')) $('trBounceRow').hidden = $('trMode').value !== 'grow'; };
     syncSec();
     $('trMode').onchange = () => { setTransition({ mode: $('trMode').value }); syncSec(); status(`年代轉場：${TRANSITION_MODES[TRANSITION.mode]}（全站共用設定）`); };
     $('trSec').oninput = () => { setTransition({ seconds: +$('trSec').value }); syncSec(); };
+    if ($('trBounce')) { $('trBounce').checked = TRANSITION.bounce !== false; $('trBounce').onchange = () => { setTransition({ bounce: $('trBounce').checked }); status(`建物彈跳：${TRANSITION.bounce ? '開' : '關'}（全站共用設定）`); }; }
   }
   $('guide').value = guide;
   $('guide').onchange = () => { guide = $('guide').value; try { localStorage.setItem('tw-guide', guide); } catch { } drawGuide(); if (ratioOf(guide)) status(`構圖框 ${guide}：快門拍下的照片會依此比例裁切`); };
