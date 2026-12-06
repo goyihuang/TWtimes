@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "about": "3D 場景偶遇泡泡（src/shared/encounters.js，說明 docs/encounters.md）：隨機冒出、過一陣子自己消失的小提示，像建設遊戲頭上的任務泡泡。鍵是 3D 網址的 ?place=。at：[x, y, z] 世界公尺；\"wonder:<章 id>\" 用 wonders.json 那個章的位置；\"focus\" 用一進場時鏡頭看的地方（lift 往上抬幾公尺）。years 是西元年範圍（含）。kind：look 看我（去今昔對照或切年代）、find 找東西（接任務、蓋章算完成）、task 現場任務（scene-games 的找不同／問答）、char 角色搭話（好感和時光走讀共用）。",
+  "timing": { "first": [10, 18], "gap": [35, 70], "life": 22, "maxPerVisit": 6 },
+  "places": {
+    "station": {
+      "bubbles": [
+        { "id": "tc-look-clock", "kind": "look", "at": "wonder:tc-clock", "lift": 6, "icon": "看", "label": "看看我一百年前", "title": "紅磚驛舍在叫你", "text": "1917 年落成的站房，鐘樓一直在這裡。要不要看看同一個位置的老照片？", "compare": "taichung-station", "era": "1930" },
+        { "id": "tc-find-cat", "kind": "find", "at": "wonder:tc-cat", "lift": 2, "icon": "？", "label": "屋頂上有東西在動", "title": "門廊屋頂上……", "text": "好像有隻貓在打盹。點到牠就能蓋一枚「貓」章。", "stamp": "tc-cat" },
+        { "id": "tc-find-lantern", "kind": "find", "at": "wonder:tc-lantern", "lift": 2, "icon": "燈", "label": "提燈還沒點亮", "title": "門廊的提燈", "text": "日治時期門廊掛著一串提燈，一盞一盞點亮看看。", "stamp": "tc-lantern", "years": [1917, 1945] },
+        { "id": "tc-find-rickshaw", "kind": "find", "at": [60, 2.5, 172], "icon": "車", "label": "人力車快來了", "title": "驛前的人力車", "text": "等一下會有人力車從站前跑過，點它一下，車伕會搖鈴。", "stamp": "tc-rickshaw", "years": [1900, 1955] },
+        { "id": "tc-task-1960", "kind": "task", "at": [100, 4, 182], "icon": "環", "label": "圓環出現了？", "title": "這個年代可以找不同", "text": "同一個鏡位，1930 年代到 1960 年代，有 6 個地方不一樣。", "game": "diff:tc-1930-1960", "years": [1955, 1969] },
+        { "id": "tc-task-2025", "kind": "task", "at": [60, 14, 225], "icon": "頂", "label": "大屋頂是哪年蓋的？", "title": "這個年代可以找不同", "text": "高架新站啟用前後，有 6 個地方不一樣。", "game": "diff:tc-2015-2025", "years": [2016, 2026] },
+        { "id": "tc-task-afu", "kind": "task", "at": [84, 3, 182], "icon": "福", "label": "客官，坐車否？", "title": "人力車伕阿福有問題問你", "text": "阿福（1930 年代的人力車伕，虛構人物）想考考你這座車站的事。", "game": "quiz:tc-quiz", "years": [1900, 1955] },
+        { "id": "tc-char-xiaotai", "kind": "char", "char": "xiaotai", "at": [72, 3.4, 176] },
+        { "id": "tc-char-yingju", "kind": "char", "char": "yingju", "at": [40, 3.4, 186] }
+      ]
+    },
+    "tainan": {
+      "bubbles": [
+        { "id": "tn-look-front", "kind": "look", "at": "wonder:tn-medallion", "lift": 5, "icon": "看", "label": "看看我以前的樣子", "title": "臺南驛在叫你", "text": "1936 年的站房到現在還在用。同一個鏡位的老樣子，在今昔對照裡。", "compare": "tainan-station" },
+        { "id": "tn-find-cat", "kind": "find", "at": "wonder:tn-cat", "lift": 2, "icon": "？", "label": "雨庇上有東西在動", "title": "入口雨庇上……", "text": "好像有隻貓。點到牠就能蓋一枚「貓」章。", "stamp": "tn-cat", "years": [1936, 2026] },
+        { "id": "tn-find-lantern", "kind": "find", "at": "wonder:tn-lantern", "lift": 2, "icon": "燈", "label": "燈籠還沒亮", "title": "站前紅燈籠", "text": "兩盞路燈之間掛著一串燈籠，全部點亮會蓋章。", "stamp": "tn-lantern", "years": [1936, 2026] },
+        { "id": "tn-find-rickshaw", "kind": "find", "at": [-20, 2.5, 47], "icon": "車", "label": "人力車快來了", "title": "驛前的人力車", "text": "等一下會有人力車經過站前，點它一下。", "stamp": "tn-rickshaw", "years": [1900, 1955] },
+        { "id": "tn-char-xiaotai", "kind": "char", "char": "xiaotai", "at": [-12, 3.4, 33] }
+      ]
+    },
+    "taipei": {
+      "bubbles": [
+        { "id": "tp-look-station", "kind": "look", "at": "focus", "lift": 22, "icon": "看", "label": "看看我以前的樣子", "title": "臺北車站在叫你", "text": "這裡前後換過五代站房。同一個位置的老照片，在今昔對照裡一張一張比。", "compare": "taipei-station" }
+      ]
+    }
+  }
+}
