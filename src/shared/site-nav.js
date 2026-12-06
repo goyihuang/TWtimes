@@ -6,7 +6,7 @@
 // 純函式 navHrefs 可在 Node 測試（tests/site-nav.test.mjs）。
 
 export const NAV_ITEMS = [
-  ['scene', '3D 街景', './'],
+  ['scene', '3D 街景', './?place=tainan'],
   ['world', '島嶼全景', './?place=tw'],
   ['zukan', '圖鑑', './zukan.html'],
   ['chronicle', '年代記', './chronicle.html'],
@@ -15,6 +15,8 @@ export const NAV_ITEMS = [
   ['game', '時光走讀', './game.html'],
 ];
 // 主選單旁標「新」的項目；玩過一次（瀏覽器有遊戲存檔）就不再標
+// 首頁（./ 不帶參數）是導引頁；「3D 街景」沒有上次紀錄時進這一處（要和 scene-registry.json 的 home.scene 一致，有測試）
+export const HOME_3D = './?place=tainan';
 export const NAV_NEW = { game: ['tw-game-v1', 'tw-yokai-v1'] };
 import { enhanceSite } from './site-ui.js';
 import { isLearnMode } from '../atlas/layers.js';
@@ -27,7 +29,7 @@ const RECENT_KEY = 'twtimes.recent.v1', LAST3D_KEY = 'twtimes.last3d.v1';
 export function navHrefs({ sceneId, last3d } = {}) {
   const id = sceneId ? encodeURIComponent(sceneId) : '';
   return {
-    scene: last3d && /^\?place=(?!tw\b)/.test(last3d) ? './' + last3d : './',
+    scene: last3d && /^\?place=(?!tw\b)/.test(last3d) ? './' + last3d : HOME_3D,
     world: id ? './?place=tw&id=' + id : './?place=tw',
     zukan: './zukan.html',
     chronicle: './chronicle.html',

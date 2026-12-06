@@ -14,14 +14,14 @@ for (const [file, ids] of Object.entries(pages)) {
 assert.deepEqual(NAV_ITEMS.map(x => x[0]), ['scene', 'world', 'zukan', 'chronicle', 'studio', 'videos', 'game']);
 
 // 連結帶上景點
-assert.deepEqual(navHrefs(), { scene: './', world: './?place=tw', zukan: './zukan.html', chronicle: './chronicle.html', studio: './studio.html', videos: './videos.html', game: './game.html' });
+assert.deepEqual(navHrefs(), { scene: './?place=tainan', world: './?place=tw', zukan: './zukan.html', chronicle: './chronicle.html', studio: './studio.html', videos: './videos.html', game: './game.html' });
 const h = navHrefs({ sceneId: 'tainan-station', last3d: '?place=tainan&year=1936&shot=2' });
 assert.equal(h.scene, './?place=tainan&year=1936&shot=2');
 assert.equal(h.world, './?place=tw&id=tainan-station');
 assert.equal(h.videos, './videos.html?place=tainan-station');
 // 全臺立體不算「上次的 3D 街景」；奇怪的字串不採用
-assert.equal(navHrefs({ last3d: '?place=tw&id=x' }).scene, './');
-assert.equal(navHrefs({ last3d: 'javascript:alert(1)' }).scene, './');
+assert.equal(navHrefs({ last3d: '?place=tw&id=x' }).scene, './?place=tainan');
+assert.equal(navHrefs({ last3d: 'javascript:alert(1)' }).scene, './?place=tainan');
 // 手機底部分頁列：六項等寬、預留安全區；頁尾連結都是站內存在的頁面
 const css = readFileSync('src/shared/site-nav.css', 'utf8');
 assert.match(css, /grid-template-columns:repeat\(7,1fr\)/, '手機主選單應為七欄底部分頁列');
