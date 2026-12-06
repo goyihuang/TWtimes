@@ -1,6 +1,7 @@
 // 故事頁（捲動穿越年代）：進度換算、年代判斷、資料檔與影片檔齊全
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync, statSync } from 'node:fs';
+import { storyMeta } from '../functions/_lib/story-meta.js';
 import { scrollToVideo, eraAt, scrollForEra, eraEntry } from '../src/shared/story-flight.js';
 
 // 捲動 → 影片：最後 12% 停在最後一個年代
@@ -43,3 +44,15 @@ for (const f of ['vite.config.js', 'tools/site/nav-html.mjs']) assert.ok(readFil
 const vm = readFileSync('src/videos/main.js', 'utf8'), sm = readFileSync('src/story/main.js', 'utf8');
 for (const src of [vm, sm]) { assert.ok(src.includes('prefers-reduced-motion')); assert.ok(src.includes('saveData')); assert.ok(src.includes('IntersectionObserver')); }
 console.log('story ok');
+
+// 分享預覽（functions/story.js）：每個故事要有自己的標題與封面，不能都變成臺中驛
+{
+  const ch = stories.find(s => s.id === 'changhua-station');
+  const m = storyMeta(ch, 'https://twtimes.pages.dev');
+  assert.equal(m.title, '彰化站・百年｜今昔街影');
+  assert.equal(m.image, 'https://twtimes.pages.dev/story/changhua-station/poster.jpg');
+  assert.equal(m.url, 'https://twtimes.pages.dev/story?id=changhua-station');
+  assert.equal(storyMeta(undefined, 'https://x'), null);
+  const fn = readFileSync('functions/story.js', 'utf8');
+  for (const k of ['og:title', 'og:image', 'og:description', 'HTMLRewriter']) assert.ok(fn.includes(k), 'functions/story.js 缺 ' + k);
+}

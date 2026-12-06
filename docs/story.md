@@ -18,6 +18,10 @@
 3. `npm run build && npx vite preview --port 4173 &`，再 `node tools/story/render-flight.mjs <id>`（先加 `--test` 看 6 格）。
 4. `public/data/stories.json` 加一筆；靜態圖可用今昔對照的 `compare/<id>/{era}-bird.jpg`。
 
+## 分享預覽
+- FB／LINE 爬蟲不跑 JS，`story.html` 寫死的 `<title>` 會變成每個故事的預覽。`functions/story.js`（Cloudflare Pages Function）依 `?id=` 改寫 `<title>`、description 並加上 og／twitter 標籤，圖用 `story/<id>/poster.jpg`。
+- 換過預覽後，到 FB 分享偵錯工具重新抓取一次網址，舊的快取才會更新。
+
 ## 效能
 - 只在平面頁，不碰 3D 場景，景點再多也不影響 3D。
 - 影片 30fps、每 4 格一個關鍵格（跳格順）、無聲、faststart；桌機約 3.6 MB，手機直式另一支。
