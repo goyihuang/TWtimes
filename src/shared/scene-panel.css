@@ -5,6 +5,7 @@
 .sp-head small{font:10px Georgia,serif;letter-spacing:2px;color:#7a8676}
 .sp-story{color:#33463c;line-height:1.55;font-size:.82rem}
 .sp-row{display:block}
+.sp-lab{margin:10px 0 5px;font-size:.72rem;font-weight:700;letter-spacing:.12em;color:#7a8676}
 .sp-row[hidden],.sp-actions [hidden]{display:none!important}
 .sp-row select,.sp-row input[type=range]{display:block;width:100%;margin-top:3px}
 .sp-row select{font:inherit;padding:5px 6px;border:1px solid #a5ad9c;border-radius:var(--radius);background:#fff}

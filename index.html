@@ -40,7 +40,7 @@ if (['era', 't', 'w', 'v'].some(key => sharedView.has(key))) location.replace(to
 <div class="edit-tools daylight"><label for="sunTime">取景光線</label><select id="sunTime"><option value="day">日間</option><option value="am">清晨</option><option value="pm">斜陽</option></select></div>
 <p class="work-note" id="editStatus" role="status">兩個年代的改動會分別儲存在此瀏覽器。</p></section></aside>
 <div class="control-bar"><div class="time-label"><span class="kicker">TIME SWITCH</span><strong>時空切換</strong></div><div class="time-switch" aria-label="切換年代"><button id="old" aria-pressed="false">昔 <span>1930 年代</span></button><button id="now" aria-pressed="true">今 <span>當代</span></button></div><button id="shutter" class="shutter"><svg><use href="#camera"/></svg>拍攝街景</button></div></section>
-<div class="under"><span><b></b><em id="modelInfo">歷史影像參照重建</em></span><div class="under-actions"><button id="crowdMotion" aria-pressed="true">暫停行人</button><button id="exportAtlas" title="在本機匯出 1280 × 720 的深度圖與相機參數，供 Atlas Chisel API 使用">匯出 Atlas 鏡位 ↓</button><button id="sourceBtn">街景與資料來源 ↗</button></div></div></main>
+<div class="under"><span><b></b><em id="modelInfo">歷史影像參照重建</em></span><div class="under-actions"><button id="crowdMotion" aria-pressed="true">暫停行人</button><button id="exportAtlas" hidden title="在本機匯出 1280 × 720 的深度圖與相機參數，供 Atlas Chisel API 使用">匯出 Atlas 鏡位 ↓</button><button id="sourceBtn">街景與資料來源 ↗</button></div></div></main>
 <footer><div class="wrap"><span class="foot-links"><a href="./?place=tw">島嶼全景</a><a href="./map.html">平面地圖</a><a href="./chronicle.html">臺灣年代記</a><a href="#" id="footDir">去哪走走（Ctrl＋K）</a><a href="./learn.html">學習區（古地圖）</a><a href="./terms.html">使用條款與授權</a></span> <span>今昔街影 <i>/</i> 臺灣街景觀測所</span></div></footer>
 <dialog id="dialog"><div class="dialog-head"><div><div class="kicker" id="dialogEn"></div><h2 id="dialogTitle"></h2></div><button id="close" aria-label="關閉">×</button></div><div id="dialogBody"></div></dialog><p class="toast" id="toast" role="status" aria-live="polite"></p>
 <script>
@@ -63,6 +63,8 @@ if(window.TW_HOME)import('./src/home/home.js').then(m=>m.mountHome()).catch(err=
 else{
 import('./src/shared/scene-switcher.js').then(m=>m.mountSceneSwitcher()).catch(err=>console.warn(err));
 // ?qa=1：左下角顯示這個景點的面數、繪圖次數、每張毫秒與預算（src/shared/scene-budget.js、docs/scene-qa.md）
+// 「匯出 Atlas 鏡位」是給 AI 重繪用的開發工具，一般訪客看不到；?qa=1 或 ?dev=1 才出現
+if(/[?&](qa|dev)=/.test(location.search))document.getElementById('exportAtlas').hidden=false;
 if(new URLSearchParams(location.search).has('qa'))import('./src/shared/scene-budget.js').then(m=>m.mountBudgetHud()).catch(err=>console.warn(err));
 const place=new URLSearchParams(location.search).get('place');
 // 舊連結：臺中車站六時代地形鳥瞰版已併入臺中驛

@@ -14,6 +14,17 @@ export const NAV_ITEMS = [
   ['videos', '影片', './videos.html'],
   ['game', '時光走讀', './game.html'],
 ];
+// 主選單下拉（桌機滑過或用鍵盤↓打開；手機底部分頁列不顯示）：每一項底下的相關頁面，全站功能都能從選單兩步內到達。
+// 與首頁四扇門（src/home/home-data.js）同一套分類；新頁面上線記得兩邊都加。
+export const NAV_SUB = {
+  scene: [['./?place=tainan', '今昔時光', '自建多年代 3D 場景'], ['#places', '去哪走走', '依地區挑一處（Ctrl＋K）'], ['./', '首頁導引', '回到首頁的時光之窗']],
+  world: [['./?place=tw', '島嶼全景', '立體臺灣地景與圖層'], ['./?place=tw&fly=drone', '飛行', '開空拍機或小飛機拍照'], ['./map.html', '平面地圖', '輕量版地圖，手機也順'], ['./learn.html', '學習區', '疊中研院百年古地圖']],
+  zukan: [['./zukan.html', '建物圖鑑', '各年代建物，看過會點亮'], ['./wardrobe.html', '年代衣櫥', '各年代穿著與 3D 試衣'], ['./compare.html', '今昔對照', '同鏡位滑動比較年代'], ['./buildlog.html', '建造日誌', '地標從方塊一路升級']],
+  chronicle: [['./chronicle.html', '臺灣年代記', '從史前到今天的圖文故事'], ['./story.html?id=tainan-station', '捲動故事', '往下捲穿越年代'], ['./about.html', '資料年鑑・出處', '重建依據與授權']],
+  studio: [['./studio.html', '今昔片場', '搭景、運鏡、剪輯錄影'], ['./about.html#support', '支持者通行證', '4K、無浮水印、素材包']],
+  videos: [['./videos.html', '全部影片', '今昔影片與音樂 MV'], ['./story.html?id=changhua-station', '車站系列故事', '每集一站，穿越百年']],
+  game: [['./game.html', '時光走讀', '找不同、夜巡、每日任務']],
+};
 // 主選單旁標「新」的項目；玩過一次（瀏覽器有遊戲存檔）就不再標
 // 首頁（./ 不帶參數）是導引頁；「3D 街景」沒有上次紀錄時進這一處（要和 scene-registry.json 的 home.scene 一致，有測試）
 export const HOME_3D = './?place=tainan';
@@ -64,9 +75,60 @@ export function mountSiteNav({ current, sceneId, keep = [] } = {}) {
   };
   update(sceneId);
   for (const [k, keys] of Object.entries(NAV_NEW)) if (keys.some(read)) nav.querySelector(`a[data-nav="${k}"] .nav-new`)?.remove();
+  mountNavMenus(nav);
   mountSiteFooter({ current });
   mountSiteSearch({ keys: !['scene', 'world', 'studio'].includes(current) });
   return { update };
+}
+
+/**
+ * 主選單下拉：一個共用的浮層，滑鼠移到選單項目（或鍵盤在項目上按↓）就列出那一組的相關頁面。
+ * 主連結照常可點；觸控裝置與手機分頁列不出現（點了直接換頁）。
+ */
+function mountNavMenus(nav) {
+  if (nav.dataset.menus || !matchMedia('(hover: hover) and (min-width: 641px)').matches) return;
+  nav.dataset.menus = '1';
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const pop = document.createElement('div'); pop.className = 'site-sub'; pop.hidden = true; pop.setAttribute('role', 'menu');
+  document.body.append(pop);
+  let owner = null, timer = 0;
+  const hide = () => { clearTimeout(timer); pop.hidden = true; owner?.removeAttribute('aria-expanded'); owner = null; };
+  const later = () => { clearTimeout(timer); timer = setTimeout(hide, 220); };
+  const show = (a, focus) => {
+    const list = NAV_SUB[a.dataset.nav]; if (!list) return hide();
+    clearTimeout(timer); if (owner === a && !pop.hidden) { if (focus) pop.querySelector('a')?.focus(); return; }
+    owner?.removeAttribute('aria-expanded'); owner = a; a.setAttribute('aria-expanded', 'true');
+    pop.innerHTML = list.map(([h, t, d]) => `<a role="menuitem" href="${esc(h)}"${h === '#places' ? ' data-places' : ''}><b>${esc(t)}</b><span>${esc(d)}</span></a>`).join('');
+    pop.classList.toggle('dark', !!nav.closest('.site-dark'));
+    pop.hidden = false;
+    const r = a.getBoundingClientRect(), w = pop.offsetWidth;
+    pop.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px';
+    pop.style.top = (r.bottom + 6) + 'px';
+    if (focus) pop.querySelector('a')?.focus();
+  };
+  for (const a of nav.querySelectorAll('a[data-nav]')) {
+    if (!NAV_SUB[a.dataset.nav]) continue;
+    a.setAttribute('aria-haspopup', 'true');
+    a.addEventListener('pointerenter', () => { clearTimeout(timer); timer = setTimeout(() => show(a), 120); });
+    a.addEventListener('pointerleave', later);
+    a.addEventListener('keydown', e => { if (e.key === 'ArrowDown') { e.preventDefault(); show(a, true); } if (e.key === 'Escape') hide(); });
+  }
+  pop.addEventListener('pointerenter', () => clearTimeout(timer));
+  pop.addEventListener('pointerleave', later);
+  pop.addEventListener('keydown', e => {
+    const items = [...pop.querySelectorAll('a')], i = items.indexOf(document.activeElement);
+    if (e.key === 'ArrowDown') { e.preventDefault(); items[(i + 1) % items.length].focus(); }
+    if (e.key === 'ArrowUp') { e.preventDefault(); i <= 0 ? owner?.focus() : items[i - 1].focus(); }
+    if (e.key === 'Escape') { const o = owner; hide(); o?.focus(); }
+  });
+  pop.addEventListener('focusout', e => { if (!pop.contains(e.relatedTarget)) later(); });
+  // 「去哪走走」：在 3D 頁直接打開左側清單，其他頁到 3D 頁打開
+  pop.addEventListener('click', e => {
+    const a = e.target.closest('a[data-places]'); if (!a) return;
+    e.preventDefault(); hide();
+    if (window.__switcher?.open) window.__switcher.open(); else location.assign('./?place=tainan&places=1');
+  });
+  addEventListener('scroll', hide, { passive: true });
 }
 
 /** 學習區（?learn=1）：頁首下方掛一條說明，提醒這裡是非商業區、可離開回一般頁面 */
