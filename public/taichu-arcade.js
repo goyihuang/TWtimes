@@ -145,7 +145,7 @@ window.buildTaichuArcade = function (T) {
   const leaves=new T.InstancedMesh(new T.PlaneGeometry(),leafMaterial,leafMatrices.length);
   leafMatrices.forEach((m,i)=>leaves.setMatrixAt(i,m));leaves.castShadow=leaves.receiveShadow=true;
   leaves.userData.foliage=true;leaves.position.set(...propShift);group.add(leaves);
-  const shopGroup=new T.Group();shopGroup.position.set(...propShift);group.add(shopGroup);
+  const shopGroup=new T.Group();shopGroup.name='臺中驛・騎樓攤店';shopGroup.position.set(...propShift);group.add(shopGroup);
   // Size terrazzo chips in local metres, including the tall single span of the shaft.
   const terrazzo=new T.TextureLoader().load('textures/arcade-terrazzo.jpg',()=>
     window.dispatchEvent(new Event('street-texture-ready')));
@@ -159,11 +159,15 @@ window.buildTaichuArcade = function (T) {
     const mesh=new T.InstancedMesh(g,mat,matrices.length);
     matrices.forEach((m,i)=>mesh.setMatrixAt(i,m));mesh.castShadow=mesh.receiveShadow=true;shopGroup.add(mesh);
   }
-  for(let i=facadeCount;i<vertices.length;i+=3){vertices[i]+=propShift[0];vertices[i+2]+=propShift[2]}
-  const faces=new T.BufferGeometry();
-  faces.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
-  faces.setAttribute('uv',new T.Float32BufferAttribute(coords,2));faces.computeVertexNormals();
-  const mesh=new T.Mesh(faces,photo);mesh.castShadow=mesh.receiveShadow=true;group.add(mesh);
+  // 站房立面與車伕一個網格；騎樓攤店（貨架、遮棚）另一個網格，收進攤店群組，年代檔可依名稱只在 1930 年代顯示
+  function faceMesh(from,to,parent){
+    const g=new T.BufferGeometry();
+    g.setAttribute('position',new T.Float32BufferAttribute(vertices.slice(from,to),3));
+    g.setAttribute('uv',new T.Float32BufferAttribute(coords.slice(from/3*2,to/3*2),2));g.computeVertexNormals();
+    const m=new T.Mesh(g,photo);m.castShadow=m.receiveShadow=true;parent.add(m);
+  }
+  faceMesh(0,facadeCount,group);
+  faceMesh(facadeCount,vertices.length,shopGroup);   // shopGroup 已位移 propShift，攤店頂點不再另加
   // Stone flags at the edge of the shop; the broad approach beyond remains unpaved.
   const pavement=streetTexture('pavers');
   const walk=new T.PlaneGeometry(5.9,14),tiles=walk.attributes.uv;

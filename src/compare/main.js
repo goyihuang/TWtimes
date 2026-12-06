@@ -24,6 +24,8 @@ for (const s of scenes) $('scene').add(new Option(s.title, s.id));
 
 const era = id => scene.eras.find(e => e.id === id);
 const has = (e, a) => !!imagePath(scene, e, a);
+// realKind：寫實那格不是 AI 圖（例：臺北第一代站房是收藏老照片），標它的來源、不掛 AI 標
+const aiReal = (e, a) => lookOf(e, a) === 'real' && !e.realKind?.[a.id];
 const AI_TAG = '<b class="ai-tag" title="AI 生成畫面，構圖依本站 3D 數位重建對齊；不是老照片">AI 生成</b>';
 const yearOf = (e, a) => lookOf(e, a) === 'real' && e.realYear ? e.realYear : null;
 const label = e => { const t = texts[e.id] || {}; return [t.year || e.year || e.id, t.short || t.name].filter(Boolean).join('　'); };
@@ -66,7 +68,7 @@ function fixAngle() {
 function info(side, e, a) {
   const t = texts[e.id] || {}, box = $(side + 'Info');
   const small = document.createElement('small'), h = document.createElement('h2'), p = document.createElement('p');
-  const kind = lookOf(e, a) === 'real' ? `AI 生成寫實圖${e.realYear ? `（${e.realYear} 年樣貌）` : ''}` : e.kind?.[a.id] || (a.render === false ? '情境重建圖' : '3D 場景畫面');
+  const kind = lookOf(e, a) === 'real' ? e.realKind?.[a.id] || `AI 生成寫實圖${e.realYear ? `（${e.realYear} 年樣貌）` : ''}` : e.kind?.[a.id] || (a.render === false ? '情境重建圖' : '3D 場景畫面');
   small.textContent = (side === 'left' ? '左圖' : '右圖') + '　／　' + (t.year || e.year || '') + ' · ' + kind + ' · ' + a.name;
   h.textContent = t.name || label(e); p.textContent = t.story || '';
   const go = document.createElement('a'); go.href = threeURL(scene, e, a); go.textContent = '進入這一年代的 3D 場景（同鏡位）↗';
@@ -84,7 +86,7 @@ function info(side, e, a) {
 
 function show(side, id) {
   const e = era(id), a = scene.angles.find(x => x.id === angle), t = texts[id] || {};
-  $(side + 'Tag').innerHTML = esc((yearOf(e, a) || t.year || e.year || '') + '　' + (t.short || t.name || '')) + (lookOf(e, a) === 'real' ? AI_TAG : look === 'real' && hasReal(scene) ? '<b class="d3-tag" title="這個年代的寫實圖還沒做，先用 3D 重建">3D</b>' : '');
+  $(side + 'Tag').innerHTML = esc((yearOf(e, a) || t.year || e.year || '') + '　' + (t.short || t.name || '')) + (aiReal(e, a) ? AI_TAG : lookOf(e, a) === 'real' ? '' : look === 'real' && hasReal(scene) ? '<b class="d3-tag" title="這個年代的寫實圖還沒做，先用 3D 重建">3D</b>' : '');
   $(side + 'Go').href = threeURL(scene, e, a);
   info(side, e, a);
   const img = $(side + 'Img'); img.alt = (t.name || '') + '，' + a.name;
@@ -97,7 +99,7 @@ function grid() {
   g.replaceChildren(...scene.eras.filter(e => has(e, a)).map(e => {
     const t = texts[e.id] || {}, f = document.createElement('figure'), img = new Image(), cap = document.createElement('figcaption'), go = document.createElement('a');
     img.src = imagePath(scene, e, a, look); img.alt = (t.name || '') + '，' + a.name; img.loading = 'lazy';
-    cap.innerHTML = esc((yearOf(e, a) || t.year || e.year || '') + '　' + (t.short || t.name || '')) + (lookOf(e, a) === 'real' ? AI_TAG : '');
+    cap.innerHTML = esc((yearOf(e, a) || t.year || e.year || '') + '　' + (t.short || t.name || '')) + (aiReal(e, a) ? AI_TAG : '');
     go.className = 'go3d'; go.href = threeURL(scene, e, a); go.textContent = '3D ↗';
     f.append(img, cap, go); return f;
   }));
