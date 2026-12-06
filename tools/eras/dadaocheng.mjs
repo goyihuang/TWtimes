@@ -164,9 +164,13 @@ const PIER_ITEMS = PIERS_1884.flatMap(([x, z], i) => [
 // 三合院屋後竹圍、院前曬穀埕
 const FARM_TREES = FARMS_1884.flatMap(([x, z], i) => [[-12, -17], [-5, -18], [3, -17], [11, -16], [14, -8], [-14, -6]].filter((_, k) => hash(i * 9 + k) > .2).map(([dx, dz]) => [x + dx, z + dz]));
 const FARM_YARDS = FARMS_1884.map(([x, z]) => ({ type: 'surface', rect: { at: [x, z + 2], size: [9.6, 12] }, y: .13, mat: '@dirt', period: 4 }));
+// 細節店屋：避開城隍廟、水道木橋與溝圳石橋
+const lotCorners = L => { const s = Math.sin(L.yaw), c = Math.cos(L.yaw); return [[-L.w / 2, -.8], [L.w / 2, -.8], [L.w / 2, L.d + .5], [-L.w / 2, L.d + .5]].map(([x, z]) => [L.at[0] + c * x + s * z, L.at[1] - s * x + c * z]); };
+const NO_LOT = [{ box: [TM[0] - 9, TM[1] - 16, TM[0] + 9, TM[1] + 13] }, ...QING_BRIDGES.map(b => ({ at: b.at, r: 6 })), ...CREEK_BRIDGES.map(b => ({ at: b.at, r: 8 })), ...PIERS_1884.map(([x, z]) => ({ at: [x, z], r: 5 }))];
+const QING_LOTS = QING_GEO.qingLots.filter(L => !lotCorners(L).concat([L.at]).some(([x, z]) => NO_LOT.some(n => n.box ? x > n.box[0] && x < n.box[2] && z > n.box[1] && z < n.box[3] : Math.hypot(x - n.at[0], z - n.at[1]) < n.r)));
 // 南北貨市集：南街（今迪化街）兩側騎樓前一路擺攤，攤前堆米袋、茶簍
 const qingStalls = () => Array.from({ length: 34 }, (_, i) => { const s = 20 + i * 15.5, side = i % 2 ? 1 : -1, p = pointAt(s);
-  return { type: 'stall', at: along(s, side, 3.6), yaw: r2(Math.atan2(-p.vz, p.vx) * 1000) / 1000 + (side > 0 ? 0 : 0), size: [2.6, 1.6], canvas: ['#cdbb94', '#b9a27a', '#d8c9a6', '#a88f68'][i % 4] }; })
+  return { type: 'stall', at: along(s, side, 2.7), yaw: r2(Math.atan2(-p.vz, p.vx) * 1000) / 1000 + (side > 0 ? 0 : 0), size: [2.6, 1.6], canvas: ['#cdbb94', '#b9a27a', '#d8c9a6', '#a88f68'][i % 4] }; })
   .filter(it => !inRiver1884(it.at) && Math.hypot(it.at[0] - TM[0], it.at[1] - TM[1]) > 12);
 const qingSacks = st0 => st0.flatMap((st, i) => i % 3 ? [] : [{ type: 'box', at: [r2(st.at[0] + 1.6), r2(st.at[1] + 1)], y: .3, size: [1.4, .6, 1], mat: '@sack' }]);
 const QING = ['#2f3a4f', '#1f2226', '#5b6470', '#3c4a5e', '#7a6a52', '#4a3f35', '#26344a'];
@@ -188,7 +192,7 @@ const marketFront = [-249, -1530];
 
 const eras = [
   {
-    id: '1884', year: '1884', world: 0, groups: ['town-1884', 'river-1884', 'fields-1884', 'market-1884', 'temple', 'crowd-1884'],
+    id: '1884', year: '1884', world: 0, groups: ['town-1884', 'shops-1884', 'river-1884', 'fields-1884', 'market-1884', 'temple', 'crowd-1884'],
     name: '大稻埕・南街', short: '清末茶市與南北貨',
     story: '清法戰爭那年（1884），大稻埕已是北臺灣最熱鬧的商港。淡水河邊的建昌街（今貴德街）一帶，洋行與茶館收購烏龍茶，揀茶女工坐滿騎樓；南街、中北街（今迪化街）兩側是一兩層的閩南式紅瓦街屋，南北貨、米、糖、藥材的攤子擺到路中間。河上停滿戎克船，今天西寧北路一帶還是一條寬水道，泥沙尚未淤積，運茶的小舟從田間池塘與水道一路划到河邊碼頭。霞海城隍廟（1859）已是街上的信仰中心；再往東走就是一片水田。',
     evidence: [
@@ -343,6 +347,11 @@ const groups = {
   ] },
   'market-1884': { world: 0, items: [{ type: 'merged', items: (st => [...st, ...qingSacks(st)])(qingStalls()) }] },
   'town-1884': { world: 0, adopt: ['層:1884'] },
+  // 主街臨街店屋（細節版，tools/maps/dadaocheng-map.mjs 排出 qingLots）＋街面鋪石板
+  'shops-1884': { world: 0, items: [
+    { type: 'qingshops', list: QING_LOTS },
+    ...QING_GEO.pastRoads.filter(r => /^(迪化街一段|貴德街|後街)$/.test(r.name)).map(r => ({ type: 'strip', points: r.points, w: r.width + 1.4, y: .14, mat: '@slab', period: 3 })),
+  ] },
   'town-1930': { world: 0, adopt: ['層:1930'] },
   'crowd-1884': { world: 0, items: [
     streetCrowd(QING, 150, 51),
@@ -421,7 +430,7 @@ const out = {
     canal: { color: '#2f4a46', roughness: .12, metalness: .25, waves: .7, lift: 5 },
     mudbank: { color: '#7c6f58', tex: 'gravel', roughness: .95 }, grassbank: { color: '#7f8f5e', roughness: .95, lift: 3 }, plank: { color: '#7a5f42', roughness: .9 },
     paddy: { color: '#7f9a5a', roughness: .6, metalness: .05, lift: 2 }, paddydry: { color: '#a4a06a', roughness: .9, lift: 2 },
-    mast: { color: '#5a4636', roughness: .9 }, junksail: { color: '#8a5a3a', roughness: .95, double: true },
+    mast: { color: '#5a4636', roughness: .9 }, slab: { color: '#e3cfab', tex: 'pavers', repeat: [1, 1], roughness: .95, lift: 2 }, junksail: { color: '#8a5a3a', roughness: .95, double: true },
     canalwall: { color: '#7d776c', tex: 'concrete', roughness: .95 },
     water: { color: '#4b6b68', roughness: .12, metalness: .2, waves: .5, lift: 4 }, quay: { color: '#9d968a', tex: 'concrete', roughness: .95, lift: 4 },
     dirt: { color: '#c2af92', tex: 'gravel', roughness: .95, lift: 3 }, boat: { color: '#5a4636', roughness: .9 }, stucco: { color: '#e4dac6', roughness: .9 },

@@ -96,6 +96,12 @@ export async function eraSceneSolids(id) {
         it.list.forEach((b, i) => solids.push({ id: `${key}.${i}`, label: lab + ' 店屋', owner: 'town:' + gname, type: it.type, hull: hull2d(b.p), y0: 0, y1: 3.85 + ((b.floors || 2) - 1) * 3.5 + 1.5 }));
         continue;
       }
+      if (it.type === 'qingshops') {
+        // 清末細節店屋：一間一件（臨街簷口到後落屋簷的長方形；高度依層數＋屋頂）
+        it.list.forEach((L, i) => { const s = Math.sin(L.yaw), c = Math.cos(L.yaw), dz = (L.d - .6) / 2 + .05;
+          solids.push({ id: `${key}.${i}`, label: lab + ' 店屋', owner: 'town:' + gname, type: it.type, hull: rectHull([L.at[0] + s * dz, L.at[1] + c * dz], L.w, L.d + .9, L.yaw), y0: 0, y1: (L.f === 2 ? 6.4 : 3.5) + 2.5 }); });
+        continue;
+      }
       if (TOWN.has(it.type)) {
         // 街屋群：一棟一件（凸包）；所有街屋同一個 owner，只拿來和別的東西比
         const orig = K.B.blocks, list = [];

@@ -89,6 +89,7 @@ const grid84 = new Map(), index84 = P => { const c = centre(P); for (let i = -2;
 const clash84 = P => { const c = centre(P); return (grid84.get(key(c[0], c[1])) || []).some(Q => P.some(q => inPoly(q, Q)) || Q.some(q => inPoly(q, P)) || inPoly(c, Q)); };
 const near84 = (P, self) => [...qingRoads, canal84, ...creeks84].some(r => r !== self && P.some(q => distToLine(q, r.points) < r.width / 2 + .4));
 let qing = 0;
+const qingLots = [], MAIN_1884 = { '迪化街一段': { two: .55, brick: .6, swallow: .12, tea: .3 }, '貴德街': { two: .5, brick: .7, swallow: .1, tea: .5 }, '後街': { two: .2, brick: .4, swallow: .04, tea: .15 }, '水道': { two: .25, brick: .5, swallow: .05, tea: .6 } };
 for (const [re, density, [d0, d1], [h0, h1]] of STREETS_1884) for (const road of [...qingRoads, canal84].filter(r => re.test(r.name))) {
   const P = road.points, off = road.width / 2 + .6;
   for (let i = 0; i < P.length - 1; i++) {
@@ -102,7 +103,17 @@ for (const [re, density, [d0, d1], [h0, h1]] of STREETS_1884) for (const road of
       if (hash(n + 3) > density) continue;
       if (avoid84.some(a => Q.some(q => inPoly(q, a.P)) || a.P.some(q => inPoly(q, Q)) || Q.some(q => a.P.some(z => Math.hypot(z[0] - q[0], z[1] - q[1]) < a.pad)))) continue;
       if (Q.some(inRiver1884) || near84(Q, road) || clash84(Q)) continue;
-      pastBuildings.push({ id: 'qh' + n, name: '', type: 'house', height: r2(h0 + hash(n + 7) * (h1 - h0)), points: Q, layer: '1884', style: 'minnan' }); index84(Q); qing++;
+      index84(Q);
+      // 主街（南街、建昌街、後街）的臨街店屋交給年代場景的 qingshops 蓋細節版；其他小巷維持簡化街屋
+      const main = MAIN_1884[road.name];
+      if (main) {
+        const nx = (Q[3][0] - Q[0][0]) / d, nz = (Q[3][1] - Q[0][1]) / d, k = hash(n + 21);
+        qingLots.push({ at: [r2((Q[0][0] + Q[1][0]) / 2), r2((Q[0][1] + Q[1][1]) / 2)], yaw: r2(Math.atan2(nx, nz) * 1000) / 1000, w: r2(w - .08), d: r2(d),
+          f: hash(n + 31) < main.two ? 2 : 1, wall: hash(n + 41) < main.brick ? 'brick' : 'lime', sign: hash(n + 51) < .72 ? Math.floor(hash(n + 61) * 16) : -1,
+          open: hash(n + 71) < .45 ? 1 : 0, swallow: hash(n + 81) < main.swallow ? 1 : 0, goods: k < main.tea ? 'tea' : k < main.tea + .2 ? 'sack' : '' });
+        continue;
+      }
+      pastBuildings.push({ id: 'qh' + n, name: '', type: 'house', height: r2(h0 + hash(n + 7) * (h1 - h0)), points: Q, layer: '1884', style: 'minnan' }); qing++;
     }
   }
 }
@@ -118,8 +129,8 @@ for (const [i, [x, z]] of FARMS_1884.entries()) {
 // 地點定位點（app.js places 的 dadaocheng；legacy-landmarks.js 從這裡抽）：霞海城隍廟前的迪化街
 const LM = [-274, -1600];
 const landmarks = [{ name: '大稻埕・迪化街', code: 'dadaocheng', x: LM[0], z: LM[1], lon: +(121.5128 + LM[0] / 100850).toFixed(6), lat: +(25.0412 - LM[1] / 111320).toFixed(6) }];
-const out = { roads, buildings, water: [], pastRoads, pastBuildings, landmarks };
+const out = { roads, buildings, water: [], pastRoads, pastBuildings, landmarks, qingLots };
 writeFileSync(new URL('../../public/dadaocheng-map.js', import.meta.url),
   '// 大稻埕街區（迪化街、延平北路、貴德街）。OpenStreetMap contributors, ODbL 1.0。由 tools/maps/dadaocheng-map.mjs 產生。Local metres east and south（原點同臺北府城地圖）。\n' +
   'window.DADAOCHENG=' + JSON.stringify(out) + ';\n');
-console.log('寫出 public/dadaocheng-map.js：道路', roads.length, '建物', buildings.length, '｜1930 道路', pastRoads.length, '街屋', pastBuildings.length - qing, '｜清末街屋', qing);
+console.log('寫出 public/dadaocheng-map.js：道路', roads.length, '建物', buildings.length, '｜1930 道路', pastRoads.length, '街屋', pastBuildings.length - qing, '｜清末街屋', qing, '｜清末細節店屋', qingLots.length);

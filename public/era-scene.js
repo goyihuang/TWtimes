@@ -410,6 +410,132 @@
         if (it.clerestory !== false) { box(o, wm, 0, h + rh * .78, 0, w * .3, 1.4, d * .9); gable(w * .38, d * .92, h + rh * .78 + .7, rh * .32, roofM); }
         if (it.text) B.sign(o, { text: it.text, at: [0, -d / 2 - .3], y: h - 1.2, h: 2.6, yaw: 0, color: it.signColor || '#2a2420', ink: '#efe3c4' });
       },
+      // 清末閩南街屋（1884 南街、建昌街、後街的臨街店屋）：list 每筆 { at:[臨街中點], yaw（本地 +z 朝屋內）, w 面寬, d 進深, f 層數 1／2,
+      //   wall 'brick'|'lime', sign 店號索引（-1 無）, open 店面開門, swallow 燕尾脊, goods 'tea'|'sack'|'' }。
+      // 前落：簷廊（木柱、出簷）＋木板店門＋店號匾＋燈籠，兩層的二樓木格窗；進深夠就加天井、過水廊與後落。全部依材質合併成少數幾個網格。
+      qingshops(g, it) {
+        const buf = new Map(), add = (m, pos, uv) => { if (!buf.has(m)) buf.set(m, { p: [], u: [] }); const b = buf.get(m); b.p.push(...pos); b.u.push(...uv); };
+        // 店面圖集（1024×1024）：木板門、開店內景、二樓木格窗、竹簾、十六塊店號匾
+        const NAMES = ['福隆號', '瑞興', '合春', '益源', '泉利', '協和', '金順', '長發', '源記', '茂盛', '德和', '寶泰', '南北貨', '茶行', '米行', '藥材'];
+        const c = document.createElement('canvas'); c.width = c.height = 1024; const k = c.getContext('2d');
+        const R = { door: [0, 0, 512, 256], shop: [512, 0, 512, 256], win: [0, 256, 256, 192], blind: [256, 256, 256, 192] };
+        k.fillStyle = '#4a3324'; k.fillRect(0, 0, 512, 256);
+        for (let i = 0; i < 512; i += 26) { k.fillStyle = i % 52 ? '#3b2819' : '#55392a'; k.fillRect(i, 0, 22, 256); k.fillStyle = '#2a1c14'; k.fillRect(i + 22, 0, 4, 256); }
+        k.fillStyle = '#2a1c14'; k.fillRect(0, 0, 512, 10); k.fillRect(0, 246, 512, 10);
+        k.fillStyle = '#1d1712'; k.fillRect(512, 0, 512, 256); k.fillStyle = '#3d2c20'; k.fillRect(512, 150, 512, 106);
+        for (let i = 0; i < 9; i++) { k.fillStyle = ['#8a6b3e', '#b49562', '#6f5a3a', '#a37a4a'][i % 4]; k.fillRect(530 + i * 54, 60 + (i % 3) * 12, 40, 90 - (i % 3) * 12); }
+        k.fillStyle = '#5a3d2b'; k.fillRect(512, 0, 16, 256); k.fillRect(1008, 0, 16, 256); k.fillRect(512, 0, 512, 14);
+        k.fillStyle = '#4b3526'; k.fillRect(0, 256, 256, 192); k.fillStyle = '#20160f'; k.fillRect(24, 278, 208, 150);
+        k.fillStyle = '#6a4a34'; for (let i = 0; i <= 6; i++) k.fillRect(21 + i * 34.6, 278, 6, 150);
+        for (let j = 0; j <= 4; j++) k.fillRect(24, 275 + j * 37.5, 208, 6);
+        k.fillStyle = '#b89a62'; k.fillRect(256, 256, 256, 192); for (let i = 256; i < 448; i += 7) { k.fillStyle = '#9a7c48'; k.fillRect(256, i, 256, 2); }
+        k.fillStyle = '#5a3d2b'; k.fillRect(256, 256, 256, 10); k.fillRect(256, 438, 256, 10);
+        NAMES.forEach((t, i) => {
+          const x = (i % 4) * 256, y = 512 + Math.floor(i / 4) * 128;
+          k.fillStyle = '#2a2420'; k.fillRect(x, y, 256, 128); k.fillStyle = '#6b4a2a'; k.fillRect(x, y, 256, 8); k.fillRect(x, y + 120, 256, 8);
+          k.fillStyle = '#e2c06e'; k.font = 'bold 74px "Noto Serif TC",serif'; k.textAlign = 'center'; k.textBaseline = 'middle'; k.fillText(t, x + 128, y + 66, 236);
+        });
+        const at = new T.CanvasTexture(c); at.colorSpace = T.SRGBColorSpace; at.anisotropy = 8;
+        const frontM = new T.MeshStandardMaterial({ map: at, roughness: .85 });
+        // 紅瓦：一溝一溝順著坡往下
+        const rc = document.createElement('canvas'); rc.width = rc.height = 128; const r = rc.getContext('2d');
+        r.fillStyle = '#9c4a35'; r.fillRect(0, 0, 128, 128);
+        for (let i = 0; i < 128; i += 16) { r.fillStyle = '#b25a40'; r.fillRect(i + 3, 0, 9, 128); r.fillStyle = '#7d3627'; r.fillRect(i + 13, 0, 3, 128); }
+        for (let j = 0; j < 128; j += 21) { r.fillStyle = '#00000022'; r.fillRect(0, j, 128, 3); }
+        const rt = new T.CanvasTexture(rc); rt.colorSpace = T.SRGBColorSpace; rt.wrapS = rt.wrapT = T.RepeatWrapping; rt.anisotropy = 8;
+        const roofM = new T.MeshStandardMaterial({ map: rt, roughness: .82, side: T.DoubleSide });
+        const D2 = { double: true }, brickM = mat({ color: '#f4e2d6', tex: 'brick' }, D2), limeM = mat('#e4dbc8', D2), baseM = mat('#a39d90', D2), woodM = mat('#5a3d2b', D2), ridgeM = mat('#8a3d2c', D2), lampM = mat({ color: '#c8402e', roughness: .5 }, D2),
+          teaM = mat('#a9875a', D2), sackM = mat('#d4c6a4', D2), pitM = mat('#6f6a60', D2);
+        frontM.side = T.DoubleSide;
+        // 從街上看本地 +x 在觀者左手邊：u 反過來排，字才不會左右顛倒
+        const atlasUV = ([x, y, w, h]) => [(x + w) / 1024, 1 - (y + h) / 1024, x / 1024, 1 - y / 1024];
+        const signUV = i => atlasUV([(i % 4) * 256, 512 + Math.floor(i / 4) * 128, 256, 128]);
+        for (const L of it.list) {
+          const [X, Z] = L.at, s = Math.sin(L.yaw), co = Math.cos(L.yaw), w = L.w, d = L.d, hw = w / 2;
+          const W = (lx, y, lz) => [X + co * lx + s * lz, y, Z - s * lx + co * lz];
+          // 四角面：a b c e（逆時針朝外），uv 為 [u0,v0,u1,v1] 或每頂點的 [u,v]
+          const quad = (m, a, b, cc, e, uv = [0, 0, 1, 1]) => {
+            const [A, B, C, E] = [a, b, cc, e].map(q => W(...q)), U = !Array.isArray(uv[0]) ? [[uv[0], uv[1]], [uv[2], uv[1]], [uv[2], uv[3]], [uv[0], uv[3]]] : uv;
+            add(m, [...A, ...B, ...C, ...A, ...C, ...E], [...U[0], ...U[1], ...U[2], ...U[0], ...U[2], ...U[3]]);
+          };
+          const tri = (m, a, b, cc, uv) => { const [A, B, C] = [a, b, cc].map(q => W(...q)); add(m, [...A, ...B, ...C], uv || [0, 0, 1, 0, .5, 1]); };
+          // 盒子（本地軸對齊）：x0..x1、y0..y1、z0..z1；牆面 uv 以公尺／2 平鋪
+          const bx = (m, x0, x1, y0, y1, z0, z1, top = true) => {
+            const t = (a, b) => [a / 2, b / 2];
+            quad(m, [x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0], [t(x0, y0), t(x1, y0), t(x1, y1), t(x0, y1)]);
+            quad(m, [x1, y0, z1], [x0, y0, z1], [x0, y1, z1], [x1, y1, z1], [t(-x1, y0), t(-x0, y0), t(-x0, y1), t(-x1, y1)]);
+            quad(m, [x0, y0, z1], [x0, y0, z0], [x0, y1, z0], [x0, y1, z1], [t(-z1, y0), t(-z0, y0), t(-z0, y1), t(-z1, y1)]);
+            quad(m, [x1, y0, z0], [x1, y0, z1], [x1, y1, z1], [x1, y1, z0], [t(z0, y0), t(z1, y0), t(z1, y1), t(z0, y1)]);
+            if (top) quad(m, [x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1], [t(x0, z0), t(x1, z0), t(x1, z1), t(x0, z1)]);
+          };
+          // 燈籠：八角、中間鼓起（三圈頂點），上下深色蓋
+          const lantern = (lx, y0, lz, r0 = .2, h = .5) => {
+            const ring = (y, r) => Array.from({ length: 8 }, (_, i) => [lx + Math.cos(i * Math.PI / 4) * r, y, lz + Math.sin(i * Math.PI / 4) * r]);
+            const rs = [ring(y0, r0 * .6), ring(y0 + h / 2, r0), ring(y0 + h, r0 * .6)];
+            for (let j = 0; j < 2; j++) for (let i = 0; i < 8; i++) quad(lampM, rs[j][i], rs[j][(i + 1) % 8], rs[j + 1][(i + 1) % 8], rs[j + 1][i]);
+            bx(woodM, lx - r0 * .5, lx + r0 * .5, y0 + h, y0 + h + .07, lz - r0 * .5, lz + r0 * .5); bx(woodM, lx - r0 * .5, lx + r0 * .5, y0 - .07, y0, lz - r0 * .5, lz + r0 * .5);
+          };
+          // 兩坡頂（屋脊平行街道）：z0..z1、簷高 eave、脊高 eave+rh，坡面兩段略凹；兩側山牆三角
+          const roof = (x0, x1, z0, z1, eave, rh, wallM) => {
+            const zm = (z0 + z1) / 2, top = eave + rh, segs = [[z0, eave], [z0 + (zm - z0) * .55, eave + rh * .42], [zm, top]];
+            for (const back of [false, true]) for (let i = 0; i < 2; i++) {
+              const [za, ya] = segs[i], [zb, yb] = segs[i + 1], ZA = back ? z1 - (za - z0) : za, ZB = back ? z1 - (zb - z0) : zb;
+              const v0 = (i ? 1.1 : 0), v1 = v0 + Math.hypot(zb - za, yb - ya) / 2;
+              if (!back) quad(roofM, [x0, ya, ZA], [x1, ya, ZA], [x1, yb, ZB], [x0, yb, ZB], [x0 / 2.6, v0, x1 / 2.6, v1]);
+              else quad(roofM, [x1, ya, ZA], [x0, ya, ZA], [x0, yb, ZB], [x1, yb, ZB], [x1 / 2.6, v0, x0 / 2.6, v1]);
+            }
+            for (const sx of [x0 + .02, x1 - .02]) { const f = sx < 0; const pts = [[sx, eave - .05, z0 + .5], [sx, eave - .05, z1 - .5], [sx, top + .18, zm]]; tri(wallM, ...(f ? [pts[1], pts[0], pts[2]] : pts), [0, 0, 1, 0, .5, .5]); }
+            // 屋脊：脊身＋兩端（燕尾起翹或馬背收圓）
+            bx(ridgeM, x0 - .05, x1 + .05, top - .05, top + .32, zm - .18, zm + .18);
+            if (L.swallow) for (const e of [-1, 1]) { const ex = e < 0 ? x0 : x1; quad(ridgeM, [ex, top + .1, zm - .12], [ex + e * .9, top + .75, zm - .12], [ex + e * .9, top + .95, zm - .12], [ex, top + .32, zm - .12]); quad(ridgeM, [ex + e * .9, top + .75, zm + .12], [ex, top + .1, zm + .12], [ex, top + .32, zm + .12], [ex + e * .9, top + .95, zm + .12]); }
+            else for (const ex of [x0, x1]) bx(ridgeM, ex - .12, ex + .12, top - .05, top + .5, zm - .3, zm + .3);
+            return top;
+          };
+          const wallM = L.wall === 'lime' ? limeM : brickM, H1 = 3.5, H = L.f === 2 ? 6.4 : H1, wk = 1.9, fd = Math.min(d, 8.5);
+          // 前落
+          bx(baseM, -hw + .1, hw - .1, 0, .3, wk, fd);
+          bx(wallM, -hw + .02, -hw + .26, .3, H, L.f === 2 ? 0 : wk, fd); bx(wallM, hw - .26, hw - .02, .3, H, L.f === 2 ? 0 : wk, fd);
+          bx(wallM, -hw + .26, hw - .26, .3, H, fd - .24, fd, false);
+          // 店面：木板門或開門店內＋門楣上的店號匾
+          bx(woodM, -hw + .26, hw - .26, 2.95, 3.25, wk, wk + .2);
+          bx(wallM, -hw + .26, hw - .26, 3.25, H1, wk, wk + .24, false);
+          quad(frontM, [-hw + .26, .3, wk - .01], [hw - .26, .3, wk - .01], [hw - .26, 2.95, wk - .01], [-hw + .26, 2.95, wk - .01], atlasUV(L.open ? R.shop : R.door));
+          if (L.sign >= 0) { const sw = Math.min(w * .62, 2.6); bx(woodM, -sw / 2 - .05, sw / 2 + .05, 3.0, 3.66, wk - .14, wk - .04); quad(frontM, [-sw / 2, 3.04, wk - .15], [sw / 2, 3.04, wk - .15], [sw / 2, 3.62, wk - .15], [-sw / 2, 3.62, wk - .15], signUV(L.sign)); }
+          // 簷廊：兩支木柱，一層的出簷蓋住走廊；兩層的二樓牆面壓在木樑上
+          for (const px of [-hw + .3, hw - .3]) bx(woodM, px - .12, px + .12, .3, L.f === 2 ? H1 : 2.75, .12, .36);
+          bx(baseM, -hw + .02, hw - .02, 0, .18, 0, wk);
+          if (L.f === 2) {
+            bx(woodM, -hw + .02, hw - .02, H1 - .3, H1, 0, .4);
+            bx(wallM, -hw + .02, hw - .02, H1, H, 0, .24, false);
+            const ww = Math.min(w * .55, 2.4); quad(frontM, [-ww / 2, H1 + .7, -.01], [ww / 2, H1 + .7, -.01], [ww / 2, H1 + 2.2, -.01], [-ww / 2, H1 + 2.2, -.01], atlasUV(L.open ? R.blind : R.win));
+            bx(woodM, -ww / 2 - .1, ww / 2 + .1, H1 + .62, H1 + .72, -.2, .02);
+            roof(-hw, hw, -.55, fd + .45, H + .1, 2.3, wallM);
+          } else {
+            // 一層：前坡壓低成出簷
+            roof(-hw, hw, -.6, fd + .45, 2.95, 2.5, wallM);
+          }
+          // 燈籠、貨
+          if (L.sign >= 0) for (const lx of [-hw * .55, hw * .55]) lantern(lx, 2.2, .7);
+          if (L.goods === 'tea') for (let i = 0; i < 3; i++) bx(teaM, -hw + .5 + i * .75, -hw + 1.15 + i * .75, .18, .82 + (i % 2) * .5, wk - .95, wk - .25);
+          if (L.goods === 'sack') for (let i = 0; i < 2; i++) bx(sackM, hw - 1.6 + i * .7, hw - .95 + i * .7, .18, .72, wk - .9, wk - .3);
+          // 後落：天井（3.5 m）＋一側過水廊＋後落屋
+          if (d >= 16) {
+            const z0 = fd + 3.5, side = L.swallow ? -1 : 1;
+            bx(pitM, -hw + .3, hw - .3, 0, .08, fd, z0, true);
+            const cx0 = side > 0 ? hw - 1.9 : -hw + .02, cx1 = side > 0 ? hw - .02 : -hw + 1.9;
+            bx(wallM, cx0, cx1, .3, 3, fd, z0); roof(cx0, cx1, fd - .2, z0 + .2, 3, .5, wallM);
+            bx(wallM, side > 0 ? -hw + .02 : hw - .26, side > 0 ? -hw + .26 : hw - .02, .3, 2.6, fd, z0);
+            const H2 = L.f === 2 && d > 22 ? 6 : 3.4;
+            bx(wallM, -hw + .02, hw - .02, .3, H2, z0, d);
+            quad(frontM, [-hw * .4, .3, z0 - .01], [hw * .4, .3, z0 - .01], [hw * .4, 2.6, z0 - .01], [-hw * .4, 2.6, z0 - .01], atlasUV(R.door));
+            roof(-hw, hw, z0 - .45, d + .4, H2 + .05, 2.1, wallM);
+          }
+        }
+        for (const [m, b] of buf) {
+          const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(b.p, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(b.u, 2)); geo.computeVertexNormals();
+          const o = new T.Mesh(geo, m); o.castShadow = o.receiveShadow = true; o.name = 'eraQingShops'; g.add(o);
+        }
+      },
       // 攤販：at、yaw、size [寬, 深]、canvas 帆布色；四根竹竿、木桌、斜搭的帆布頂
       stall(g, it) {
         const [x, z] = it.at, [w, d] = it.size || [2.6, 1.8], o = new T.Group(); o.position.set(x, 0, z); o.rotation.y = it.yaw || 0; g.add(o);
