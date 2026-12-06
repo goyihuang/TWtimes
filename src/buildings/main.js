@@ -225,7 +225,7 @@ async function showModel(b, vi, first) {
     if (token !== cur.token) return;
     applyClay(obj, r.clay);
     r.holder.clear(); r.holder.add(obj); applyNight(r, r.night);
-    anat?.dispose(); anat = b.anatomy ? mountAnatomy({ T, model: obj.children[0] || obj, spec: b.anatomy, stage: $('stage'), camera: r.camera }) : null;
+    anat?.dispose(); anat = b.anatomy ? mountAnatomy({ T, model: obj.children[0] || obj, spec: b.versions[vi].labels === false ? { ...b.anatomy, labels: [] } : b.anatomy, stage: $('stage'), camera: r.camera }) : null;
     frame(r, box, { iso: first || !r.framed }); r.framed = true;
     cur.stats = stats; renderQc();
     obj.scale.y = 0.02; grow = { obj, t0: performance.now() }; // 年代切換：建物從地面長出來
