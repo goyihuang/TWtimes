@@ -506,7 +506,14 @@
       // adopt：把這個世界原本就有的物件（依名稱；'$station' 是 model.js 的站房）收進群組，讓它能隨年代收起
       for (const n of gd.adopt || []) {
         const o = n === '$station' ? world.userData.stationObject : world.getObjectByName(n);
-        if (o) { o.parent?.remove(o); root.add(o); } else console.warn('年代場景：找不到要收進群組的物件', n);
+        if (o) {
+          // 不是世界直屬的物件（例：站房底下的騎樓攤店）先換算成相對世界的位置，收進群組後才不會跑位
+          if (o.parent && o.parent !== world) {
+            world.updateMatrixWorld(true);
+            new T.Matrix4().copy(world.matrixWorld).invert().multiply(o.matrixWorld).decompose(o.position, o.quaternion, o.scale);
+          }
+          o.parent?.remove(o); root.add(o);
+        } else console.warn('年代場景：找不到要收進群組的物件', n);
       }
       if (gd.items?.length) {
         const L = new T.Group(); L.rotation.y = f.yaw || 0; L.position.set(f.x || 0, f.y || 0, f.z || 0); root.add(L);
