@@ -107,7 +107,7 @@ body.city-loading #stage::after,body.city-loading .stage::after{content:"載入�
 .spx-lead{margin:0 0 6px}.spx-how{margin:6px 0}.spx-perks{margin:4px 0 6px;padding-left:1.2em}.spx-perks li{margin:2px 0}
 .spx-form{display:flex;gap:6px}.spx-form input{flex:1;min-width:0;padding:.45em .7em;border:1px solid var(--rule,#c8cab9);border-radius:8px;font:inherit}
 .spx-row{display:flex;flex-wrap:wrap;gap:6px}
-.spx-btn{padding:.45em .9em;border-radius:999px;border:1px solid #a34730;background:#a34730;color:#fffdf5;font:650 13px/1.2 var(--sans,sans-serif);cursor:pointer}
+.spx-btn{text-decoration:none;display:inline-block;padding:.45em .9em;border-radius:999px;border:1px solid #a34730;background:#a34730;color:#fffdf5;font:650 13px/1.2 var(--sans,sans-serif);cursor:pointer}
 .spx-btn:disabled{opacity:.6}.spx-ghost{background:transparent;color:var(--ink,#253d35);border-color:var(--rule,#c8cab9)}
 .spx-msg{margin:6px 0 0;min-height:1em;color:#a34730}.spx-packs{margin:8px 0 0;padding-left:1.2em}.spx-packs small{display:block;color:var(--muted,#6b7a72)}
 

@@ -169,4 +169,26 @@ assert.ok(readFileSync('public/app.js', 'utf8').includes('twtimesRequireSupporte
   assert.equal((await monthApi({ request: r('month', { adminToken: sup }), env: aenv })).status, 401);
   assert.equal((await making({ request: r('making', { token: at, topic: 't2' }), env: aenv })).status, 200, '站長也是支持者');
 }
+
+// 故事地圖（訂閱者限定，持續更新）：站長上傳、訂閱者讀、沒通行證只拿預告
+{
+  const { checkStory, onRequestPost: story } = await import('../functions/api/supporter/story.js');
+  const { onRequestPost: adminApi } = await import('../functions/api/supporter/admin.js');
+  assert.equal(checkStory({ events: [] }).ok, false);
+  const c = checkStory({ places: { a: { name: 'A', ll: [25, 121] }, b: { name: 'B', ll: [999, 0] } }, events: [{ date: '1947-02-27', place: 'a', summary: 's', persons: ['x'] }, { date: 'bad', place: 'a' }, { date: '1947-03-01', place: 'zz' }] });
+  assert.ok(c.ok); assert.equal(c.doc.events.length, 1, '壞日期、沒地點的丟掉'); assert.equal(c.doc.places.b.ll, null, '亂座標清掉');
+  const senv = { TOKEN_SECRET: SECRET, SUPPORTER_CODE: 'ADMIN-CODE-3', SUPPORTERS: kv() };
+  const r = (path, b) => new Request('https://twtimes.pages.dev/api/supporter/' + path, { method: 'POST', body: JSON.stringify(b), headers: { 'CF-Connecting-IP': '7.7.7.' + Math.floor(Math.random() * 250) } });
+  const { token: at } = await (await adminApi({ request: r('admin', { admin: 'ADMIN-CODE-3' }), env: senv })).json();
+  const pack = { title: 'T', places: { a: { name: 'A', ll: [25, 121] } }, events: [{ id: 'e1', date: '1947-02-27', place: 'a', summary: 's', persons: [] }] };
+  const sup = await signPass(SECRET, { via: 'code', exp: Math.floor(Date.now() / 1000) + DAY });
+  assert.equal((await story({ request: r('story', { adminToken: sup, topic: '1947', story: pack }), env: senv })).status, 401, '一般支持者不能更新地圖');
+  assert.equal((await story({ request: r('story', { adminToken: at, topic: '1947', story: pack }), env: senv })).status, 200);
+  const teaser = await story({ request: r('story', { topic: '1947' }), env: senv });
+  const tj = await teaser.json();
+  assert.equal(teaser.status, 401); assert.equal(tj.count, 1); assert.equal(tj.events, undefined, '沒通行證拿不到事件');
+  assert.equal((await (await story({ request: r('story', { token: sup, topic: '1947' }), env: senv })).json()).events[0].id, 'e1');
+  assert.ok(readFileSync('vite.config.js', 'utf8').includes('story-map.html'), '故事地圖頁要進建置');
+  assert.ok(!readFileSync('src/storymap/main.js', 'utf8').includes('二二八'), '地圖頁原始碼不放專題內容');
+}
 console.log('supporter ok');
