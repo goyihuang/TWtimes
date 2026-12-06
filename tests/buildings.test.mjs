@@ -56,4 +56,15 @@ assert(!passed(qualityCheck(kb, { size: [4700, 2500, 2400], minY: 0, tris: 100 }
 assert(qualityCheck(kb, { size: [47, 25, 24], minY: 3, tris: 100 }).some(c => c.label === '貼地' && c.ok === 'warn'));
 assert(!passed(qualityCheck(kb, { size: [47, 25, 24], minY: 0, tris: 900000 })));
 assert(!passed(qualityCheck({ ...kb, sources: [] }, null)), '沒有出處不能進街景');
+// 建物解剖（anatomy.js）：分層狀態、拆層位移、標籤資料
+import('../src/buildings/anatomy.js').then(({ layerState, explodeOffset }) => {
+  assert.deepEqual(layerState('shell', 3, 2, false), { visible: false, ghost: false }, '只看 2F 時 3F 要藏起來');
+  assert.deepEqual(layerState('shell', 2, 2, false), { visible: true, ghost: true }, '正在看的那層外殼要透明');
+  assert.deepEqual(layerState('in', 1, 0, true), { visible: true, ghost: false }, '透視只影響外殼');
+  assert.equal(explodeOffset(1, 1), 0); assert.equal(explodeOffset(3, .5, 10), 10);
+  for (const b of all.filter(b => b.anatomy)) {
+    for (const l of b.anatomy.labels) { assert(l.n && l.title && l.text && l.at?.length === 3 && l.level >= 1, `${b.id} 標籤 ${l.n} 欄位不全`); }
+    assert(existsSync(new URL('../public/' + assetById[b.versions[0].asset].glb, import.meta.url)), b.id + ' 解剖模型檔不存在');
+  }
+});
 console.log(`buildings：${all.length} 棟、${all.reduce((n, b) => n + b.versions.length, 0)} 個年代版本，檢查通過`);
