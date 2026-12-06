@@ -5,9 +5,11 @@ import { ymdTW, addDays, termOf, lunarOf, lunarLabel, festivalsOn, nextFestival,
 import { award, loadStamps } from './stamps.js';
 import { loadThemes, themeForDate } from './themes.js';
 import { BIRTHDAYS } from './temples.js';
+import { CHANNEL } from './videos.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const WEEK = '日一二三四五六';
+const NUDGE_KEY = 'twtimes.today.nudge';
 const md = ymd => { const [, m, d] = ymd.split('-').map(Number); return `${m}/${d}`; };
 
 /**
@@ -72,7 +74,8 @@ export async function mountTodayPanel(slot, { items = [], hereId = null, now = n
         <div class="td-task ${rec.quiz ? 'done' : ''}"><i aria-hidden="true">${rec.quiz ? '✓' : '2'}</i>
           <div><b>今日問答</b><span>${esc(q.q)}</span>
           <div class="td-opts" role="group" aria-label="選一個答案">${q.options.map((o, i) => `<button data-i="${i}" ${rec.quiz ? 'disabled' : ''} class="${rec.quiz && i === q.answer ? 'right' : rec.quiz && i === ans ? 'wrong' : ''}">${esc(o)}</button>`).join('')}</div>
-          ${rec.quiz ? `<p class="td-res">${rec.ok ? `答對了！蓋了一枚「${esc(tName)}」節氣章。` : `答案是「${esc(q.options[q.answer])}」，明天再來。`}</p>` : ''}</div></div>
+          ${rec.quiz ? `<p class="td-res">${rec.ok ? `答對了！蓋了一枚「${esc(tName)}」節氣章。` : `答案是「${esc(q.options[q.answer])}」，明天再來。`}</p>
+          <p class="td-subcta">明天還有新題目。新影片先上 YouTube：<a href="${CHANNEL.subscribe}" target="_blank" rel="noopener">▶ 訂閱</a>・<a href="${CHANNEL.facebook}" target="_blank" rel="noopener">追蹤粉專</a></p>` : ''}</div></div>
       </section>
       <div class="td-foot"><span class="td-terms" title="每個節氣期間答對一次問答，就蓋那個節氣的章">${data.terms.map(t => `<i class="${st[termStampId(t.name)] ? 'on' : ''}" title="${esc(t.name)}"></i>`).join('')}</span>
         <span>節氣章 <b>${got}</b>／24${n ? `・連續 ${n} 天` : ''}</span></div>`;
@@ -94,5 +97,25 @@ export async function mountTodayPanel(slot, { items = [], hereId = null, now = n
   addEventListener('pointerdown', e => { if (!pop.hidden && !slot.contains(e.target)) toggle(false); });
   render(); visit(hereId);
   if (new URLSearchParams(location.search).has('today')) toggle(true);
+  else nudge();
+  // 每天第一次進 3D 頁、今日任務還沒做完時，畫面左下浮出一張小卡提醒（一天只出現一次，按 × 或開始就收起）
+  function nudge() {
+    const rec = loadToday().days[ymd] || {}, todo = [!rec.quiz && `答一題蓋「${tName}」章`, pick && !rec.visit && `去今日一處：${pick.name}`, '時光走讀的今日任務'].filter(Boolean);
+    let seen = null; try { seen = localStorage.getItem(NUDGE_KEY); } catch { }
+    const viewer = document.getElementById('viewer');
+    if (seen === ymd || rec.quiz || !viewer) return;
+    setTimeout(() => {
+      if (!pop.hidden || document.querySelector('.td-nudge')) return;
+      try { localStorage.setItem(NUDGE_KEY, ymd); } catch { }
+      const card = document.createElement('div'); card.className = 'td-nudge'; card.setAttribute('role', 'note'); card.setAttribute('aria-label', '今日任務提醒');
+      card.innerHTML = `<span class="td-seal" aria-hidden="true">${esc(tName.slice(-1))}</span><div><b>今日任務還有 ${todo.length} 項</b><ul>${todo.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
+        <p><button type="button" class="td-nudge-go">開始 →</button><a href="./game.html">玩時光走讀</a></p></div><button type="button" class="td-nudge-x" aria-label="關閉提醒">×</button>`;
+      viewer.append(card);
+      const off = () => { card.classList.add('out'); setTimeout(() => card.remove(), 250); };
+      card.querySelector('.td-nudge-go').onclick = () => { off(); toggle(true); };
+      card.querySelector('.td-nudge-x').onclick = off;
+      setTimeout(() => card.isConnected && !card.matches(':hover') && off(), 20000);
+    }, 6000);
+  }
   return { here: visit, open: () => toggle(true) };
 }
