@@ -1,9 +1,9 @@
 // POST /api/supporter/making：專題製作花絮（只給支持者看）。內容放在 Cloudflare KV（SUPPORTERS），不進網站原始碼。
 //   讀：{ token, topic }            → { topic, title, intro, entries:[{ date, title, text, imgs:[n…] }] }
 //       { token, topic, img: n }    → { data: 'data:image/jpeg;base64,…' }
-//   寫（站長）：{ admin, topic, pack }  pack＝tools/making/pack.mjs 產生的花絮包 { title, intro, entries, images:[dataURL…] }
+//   寫（站長）：{ admin 或 adminToken, topic, pack }  pack＝tools/making/pack.mjs 產生的花絮包 { title, intro, entries, images:[dataURL…] }
 //       admin 要等於 SUPPORTER_CODE（站長碼）。每張圖存一個鍵 making:<topic>:img:<n>，文字存 making:<topic>。
-import { verifyPass, codeMatches } from '../../_lib/pass.js';
+import { verifyPass, isAdmin } from '../../_lib/pass.js';
 import { json, preflight, limited } from '../../_lib/http.js';
 
 export const TOPIC = /^[a-z0-9-]{1,40}$/;
@@ -26,9 +26,9 @@ export async function onRequestPost({ request, env }) {
   if (!env.TOKEN_SECRET || !env.SUPPORTERS) return json(request, { error: 'setup', msg: '後台還沒設定' }, 503);
   const q = await body(request), topic = String(q.topic || '');
   if (!TOPIC.test(topic)) return json(request, { error: 'topic' }, 400);
-  if (q.admin !== undefined) {
-    if (limited(request, 10)) return json(request, { error: 'rate', msg: '試太多次了，請 10 分鐘後再試' }, 429);
-    if (!env.SUPPORTER_CODE || !codeMatches(q.admin, env.SUPPORTER_CODE)) return json(request, { error: 'admin', msg: '站長碼不對' }, 401);
+  if (q.admin !== undefined || q.adminToken !== undefined) {
+    if (!q.adminToken && limited(request, 10)) return json(request, { error: 'rate', msg: '試太多次了，請 10 分鐘後再試' }, 429);
+    if (!await isAdmin(env, q)) return json(request, { error: 'admin', msg: '站長碼不對' }, 401);
     const c = checkPack(q.pack); if (!c.ok) return json(request, { error: 'pack', msg: c.msg }, 400);
     for (let i = 0; i < c.images.length; i++) await env.SUPPORTERS.put(`making:${topic}:img:${i}`, c.images[i]);
     await env.SUPPORTERS.put('making:' + topic, JSON.stringify(c.doc));

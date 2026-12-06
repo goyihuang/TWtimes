@@ -70,3 +70,8 @@
 - 網址 `making.html?topic=<專題>`（預設 `taipei-1947`）。只有支持者看得到：花絮文字與圖片放在 KV（`making:<專題>`、`making:<專題>:img:<n>`），經 `POST /api/supporter/making` 驗通行證才給，**不進這個公開倉庫**。
 - 上架：把圖片和 `making.json` 放同一個資料夾（專案檔案區或自己電腦），`node tools/making/pack.mjs <資料夾>` 做成花絮包，到 making.html 最下面「站長上傳花絮包」輸入站長碼（`SUPPORTER_CODE`）選檔上傳。同一個專題再傳會整份換掉。
 - 花絮只放建物與街景的製作過程；電影的人物、劇情、鏡頭不放。
+
+## 站長模式（記住這台裝置，2026-12-07）
+- making.html 站長區（或 /code.html 第一次查詢）輸入一次站長碼 → `POST /api/supporter/admin` 換一張一年期站長通行證（`via:'admin'`，存在支持者通行證同一位置）。
+- 有站長通行證的裝置：全站支持者解鎖、/code.html 自動顯示本月碼、making.html 直接選檔上傳花絮，都不用再打站長碼。按「在這台裝置登出」或換 TOKEN_SECRET 就失效。
+- 忘了站長碼：Cloudflare 祕密看不到原值，到 Pages 專案 twtimes → 設定 → 變數和祕密，把 SUPPORTER_CODE 改成新的，再對最新正式部署按「重試部署」。

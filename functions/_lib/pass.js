@@ -89,3 +89,10 @@ export async function activeCodes(secret, now = Math.floor(Date.now() / 1000), g
   if (cur.day <= graceDays) list.push(await monthCode(secret, monthOf(now, -1)));
   return list;
 }
+
+/** 站長身分：站長碼（SUPPORTER_CODE）對，或帶著「記住這台裝置」拿到的站長通行證（via:'admin'，TOKEN_SECRET 簽的，改不了） */
+export const ADMIN_DAYS = 365;
+export async function isAdmin(env, { admin, adminToken } = {}) {
+  if (adminToken && env.TOKEN_SECRET) { const p = await verifyPass(env.TOKEN_SECRET, adminToken); if (p?.via === 'admin') return true; }
+  return !!env.SUPPORTER_CODE && admin !== undefined && codeMatches(admin, env.SUPPORTER_CODE);
+}
