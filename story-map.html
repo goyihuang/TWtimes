@@ -13,14 +13,17 @@
   </section>
   <section id="gate" class="sm-gate" hidden><div class="sm-teaser" id="teaser"></div><div id="gateBox"></div></section>
   <section id="app" class="sm-app" hidden>
+    <div class="sm-routes" id="routes" role="tablist" aria-label="路線"><button type="button" role="tab" data-route="history" aria-selected="true">史實路線</button><button type="button" role="tab" data-route="film" aria-selected="false" id="filmTab">電影改編路線</button></div>
     <div class="sm-bar" id="chapters" role="tablist" aria-label="章節"></div>
     <div class="sm-grid">
       <div class="sm-mapwrap"><div id="map" class="sm-map" aria-label="事件地圖"></div>
+        <div class="sm-3d" id="view3d" hidden><iframe id="frame3d" title="立體街景" allow="fullscreen"></iframe><div class="sm-3d-bar"><span id="label3d"></span><a id="studio3d" target="_blank" rel="noopener">🎬 進片場拍白模</a><a id="open3d" target="_blank" rel="noopener">開新分頁</a><button type="button" id="close3d">✕ 回到地圖</button></div></div>
         <div class="sm-legend" id="legend"></div></div>
       <aside class="sm-side">
         <article class="sm-card" id="card" aria-live="polite"></article>
         <div class="sm-nav"><button type="button" id="prev" aria-label="上一則">‹ 上一則</button><button type="button" id="play">▶ 播放</button><button type="button" id="next" aria-label="下一則">下一則 ›</button></div>
-        <div class="sm-filters"><label>人物 <select id="person"><option value="">全部</option></select></label><span id="lineBoxes"></span></div>
+        <div class="sm-filters"><label>人物 <select id="person"><option value="">全部</option></select></label><label>地方線 <select id="branch"><option value="">全部</option></select></label><span id="lineBoxes"></span></div>
+        <article class="sm-person" id="personCard" hidden></article>
         <ol class="sm-list" id="list"></ol>
       </aside>
     </div>

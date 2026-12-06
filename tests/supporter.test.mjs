@@ -190,6 +190,22 @@ assert.ok(readFileSync('public/app.js', 'utf8').includes('twtimesRequireSupporte
   assert.equal((await (await story({ request: r('story', { token: sup, topic: '1947' }), env: senv })).json()).events[0].id, 'e1');
   assert.ok(readFileSync('vite.config.js', 'utf8').includes('story-map.html'), '故事地圖頁要進建置');
   assert.ok(!readFileSync('src/storymap/main.js', 'utf8').includes('二二八'), '地圖頁原始碼不放專題內容');
+  // 人物、分支、3D 鏡位、電影改編路線（上映前只有站長看得到）
+  const { filmGate } = await import('../functions/api/supporter/story.js');
+  const full = checkStory({
+    places: { a: { name: 'A', ll: [25, 121], scene3d: { url: './?place=beimen&year=1947', studio: './studio.html?set=place%3Dbeimen' } }, b: { name: 'B', ll: [25, 121], scene3d: { url: 'https://evil.example/' } } },
+    events: [{ id: 'e1', date: '1947-02-27', place: 'a', summary: 's', detail: 'd'.repeat(3000), branch: '臺北', persons: ['p1'] }],
+    persons: { p1: { name: 'P', side: '社會', acts: ['a1'], fate: 'f', look: 'javascript:alert(1)' } },
+    film: { openAt: '2027-02-28', title: 'F', characters: [{ name: 'C' }], scenes: { e1: ['s1'] } },
+  });
+  assert.ok(full.ok);
+  assert.equal(full.doc.places.a.scene3d.url, './?place=beimen&year=1947'); assert.ok(!full.doc.places.b.scene3d, '外部網址不收');
+  assert.ok(full.doc.events[0].detail.length <= 2400); assert.equal(full.doc.events[0].branch, '臺北');
+  assert.equal(full.doc.persons.p1.side, '社會'); assert.ok(!full.doc.persons.p1.look, '長相只收圖片 data URL');
+  assert.equal(filmGate(full.doc, { via: 'code' }, '2027-02-27').film.locked, true, '上映前訂閱者看不到電影路線');
+  assert.equal(filmGate(full.doc, { via: 'code' }, '2027-02-27').film.scenes, undefined);
+  assert.ok(filmGate(full.doc, { via: 'admin' }, '2027-02-27').film.scenes.e1, '站長先看');
+  assert.ok(filmGate(full.doc, { via: 'code' }, '2027-02-28').film.scenes.e1, '上映當天開放');
 }
 
 // 開發者通行證：站長裝置產生，只能看、不能管；網址 #pass= 帶進來
